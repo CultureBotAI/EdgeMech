@@ -1,0 +1,66 @@
+{
+  "schema": "edgemech-adhoc-provenance/v1",
+  "record_scope": "Historical initial-component bytes/results before combined source-binding repair",
+  "successor_provenance": "scripts/adhoc/provenance/science-source-binding-20261128/repair.json",
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "classification": "INITIAL_SCIENCE_PURPOSE_BUILDER_OFFLINE_IMPLEMENTATION",
+  "purpose": "Assemble a separate neutral initial science-purpose candidate without promoting the historical engineering package",
+  "inputs": "Explicit hash-bound local build specification, source manifest, committed runtime and distinct future reviewer bindings",
+  "outputs": "Exclusive private initial manifest, neutral instructions, checked initial plan, deferred phase/readiness requirements and assembly receipt",
+  "base_commit": "d878dd61a27bc703157e08ad6474f71bde91d2d6",
+  "source": {
+    "path": "scripts/adhoc/assemble_scientific_package_20261128.py",
+    "sha256": "6cea3f765255d6db729f453f885a1f3966f56fa22cd561aee7f53a5650261949"
+  },
+  "tests": {
+    "path": "tests/test_science_package_builder_20261128.py",
+    "sha256": "437179f6aad084b5ee12c74d8f778043ac0a29ac9065a1e61414aea1d490a546"
+  },
+  "new_isolated_worktree_operation": {
+    "helper_path": "scripts/adhoc/create_restart_science_worktree_20261128.py",
+    "helper_sha256": "7daba1dd3bb5b71a3df3427c4eedbab9b623ceb07231806d5d93b8f590c6f9f3",
+    "plan_receipt_sha256": "09ea2afb4877eb7b3960d51ac0ebbff963ba958e3e897c66ed9d27439b0bfe8e",
+    "apply_receipt_sha256": "b93315f29263d0b2afe3520af31d7b5ce2b92b13f28ba689ad961778d4d4988a",
+    "finished_at_utc": "2026-11-28T10:01:49.655373Z",
+    "scope": "New separate builder worktree, not replay of the completed PR245 distribution"
+  },
+  "command_recorder_sha256": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8",
+  "validation": {
+    "focused": {"passed": 22, "seconds": 2.83, "exit": 0, "receipt_sha256": "022c07921cc802edd31a35317f1e686be5047569142d0f6dc972ecd43a1c55d1"},
+    "full_suite": {"passed": 1917, "seconds": 292.29, "exit": 0, "finished_at_utc": "2026-11-28T10:20:53.102511Z", "receipt_sha256": "0f96626e7f0aae392a5527aea770719af7dbff46d4b3a4e42c4bc72aaf2f58b8", "stdout_sha256": "ae7cbe6f417933749bada05ac96a228b855cdc809ac01c7519f0c3cec7382210", "stderr_bytes": 0},
+    "lint": {"exit": 0, "paths": ["src/edgemech", "tests", "scripts/adhoc"], "receipt_sha256": "b79d9db1802f8314386daebe50dc427752766d74395c2a7f70d6f2e0d30524e3", "repository_wide_pass_claimed": false},
+    "contracts": {"verified": 16, "exit": 0, "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b", "receipt_sha256": "e8c1d6e8b4d85ef8725c910349c5e48e77be7897f19a475e17d2c19e40a6aa1f"},
+    "offline_build": {
+      "exit": 0,
+      "receipt_sha256": "f1d08b4acdb640837eaa505674291d774c38f47078695fda09901218287b9ce5",
+      "source_snapshot_sha256": "271e3eaccabf4d0543deaf65151dd9d896e595d23051376d504f5350ae48f5af",
+      "wheel_sha256": "d169d749839944f8a4069d68ee51ff73963e6cad46b695a4cc0e6e6d6263064d",
+      "sdist_sha256": "c400c81aa06fea3839efb0ed02ae923027ef59821546ba474fdcff9e0c89b8d2",
+      "scope": "Final-code snapshot before explanatory documentation/provenance delta"
+    }
+  },
+  "preserved_first_focused_attempt": {
+    "passed": 17,
+    "failed": 5,
+    "exit": 1,
+    "receipt_sha256": "ed91c44e8fede990f95b3173ec4f2f42a81fc1b9124ba4826fcb55af63449c7a",
+    "test_sha256": "ad7ddd58095ab960fdc0c69b7dadba9d77ab97c828cd93d8b8020f07c368ec3b",
+    "disposition": "Incomplete synthetic process-description fixture, filed before test-only correction; original executed bytes and logs retained privately; production view guard unchanged"
+  },
+  "limits": {
+    "independent_review": "pending",
+    "actual_package_assembly": false,
+    "actual_clone_readiness": false,
+    "later_typed_phase_assembly_implemented": false,
+    "concrete_final_authoring_citation_finalizer_configuration_complete": false,
+    "new_live_saves": 0,
+    "new_scoring_runs": 0,
+    "new_provider_requests": 0,
+    "new_agents": 0,
+    "scientific_production_coverage": 0,
+    "thresholds_changed": false,
+    "merge_release_authorized": false,
+    "historical_execution_recreated": false
+  }
+}

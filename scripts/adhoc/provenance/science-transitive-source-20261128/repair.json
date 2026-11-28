@@ -1,0 +1,46 @@
+{
+  "schema": "edgemech-adhoc-provenance/v1",
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "classification": "SCIENCE_PHASE_TRANSITIVE_SOURCE_BINDING_REPAIR_OFFLINE_ONLY",
+  "purpose": "Bind the phase assembler's real seal, parity and projection dependency closure before reading inputs",
+  "inputs": "Executing phase module and explicit local consumers, import-observed paths/hashes and exact recorded runtime inventory",
+  "outputs": "Existing read-only plan/exclusive typed assembly with complete local dependency binding; no launch, SAVE or scoring",
+  "base_commit": "d878dd61a27bc703157e08ad6474f71bde91d2d6",
+  "finding": {
+    "id": "SCIENCE-TOOLING-TRANSITIVE-SOURCE-002",
+    "filed_before_fix": true,
+    "finding_sha256": "6e4fc91ee07d7165a13d213e519db96509d8234660775f6f99025067d1a12a15",
+    "independent_report_sha256": "185609221f9df9d3ff6c052cc98e1af05d83ee2295a232d382a3b8cf117033fd",
+    "independent_disposition": "REQUEST_CHANGES despite63focused tests passing; coordinator additionally inspected and triaged the projection closure before correcting source",
+    "historical_candidate_patch_sha256": "a97cf8fdc298b1fd6cabee39a0e9072d79360005dd518c28c5f7555d5d68c57b",
+    "preserved_source_snapshot_sha256": "bd87e73fe55795b6d120a7a62e06f3349c99cb033c71007d562e11fbffaa11f0",
+    "historical_validation": "1958full/63coordinator-focused/63independent-focused tests remain evidence for that earlier candidate, not this successor"
+  },
+  "sources": [
+    {"path": "scripts/adhoc/assemble_scientific_phase_20261128.py", "sha256": "c5fba1cc9e35ecd49c463cb908e2ab5d2792e219d3b6b81f65dd490725ae3973"},
+    {"path": "scripts/adhoc/science_source_binding_20261128.py", "sha256": "911cd7af9ccf0bc901c3ce4c4a264fa3c16b7da52333b269227cece0f1f1a734", "changed_in_this_successor": false},
+    {"path": "scripts/adhoc/assemble_scientific_package_20261128.py", "sha256": "79b0e1de6a120378484ec4b1e0487ae43e919d1d857039c7c6cd3f9bbe0c5843", "changed_in_this_successor": false},
+    {"path": "scripts/adhoc/assemble_scientific_tooling_20261128.py", "sha256": "1f0e7919df285c17d0cf97619dd2d19e89d149409557450dd79ce6bf1b56c356", "changed_in_this_successor": false}
+  ],
+  "tests": [
+    {"path": "tests/test_science_phase_builder_20261128.py", "sha256": "f8af5ee34ad269ddcef242cfd160120256081bb724aeacf857abdc7ad9114521"},
+    {"path": "tests/test_science_package_builder_20261128.py", "sha256": "1173b219f5422581ac59e8acd32e15ec454e9b8618d115908dd51625ed73ad21", "changed_in_this_successor": false},
+    {"path": "tests/test_science_tooling_20261128.py", "sha256": "d3d15ed7283ab4ccfc2e9196a580619da25fd4a2692f3f09c5e701577a75ff89", "changed_in_this_successor": false}
+  ],
+  "new_explicit_consumers": ["seal_m5_round03_initial_20261116", "replay_m5_round02_pairs_20261116", "prepare_m5_future_views_20261117", "prepare_m5_round02_views_20261116", "prepare_m5_reviewer_views_20261116"],
+  "preserved_prefixed_regressions": [
+    {"failed": 2, "passed": 1, "seconds": 9.50, "exit": 1, "receipt_sha256": "daa2dbf3d1fc51a44f9795cbdcd88546e39b4fd81c783b30de1e988fe1f6937d", "stdout_sha256": "eaee9cf7be1ddf3a43305e3beb261949c12d3c1fd27d50d52da69151508fb1e9", "test_sha256": "fafe20ff3532992a42a9ce4463510356e40ad2f860e0283a28c291b485ae699b", "distinction": "Foreign seal and parity consumer refusals absent; unchanged same-root native control passed"},
+    {"failed": 3, "seconds": 8.86, "exit": 1, "receipt_sha256": "8ad4da4bbef2cbdcd40c23a5b2874e2ff8f0785514c15b963ac64fabd3bf5fa7", "stdout_sha256": "1ad2fad1f35194ffef87a83f34b12d5ae6badcf047f062da461e03ca2b4b010a", "test_sha256": "f8af5ee34ad269ddcef242cfd160120256081bb724aeacf857abdc7ad9114521", "distinction": "All three foreign projection consumer refusals absent"}
+  ],
+  "validation": {
+    "focused": {"passed": 68, "seconds": 91.57, "exit": 0, "warnings": 1, "receipt_sha256": "f5fc7e84aac28c8ec3b4d24eb5aadb8407c00434c56f6aeed16a495983a52384", "stdout_sha256": "11c93f5d201ff46d1dffd75257d74994e6ca22bb65423de9a6f6381512135673", "stderr_bytes": 0, "warning_scope": "Mistyped optional cache path refused; fixtures and TMPDIR correctly bound. Retained unchanged; complete suite uses corrected cache path."},
+    "full_suite": {"passed": 1963, "seconds": 365.72, "exit": 0, "finished_at_utc": "2026-11-28T15:48:38.905839Z", "receipt_sha256": "3cd7ab9633585f8097c028c5870a9cfebcb8182ff2433e0a9f28424da26d6e66", "stdout_sha256": "eebea8f1965b811d401a26412f0358f89ec9fb8b9b0cb5e023054bd09beb6755", "stderr_bytes": 0, "all_seven_code_test_pins_unchanged": true, "fixtures_tmpdir_cache": "Owned durable staging outside the tested repository"},
+    "lint": {"exit": 0, "receipt_sha256": "0f77aa3045bf875f638032f29d599f2a50eca21f65ab8280c1a0c4a81a751d71"},
+    "contracts": {"verified": 16, "exit": 0, "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b", "receipt_sha256": "96c7f6f617c8d3f1263a1590ba5ee33a79e4b0ead325f38df558c4535a574cd6"},
+    "offline_build": {"exit": 0, "receipt_sha256": "a991e3f56e4fbe7a24327111d273dde27ae2510a2ee6109e1e33fbf7a8818791", "snapshot_sha256": "187268fe294b9b09ff4f6b8aedd1e8be497fb783df78648ef3c00c13f34e4e7c", "wheel_sha256": "76492a8d4d5c89289a110fc166a51e51c8561a4890fa1d325fe258efa6b14cf2", "sdist_sha256": "68803e0aa4d8d5c4e0eb125ded1edb01c5e528333a19827920bc276c77b39b47", "scope": "Exact final source/tests, before explanatory terminal-result metadata"},
+    "native_canonical": {"pairs": 7, "exit": 0, "base": "d878dd61a27bc703157e08ad6474f71bde91d2d6", "receipt_sha256": "5d6749f379e9f3a85c8150e6e3a3d2e5a9dbafd202ce16d55397e09bfd0d7b5b", "unchanged_base_diff_receipt_sha256": "17267b68b4f7d59a22bf32d3f10fdd056dbcc8c69eb6e31a85780387269593cd", "ignored_inclusive_inventory_files": 14}
+  },
+  "independent_final_review": "Exact successor review required before publication, then exact public-head readback",
+  "limits": {"hostile_interpreter_attestation": false, "actual_package_assembly": false, "actual_clone_readiness": false, "new_live_saves": 0, "new_scoring_runs": 0, "new_provider_requests": 0, "scientific_production_coverage": 0, "thresholds_changed": false, "merge_release_authorized": false, "historical_execution_recreated": false}
+}

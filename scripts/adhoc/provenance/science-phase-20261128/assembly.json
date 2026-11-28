@@ -1,0 +1,49 @@
+{
+  "schema": "edgemech-adhoc-provenance/v1",
+  "record_scope": "Historical separate phase-component bytes/results before combined source-binding repair",
+  "successor_provenance": "scripts/adhoc/provenance/science-source-binding-20261128/repair.json",
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "classification": "TYPED_SCIENTIFIC_PHASE_OFFLINE_IMPLEMENTATION",
+  "purpose": "Build a separate v2 launch package from complete unchanged original results without replacing the scientific manifest",
+  "inputs": "Hash-bound specification, original scientific manifest/plan, explicit typed result files and complete invocation/readiness lineage, exact original runtime and a distinct future adjudicator binding",
+  "outputs": "Exclusive private phase manifest/plan, neutral instructions and native replay receipt; no actual-clone readiness or scientific judgment manufactured",
+  "base_commit": "d878dd61a27bc703157e08ad6474f71bde91d2d6",
+  "source": {"path": "scripts/adhoc/assemble_scientific_phase_20261128.py", "sha256": "c658972e81f5bc1fa606eeffdcbfc2951224130eac087bb84ae9e73181b9890f"},
+  "tests": {"path": "tests/test_science_phase_builder_20261128.py", "sha256": "218818c5ccf43cfabbe5a960fda9b3a8a0d352348363399ba7319850ab07a563"},
+  "new_isolated_source_worktree": {
+    "helper_sha256": "7daba1dd3bb5b71a3df3427c4eedbab9b623ceb07231806d5d93b8f590c6f9f3",
+    "plan_receipt_sha256": "d97f2c2926798f1c8ad3927f0a383f081d535ee58edc789b5cecaa3f15d46a8f",
+    "apply_receipt_sha256": "220a07a14f301798d555e55d53a02f75d6857da10cf90b4c9a8dcaf5a3f764f4",
+    "completed_at_utc": "2026-11-28T10:32:23.238868Z",
+    "original_frozen_candidates_changed": false
+  },
+  "command_recorder_sha256": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8",
+  "validation": {
+    "focused": {"passed": 16, "seconds": 27.55, "exit": 0, "warnings": 1, "receipt_sha256": "e2df04feb8d539efe1276c0f42a7980b4c98daaaa57cfd4410e3e891a2e5eb5a"},
+    "full_suite": {"passed": 1911, "seconds": 306.94, "exit": 0, "finished_at_utc": "2026-11-28T10:44:22.594118Z", "receipt_sha256": "832fe0435c8bb889a0efb3527bd5e301107748f171eb331d6f4414e24de58ccb", "stdout_sha256": "b991c2d812f07e8a8e9a91d3377e01a1d07ddcb6e10dee8bde9f093a64396525", "stderr_bytes": 0},
+    "maintained_ci_lint": {"paths": ["src/edgemech", "tests", "scripts/adhoc"], "exit": 0, "receipt_sha256": "5cde9bf873a7ead56beb66a9b5ee2ad650bc62b0ede69b1cea373b382b8ea4b5"},
+    "contracts": {"verified": 16, "exit": 0, "receipt_sha256": "d49a03139f98962aaff4ea677d1202a13fb87e26b5081e0bdd46450eda9c2827"},
+    "offline_build": {"exit": 0, "receipt_sha256": "d990b189188a5d2c51276110c26b4a78222671840c39e9711284f8af285288fb", "source_snapshot_sha256": "816605b32bf00f9ce92336f57b219c94ade6ceb489753fe9ccdb54ad29a3324b", "wheel_sha256": "c14cd4210bde3f84c14c964bace6931348d0b06112375e6ef0588e771bc6205f", "sdist_sha256": "d62eaedd5b6b0f5a550f8bc1ed5738b0a62389c048efeb5a61b6deeb598b908f", "scope": "Final code/tests before explanatory documentation delta"},
+    "actual_base_canonical_preservation": {"pairs": 7, "files": 14, "exit": 0, "receipt_sha256": "e6a32db6b4a0c8c1ff79ca56c5ac8c95c135314f027617c7e5a3ced5af977372"}
+  },
+  "preserved_attempts": {
+    "first_focused": {"passed": 12, "failed": 4, "exit": 1, "receipt_sha256": "b49a3105e489da0c0f99208bc602ea214e9864af6b1a82ecef741fd4f0b0891c", "test_sha256": "644e2890fa8c192e60e7cff47e2d53306f2b502b6751b7cd2225361320afecaa", "private_source_snapshot_sha256": "70aa510ad55eb4f4863137aa0f71d63df70a6b3237b9f50d7a3751035f550635", "disposition": "Filed fixture-module and assertion-target/message findings before test-only corrections; production guards unchanged"},
+    "focused_cache_warning": "Wrong cache argument was refused by sandbox; retained with the successful test result and corrected in required full-suite invocation",
+    "broader_lint": {"exit": 1, "receipt_sha256": "020da4047ea561f177017878fdc286d2034b7561a0eaa42226a61c1df032633b", "disposition": "Two existing E741 diagnostics in unchanged legacy validator; actual configured CI paths passed separately"}
+  },
+  "limits": {
+    "independent_review": "pending",
+    "live_package_assembly": false,
+    "actual_adjudicator_readiness": false,
+    "concrete_final_tooling_configuration_complete": false,
+    "common_reviewed_runtime_integrated": false,
+    "new_live_saves": 0,
+    "new_scoring_runs": 0,
+    "new_agents": 0,
+    "scientific_production_coverage": 0,
+    "thresholds_changed": false,
+    "merge_release_authorized": false,
+    "historical_execution_recreated": false
+  }
+}

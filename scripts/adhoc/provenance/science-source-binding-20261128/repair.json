@@ -1,0 +1,56 @@
+{
+  "schema": "edgemech-adhoc-provenance/v1",
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "classification": "SCIENCE_TOOLING_SOURCE_BINDING_REPAIR_OFFLINE_ONLY",
+  "historical_candidate": true,
+  "superseding_finding": "SCIENCE-TOOLING-TRANSITIVE-SOURCE-002; original wrong-root fix retained, phase dependency closure completed in a separately recorded successor",
+  "successor_provenance": "scripts/adhoc/provenance/science-transitive-source-20261128/repair.json",
+  "purpose": "Bind the initial and phase builders to executing source and loaded local consumer bytes",
+  "inputs": "Loaded builder/helper/EdgeMech module paths and import-observed source hashes, requested root and exact execution inventory",
+  "outputs": "In-memory binding checks and refusal only; existing exclusive preparation writers remain separately gated",
+  "base_commit": "d878dd61a27bc703157e08ad6474f71bde91d2d6",
+  "finding": {
+    "id": "SCIENCE-TOOLING-SOURCE-ROOT-001",
+    "filed_before_fix": true,
+    "finding_sha256": "a16141ec4af3da36648db2af6de6b3d8bd326c68fb156bf05ebffe03543c96d9",
+    "independent_report_sha256": "4ef0d68bb71f2e148c54f133d2fd02d6b00b717192fb6926b04fcb302badeb66",
+    "original_review": "REQUEST_CHANGES;57focused tests passed; author-independent engineering review only",
+    "original_patch_sha256": "4312dcb654f02b92f550565b33d13a3cc6d22599deb3c6caae8ef8af4e63cdeb"
+  },
+  "sources": [
+    {"path": "scripts/adhoc/science_source_binding_20261128.py", "sha256": "911cd7af9ccf0bc901c3ce4c4a264fa3c16b7da52333b269227cece0f1f1a734"},
+    {"path": "scripts/adhoc/assemble_scientific_package_20261128.py", "sha256": "79b0e1de6a120378484ec4b1e0487ae43e919d1d857039c7c6cd3f9bbe0c5843"},
+    {"path": "scripts/adhoc/assemble_scientific_phase_20261128.py", "sha256": "fc553b95e667ef378cf9a3a8ac7538277b20bcd9afe5b11b864613dd58e1ddb8"},
+    {"path": "scripts/adhoc/assemble_scientific_tooling_20261128.py", "sha256": "1f0e7919df285c17d0cf97619dd2d19e89d149409557450dd79ce6bf1b56c356"}
+  ],
+  "tests": [
+    {"path": "tests/test_science_package_builder_20261128.py", "sha256": "1173b219f5422581ac59e8acd32e15ec454e9b8618d115908dd51625ed73ad21"},
+    {"path": "tests/test_science_phase_builder_20261128.py", "sha256": "57e660d1173ba3f40284ab516a57239f5a7bf4232f875fdd1fa9c83624e582ec"},
+    {"path": "tests/test_science_tooling_20261128.py", "sha256": "d3d15ed7283ab4ccfc2e9196a580619da25fd4a2692f3f09c5e701577a75ff89"}
+  ],
+  "preserved_prefixed_regression": {
+    "failed": 4, "passed": 2, "seconds": 8.16, "exit": 1,
+    "receipt_sha256": "3b1523b5751d937dad1d719845df31002c33ef6abff8ba2c3f20fe11a5730772",
+    "source_test_snapshot_sha256": "60e72faf8e6cff08f16c8d0e4e60bafc2ae16d824712ff6639e0389748dc05a8",
+    "distinction": "All4expected raises absent at mocked main entry; same-root controls passed"
+  },
+  "preserved_fixture_failures": [
+    {"receipt_sha256": "d3f4120aac975437c51e90d1756bedd4f6612b300d39c4cd858981b40da40b48", "failed": 6, "passed": 57, "scope": "Synthetic source copied after inventory capture"},
+    {"receipt_sha256": "31212ed80d222ad8e801447c8ca500f21a07c9dbf4b51a9ed1d9015ff7941fa1", "failed": 6, "passed": 57, "scope": "New synthetic source not included in original fixture manifest"},
+    {"receipt_sha256": "382959618b2d439f40a13d76d2c29471a90aaa2e24293773118c8e43754c10f0", "errors": 2, "scope": "Explicit fixture duplicate of implicitly frozen calibration helper"}
+  ],
+  "phase_controls": {"passed": 2, "seconds": 6.33, "exit": 0, "receipt_sha256": "325e8b9357be82b2b862c7b446954523884d11f5f89976a82e09d896c9d4467e"},
+  "final_validation": {
+    "focused": {"passed": 63, "seconds": 77.35, "exit": 0, "receipt_sha256": "8e461761576ae9d694fe143647d1c352ef4d50f4636521ea3268719c50da764a", "stdout_sha256": "ccdbda81cbfb91b84920447a0cdedb2af88753ecdf696f825b1e2ea5887d10a7", "stderr_bytes": 0},
+    "full_suite": {"passed": 1958, "seconds": 358.32, "exit": 0, "finished_at_utc": "2026-11-28T15:20:35.647219Z", "receipt_sha256": "aa9c3504e198c34342267009d040efcda02ba4589b66f830eb61bfbb2a6d382b", "stdout_sha256": "6a3b89285ac47492944a84acfcc10ad2295c30f613057235787bf2b2730530ca", "stderr_bytes": 0},
+    "lint": {"exit": 0, "paths": ["src/edgemech", "tests", "scripts/adhoc"], "receipt_sha256": "5510fd511e845e0f70383006512f95ae64f8b821cd994dd46c2d921233d19e65"},
+    "contracts": {"verified": 16, "exit": 0, "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b", "receipt_sha256": "26d6f09178d0c103ae063ee3aa11dfe11f6b6023a7f4ec6af4f56efd3d000d57"},
+    "offline_build": {"exit": 0, "receipt_sha256": "6ecce474c06f4b7c4c27fca2b7bbefdf2e35c0eaadeb2440b53cc90db708affd", "source_snapshot_sha256": "11e5cf76faef17dbd3b6085e7bc6a6e08dd74421b3ddf43946e6adc28dbbf859", "wheel_sha256": "f994ac7f82b177704125192a0fdba598ae9ff19e3458ddaf729fa7ba01550dc1", "sdist_sha256": "3a4c881b1636cde499106788d476ecdc0a380e57e5ec525cd0611c6b8998697a", "scope": "Final code/tests before explanatory terminal-result metadata delta"},
+    "native_canonical": {"pairs": 7, "exit": 0, "base": "d878dd61a27bc703157e08ad6474f71bde91d2d6", "receipt_sha256": "f324b0bf464b98c7b79991aced3a65a43e22056863cf45512e468a0d02677d49", "ignored_inclusive_inventory_receipt_sha256": "261fb8549db3fd8b85c1d3ed23b98e5de3506aa26effb164540eadf9db30f3a4"},
+    "code_test_hashes_unchanged_during_suite": true,
+    "fixture_tmp_cache_scope": "Durable owned staging outside tested repository"
+  },
+  "independent_successor_review": "REQUEST_CHANGES: transitive phase-consumer source binding remained incomplete; independent63focused tests passed. Report185609221f9df9d3ff6c052cc98e1af05d83ee2295a232d382a3b8cf117033fd. This record and its1958-test result describe the historical first repair, not the later closure successor.",
+  "limits": {"hostile_interpreter_attestation": false, "actual_package_assembly": false, "actual_clone_readiness": false, "new_live_saves": 0, "new_scoring_runs": 0, "new_provider_requests": 0, "scientific_production_coverage": 0, "thresholds_changed": false, "merge_release_authorized": false, "historical_execution_recreated": false}
+}
