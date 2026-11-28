@@ -31,9 +31,11 @@ import scientific_invocation_20261117 as invocation
 from edgemech.census import _read_handle
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_HELPERS = (rounds, views, views.original, views.prior, worker, invocation)
+SOURCE_HELPERS = (rounds, rounds.presentations, rounds.presentations.projection,
+                  views, views.original, views.prior, worker, invocation)
 SOURCE_BINDING = source_binding.SourceBinding(globals(), SOURCE_HELPERS)
 SCHEMA = "edgemech-science-package-build/v1"
+PRESENTATION_SCHEMA = "edgemech-science-package-build/v2"
 HELPER = "scripts/adhoc/assemble_scientific_package_20261128.py"
 MAX_BYTES = 64 * 1024 * 1024
 REVIEWERS = ("reviewer-a", "reviewer-b")
@@ -134,14 +136,53 @@ def sessions(root, values, package_id):
     return result
 
 
+def presentation_plan(root, source, spec):
+    """Reconstruct the exact v2 extension before any output reservation."""
+    if spec["schema"] == SCHEMA:
+        return None
+    adapter = rounds.presentations
+    adapter.exact(spec["presentations"], {"receipt", "directory"}, "invalid build presentation pins")
+    bindings = {"source_manifest": spec["source_manifest"], **spec["presentations"]}
+    receipt = document(root, bindings["receipt"]["path"])
+    adapter.pinned(root, bindings["receipt"])
+    adapter.require(isinstance(receipt, dict) and isinstance(receipt.get("entries"), list),
+                    "invalid build receipt")
+    files = {pin["path"]: {**pin, "visibility": "reviewer"
+             if pin["path"] in spec["reviewer_evidence_paths"] else "coordinator_only"}
+             for pin in source["files"]}
+    added = []
+    def add(pin, role, visibility):
+        adapter.pin(pin)
+        item = {**pin, "role": role, "visibility": visibility}
+        adapter.require(pin["path"] not in files or files[pin["path"]] == item,
+                        "presentation collides with an original member")
+        files[pin["path"]] = item
+        added.append(item)
+    add(bindings["source_manifest"], "source_manifest_provenance", "coordinator_only")
+    add(bindings["receipt"], "evidence_presentation_receipt", "coordinator_only")
+    add(bindings["directory"], "evidence_presentation_directory", "reviewer")
+    for entry in receipt["entries"]:
+        adapter.require(isinstance(entry, dict), "invalid build receipt entry")
+        add(entry.get("view"), "evidence_view", "reviewer")
+    for pin in adapter.implementations(root):
+        add(pin, "proof_adapter", "coordinator_only")
+    preview = {"schema": adapter.MANIFEST_SCHEMA, "presentations": bindings,
+               "cases": source["cases"], "files": list(files.values())}
+    replay = adapter.validate(root, json.dumps(preview, allow_nan=False).encode())
+    return {"bindings": bindings, "files": added, "replay": replay}
+
+
 def plan(root, spec_path, expected_sha):
     root = SOURCE_BINDING.check(invocation.absolute(str(root)))
     initial_spec = binding(root, spec_path)
     rounds.require(initial_spec["sha256"] == expected_sha, "Build specification changed")
     spec = document(root, spec_path)
-    rounds.require(isinstance(spec, dict) and set(spec) == {
+    rounds.require(isinstance(spec, dict) and spec.get("schema") in {SCHEMA, PRESENTATION_SCHEMA},
+                   "Invalid build specification")
+    rounds.require(set(spec) == {
         "schema", "package_id", "source_manifest", "output", "reviewers",
-        "reviewer_evidence_paths"} and spec["schema"] == SCHEMA, "Invalid build specification")
+        "reviewer_evidence_paths"} | ({"presentations"} if spec["schema"] == PRESENTATION_SCHEMA else set()),
+        "Invalid build specification")
     package_id = spec["package_id"]
     rounds.require(isinstance(package_id, str)
                    and re.fullmatch(r"[a-z0-9][a-z0-9-]{7,95}", package_id), "Invalid fresh package ID")
@@ -165,12 +206,15 @@ def plan(root, spec_path, expected_sha):
                    "Initial candidate cannot import completed phase results")
     files = {pin["path"]: pin for pin in manifest["files"]}
     visible = spec["reviewer_evidence_paths"]
-    rounds.require(isinstance(visible, list) and visible and all(isinstance(p, str) for p in visible)
+    rounds.require(isinstance(visible, list) and (visible or spec["schema"] == PRESENTATION_SCHEMA)
+                   and all(isinstance(p, str) for p in visible)
                    and len(visible) == len(set(visible)), "Explicit unique reviewer evidence required")
     for path in visible:
         relative(path)
         rounds.require(path in files and files[path]["role"] in {"authority", "evidence"},
                        "Reviewer navigation must name pinned authority or evidence")
+    presentation = presentation_plan(root, manifest, spec)
+    coverage = presentation["replay"]["coverage"] if presentation is not None else {}
     # Match the downstream invocation contract before reserving any output.
     # A valid-role subset can still omit evidence required by an original case.
     for case in manifest["cases"]:
@@ -179,7 +223,8 @@ def plan(root, spec_path, expected_sha):
                        if evidence_id in pin.get("evidence_ids", [])]
             rounds.require(len(matches) == 1, "Evidence binding is missing or ambiguous")
             path = matches[0]["path"]
-            rounds.require(path in visible or path == case["packet_path"],
+            rounds.require(path in visible or path == case["packet_path"]
+                           or evidence_id in coverage.get(case["case_id"], {}),
                            "Case evidence is outside declared navigation")
     for pin in manifest["files"]:
         rounds.require(binding(root, pin["path"])["sha256"] == pin["sha256"],
@@ -192,6 +237,7 @@ def plan(root, spec_path, expected_sha):
     rounds.require(required <= inventory, "Complete builder/invocation/view runtime required")
     return {"spec": spec, "spec_pin": initial_spec, "source": manifest,
             "runtime": recorded_runtime, "sessions": planned_sessions,
+            "presentation": presentation,
             "output": str(output), "planned_at_utc": utc(),
             "scientific_authorization": False, "live_saves": 0, "scoring_runs": 0}
 
@@ -203,6 +249,8 @@ def verify_before_finish(root, planned):
     source_pin = planned["spec"]["source_manifest"]
     rounds.require(binding(root, source_pin["path"]) == source_pin, "Source manifest drifted")
     rounds.verify(root, source_pin["path"])
+    rounds.require(presentation_plan(root, planned["source"], planned["spec"])
+                   == planned["presentation"], "Presentation inputs drifted")
     rounds.require(sessions(root, planned["spec"]["reviewers"], planned["spec"]["package_id"])
                    == planned["sessions"], "Session bindings changed")
 
@@ -265,6 +313,12 @@ def assemble(root, spec_path, expected_sha, *, write=False):
                                            "visibility": "coordinator_only"})
     for path in ("uv.lock", "pyproject.toml"):
         files.setdefault(path, {"path": path, "role": "proof_adapter"})
+    if planned["presentation"] is not None:
+        for pin in planned["presentation"]["files"]:
+            item = {k: v for k, v in pin.items() if k != "sha256"}
+            rounds.require(pin["path"] not in files or files[pin["path"]] == item,
+                           "Presentation assembly collides with an existing member")
+            files[pin["path"]] = item
     files[source_copy["path"]] = {"path": source_copy["path"], "role": "source_manifest_provenance",
                                   "visibility": "coordinator_only"}
     instructions = persist(root, prefix, "instructions.json",
@@ -289,9 +343,13 @@ def assemble(root, spec_path, expected_sha, *, write=False):
     instruction_pin = persist(root, prefix, "initial-plan.json", instruction_plan)
     files[instruction_pin["path"]] = {"path": instruction_pin["path"],
                                       "role": "scientific_instructions"}
-    config = persist(root, prefix, "freeze-config.json", {
+    freeze_config = {
         "round_id": spec["package_id"], "package_purpose": invocation.PURPOSE,
-        "files": list(files.values()), "cases": cases})
+        "files": list(files.values()), "cases": cases}
+    if planned["presentation"] is not None:
+        freeze_config.update({"manifest_schema": rounds.presentations.MANIFEST_SCHEMA,
+                              "presentations": planned["presentation"]["bindings"]})
+    config = persist(root, prefix, "freeze-config.json", freeze_config)
     rounds.freeze(root, config["path"], manifest_path)
     _, _, checked = invocation.checked_plan(root, manifest_path, instruction_pin["path"])
     verify_before_finish(root, planned)

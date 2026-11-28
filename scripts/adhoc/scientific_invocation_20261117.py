@@ -343,6 +343,10 @@ def adjudication_inputs(root, plan, manifest, files):
                    and initial["cohort_id"] == manifest["cohort_id"],
                    "Adjudication must retain the original round, cases and evidence bindings")
     rounds.verify(root, original_path)
+    if "presentations" in initial or "presentations" in manifest:
+        rounds.require(initial.get("schema") == manifest.get("schema")
+                       and initial.get("presentations") == manifest.get("presentations"),
+                       "Adjudication changed original presentation bindings")
     original_files = {item["path"]: item for item in initial["files"]}
     for path, item in original_files.items():
         rounds.require(path in files and all(files[path].get(key) == val for key, val in item.items()
@@ -507,6 +511,7 @@ def pin(root, path):
 def checked_plan(root, manifest_path, plan_path):
     """Replay originals with the existing verifier; add only invocation coherence."""
     replay = rounds.verify(root, manifest_path)
+    presentation_coverage = replay.get("evidence_presentations", {}).get("coverage", {})
     manifest = rounds.read(root, manifest_path)
     rounds.require(manifest.get("package_purpose") == PURPOSE,
                    "Engineering-only or undeclared package cannot authorize scientific invocation")
@@ -553,7 +558,9 @@ def checked_plan(root, manifest_path, plan_path):
             matches = [item for item in files.values() if eid in item.get("evidence_ids", [])]
             rounds.require(len(matches) == 1, "Evidence binding is missing or ambiguous")
             item = matches[0]
-            rounds.require(item["path"] in allowed or item["path"] == case["packet_path"],
+            view = presentation_coverage.get(case["case_id"], {}).get(eid)
+            rounds.require(item["path"] in allowed or item["path"] == case["packet_path"]
+                           or (view is not None and view["path"] in allowed),
                            "Case evidence is outside declared navigation")
     sessions = plan["sessions"]
     rounds.require(isinstance(sessions, list) and sessions, "Missing planned sessions")
@@ -591,6 +598,10 @@ def generated_prompt(plan, manifest, session, bindings, templates):
                "cases": [{key: case[key] for key in
                           ("case_id", "occurrence_id", "reviewer_view_path", "evidence_ids")}
                          for case in manifest["cases"]]}
+    if manifest.get("schema") == rounds.presentations.MANIFEST_SCHEMA:
+        # This is the reconstructed visible directory, never the private receipt
+        # or an alternate proof input. checked_plan already replayed its binding.
+        context["evidence_presentation_directory"] = manifest["presentations"]["directory"]
     adjudication = plan["phase"] == "evidence_adjudication"
     if adjudication:
         rounds.require(plan.get("schema") == ADJUDICATION_PLAN_SCHEMA

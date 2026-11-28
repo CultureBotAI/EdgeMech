@@ -13,19 +13,69 @@ import pytest
 from test_m5_adjudication_invocation import adjudication as adjudication
 from test_m5_adjudication_invocation import authored_round as authored_round
 from test_m5_adjudication_invocation import round_inputs as round_inputs
+from test_science_evidence_views_20261128 import owner
 from test_science_package_builder_20261128 import bind_synthetic_sources
 
 builder = importlib.import_module("assemble_scientific_phase_20261128")
 
 
 @pytest.fixture(autouse=True)
-def source_runtime(round_inputs, monkeypatch):
+def source_runtime(round_inputs, monkeypatch, request):
     # Bind the synthetic process before inherited readiness pins its inventory.
     rounds, root, _, _, _, put = round_inputs
     bind_synthetic_sources(builder, root, monkeypatch)
     paths = [item["path"] for item in builder.worker.execution_inventory(root)]
     freeze = rounds.freeze
+    presentation_mode = getattr(request, "param", None) == "presentation"
+    def presentation_extension(config):
+        adapter = rounds.presentations
+        original, payload = owner()
+        put("presentation/owner-original.json", original)
+        put("presentation/owner-view.json", payload)
+        config["files"].append({"path": "presentation/owner-original.json", "role": "authority",
+                                "version": "synthetic historical result", "evidence_ids": [],
+                                "visibility": "coordinator_only"})
+        for item in config["files"]:
+            if item["path"] in adapter.LOADED:
+                item["visibility"] = "coordinator_only"
+        original_plan = rounds.read(root, ".temp/original-package/plan.json")
+        original_plan["read_paths"] += ["presentation/owner-view.json", "presentation/directory.json"]
+        put(".temp/original-package/plan.json", original_plan)
+        put("presentation/source-config.json", config)
+        freeze(root, "presentation/source-config.json", "presentation/source-manifest.json")
+        source_pin = builder.pin(root, "presentation/source-manifest.json")
+        receipt, directory = adapter.compose(root, source_pin, [{
+            "source_path": "presentation/owner-original.json",
+            "view": builder.pin(root, "presentation/owner-view.json"),
+            "mode": adapter.projection.OWNER_METHOD}])
+        put("presentation/receipt.json", receipt)
+        put("presentation/directory.json", directory)
+        bindings = {"source_manifest": source_pin,
+                    "receipt": builder.pin(root, "presentation/receipt.json"),
+                    "directory": builder.pin(root, "presentation/directory.json")}
+        config["files"].extend([
+            {"path": source_pin["path"], "role": "source_manifest_provenance", "visibility": "coordinator_only"},
+            {"path": bindings["receipt"]["path"], "role": "evidence_presentation_receipt", "visibility": "coordinator_only"},
+            {"path": bindings["directory"]["path"], "role": "evidence_presentation_directory", "visibility": "reviewer"},
+            {"path": "presentation/owner-view.json", "role": "evidence_view", "visibility": "reviewer"}])
+        config.update({"manifest_schema": adapter.MANIFEST_SCHEMA, "presentations": bindings})
+
     def with_sources(root, config_path, output):
+        if presentation_mode and config_path == ".temp/adjudication/config.json":
+            config = rounds.read(root, config_path)
+            initial = rounds.read(root, ".temp/original-package/manifest.json")
+            present = {item["path"] for item in config["files"]} | {
+                rounds.PROTOCOL, rounds.COHORT, "docs/record-review-profile.md",
+                "scripts/adhoc/calibration_round_20261116.py"}
+            config["files"] += [{k: v for k, v in item.items() if k != "sha256"}
+                                for item in initial["files"] if item["path"] not in present]
+            config.update({"manifest_schema": initial["schema"], "presentations": initial["presentations"]})
+            plan = rounds.read(root, ".temp/adjudication/plan.json")
+            plan["read_paths"] = sorted({rounds.PROTOCOL} | {
+                item["path"] for item in config["files"] if item.get("visibility") == "reviewer"})
+            put(".temp/adjudication/plan.json", plan)
+            put(config_path, config)
+            return freeze(root, config_path, output)
         if config_path != ".temp/original-package/config.json":
             return freeze(root, config_path, output)
         config = rounds.read(root, config_path)
@@ -33,6 +83,8 @@ def source_runtime(round_inputs, monkeypatch):
             "scripts/adhoc/calibration_round_20261116.py"}
         config["files"] += [{"path": path, "role": "proof_adapter"}
                             for path in paths if path not in present]
+        if presentation_mode:
+            presentation_extension(config)
         target = root / config_path
         if target.exists():
             target.chmod(0o600)
@@ -82,6 +134,26 @@ def test_readonly_plan_replays_lineage_without_output(phase_inputs):
     assert planned["phase_plan"]["schema"] == builder.invocation.ADJUDICATION_PLAN_SCHEMA
     assert planned["phase_plan"]["adjudication"] == spec["typed_results"]
     assert not (root / spec["output"]).exists()
+
+
+@pytest.mark.parametrize("source_runtime", ["presentation"], indirect=True)
+def test_v2_phase_preserves_complete_initial_presentation_and_native_lineage(phase_inputs):
+    root, spec, _, _ = phase_inputs
+    original = builder.document(root, spec["initial_manifest"]["path"])
+    assert original["schema"] == builder.rounds.presentations.MANIFEST_SCHEMA
+    before = {item["path"]: builder.pin(root, item["path"])["sha256"] for item in original["files"]}
+    result = run(phase_inputs, write=True)
+    plan, manifest, _ = builder.invocation.checked_plan(root, result["phase_launch_manifest"]["path"],
+                                                       result["instructions"]["path"])
+    assert manifest["schema"] == original["schema"]
+    assert manifest["presentations"] == original["presentations"]
+    assert manifest["cases"] == original["cases"]
+    assert "presentation/directory.json" in plan["read_paths"]
+    assert "presentation/owner-original.json" not in plan["read_paths"]
+    assert all(builder.pin(root, path)["sha256"] == sha for path, sha in before.items())
+    assert result["initial_canonical_pairs_required"] == 20
+    assert result["separate_final_drafts_required"] == 10
+    assert result["live_saves"] == result["scoring_runs"] == result["agents_launched"] == 0
 
 
 def test_exclusive_phase_replays_full_native_contract_and_preserves_originals(phase_inputs):
