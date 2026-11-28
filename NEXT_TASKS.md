@@ -1,5 +1,21 @@
 # Edge-review next tasks
 
+**Actual retained-input specification — 2026-11-28:** the separate
+[authoring plan](docs/plans/science-input-specification-20261128.md) and
+[validation](docs/validation/science-input-specification-20261128.md) bind an
+explicit role policy to all380 original members without editing historical pins.
+The author and unchanged native compiler produced a private read-only plan over
+all220 co-located indexed inputs,10 original cases and65 evidence identifiers.
+The mapping retains141 original inputs, binds142 runtime members separately and
+keeps97 members historical-only. All aliases and old-view mappings remain explicit.
+Code validation passed17focused,2,053complete and17independent focused tests;
+lint,16contracts,offline builds and actual-base seven-pair preservation passed.
+Independent resulting-artifact and final publication review remain. No compiler
+write, source freeze, reviewer launch, scientific SAVE or scoring was performed.
+Next, review this exact private plan and content/navigation limits before a
+separately bounded compilation/freeze invocation. Global A/B accounting does not
+block this excluded preparation; it supplies no production or calibration credit.
+
 **Native source-freeze expected-pin wrapper — 2026-11-28:** the
 [plan](docs/plans/science-source-freeze-20261128.md) and
 [validation](docs/validation/science-source-freeze-20261128.md) add a separate
@@ -8,9 +24,10 @@ runtime/input hashes are enforced before and after native execution; every outpu
 row/case must match compiled expectations. Synthetic validation passed39focused,
 2,036complete and39independent focused tests, with lint,16contracts,offline builds
 and all seven actual-base canonical pairs preserved. Source/privacy/preservation
-review passed. Final narrative/publication and exact public-head review remain;
-no actual retained-input freeze or scientific package was executed. Next, review
-the bounded real-input co-location/role plan and exact private configuration.
+review passed. Publication and independent exact-head readback completed in draft
+PR249 at `acdc06636549c1a5e8b1d314e8fb1b1e6a2c1590`; hosted CI passed2,036tests.
+No actual retained-input freeze or scientific package was executed. The separate
+authoring increment above now supplies an exact private read-only input plan.
 No additional canonical SAVE/scoring, reviewer launch or merge is authorized.
 
 **Separate source-input compiler — 2026-11-28:** the
