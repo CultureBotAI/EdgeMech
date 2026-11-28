@@ -167,7 +167,9 @@ def plan(root, spec_path, expected_sha):
             require(files[path]["sha256"] == sha, "Staging index contradicts historical pin")
     cases, view_mapping, required = cases_and_required(root, old, files, ids)
     runtime_files = {pin["path"]: pin["sha256"] for pin in runtime["execution_files"]}
-    for path in base.rounds.RUNTIME_PATHS | base.FIXED | {"pyproject.toml", "uv.lock"}:
+    # Issue251: this insertion order later becomes the authoritative files list.
+    # Preserve historical rows; make added runtime members stable across processes.
+    for path in sorted(base.rounds.RUNTIME_PATHS | base.FIXED | {"pyproject.toml", "uv.lock"}):
         runtime_files[path] = base.binding(root, path)["sha256"]
     require(isinstance(spec["decisions"], list), "Explicit historical dispositions required")
     decisions, retained = {}, {}

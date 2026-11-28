@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-28",
+  "issues": [251, 220, 228],
+  "purpose": "Preserve exact native source-plan member ordering across fresh Python processes",
+  "source": "scripts/adhoc/compile_science_source_inputs_20261128.py",
+  "tests": "tests/test_science_source_inputs_20261128.py",
+  "actual_base": "b6c30412c6709fd640b09708ffd785e4d5d9951c",
+  "historical_source_sha256": "7e4f30e9a1e3edff89307d654550fab285819d37ce043d76dff90d0639100b34",
+  "inputs": "Same frozen synthetic native input fixture in fresh interpreters with distinct PYTHONHASHSEED values",
+  "outputs": "Native read-only plans and retained offline regression receipts; no actual input mutation",
+  "source_sha256": "1abfc86ce56934ad2d57fdb224645d06bf9ef284ee79dd0f4b7a7e221ac4fb79",
+  "tests_sha256": "e9fe0bea7722b3305d01b0876991b4c296ed3c528f0233c808a94d73e0ddbc6f",
+  "validation": {
+    "full_suite": {"passed": 2054, "seconds": 396.58, "exit_code": 0,
+      "receipt_sha256": "9daa00d594fbd7b7ebfbd5e12d96c65baffe61d5ca7b65eaca4f510b7f0f46dd",
+      "stdout_sha256": "71ac9c50c12b3a3c49e3189d4f5e85ca6fd5d9d6978658f44741cc139abdb6be"},
+    "independent_focused": {"passed": 91, "seconds": 24.22, "exit_code": 0},
+    "independent_pre_fix": {"failed": 1, "seconds": 9.49, "exit_code": 1,
+      "meaning": "All five child plans parsed successfully before intended cross-process equality assertion failed"},
+    "independent_report_sha256": "5589018a3285d9291dec0ce539a85fc1a232660cd5f59301cc6f1e2e58ccbdf5",
+    "contracts": 16, "lint": "PASS", "offline_wheel_sdist": "PASS",
+    "actual_base_canonical_pairs_preserved": 7,
+    "publication_and_runtime_transition": "Separate exact candidate/head and prospective runtime/input reviews required"
+  },
+  "original_runtime_preserved": true,
+  "compiler_writes": 0,
+  "source_freezes": 0,
+  "canonical_saves": 0,
+  "scoring_runs": 0,
+  "production_coverage": 0
+}
