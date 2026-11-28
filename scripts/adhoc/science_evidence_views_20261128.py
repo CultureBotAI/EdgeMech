@@ -1,0 +1,165 @@
+"""Replay two inspected JSON presentation projections without altering evidence IDs.
+
+Purpose: #220 content-preserving scientific-package presentation; #228 provenance.
+Date: 2026-11-28. Inputs: exact original/presentation UTF-8 JSON bytes and a
+declared supported projection. Outputs: deterministic digest/omission descriptor.
+No I/O, execution of source text, mutation, paper admission or scientific verdict.
+Original identities and native package integration remain the caller's explicit
+responsibility; this descriptor alone is not navigation or execution approval.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from decimal import Decimal, InvalidOperation
+
+HELPER = "scripts/adhoc/science_evidence_views_20261128.py"
+SCHEMA = "edgemech-evidence-presentation/v1"
+MAX_BYTES = 4 * 1024 * 1024
+CATALOGUE = "tavily-catalogue-structured/v1"
+OWNER_METHOD = "owner-method-without-executable/v1"
+OWNER_KEYS = frozenset({
+    "actual_method_output", "artifact_pins", "evidence_scope", "helper_sha256",
+    "input_pins", "limits", "occurrence_id", "ontology_mapping", "packet_pins",
+    "parsed_values", "producer_history", "raw_line", "runtime", "source_receipt_sha256",
+    "source_tax_name", "summaries", "transform_data_row", "transform_physical_line",
+})
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError("Evidence presentation: " + message)
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def nonfinite(_value):
+    raise ValueError("Evidence presentation: nonfinite JSON number")
+
+
+class Number:
+    """A finite JSON number with its original integer/decimal token retained."""
+
+    def __init__(self, token, kind):
+        require(len(token) <= 4096, "numeric token exceeds bound")
+        require(Decimal(token).is_finite(), "nonfinite JSON number")
+        self.token, self.kind = token, kind
+
+
+def document(raw):
+    require(isinstance(raw, bytes) and 0 < len(raw) <= MAX_BYTES, "bounded JSON bytes required")
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique,
+                          parse_int=lambda token: Number(token, "integer"),
+                          parse_float=lambda token: Number(token, "decimal"),
+                          parse_constant=nonfinite)
+    except (UnicodeError, json.JSONDecodeError, InvalidOperation, RecursionError):
+        raise ValueError("Evidence presentation: malformed or excessive JSON") from None
+
+
+def tagged(value):
+    """Exact JSON values with bool/int and decimal precision/sign distinguished."""
+    if isinstance(value, dict):
+        return ["object", [[key, tagged(value[key])] for key in sorted(value)]]
+    if isinstance(value, list):
+        return ["array", [tagged(item) for item in value]]
+    if isinstance(value, Number):
+        return [value.kind, value.token]
+    if value is None:
+        return ["null"]
+    if type(value) is bool:
+        return ["boolean", value]
+    if type(value) is int:
+        return ["integer", str(value)]
+    require(isinstance(value, str), "unsupported JSON value")
+    return ["string", value]
+
+
+def value_digest(value):
+    encoded = json.dumps(tagged(value), ensure_ascii=True, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def text(value):
+    return isinstance(value, str) and bool(value)
+
+
+def catalogue(original):
+    require(isinstance(original, dict) and set(original) == {"tool", "arguments", "result"},
+            "unsupported catalogue envelope")
+    require(original["tool"] == "mcp__tavily__tavily_tavily_extract", "wrong catalogue tool")
+    args, result = original["arguments"], original["result"]
+    require(isinstance(args, dict) and set(args) == {"urls", "format"}
+            and args["format"] == "text" and isinstance(args["urls"], list)
+            and len(args["urls"]) == 1 and text(args["urls"][0]), "unsupported catalogue request")
+    require(isinstance(result, dict) and set(result) == {"content", "structuredContent", "isError"}
+            and result["isError"] is False, "catalogue response is not successful")
+    content, structured = result["content"], result["structuredContent"]
+    require(isinstance(content, list) and len(content) == 1
+            and isinstance(content[0], dict) and set(content[0]) == {"type", "text"}
+            and content[0]["type"] == "text" and text(content[0]["text"]),
+            "unsupported encoded catalogue response")
+    require(isinstance(structured, dict) and set(structured) == {
+        "results", "failed_results", "response_time", "request_id", "auth_mode"},
+        "unsupported structured catalogue response")
+    duplicate = document(content[0]["text"].encode("utf-8"))
+    require(tagged(duplicate) == tagged(structured), "catalogue representations disagree")
+    require(structured["failed_results"] == [] and isinstance(structured["results"], list)
+            and len(structured["results"]) == 1, "catalogue result is failed or ambiguous")
+    item = structured["results"][0]
+    require(isinstance(item, dict) and set(item) == {"url", "title", "raw_content", "images"}
+            and item["url"] == args["urls"][0] and text(item["title"])
+            and text(item["raw_content"]) and isinstance(item["images"], list)
+            and all(text(value) for value in item["images"]), "invalid catalogue content")
+    elapsed = structured["response_time"]
+    require(isinstance(elapsed, Number) and Decimal(elapsed.token) >= 0
+            and text(structured["request_id"]) and text(structured["auth_mode"]),
+            "invalid catalogue operational metadata")
+    payload = {key: structured[key] for key in ("results", "failed_results")}
+    omitted = {"/tool": original["tool"], "/arguments": args,
+               "/result/content": content, "/result/isError": result["isError"]}
+    omitted.update({"/result/structuredContent/" + key: structured[key]
+                    for key in ("response_time", "request_id", "auth_mode")})
+    return payload, omitted, ["/result/structuredContent/results",
+                              "/result/structuredContent/failed_results"]
+
+
+def owner_method(original):
+    require(isinstance(original, dict) and set(original) == OWNER_KEYS,
+            "unsupported owner-method result")
+    runtime = original["runtime"]
+    require(isinstance(runtime, dict) and set(runtime) == {"executable", "python"}
+            and text(runtime["executable"]) and runtime["executable"].startswith("/")
+            and text(runtime["python"]), "invalid historical runtime")
+    require(text(original["evidence_scope"]) and isinstance(original["limits"], list)
+            and original["limits"] and all(text(value) for value in original["limits"]),
+            "missing historical evidence limits")
+    payload = {**original, "runtime": {"python": runtime["python"]}}
+    retained = ["/" + key for key in sorted(OWNER_KEYS - {"runtime"})] + ["/runtime/python"]
+    return payload, {"/runtime/executable": runtime["executable"]}, retained
+
+
+def describe(original_raw, presentation_raw, mode):
+    """Verify exact content and return hashes only, never omitted private values."""
+    original, presentation = document(original_raw), document(presentation_raw)
+    require(isinstance(mode, str) and mode in {CATALOGUE, OWNER_METHOD},
+            "unsupported projection mode")
+    projected, omitted, retained = (catalogue if mode == CATALOGUE else owner_method)(original)
+    require(tagged(projected) == tagged(presentation), "presentation content changed")
+    return {
+        "schema": SCHEMA, "mode": mode,
+        "source_sha256": hashlib.sha256(original_raw).hexdigest(),
+        "presentation_sha256": hashlib.sha256(presentation_raw).hexdigest(),
+        "retained_source_pointers": retained,
+        "omitted_fields": [{"pointer": pointer, "value_sha256": value_digest(value)}
+                           for pointer, value in sorted(omitted.items())],
+        "omitted_value_hash_encoding": "type-tagged-json/v1; sorted keys; ASCII; compact separators",
+        "scope": "content_projection_not_native_proof_admission_or_scientific_verdict",
+    }

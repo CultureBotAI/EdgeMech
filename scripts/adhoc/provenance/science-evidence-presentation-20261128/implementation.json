@@ -1,0 +1,42 @@
+{
+  "purpose": "Preserve original scientific evidence identities while exposing strictly reconstructed, ID-free presentations through native package navigation",
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "base_commit": "8b45290866b41c837544b28927bd65e28065e070",
+  "inputs": "Externally pinned build specification, original v1 source manifest, exact original/view bytes, complete case/ID/version/alias bindings and co-located committed implementation",
+  "outputs": "Read-only projection/receipt/directory replay; explicit v2 initial/phase candidates only through existing exclusive writers and native readback; no proof identity replacement",
+  "helpers": [
+    {"path": "scripts/adhoc/science_evidence_views_20261128.py", "sha256": "7c909d5e90ae8537e673834474ba7b0fd35a6ad497f50488502228bcd354fd9e", "new": true},
+    {"path": "scripts/adhoc/science_evidence_presentations_20261128.py", "sha256": "c0399faf8d20ec9d2414e9452587f8bde77f44ceb625a8c9d21e35997e94ec63", "new": true},
+    {"path": "scripts/adhoc/calibration_round_20261116.py", "sha256": "81f4227dbfa9149294730993d6788d36f24596d922703adf837f43c840fee405", "before_sha256": "f9971d269f9b78b0e751fd14fd78f456a90c7b61cbfa436eaac82fc3407ffa26"},
+    {"path": "scripts/adhoc/scientific_invocation_20261117.py", "sha256": "342ecbfa9a2e52aaedc4e0bf40f557452b317f822efea49a793c3e6ad4793dfc", "before_sha256": "8e42abb10e6a6d20a5f4542ae2a063fa9bd0276787fd111322e07dce04578e5b"},
+    {"path": "scripts/adhoc/assemble_scientific_package_20261128.py", "sha256": "8f470dac4cfd72d048ebc2c10c8a13356b1e6f1c94fec0412d7417a31b0be7db", "before_sha256": "c5671dd70e55120ffdf6b3334e9583dd995a29460290353742a2fab8dbb89f27"},
+    {"path": "scripts/adhoc/assemble_scientific_phase_20261128.py", "sha256": "cb0cf41b5d723aae17171210c74a421b42b954a02263ef5d625c3151ed2161d0", "before_sha256": "c5fba1cc9e35ecd49c463cb908e2ab5d2792e219d3b6b81f65dd490725ae3973"}
+  ],
+  "tests": [
+    {"path": "tests/test_science_evidence_views_20261128.py", "sha256": "e97761149a1d8804a6036bae62bf9932403c01de2712a6737af8a553d8a40995"},
+    {"path": "tests/test_science_evidence_presentations_20261128.py", "sha256": "25dfaab0e96c4ea88df53ad9aa47d57afccdb8db12d355378282c140ad0c69c6"},
+    {"path": "tests/test_science_presentation_integration_20261128.py", "sha256": "91ad312c7143cc77a9f66a36cad15093a3b855ee474fc50a27ec54761342f5ba"},
+    {"path": "tests/test_science_phase_builder_20261128.py", "sha256": "0d389d6d8123b14218cb8f853f9020289171e920d81250aeb7b7273e862c6aba"}
+  ],
+  "retained_pre_fix": [
+    {"finding": "numeric-token-normalization", "helper_sha256": "8786c863c25681c251cc1e354ef6f79f64900cfe1c8adb7efea5160c600a6aa2", "receipt_sha256": "41ace9442ff225d821b554d56a7b50b0659cef6b47bc13df73f9573ed400be29", "result": "Two meaningful failures for exponent spelling/signed integer zero; one control passed; exit1"},
+    {"finding": "EVIDENCE-PRESENTATION-ALIAS-VISIBILITY-001", "helper_sha256": "4a9fde11b51df98520bacffef2cbb756f3a621031344aa8fe9274ade23a1e24b", "receipt_sha256": "38bb67b383605769a4bdaef99b68e09d252e9fd5976306b1045449c54e9f5c64", "result": "Three meaningful visible-alias failures; two controls passed; exit1", "successor_independent_disposition": "Closed for the exact repaired source"}
+  ],
+  "focused": {"receipt_sha256": "01dff2d7cfa0e4a40fda80b187fac8c3d200eee442c6a3d15ebe2e3fab9915c0", "result": "246passed93.21s; exit0"},
+  "full_suite": {"receipt_sha256": "c26c91e67fbbda4c45e0785804d3c882afd2175698342f22027ff54e6a403c45", "stdout_sha256": "938c5fd0b089334b0063d8eda34c047f7c5ce121a2a7d8c76c27f10f2e1511d0", "result": "2163passed419.21s; exit0; empty stderr", "started_at_utc": "2026-11-28T20:50:11.814615Z", "finished_at_utc": "2026-11-28T20:57:11.742094Z"},
+  "independent_source_review": {"report_sha256": "4fd1aa657cfa41137a51b6b937b926339d23710c78694a1a43b8ab6c6dfca2a2", "completion_sha256": "549828075c0edb8a810bf215374b2abb52ba260a0deb5c9a3d2614c6ceb4eee3", "focused_receipt_sha256": "f12d32307dc32876395ddd7b332eb6fb6f48388de667484a2f023268a46c3a4e", "result": "Exact eleven-file source scope PASS;246independent focused tests90.20s; all14actual-base canonical files preserved; alias finding closed", "scope_limit": "Full phase positive fixture uses an unassociated witness; case-bound and shared-alias coverage is exercised in initial/component tests"},
+  "maintained_lint_receipt_sha256": "3e6a5f919662889e8e313ee12ba56efa30792daabdf4a306e1b54cf32112a99c",
+  "contracts_receipt_sha256": "c5f0db143d06fa1cfe76994e588f4df3eb81ee9a96ec750f80695bc340c68693",
+  "canonical_receipt_sha256": "5fa35a59cae42e8046448dcb3dfc0d3a11041203d375d1fcd4a09211985efbc8",
+  "build_and_publication_binding": "Final snapshot/build, narrative review and exact public-head evidence are retained separately to avoid self-referential hashes; no live runtime transition follows from those engineering checks",
+  "privacy": "Public source and sanitized digest/result mapping only; exact originals, full bodies, operational mappings, prior executed source and failed receipts remain private",
+  "historical_execution_recreated": false,
+  "live_package_operations": 0,
+  "new_source_freezes": 0,
+  "scientific_saves": 0,
+  "scoring_runs": 0,
+  "production_coverage": 0,
+  "thresholds_changed": false,
+  "merge_or_release": false
+}

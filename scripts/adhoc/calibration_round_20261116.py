@@ -21,6 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).absolute().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
+import science_evidence_presentations_20261128 as presentations  # noqa: E402
+
+from edgemech.census import _read_handle  # noqa: E402
 from edgemech.occurrence_packet import validate_packet  # noqa: E402
 from edgemech.occurrence_review import CATEGORIES, DETAILS  # noqa: E402
 
@@ -82,7 +85,16 @@ def unique_object(pairs):
 
 
 def read(root, path):
-    return json.loads(safe(root, path).read_bytes(), object_pairs_hook=unique_object)
+    return json.loads(input_bytes(root, path), object_pairs_hook=unique_object)
+
+
+def input_bytes(root, path):
+    # Preserve regular input semantics while preventing a swapped FIFO from
+    # blocking the new presentation replay before validation can refuse it.
+    with _read_handle(safe(root, path)) as stream:
+        value = stream.read(64 * 1024 * 1024 + 1)
+    require(len(value) <= 64 * 1024 * 1024, "Round input exceeds bounded member size")
+    return value
 
 
 def write(root, path, value=None, *, raw=None):
@@ -100,7 +112,7 @@ def write(root, path, value=None, *, raw=None):
 
 def baseline(root):
     for path, sha in PINS.items():
-        require(digest(safe(root, path).read_bytes()) == sha, "Preregistered baseline changed")
+        require(digest(input_bytes(root, path)) == sha, "Preregistered baseline changed")
     return read(root, PROTOCOL), read(root, COHORT)
 
 
@@ -136,6 +148,15 @@ def reviewer_view(root, case, packet, paths):
 def freeze(root, config_path, output):
     protocol, cohort = baseline(root)
     config = read(root, config_path)
+    manifest_schema = config.get("manifest_schema", SCHEMA)
+    require(manifest_schema in {SCHEMA, presentations.MANIFEST_SCHEMA}, "Unsupported round schema")
+    if manifest_schema == presentations.MANIFEST_SCHEMA:
+        require(set(config) == {"manifest_schema", "round_id", "package_purpose", "files",
+                                "cases", "presentations"}
+                and config["package_purpose"] == "scientific_calibration_candidate",
+                "Invalid presentation-bearing freeze configuration")
+    else:
+        require("presentations" not in config, "Presentation semantics require a new round schema")
     text(config.get("round_id"), "round_id")
     declared = config["files"]
     require(isinstance(declared, list), "Files must be a list")
@@ -156,7 +177,7 @@ def freeze(root, config_path, output):
             text(eid, "evidence ID")
             require(eid not in evidence, "Evidence ID binds more than one input")
             evidence.add(eid)
-        files.append({**item, "sha256": digest(safe(root, path).read_bytes())})
+        files.append({**item, "sha256": digest(input_bytes(root, path))})
     require({"instructions", "proof_adapter", "authority", "evidence"}
             <= {item["role"] for item in files}, "Incomplete common evidence package")
     require(RUNTIME_PATHS <= paths,
@@ -176,7 +197,7 @@ def freeze(root, config_path, output):
         reviewer_view(root, case, packet, paths)
         for pin in packet["inputs"].values():
             require(pin["path"] in paths, "Unpinned packet input")
-            require(digest(safe(root, pin["path"]).read_bytes()) == pin["sha256"],
+            require(digest(input_bytes(root, pin["path"])) == pin["sha256"],
                     "Packet input changed")
         ids = case["evidence_ids"]
         require(isinstance(ids, list) and len(ids) == len(set(ids)) and set(ids) <= evidence,
@@ -189,7 +210,7 @@ def freeze(root, config_path, output):
         if "reviewer_view_path" in case:
             cases[-1]["reviewer_view_path"] = case["reviewer_view_path"]
     require(seen == originals.keys(), "Every original case is required")
-    manifest = {"schema": SCHEMA, "round_id": config["round_id"],
+    manifest = {"schema": manifest_schema, "round_id": config["round_id"],
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "cohort_id": protocol["cohort_id"], "files": files, "cases": cases,
                 "scientific_status": "unassessed", "thresholds_changed": False,
@@ -198,13 +219,23 @@ def freeze(root, config_path, output):
         require(config["package_purpose"] in {
             "engineering_prerequisites", "scientific_calibration_candidate"}, "Invalid package purpose")
         manifest["package_purpose"] = config["package_purpose"]
+    if manifest_schema == presentations.MANIFEST_SCHEMA:
+        manifest["presentations"] = config["presentations"]
+        presentations.validate(root, json.dumps(manifest, allow_nan=False).encode())
+    else:
+        presentations.legacy(manifest)
     return {"manifest_sha256": write(root, output, manifest), "path": output}
 
 
 def verify(root, manifest_path, case_id=None):
     _, cohort = baseline(root)
     manifest = read(root, manifest_path)
-    require(manifest.get("schema") == SCHEMA, "Invalid round manifest")
+    require(manifest.get("schema") in {SCHEMA, presentations.MANIFEST_SCHEMA}, "Invalid round manifest")
+    presentation_replay = None
+    if manifest["schema"] == presentations.MANIFEST_SCHEMA:
+        presentation_replay = presentations.validate(root, input_bytes(root, manifest_path))
+    else:
+        presentations.legacy(manifest)
     originals = {c["case_id"]: c for c in cohort["cases"]}
     require(len(manifest["cases"]) == len(originals), "Missing/repeated manifest case")
     require({c["case_id"] for c in manifest["cases"]} == originals.keys(), "Cohort changed")
@@ -214,7 +245,7 @@ def verify(root, manifest_path, case_id=None):
             "Missing required adapter/runtime pins: "
             + ", ".join(sorted(RUNTIME_PATHS - set(paths))))
     for pin in manifest["files"]:
-        require(digest(safe(root, pin["path"]).read_bytes()) == pin["sha256"],
+        require(digest(input_bytes(root, pin["path"])) == pin["sha256"],
                 f"Pinned input changed: {pin['path']}")
     if case_id is not None:
         require(case_id in originals, "Unknown canary case")
@@ -233,9 +264,12 @@ def verify(root, manifest_path, case_id=None):
         require(all(pin["path"] in paths for pin in packet["inputs"].values()),
                 "Unpinned packet input")
         results.append({"case_id": case["case_id"], **validate_packet(packet, root=root)})
-    return {"manifest_sha256": digest(safe(root, manifest_path).read_bytes()),
-            "input_hashes_verified": len(paths), "packet_replay": results,
-            "scope": "input_and_packet_replay_only_not_proof_replay_or_entailment"}
+    result = {"manifest_sha256": digest(input_bytes(root, manifest_path)),
+              "input_hashes_verified": len(paths), "packet_replay": results,
+              "scope": "input_and_packet_replay_only_not_proof_replay_or_entailment"}
+    if presentation_replay is not None:
+        result["evidence_presentations"] = presentation_replay
+    return result
 
 
 def validate_assertion_basis(assessment):

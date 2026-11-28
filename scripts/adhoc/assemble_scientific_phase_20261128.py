@@ -31,7 +31,8 @@ from edgemech.census import _read_handle
 
 ROOT = Path(__file__).resolve().parents[2]
 # Load the real lazy validation closure before taking import-observed pins.
-SOURCE_HELPERS = (rounds, views, views.original, views.prior, worker, invocation, seals, pairs)
+SOURCE_HELPERS = (rounds, rounds.presentations, rounds.presentations.projection,
+                  views, views.original, views.prior, worker, invocation, seals, pairs)
 SOURCE_BINDING = source_binding.SourceBinding(globals(), SOURCE_HELPERS)
 SCHEMA = "edgemech-scientific-phase-build/v1"
 HELPER = "scripts/adhoc/assemble_scientific_phase_20261128.py"
@@ -180,6 +181,9 @@ def plan(root, specification, expected):
                   "read_paths": sorted(navigation | {template_path}), "adjudication": typed}
     preview = {"round_id": original["round_id"], "cases": original["cases"],
                "cohort_id": original["cohort_id"], "created_at": utc()}
+    if "presentations" in original:
+        preview["schema"] = original["schema"]
+        preview["presentations"] = original["presentations"]
     # Replay complete seals, identities, original runtimes, readiness lineage and
     # deterministic comparison before reserving any output. This writes nothing.
     invocation.adjudication_inputs(root, phase_plan, preview, files)
@@ -217,6 +221,7 @@ def unchanged(root, planned):
     for item in planned["files"]:
         rounds.require(pin(root, item["path"])["sha256"] == item["sha256"], "Retained input drifted")
     spec = planned["spec"]
+    rounds.verify(root, spec["initial_manifest"]["path"])
     rounds.require(session(root, spec["session"], planned["original"]["round_id"],
                            spec["attempt_id"], spec["typed_results"])
                    == planned["phase_plan"]["sessions"][0], "Session binding drifted")
@@ -243,9 +248,13 @@ def assemble(root, specification, expected, *, write=False):
                                      "scripts/adhoc/calibration_round_20261116.py"}]
     files += [{"path": template["path"], "role": "instructions", "visibility": "reviewer"},
               {"path": plan_pin["path"], "role": "scientific_instructions"}]
-    config = persist(root, prefix + "/freeze-config.json", {
+    freeze_config = {
         "round_id": planned["original"]["round_id"], "package_purpose": invocation.PURPOSE,
-        "cases": planned["original"]["cases"], "files": files})
+        "cases": planned["original"]["cases"], "files": files}
+    if "presentations" in planned["original"]:
+        freeze_config.update({"manifest_schema": planned["original"]["schema"],
+                              "presentations": planned["original"]["presentations"]})
+    config = persist(root, prefix + "/freeze-config.json", freeze_config)
     unchanged(root, planned)
     rounds.freeze(root, config["path"], planned["phase_plan"]["manifest_path"])
     flush(target)

@@ -1,5 +1,21 @@
 # Edge-review next tasks
 
+**Evidence presentations with original identities — 2026-11-28:** the
+[plan](docs/plans/science-evidence-presentation-20261128.md) and
+[validation](docs/validation/science-evidence-presentation-20261128.md) add
+strict, enumerated JSON projections, a reconstructed receipt/directory and
+explicit v2 package integration. Original IDs, bytes, roles, versions, cases and
+aliases remain fixed; views have no evidence IDs or new proof kind. Native
+preflight, freeze/verify, invocation and later-phase readback enforce the same
+contract. All raw aliases remain hidden. Two numeric-token and three alias
+pre-fix failures are retained. Validation passed2,163complete and246independent
+affected tests, maintained lint,16contracts and actual-base seven-pair
+preservation. Final build/publication evidence is recorded separately.
+Next prepare a separately reviewed actual runtime/input/presentation transition;
+preserve the accepted original source manifest/runtime in place. Source success
+is not package-content sufficiency, blinding, paper access, a scientific SAVE,
+calibration agreement or production credit. No additional live operation follows.
+
 **Case-evidence navigation preflight — 2026-11-28:** issue #253 records a
 read-only plan that accepted an incomplete case-evidence navigation subset and
 failed only after package writes. The separate
