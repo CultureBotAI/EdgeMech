@@ -182,6 +182,39 @@ def test_rejects_identity_navigation_and_namespace_errors_before_writes(package,
     assert not (root / ".temp").exists()
 
 
+@pytest.mark.parametrize("write", [False, True], ids=["plan", "write"])
+@pytest.mark.parametrize("omitted", ["authority.txt", "evidence.txt"])
+def test_case_evidence_navigation_refuses_before_package_reservation(package, write, omitted):
+    root, spec, spec_pin = package
+    source = root / spec["source_manifest"]["path"]
+    original = source.read_bytes()
+    # The remaining path is a nonempty, unique, valid-role subset. Its missing
+    # case-linked ID is already knowable before creating the initial package.
+    spec["reviewer_evidence_paths"].remove(omitted)
+    expected = spec_pin()
+    with pytest.raises(ValueError, match="Case evidence is outside declared navigation"):
+        builder.assemble(root, "build-spec.json", expected, write=write)
+    assert not (root / spec["output"]).parent.exists()
+    assert source.read_bytes() == original
+
+
+def test_unassociated_authority_can_remain_coordinator_only(package):
+    root, spec, spec_pin = package
+    extra = "additional-authority.txt"
+    (root / extra).write_text("Synthetic context without a case association.\n")
+    source_path = root / spec["source_manifest"]["path"]
+    source = builder.document(root, spec["source_manifest"]["path"])
+    source["files"].append({**builder.binding(root, extra), "role": "authority",
+                            "version": "fixture-1", "evidence_ids": ["unassociated"],
+                            "visibility": "coordinator_only"})
+    source_path.chmod(0o600)
+    source_path.write_text(json.dumps(source))
+    spec["source_manifest"] = builder.binding(root, spec["source_manifest"]["path"])
+    result = builder.assemble(root, "build-spec.json", spec_pin())
+    assert extra not in result["spec"]["reviewer_evidence_paths"]
+    assert not (root / spec["output"]).exists()
+
+
 def test_existing_ignored_session_and_existing_package_are_not_reused(package):
     root, spec, spec_pin = package
     planned = spec["reviewers"][0]

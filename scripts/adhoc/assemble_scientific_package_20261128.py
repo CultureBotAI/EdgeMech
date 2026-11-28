@@ -2,6 +2,7 @@
 """Assemble a fresh initial science-purpose candidate from verified local inputs.
 
 Purpose: #220 initial-package implementation, UTC2026-11-28; #228 provenance.
+Issue #253: reject incomplete case navigation during planning, before writes.
 Inputs: exact JSON build specification, retained manifest and current committed
 runtime, explicit future reviewer roots and distinct relative namespaces.
 Outputs: exclusive private initial manifest, neutral templates, plans, deferred
@@ -170,6 +171,16 @@ def plan(root, spec_path, expected_sha):
         relative(path)
         rounds.require(path in files and files[path]["role"] in {"authority", "evidence"},
                        "Reviewer navigation must name pinned authority or evidence")
+    # Match the downstream invocation contract before reserving any output.
+    # A valid-role subset can still omit evidence required by an original case.
+    for case in manifest["cases"]:
+        for evidence_id in case["evidence_ids"]:
+            matches = [pin for pin in manifest["files"]
+                       if evidence_id in pin.get("evidence_ids", [])]
+            rounds.require(len(matches) == 1, "Evidence binding is missing or ambiguous")
+            path = matches[0]["path"]
+            rounds.require(path in visible or path == case["packet_path"],
+                           "Case evidence is outside declared navigation")
     for pin in manifest["files"]:
         rounds.require(binding(root, pin["path"])["sha256"] == pin["sha256"],
                        "Source bytes changed")

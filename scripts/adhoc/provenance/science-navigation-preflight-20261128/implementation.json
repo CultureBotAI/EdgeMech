@@ -1,0 +1,58 @@
+{
+  "purpose": "Reject missing case-evidence navigation before science-package reservation",
+  "date": "2026-11-28",
+  "issues": [253, 220, 170, 228],
+  "base_commit": "fa79c6a8c7422998857e80814f621837fc7538d1",
+  "helper": {
+    "path": "scripts/adhoc/assemble_scientific_package_20261128.py",
+    "sha256": "c5671dd70e55120ffdf6b3334e9583dd995a29460290353742a2fab8dbb89f27",
+    "before_sha256": "79b0e1de6a120378484ec4b1e0487ae43e919d1d857039c7c6cd3f9bbe0c5843"
+  },
+  "tests": {
+    "path": "tests/test_science_package_builder_20261128.py",
+    "sha256": "45b1d3bc25d283d60575d4cb2593bcca485eaede3df0cd4b2aa1e17226b3a8b3"
+  },
+  "inputs": "Exact build specification, retained source manifest, case/evidence bindings, explicit reviewer navigation and committed runtime",
+  "outputs": "Read-only plan or exclusive initial-package candidate; missing case evidence now refuses before reservation",
+  "pre_fix": {
+    "snapshot_manifest_sha256": "f8b2ba058cbd11078ba12029144337eada01f6753d6d6efebd81e5e833989f51",
+    "receipt_sha256": "ee3dca34d628c79fcbbb051c598dfc77e5fa973773f89f05787c8faba1c626f5",
+    "stdout_sha256": "0a50c199534889c9a8922b605101aa96e937ad54defeaa52822e3607d5d8279e",
+    "result": "4 expected failures in1.68s:2missing plan refusals and2partial-write assertions; exit1"
+  },
+  "focused": {
+    "receipt_sha256": "e27697df4e5a7edc22ccc7dd42f8095a9ac41ae9f9c5fc71590934c2c18324bf",
+    "stdout_sha256": "612eabce7b6aff16e056404f4dd95226c018d6f364dfe77130ba5ec2bef0967b",
+    "result": "31passed in3.73s; exit0"
+  },
+  "full_suite": {
+    "receipt_sha256": "1a33cbe74cb953475bcee945517f880f469995f8475026bf51c82900d3f8799a",
+    "stdout_sha256": "953bc237976591a06ab7b2bee34e5529c0fdde5794b9d25f9f22bc82bfddfdd4",
+    "result": "2059passed in394.75s; exit0; empty stderr"
+  },
+  "independent_review": {
+    "report_sha256": "035badddef2858beb4932a38a9cdd23088b5526894b217ef0ec72284b68bb18c",
+    "completion_sha256": "f44788871867e82d5a9451128a3a7f6c58b0980509f740fe32d453f95b7d445b",
+    "focused_receipt_sha256": "efde755a3bc3b781accbcce44968a25919455bf93956cb108b1955ff07294562",
+    "pre_fix_receipt_sha256": "bee6fa92c813cfc02d8d2eb3919c5267a17db0b2a28ff4ef85a07a74beebc6c3",
+    "result": "Source/test/plan PASS;31focused tests and4intended pre-fix failures;14base canonical files and582pre-fix snapshot pins checked"
+  },
+  "offline_build": {
+    "receipt_sha256": "80c9f15987e0144bb6e96a4395c8d42f4dec1d314f65027c1ea44d66dc116b99",
+    "snapshot_manifest_sha256": "4af3968eb7edf8a0463945ff16d0906c5a7a4018cd021c75bab741a0b6bb353d",
+    "wheel_sha256": "7e832a09e4458ae53685fa8871fd240283fd673520ab94d7bc0dbd52cda873b2",
+    "sdist_sha256": "2b2ec5aef8eb26b490bde3c0e29cb6f6b4fe8cc433aa7ed9469d21407b336a0c",
+    "result": "Offline wheel/sdist success; exact final code/test pins; snapshot precedes this digest-record update",
+    "final_candidate_binding": "Final publication snapshot/build and exact-head review retained separately, avoiding self-referential hashes"
+  },
+  "validation_status": "Engineering PASS:31focused/2059full/31independent/4pre-fix distinctions/lint/16contracts/append-only/offline builds; publication and exact-head disposition recorded separately",
+  "privacy": "Public source and sanitized digest mapping only; private invocation bindings, synthetic failures and original executed bytes retained separately",
+  "historical_execution_recreated": false,
+  "live_package_operations": 0,
+  "new_source_freezes": 0,
+  "scientific_saves": 0,
+  "scoring_runs": 0,
+  "production_coverage": 0,
+  "thresholds_changed": false,
+  "merge_or_release": false
+}
