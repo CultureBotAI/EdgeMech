@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "purpose": "Prospective expected-pin enforcement around maintained native source freeze and replay",
+  "source": "scripts/adhoc/freeze_science_source_20261128.py",
+  "tests": "tests/test_science_source_freeze_20261128.py",
+  "actual_base": "72a21ad62e64cc04845601b80d6023f6a4478c77",
+  "inputs": ["Exact completed compiler receipt SHA", "Original manifest/spec/routing/index lineage", "Current committed runtime and input pins", "Original protocol and cohort"],
+  "outputs": ["Read-only plan", "Exclusive private native manifest", "Native replay readback", "Completion or retained failure evidence"],
+  "source_sha256": "c4fa6030841774abf25b44753a004463689356a8f2236b95c4e21cc135d0c97e",
+  "test_sha256": "f7073e83f9462b4bc55dfa1c84ef6955f8cc9302eecbb34e0ace6a538c21b97c",
+  "validation": {
+    "focused": {"passed": 39, "seconds": 14.59, "exit_code": 0, "receipt_sha256": "977466cedf777016c7997c9cfc5b77cb4471195b5fe324e2d5d3562aa8cec4d0"},
+    "complete_suite": {"passed": 2036, "seconds": 384.28, "exit_code": 0, "receipt_sha256": "ad06687cae59c2caa538341eea09cdead13853bc15195027f4fef7ee8c645d3a"},
+    "independent_focused": {"passed": 39, "seconds": 11.91, "exit_code": 0, "receipt_sha256": "4787d990c04e608ff903106abc666dc2cfc3041e40658baf8f8fcff57d5b9bb4"},
+    "independent_source_privacy_preservation": "PASS; report42f0f1afefecfc7e3f943e1b6cba0b18ff6da1f4ecc02ac78c4ade2882c92bbc",
+    "maintained_lint": "PASS",
+    "contracts_verified": 16,
+    "offline_wheel_sdist": "PASS",
+    "actual_base_canonical_pairs_preserved": 7,
+    "limitation": "Synthetic source-freeze/packet replay only; no actual private compilation/freeze, proof/readiness or scientific approval"
+  },
+  "preserved_failed_invocation": "First focused command exited3 before collection because of a relative pytest cache path. Absolute-path successor passed without source/test changes; no pre-fix source regression claim.",
+  "publication_gate": "Final narrative delta and exact published-head independent review remain required; no merge/release",
+  "historical_execution_replayed": false,
+  "live_source_freeze_executed": false,
+  "canonical_saves": 0,
+  "scoring_runs": 0,
+  "production_coverage": 0,
+  "scientific_authorization": false,
+  "publication_scope": "Current source tree only; no historical Git sanitization claim"
+}
