@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "helper": "scripts/adhoc/compile_science_source_inputs_20261128.py",
+  "purpose": "Compile an exclusive source-freeze configuration while preserving historical runtime and evidence bindings",
+  "inputs": ["Exact specification", "Immutable historical manifest", "Retained staging index and routing note", "Clean committed executing source and native packet replay"],
+  "outputs": ["Read-only plan or exclusive private configuration", "Full historical member and case-view disposition mapping", "Original manifest and metadata copies", "Measured completion receipt"],
+  "historical_execution": "New source; no historical operation replayed or reconstructed",
+  "source_sha256": "7e4f30e9a1e3edff89307d654550fab285819d37ce043d76dff90d0639100b34",
+  "test_sha256": "30d3d4df95a4170849d105fcea2475ce8556d17a7fb5dda3100116fff320d8b9",
+  "actual_comparison_base": "2479b9bc85058c4f8552140c02bd15203eadff25",
+  "validation": {
+    "focused": {"passed": 34, "seconds": 4.53, "exit_code": 0, "receipt_sha256": "e7019e83912454eb29ec93f1944e5da23828700d46d5b645436f09a533be0ff8"},
+    "complete": {"passed": 1997, "seconds": 369.34, "exit_code": 0, "finished_utc": "2026-11-28T16:29:06.764984Z", "receipt_sha256": "4813d8cd66c0d9ded23f39d9524bbb2e0a0dfafd1fa1c968d9420baf2ee67f86", "stdout_sha256": "90f2a51853f1ce0c4cf4e5dcc12c459b0e850489a206c61f2c356609b42d2d94", "stderr_bytes": 0},
+    "independent_focused": {"passed": 34, "seconds": 5.23, "exit_code": 0, "receipt_sha256": "eb893f037c832c78b34c65330c098e7beb868d31d2a6e3072aba47c0597dd004"},
+    "independent_source_privacy_preservation": {"disposition": "SCOPED_PASS", "report_sha256": "e1cc5b5cf5567f6f79a06270f98d0a6b69a6d16e98e2122bd208fd6391b697e0", "completion_sha256": "2733db2477f1afd5d064d4936351176f07f7c475a821e89acd93df9bb93813b1"},
+    "lint": {"exit_code": 0, "receipt_sha256": "d24b3c13e09e42f5e77f27f76b9398ee52c017401334e6db22a5250abb34c82c"},
+    "maintained_ci_lint": {"scope": "src/edgemech tests scripts/adhoc", "exit_code": 0, "receipt_sha256": "545c0598861ce39a400a1ddb06fcf754b2b92f519ef956fc7d1ff4aa43d0b20d"},
+    "contracts": {"verified": 16, "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b", "receipt_sha256": "ab64c222be0de5033c27f6d260bdba0406825e484fb92f95d5f58b2215cb8f75"},
+    "offline_build": {"exit_code": 0, "receipt_sha256": "0c720fa4c6f0be27add58508623e9964eaa44d43b319c7a4badd074b645e1167", "snapshot_manifest_sha256": "762476018dac45aa3d9f12c30e2ee7ce6da04221f0112fa865c43f7aa181ea63", "wheel_sha256": "1bf11a6b0deeb6a9e62c0903dfdd0a6e17e0c2e2aa02db969695a49fef18f8ff", "sdist_sha256": "0157ca7881e32953e19df66e554725b64d1b1e763c3244245b6857ceee9214e7"},
+    "canonical": {"pairs": 7, "files": 14, "exit_code": 0, "unchanged": true, "receipt_sha256": "fbc1daafa5f91a15d66fb9c504f01f0611269f1c021e278203ff604b4a9b0805"},
+    "limits": "New compiler covered by this complete suite; prior PR247 suite was historical. Synthetic compilation/native replay only; no actual source freeze or same-clone readiness. Final narrative and exact publication readback remain separate."
+  },
+  "preserved_attempts": [
+    {"scope": "Focused01 expected diagnostic mismatch, correct refusal", "failed": 1, "passed": 28, "exit_code": 1, "receipt_sha256": "3867c105b786f93255d7324129b431d020831bae67af028f5af6f135caedffaf", "snapshot_sha256": "7e9f0b67e5ea91cedb386a77f72f02eea44981ed585ee415c1be06f7532ad950"},
+    {"scope": "Focused02 fixture import-order collection failure", "errors": 1, "exit_code": 2, "receipt_sha256": "195d4f998068afa901815a423a3307596d46c378b464825f8f993eda53115936", "snapshot_sha256": "8a8dbc5b7453c98a5fbfdad3f7908988411270714bc9dce520fddca37476d4fa"},
+    {"scope": "Lint01 test import order", "exit_code": 1, "receipt_sha256": "a39ebeb5cda26057d9f57e982f9e8c5866af2a2a75d1f661f8678052756e3ca4"}
+  ],
+  "actual_source_freeze": false,
+  "canonical_saves": 0,
+  "scoring_runs": 0,
+  "scientific_production_coverage": 0,
+  "merge_release": false,
+  "private_binding_policy": "Actual roots, native identities, retained bodies and invocation receipts remain private; this public source is parameterized"
+}
