@@ -1,15 +1,34 @@
 # Edge-review next tasks
 
+**Common science-purpose tooling candidate — 2026-11-28:** the
+[integration plan](docs/plans/science-tooling-integration-20261128.md) combines
+fresh initial-package assembly, typed phase assembly and concrete final
+authoring/citation/finalizer configuration. Original component candidates remain
+preserved. The compiler replays native inputs and binds existing inspected
+canaries; it executes no SAVE, scoring or worker. Independent review found a
+source-binding defect after the historical1,952-test candidate. The
+[repair and successor validation](docs/validation/science-source-binding-20261128.md)
+bind executing helpers/loaded consumers to the declared runtime and retain
+meaningful pre-fix failures. A second independent finding identified missing
+transitive phase consumers; its closure repair reproduced five missing refusals
+before correction. The final successor passed1,963complete tests,68focused
+tests,16contracts, maintained lint, offline builds and actual-base canonical
+append-only/readback. Earlier1,958/1,952results remain historical. Independent
+source/privacy/preservation review and exact published-head readback precede any
+actual scientific package freeze or fresh-clone readiness work. Original thresholds,
+twenty initial pairs and separate final drafts retain their existing meanings.
+
 **Accepted excluded partial canary — 2026-11-28:** after the owner resumed work
 and exact artifact/runtime review passed, the existing worker performed one
 native first-32 SAVE and CHECK. Independent readback accepted both persisted
 files and all six axes; the [validation record](docs/validation/first32-excluded-partial-canary-20261128.md)
 retains the exact scope, hashes and unsuccessful prior attempts. This is exposed,
 partial preparation, with unresolved original-generation fidelity and no
-paper-access or blinded-calibration credit. Finish reviewed source/provenance
-publication and exact-head readback without merging. Next, verify fresh36's
-identity and retained paper evidence for one preparation-only packet through the
-same worker; another canonical SAVE requires its own review and authorization.
+paper-access or blinded-calibration credit. Source/provenance publication and
+exact-head review completed in draft PR245 at
+`d878dd61a27bc703157e08ad6474f71bde91d2d6`, with successful hosted CI.
+The same worker completed fresh36 preparation; its draft is frozen for independent
+review. Another canonical SAVE requires its own review and authorization.
 The separate source/provenance branch is selected; preserve the original worker
 evidence branch and canonical pairs. Historical census complete-return evidence
 is accepted while outer FAILED1/child UNKNOWN remain unchanged. All694 unobserved

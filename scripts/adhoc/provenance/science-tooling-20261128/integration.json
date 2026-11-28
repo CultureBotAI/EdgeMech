@@ -1,0 +1,62 @@
+{
+  "schema": "edgemech-adhoc-provenance/v1",
+  "record_scope": "Historical combined16-file candidate before source-binding repair; original results preserved",
+  "successor_provenance": "scripts/adhoc/provenance/science-source-binding-20261128/repair.json",
+  "date": "2026-11-28",
+  "issues": [220, 228],
+  "classification": "COMBINED_SCIENCE_PURPOSE_TOOLING_OFFLINE_IMPLEMENTATION",
+  "purpose": "Integrate initial and typed-phase assembly with native final-authored/citation configuration and inspected-canary finalizer binding",
+  "inputs": "Exact original/phase manifests, complete original runtime and invocation lineage, all twenty reviewer slots, ten final drafts/proofs, matrix mirrors, audit/accounting, and later independently inspected existing canary receipts",
+  "outputs": "Exclusive private native configuration files and replay receipts; no scientific ratings, actual readiness, SAVE, scoring or worker invocation",
+  "base_commit": "d878dd61a27bc703157e08ad6474f71bde91d2d6",
+  "sources": [
+    {"path": "scripts/adhoc/assemble_scientific_package_20261128.py", "sha256": "6cea3f765255d6db729f453f885a1f3966f56fa22cd561aee7f53a5650261949"},
+    {"path": "scripts/adhoc/assemble_scientific_phase_20261128.py", "sha256": "c658972e81f5bc1fa606eeffdcbfc2951224130eac087bb84ae9e73181b9890f"},
+    {"path": "scripts/adhoc/assemble_scientific_tooling_20261128.py", "sha256": "1f0e7919df285c17d0cf97619dd2d19e89d149409557450dd79ce6bf1b56c356"}
+  ],
+  "tests": [
+    {"path": "tests/test_science_package_builder_20261128.py", "sha256": "437179f6aad084b5ee12c74d8f778043ac0a29ac9065a1e61414aea1d490a546"},
+    {"path": "tests/test_science_phase_builder_20261128.py", "sha256": "218818c5ccf43cfabbe5a960fda9b3a8a0d352348363399ba7319850ab07a563"},
+    {"path": "tests/test_science_tooling_20261128.py", "sha256": "d3d15ed7283ab4ccfc2e9196a580619da25fd4a2692f3f09c5e701577a75ff89"}
+  ],
+  "new_isolated_source_worktree": {
+    "helper_sha256": "7daba1dd3bb5b71a3df3427c4eedbab9b623ceb07231806d5d93b8f590c6f9f3",
+    "plan_receipt_sha256": "73ce2b75e69c5085c446cfb4d8d5061428899e04a124a34ac0ebbd37651a9cc6",
+    "apply_receipt_sha256": "4cf1decb70f4cb1266e6b8c29ff17b3057afbbd76f42dfc0a70ebe6055ad5b95",
+    "completed_at_utc": "2026-11-28T10:53:05.279589Z",
+    "component_worktrees_preserved": true,
+    "component_files_copied_unchanged": 10
+  },
+  "command_recorder_sha256": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8",
+  "validation": {
+    "focused": {"passed": 19, "seconds": 46.97, "exit": 0, "receipt_sha256": "43be556e1495931e66ee411c71446fbad9c5626a9e654434c6deb84bbc2c337f"},
+    "full_suite": {"passed": 1952, "seconds": 339.55, "exit": 0, "finished_at_utc": "2026-11-28T11:12:30.603071Z", "receipt_sha256": "919c921a133bc01553443fcc8ca388661af1bc04490db0ebdf5795619cfa08c9", "stdout_sha256": "0b67fb2cec47bad682f3752dd1ba8c7649960143507bf235672c2248a2fc0692", "stderr_bytes": 0},
+    "maintained_ci_lint": {"paths": ["src/edgemech", "tests", "scripts/adhoc"], "exit": 0, "receipt_sha256": "b818abcfd33cbf86cbb34975d6e91207e346cc91346519039dbec72863fcae07"},
+    "contracts": {"verified": 16, "exit": 0, "receipt_sha256": "55d07ae88685efc837cc6ddb19113cda0b6e68f4aef4534c1fb1ed5b86064eeb"},
+    "offline_build": {"exit": 0, "receipt_sha256": "b34bbee8c63741d081450a55211437bdf02ecefd28532989ef62d64bb54eb1fc", "source_snapshot_sha256": "7f8bab8c7f452debf0a0a5ac18956dd7bb82462f84efbc18448ac3e6246c702f", "wheel_sha256": "c99c0939e271dce0f8ce42bfe62efccd5bbf62e6ae8de66c12e166d22c3d0445", "sdist_sha256": "396c8ad7a8a7c3ea5a5f8813bab3bb30b9961a612176683157f5ee9679861523", "scope": "Final code/tests before explanatory documentation/provenance delta"},
+    "actual_base_canonical_preservation": {"pairs": 7, "files": 14, "exit": 0, "receipt_sha256": "c13a2805c32ff1d13bd286a8c2bb622d622464a6ad2a42c6d94adf49833399c3", "ignored_inclusive_inventory_receipt_sha256": "6d432716c107c21da4a9cdf602eeae34e8263b91d3a0d5f015ad5ee98bb84dff"}
+  },
+  "preserved_attempts": {
+    "first_focused": {"passed": 13, "seconds": 31.11, "exit": 0, "receipt_sha256": "2d633a72597a78b3e9c2a3b1dc9031490dfd71e2e3f87ca9609bfd8074cef0e0", "test_sha256": "fc0dbae8f6152080095f73db3bd0df003809356914487d7768bf81011b0dbe12", "source_snapshot_sha256": "385acb2f1d10a59ddae9ecae47201e3fc2255bd5f4f9942ef510e8c14630af8d"},
+    "prospective_findings": ["TOOLING-CANARY-DEPENDENCIES-001", "TOOLING-PREPARED-REPLAY-002"],
+    "findings_disposition": "Recorded before first compiler execution; confinement and complete preparation replay added before testing",
+    "coverage_followthrough": "Preserved first passing version before adding six downstream negative/concurrent-writer tests; production source unchanged",
+    "component_attempts": "Original component provenance and exact private artifacts preserved unchanged",
+    "provenance_draft": {"finding": "TOOLING-PROVENANCE-DRAFT-001", "first_draft_sha256": "a0254df36cf24e76f283c462233b7dd2e0e2c1af295d9e592a59eed2eaa5a6bf", "disposition": "Preserved first un-staged draft and filed before correcting a mistyped build-receipt digest; real receipt and code/tests unchanged"}
+  },
+  "limits": {
+    "common_source_candidate_integrated": true,
+    "concrete_final_tooling_implementation_complete": true,
+    "independent_review": "pending",
+    "committed_accepted_scientific_runtime": false,
+    "actual_package_or_configuration_assembly": false,
+    "actual_clone_readiness": false,
+    "new_live_saves": 0,
+    "new_scoring_runs": 0,
+    "new_agents": 0,
+    "scientific_production_coverage": 0,
+    "thresholds_changed": false,
+    "merge_release_authorized": false,
+    "historical_execution_recreated": false
+  }
+}
