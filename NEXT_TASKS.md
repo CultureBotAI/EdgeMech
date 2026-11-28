@@ -1,5 +1,21 @@
 # Edge-review next tasks
 
+**Case-evidence navigation preflight — 2026-11-28:** issue #253 records a
+read-only plan that accepted an incomplete case-evidence navigation subset and
+failed only after package writes. The separate
+[plan](docs/plans/science-navigation-preflight-20261128.md) and
+[validation](docs/validation/science-navigation-preflight-20261128.md) move the
+existing native coverage check before reservation, preserving packet exceptions
+and coordinator-only unassociated context. Four fresh-process pre-fix failures
+reproduced the missing refusal and partial-write boundary;31focused tests, lint
+and16contracts pass. The complete suite passed2,059tests; independent source
+review passed31focused tests and reproduced all four pre-fix failures. The
+offline builds pass. Publication and exact-head review are recorded separately.
+The retained55-entry content draft preserves exact IDs and inspection limits;
+its33-path proposal leaves case evidence outside navigation and is not an
+admissible package. Review neutral derivatives/lineage and remaining context;
+do not expose private records or silently remove evidence IDs to make it pass.
+
 **Source-plan ordering repair — 2026-11-28:** fresh preflight over unchanged
 retained inputs found nondeterministic runtime-member order before any compiler
 write. Issue #251 was filed before the bounded repair. The
@@ -9,9 +25,16 @@ comparison, original runtime and meaningful fresh-process pre-fix regression.
 The final compiler/test passed2,054complete tests and91independent affected tests;
 the independent pre-fix invocation failed at the intended equality assertion.
 Lint,16contracts, offline builds and actual-base seven-pair preservation passed.
-Publish and independently read back the exact successor, then review a separate
-runtime/input transition before actual configuration compilation. No actual
-compiler write, source freeze, additional SAVE or scoring has occurred.
+Draft PR252 at `fa79c6a8c7422998857e80814f621837fc7538d1` completed independent
+exact-head review and hosted CI2,054tests. A separately reviewed successor input
+transition then compiled configuration once and performed one private native
+source-input freeze with its internal packet replay. Independent readback matched
+all403input pins,317manifest rows,10cases and65evidence IDs; manifest digest
+`c9493ed0a0ee3f219161d0b97c3c64e7da0eac32ce7bcf52922f65399c9c75b1`.
+This is input/storage/replay acceptance only, not proof, biological entailment,
+reviewer navigation, scientific readiness or A/B freeze. That executing runtime
+and all original receipts remain immutable; the prospective repair above was
+not their producer. No additional scientific SAVE or scoring has occurred.
 
 **Actual retained-input specification — 2026-11-28:** the separate
 [authoring plan](docs/plans/science-input-specification-20261128.md) and
@@ -26,8 +49,8 @@ lint,16contracts,offline builds and actual-base seven-pair preservation passed.
 Independent resulting-artifact and exact publication review passed; draft PR250
 head `b6c30412c6709fd640b09708ffd785e4d5d9951c` passed hosted CI2,053tests.
 That historical structural plan remains preserved. Its fresh pre-write comparison
-exposed the ordering defect above; no compiler write, source freeze, reviewer
-launch, scientific SAVE or scoring was performed. Content/navigation and exact
+exposed the ordering defect above; that attempt performed no compiler write,
+source freeze, reviewer launch, scientific SAVE or scoring. Content/navigation and exact
 successor runtime/input review remain separate from structural acceptance.
 Global A/B accounting does not block this excluded preparation; it supplies no
 production or calibration credit.
@@ -42,8 +65,8 @@ row/case must match compiled expectations. Synthetic validation passed39focused,
 and all seven actual-base canonical pairs preserved. Source/privacy/preservation
 review passed. Publication and independent exact-head readback completed in draft
 PR249 at `acdc06636549c1a5e8b1d314e8fb1b1e6a2c1590`; hosted CI passed2,036tests.
-No actual retained-input freeze or scientific package was executed. The separate
-authoring increment above now supplies an exact private read-only input plan.
+That implementation increment executed no actual retained-input freeze or
+scientific package. Its later exact runtime/input use is recorded above.
 No additional canonical SAVE/scoring, reviewer launch or merge is authorized.
 
 **Separate source-input compiler — 2026-11-28:** the
