@@ -1,5 +1,18 @@
 # Edge-review next tasks
 
+**Separate source-input compiler — 2026-11-28:** the
+[source-input plan](docs/plans/science-source-inputs-20261128.md) and
+[validation](docs/validation/science-source-inputs-20261128.md) add a distinct
+configuration compiler over the published PR247 runtime. It preserves the
+historical manifest, original cases and evidence aliases, requires explicit
+member dispositions and binds current runtime separately. It does not execute
+a source freeze or scientific package. The exact source passed34focused tests,
+1,997complete tests and an independent34-test source/privacy/preservation review;
+lint,16contracts,offline builds and actual-base seven-pair preservation passed.
+Next: final publication readback, exact retained-input/content/navigation review,
+then a separately reviewed native freeze invocation that checks the compiled
+expected pins before and after freeze. No additional SAVE/scoring is authorized.
+
 **Common science-purpose tooling candidate — 2026-11-28:** the
 [integration plan](docs/plans/science-tooling-integration-20261128.md) combines
 fresh initial-package assembly, typed phase assembly and concrete final
