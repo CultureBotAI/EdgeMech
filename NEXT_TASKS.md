@@ -1,5 +1,18 @@
 # Edge-review next tasks
 
+**Source-plan ordering repair — 2026-11-28:** fresh preflight over unchanged
+retained inputs found nondeterministic runtime-member order before any compiler
+write. Issue #251 was filed before the bounded repair. The
+[plan](docs/plans/science-source-ordering-20261128.md) and
+[validation](docs/validation/science-source-ordering-20261128.md) retain the failed
+comparison, original runtime and meaningful fresh-process pre-fix regression.
+The final compiler/test passed2,054complete tests and91independent affected tests;
+the independent pre-fix invocation failed at the intended equality assertion.
+Lint,16contracts, offline builds and actual-base seven-pair preservation passed.
+Publish and independently read back the exact successor, then review a separate
+runtime/input transition before actual configuration compilation. No actual
+compiler write, source freeze, additional SAVE or scoring has occurred.
+
 **Actual retained-input specification — 2026-11-28:** the separate
 [authoring plan](docs/plans/science-input-specification-20261128.md) and
 [validation](docs/validation/science-input-specification-20261128.md) bind an
@@ -10,11 +23,14 @@ The mapping retains141 original inputs, binds142 runtime members separately and
 keeps97 members historical-only. All aliases and old-view mappings remain explicit.
 Code validation passed17focused,2,053complete and17independent focused tests;
 lint,16contracts,offline builds and actual-base seven-pair preservation passed.
-Independent resulting-artifact and final publication review remain. No compiler
-write, source freeze, reviewer launch, scientific SAVE or scoring was performed.
-Next, review this exact private plan and content/navigation limits before a
-separately bounded compilation/freeze invocation. Global A/B accounting does not
-block this excluded preparation; it supplies no production or calibration credit.
+Independent resulting-artifact and exact publication review passed; draft PR250
+head `b6c30412c6709fd640b09708ffd785e4d5d9951c` passed hosted CI2,053tests.
+That historical structural plan remains preserved. Its fresh pre-write comparison
+exposed the ordering defect above; no compiler write, source freeze, reviewer
+launch, scientific SAVE or scoring was performed. Content/navigation and exact
+successor runtime/input review remain separate from structural acceptance.
+Global A/B accounting does not block this excluded preparation; it supplies no
+production or calibration credit.
 
 **Native source-freeze expected-pin wrapper — 2026-11-28:** the
 [plan](docs/plans/science-source-freeze-20261128.md) and

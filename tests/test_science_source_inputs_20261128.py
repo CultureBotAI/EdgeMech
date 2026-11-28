@@ -5,17 +5,77 @@ import copy
 import importlib
 import json
 import os
+import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
+from types import SimpleNamespace
 
 import pytest
 from test_calibration_round import round_inputs as round_inputs
+from test_science_package_builder_20261128 import bind_synthetic_sources
 from test_science_package_builder_20261128 import package as package
 
 compiler = importlib.import_module("compile_science_source_inputs_20261128")
 base = compiler.base
+
+
+def _fresh_process_plan(root):
+    """Issue251: replay one existing synthetic fixture in a fresh interpreter.
+
+    Only Git metadata/baseline binding are synthetic, as in the parent fixture.
+    Native compiler/pin/case validation and file-row construction are unchanged.
+    This test source is preserved in Git; no inline executable is generated.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        answers = {
+            ("remote", "get-url", "origin"): "https://github.com/CultureBotAI/EdgeMech.git",
+            ("status", "--porcelain", "--untracked-files=all"): "",
+            ("ls-files", "-v"): "H synthetic-tracked-file",
+            ("rev-parse", "HEAD"): "a" * 40,
+        }
+        patch.setattr(base, "git", lambda root, *args: answers[args])
+        patch.setattr(base.subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=0))
+        patch.setattr(base.rounds, "baseline", lambda path: (
+            base.document(path, base.rounds.PROTOCOL), base.document(path, base.rounds.COHORT)))
+        bind_synthetic_sources(base, root, patch)
+        patch.setattr(compiler, "__file__", str(root / compiler.HELPER))
+        patch.setattr(compiler, "ROOT", root)
+        patch.setattr(compiler, "SOURCE_BINDING", base.source_binding.SourceBinding(
+            vars(compiler), compiler.SOURCE_HELPERS))
+        expected = base.binding(root, "compile-spec.json")["sha256"]
+        return compiler.compile_inputs(root, "compile-spec.json", expected, write=False)
+
+
+def test_full_native_plan_order_is_stable_across_fresh_hash_seeds(bundle):
+    root, spec, pin = bundle
+    pin()
+    source_root = Path(__file__).resolve().parents[1]
+    inputs_before = {p: (root / p).read_bytes() for p in (
+        "compile-spec.json", spec["historical_manifest"]["path"], "staging.sha256", "routing.json")}
+    plans = []
+    for seed in ("0", "1", "2", "17", "31"):
+        env = {**os.environ, "PYTHONHASHSEED": seed, "PYTHONDONTWRITEBYTECODE": "1",
+               "PYTHONPATH": os.pathsep.join(str(source_root / p)
+                                             for p in ("src", "scripts/adhoc", "tests"))}
+        # The parent fixture replaces subprocess.run for synthetic Git-ignore.
+        # Popen still launches real independent Python processes.
+        with subprocess.Popen([sys.executable, "-B", str(Path(__file__).resolve()),
+                               "--synthetic-plan-probe", str(root)],
+                              cwd=source_root, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) as child:
+            stdout, stderr = child.communicate(timeout=45)
+        assert child.returncode == 0, stderr
+        plan = json.loads(stdout)
+        plan.pop("planned_at_utc")  # Only the measured observation time may differ.
+        plans.append(plan)
+    assert all(plan == plans[0] for plan in plans[1:]), "Native plan order depends on PYTHONHASHSEED"
+    assert len(plans[0]["cases"]) == 10
+    assert "authority-alias" in plans[0]["original_evidence_ids"]
+    assert all((root / path).read_bytes() == raw for path, raw in inputs_before.items())
+    assert not (root / spec["output"]).exists()
+    assert not (root / "reviews").exists()
 
 
 @pytest.fixture
@@ -320,3 +380,9 @@ def test_main_path_binds_exact_executing_sources(bundle, monkeypatch, damage):
     with pytest.raises(ValueError, match="source binding"):
         compiler.main()
     assert not (root / spec["output"]).exists()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] != "--synthetic-plan-probe":
+        raise SystemExit("Synthetic fixture probe requires an explicit fixture root")
+    print(json.dumps(_fresh_process_plan(Path(sys.argv[2]).resolve()), sort_keys=True))
