@@ -1,5 +1,18 @@
 # Edge-review next tasks
 
+**Native source-freeze expected-pin wrapper — 2026-11-28:** the
+[plan](docs/plans/science-source-freeze-20261128.md) and
+[validation](docs/validation/science-source-freeze-20261128.md) add a separate
+guard around maintained native freeze/replay. Exact compiler lineage and current
+runtime/input hashes are enforced before and after native execution; every output
+row/case must match compiled expectations. Synthetic validation passed39focused,
+2,036complete and39independent focused tests, with lint,16contracts,offline builds
+and all seven actual-base canonical pairs preserved. Source/privacy/preservation
+review passed. Final narrative/publication and exact public-head review remain;
+no actual retained-input freeze or scientific package was executed. Next, review
+the bounded real-input co-location/role plan and exact private configuration.
+No additional canonical SAVE/scoring, reviewer launch or merge is authorized.
+
 **Separate source-input compiler — 2026-11-28:** the
 [source-input plan](docs/plans/science-source-inputs-20261128.md) and
 [validation](docs/validation/science-source-inputs-20261128.md) add a distinct
@@ -9,9 +22,11 @@ member dispositions and binds current runtime separately. It does not execute
 a source freeze or scientific package. The exact source passed34focused tests,
 1,997complete tests and an independent34-test source/privacy/preservation review;
 lint,16contracts,offline builds and actual-base seven-pair preservation passed.
-Next: final publication readback, exact retained-input/content/navigation review,
-then a separately reviewed native freeze invocation that checks the compiled
-expected pins before and after freeze. No additional SAVE/scoring is authorized.
+Publication and independent exact-head readback completed in draft PR248 at
+`72a21ad62e64cc04845601b80d6023f6a4478c77`; hosted CI passed1,997tests.
+Exact retained-input/content/navigation review and a separately reviewed native
+freeze invocation remain. The wrapper implementation above does not itself
+authorize that live invocation. No additional SAVE/scoring is authorized.
 
 **Common science-purpose tooling candidate — 2026-11-28:** the
 [integration plan](docs/plans/science-tooling-integration-20261128.md) combines
