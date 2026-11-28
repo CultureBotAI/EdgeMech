@@ -1,0 +1,95 @@
+{
+  "purpose": "Native private delivery of existing supported presentation bytes and reconstructed receipt/directory; no scientific package or review execution",
+  "date": "2026-11-28",
+  "issues": [
+    220,
+    228
+  ],
+  "classification": "PROSPECTIVE_SOURCE_NOT_HISTORICAL_EXECUTION",
+  "source_base": "bea021fb8e9ae7fa0e7f7922c3377afa972d8e8c",
+  "helper": {
+    "path": "scripts/adhoc/deliver_science_presentations_20261128.py",
+    "sha256": "0b52e34c38d4698597d03a8255728ef164da481560eb5d943b0bd600cb1b4079"
+  },
+  "tests": {
+    "path": "tests/test_science_presentation_delivery_20261128.py",
+    "sha256": "93dc2297945556c762f46f9623ea1a6cbf263ab479797e0c1867cb226822a023"
+  },
+  "inputs": [
+    "Exact specification and runtime head",
+    "Pinned existing source manifest",
+    "Pinned retained view bytes and one of the two maintained native modes"
+  ],
+  "outputs": [
+    "Exclusive private attempt",
+    "Byte-identical view copies",
+    "Native receipt and directory",
+    "Contract-only preview and validation",
+    "Completion or preserved partial failure"
+  ],
+  "status": "SOURCE_AND_OFFLINE_VALIDATION_PASS_FINAL_PUBLICATION_REVIEW_PENDING",
+  "validation": {
+    "focused": {
+      "passed": 38,
+      "seconds": 5.11,
+      "exit_code": 0,
+      "receipt_sha256": "943030bfef29e4faa7ab71aa7a367e083c378c35a8004e0a4e82d63160598c42"
+    },
+    "independent_focused": {
+      "passed": 38,
+      "seconds": 4.73,
+      "exit_code": 0,
+      "receipt_sha256": "1b873d221721766df6a72814dbac3918a3c8fd1c29659db0b0b24444ccbc447a"
+    },
+    "full_suite": {
+      "passed": 2201,
+      "seconds": 447.45,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "receipt_sha256": "66b2cede7570e9827cfe26a07e7de25a89bf6cf1d07b4f4d9deb42ad230e1dc6",
+      "stdout_sha256": "c245f5e0465f082b7e6ba10ada4f8f437d3b08c29f68c51ee7fc917ca7e0a394"
+    },
+    "contracts": {
+      "verified": 16,
+      "exit_code": 0,
+      "receipt_sha256": "b945c059d498cdbda5f21fa23c5dea39ed02e905f4bd21236f5964684113990d"
+    },
+    "repository_lint": {
+      "exit_code": 0,
+      "receipt_sha256": "ad4a97962d9874722d8bd4457200cd15e8be134b86fa59d758ef2d55f90da46f"
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "snapshot_manifest_sha256": "330a5c40e01a4f4bc132500fe39c5667b64196bcd232025b8a7c48e8a59d581a",
+      "receipt_sha256": "4768c0ae692a557c2fa0cf691b521b9f6a6d4c6ac86e5d9b7626ac325b35dd4b",
+      "wheel_sha256": "0956181292b51633062761d83d2ccf7368777ec88fd0dc5c841ea9dfd197c9b6",
+      "sdist_sha256": "114ad87b8f6ee7766c02fa19782fd45181477533d95eeef1762e36e0f49d7e37",
+      "scope": "Retained tracked working snapshot; only plan/provenance validation wording changed afterwards"
+    },
+    "independent_source_review": {
+      "disposition": "PASS_SOURCE_AND_FOCUSED_TESTS_CONDITIONAL_ON_FINAL_VALIDATION_AND_PUBLICATION_REVIEW",
+      "sha256": "510af48e16bdc4dbb7fbee89b697f5fb021e733b8cdaadc6bb0a1df5a7e7229a",
+      "initial_four_file_patch_sha256": "ed1ad704261af3254a2b4aaf95940a66fc8bf7b1887d35fe208db3103846913c"
+    },
+    "actual_base_canonical": {
+      "base": "bea021fb8e9ae7fa0e7f7922c3377afa972d8e8c",
+      "dependency_branch": "campaign/science-evidence-projection-20261128",
+      "dependency_pr": 255,
+      "valid_pairs": 7,
+      "files_including_ignored": 14,
+      "base_diff_empty": true,
+      "exit_code": 0,
+      "receipt_sha256": "15f181849cacf3de654a0d43a23acb0aba34067ecf961487116dcfab130f2968"
+    },
+    "source_and_test_pins_unchanged_after_suite": true,
+    "fixtures_and_caches": "Focused/full-suite synthetic test state uses durable namespaces outside the candidate repository; other offline validation commands retain their maintained private repository-local cache bindings",
+    "publication_scope": "Final narrative/provenance, exact committed/public head and hosted CI require separate readback"
+  },
+  "live_delivery_executed": false,
+  "scientific_authorization": false,
+  "production_coverage": 0,
+  "live_saves": 0,
+  "scoring_runs": 0,
+  "privacy": "Public source contains parameterized local roots and synthetic tests only; actual inputs, private operational bindings and full bodies stay private"
+}
+
