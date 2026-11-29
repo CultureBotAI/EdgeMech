@@ -1,0 +1,18 @@
+# Serialized provisioning-plan environment repair
+Date: 2026-11-29 UTC. Issues #220, #228 and #206.
+
+The first actual one-shot setup using published helper `3608e1f1` created the pinned clone and installed its locked environment. Clone, fetch, checkout, sync and pip-check exited0. The final own-runtime probe exited1 while comparing the measured runtime to the plan. Overall setup remains failed, with all raw output, step receipts and the failure marker privately preserved. No successful runtime envelope or completion marker was produced.
+
+Finding **COORD-PROVISION-PLAN-ORDER-005** was filed before source repair. The helper derived PATH from tool-map insertion order, while the persisted plan sorts mapping keys. Reloading that plan changed the expected PATH order without changing any tool value. The retained actual environment and source establish this defect; because the probe failed before emitting its runtime envelope, this does not establish that every other actual runtime field was correct.
+
+The successor iterates tool keys in sorted order, making its closed environment independent of mapping insertion order. Exact required-tool checks, executable/hash/source guards and all mutation boundaries remain unchanged. Three offline regressions check environment equality across serialization/reordering, a pre-serialization probe against the reloaded plan, and rejection of a changed PATH with a valid digest. The first two failed against the executed precursor in a fresh pytest process; the rejection control passed. No live operation was repeated to demonstrate the defect.
+
+An intermediate explicit four-tool order exposed13KeyError failures in lower-level synthetic fixtures with partial tool maps. Those128-pass/13-failure results and exact source are retained. Sorting the provided mapping preserves the established lower-level function behavior; production prepare still requires all four named tools.
+
+The final helper `1eb1c24c18b4615350b7a0c5c52f4a46f4c22acf8b1c33fd33ad55fcb8b54670` and test `fe85cc9984f6ee68e85441c38a6ce738a8b001ee218e3088c72f36dc36c52363` passed141 focused tests in40.00s. The complete suite passed2,523 in477.14s, exit0 with empty stderr. Independent focused validation passed141 in42.03s, with exact source/test and retained-failure review PASS. Required lint and offline wheel/sdist build passed; unchanged16-contract evidence was reused. The build retained619 source files including the exact tested code. Final narrative/publication and exact remote-head acceptance remain distinct. Earlier2,520-test source and hosted-CI results apply to the preserved precursor.
+
+This repair has not been used on the live clone. It neither retries setup nor authorizes reinstall, cleanup, another clone, intake, reviewer launch or scientific SAVE/scoring. A distinct bounded read-only measurement plan and independent readback are still needed before any later runtime boundary. Preserve the original failed status even if a later measurement succeeds.
+
+The original scientific runtime, package, canonical files and evidence remain unchanged. Production0, all694 candidates, A/B/cutoff constraints, original calibration requirements and merge/release holds remain. The separate-distribution choice and historical completed-verifier disposition stay resolved in their stated scopes; original census outerFAILED1/childUNKNOWN are unchanged.
+
+[Digest provenance](../../scripts/adhoc/provenance/science-clone-provisioning-20261129/plan-order-repair.json) records private evidence hashes and public source mapping without operational identities, private roots or retained bodies.

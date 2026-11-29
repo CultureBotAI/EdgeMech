@@ -216,7 +216,9 @@ def metadata_lease(plan):
 def child_environment(plan):
     root, attempt = Path(plan["destination"]), Path(plan["attempt"])
     parents = [str(root / ".venv/bin")]
-    parents.extend(str(Path(value["path"]).parent) for value in plan["tools"].values())
+    # Persisted plans sort mapping keys; PATH must survive that serialization.
+    parents.extend(str(Path(plan["tools"][key]["path"]).parent)
+                   for key in sorted(plan["tools"]))
     parents.extend(os.defpath.split(os.pathsep))
     return {"PATH": os.pathsep.join(dict.fromkeys(parents)), "HOME": str(attempt / "home"),
             "LC_ALL": "C", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1",

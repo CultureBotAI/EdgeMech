@@ -1,5 +1,17 @@
 # Provisioning control finding and triage
 
+## COORD-PROVISION-PLAN-ORDER-005 — filed before repair
+
+The first real setup failed at its final probe after five exit0 setup steps.
+The parent built PATH in tool insertion order, while the persisted plan sorted
+those keys. The probe reconstructed a different environment digest.
+Private pre-fix triagec2af4f7e and unchanged failed attempt are retained.
+Two fresh-process offline failures reproduce the serialization distinction;
+the changed-PATH rejection control passes. See the
+[repair and exact failure scope](science-clone-provisioning-plan-order-20261129.md).
+The earlier findings and no-execution statements below retain their historical
+source-review scope; they do not erase the subsequent failed attempt.
+
 ## COORD-PROVISION-TOOL-SIZE-004 — filed before repair
 
 A read-only tool observation found an intended executable of284118160bytes,

@@ -904,6 +904,39 @@ def test_concurrent_attempt_allows_only_one_writer(case, monkeypatch):
     assert case.controls["steps"].count("clone") == 1
 
 
+def test_child_environment_survives_tool_mapping_serialization(case):
+    plan = case.h.prepare(case.args)
+    plan["tools"] = {key: plan["tools"][key] for key in ("git", "uv", "python", "codex")}
+    original = case.h.child_environment(plan)
+    persisted = case.h.files.document(case.h.encoded(plan))
+    assert list(persisted["tools"]) != list(plan["tools"])
+    assert case.h.child_environment(persisted) == original
+    persisted["tools"] = dict(reversed(list(persisted["tools"].items())))
+    assert case.h.child_environment(persisted) == original
+
+
+def test_probe_binding_survives_sorted_plan_serialization(case):
+    plan = case.h.prepare(case.args)
+    plan["tools"] = {key: plan["tools"][key] for key in ("git", "uv", "python", "codex")}
+    measured_before_serialization = synthetic_probe(case.h, plan)
+    persisted = case.h.files.document(case.h.encoded(plan))
+    assert case.h.validate_probe_result(persisted, measured_before_serialization) == (
+        measured_before_serialization)
+
+
+def test_serialized_probe_still_rejects_changed_path_digest(case):
+    plan = case.h.files.document(case.h.encoded(case.h.prepare(case.args)))
+    probe = synthetic_probe(case.h, plan)
+    safe = {key: case.h.child_environment(plan)[key]
+            for key in ("PATH", "PYTHONPATH", "VIRTUAL_ENV")}
+    safe["PYTHONPATH"] = "<WORKDIR>/src"
+    safe["PATH"] += os.pathsep + "/unexpected-tool-directory"
+    probe["runtime"]["environment_sha256"] = hashlib.sha256(
+        json.dumps(safe, sort_keys=True).encode()).hexdigest()
+    with pytest.raises(ValueError, match="runtime differs"):
+        case.h.validate_probe_result(plan, probe)
+
+
 @pytest.mark.parametrize("field", [
     "git_head", "helper_sha256", "codex_path", "codex_sha256", "host", "python_executable",
     "python_prefix", "python_version", "python_sha256", "lock_sha256",

@@ -2,6 +2,12 @@
 
 Date:2026-11-29 UTC. References #220, #228 and #206.
 
+This page preserves validation of the initial published helper3608e1f1.
+The subsequent actual setup failed at its final runtime probe; its result and
+the offline successor are documented in the
+[plan-order repair](science-clone-provisioning-plan-order-20261129.md).
+The counts below are historical precursor coverage, not successor validation.
+
 The external helper prepares an exact clone/setup plan from explicit source, owner, tool and output bindings. Actual execution reserves an absent attempt/destination under a short context-managed metadata lease, releases it for network/install/probe steps, and retains complete private command evidence. It repeats the guards before each step and uses the clone's own interpreter for a setup-only probe. It does not change the frozen scientific package or launch a reviewer.
 
 Source: `scripts/adhoc/provision_science_clone_runtime_20261129.py`, SHA256 `3608e1f1d36861632d0a87095a5ff6906f346c6f0315890376e8032022ab0a35`. Tests: SHA256 `b00493dc7f9a660cc3ad1e341ca5fa61316d566fb8d1bc8ad071f9c709c24d0d`. The actual comparison base is `5187f1b9bc0832cb28c439f5b8e0996b63b1b072` (PR260). The scientific runtime remains `b31688ce97454456d2afe2300774840340983a6f`; this external helper is not inserted into its168-file execution inventory.
