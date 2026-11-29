@@ -46,6 +46,51 @@ def run(delivery, write=True):
     return d.deliver(root, "delivery.json", pin(), write=write)
 
 
+def bind_source_implementations(delivery, *, stale_path=None, visibility=True):
+    """Synthetic historical manifest: retain its own explicit adapter pins."""
+    root, spec, _, _, _ = delivery
+    source = base.document(root, spec["source_manifest"]["path"])
+    implementations = p.implementations(root)
+    paths = {pin["path"] for pin in implementations}
+    source["files"] = [item for item in source["files"] if item["path"] not in paths]
+    for pin in implementations:
+        item = {**pin, "role": "proof_adapter"}
+        if visibility:
+            item["visibility"] = "coordinator_only"
+        if pin["path"] == stale_path:
+            item["sha256"] = "0" * 64
+        source["files"].append(item)
+    target = root / spec["source_manifest"]["path"]
+    target.write_text(json.dumps(source))
+    spec["source_manifest"] = base.binding(root, spec["source_manifest"]["path"])
+    return target, target.read_bytes()
+
+
+@pytest.mark.parametrize("implementation", [p.HELPER, p.projection.HELPER])
+@pytest.mark.parametrize("write", [False, True])
+def test_stale_implementation_pin_refuses_before_any_output(delivery, implementation, write):
+    root, spec, _, _, _ = delivery
+    original, before = bind_source_implementations(delivery, stale_path=implementation)
+    with pytest.raises(ValueError, match="invalid presentation member binding"):
+        run(delivery, write)
+    assert not (root / spec["output"]).parent.exists()
+    assert original.read_bytes() == before
+
+
+@pytest.mark.parametrize("visibility", [False, True])
+def test_matching_implementation_pins_plan_and_deliver_without_rewriting_source(delivery, visibility):
+    root, spec, _, _, _ = delivery
+    original, before = bind_source_implementations(delivery, visibility=visibility)
+    plan = run(delivery, False)
+    assert not (root / spec["output"]).parent.exists()
+    result = run(delivery)
+    assert result["status"] == "PRESENTATIONS_DELIVERED_NOT_PACKAGE_OR_SCIENCE_READY"
+    assert p.same(p.parsed(p.pinned(root, result["plan"])), plan)
+    assert original.read_bytes() == before
+    assert result["scientific_authorization"] is False
+    assert result["production_coverage"] == result["live_saves"] == result["scoring_runs"] == 0
+
+
 def test_exact_private_delivery_and_actual_native_initial_builder(delivery):
     root, spec, _, build, build_pin = delivery
     original = {pin["path"]: p.pinned(root, pin) for pin in (

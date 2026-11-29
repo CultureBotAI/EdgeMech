@@ -10,6 +10,9 @@ context profiles. Its exact input/runtime specification produces stdout only;
 the maintained audit may retain those bytes. No source editing, reviewer,
 provider, SAVE or scoring occurs. A rendered view is not a delivered contract.
 A source-input freeze and content/visibility review remain separate authorities.
+Prospective preflight successor2026-11-29 checks existing implementation metadata
+before reservation. Historical pins remain immutable; a mismatch requires a
+separately reviewed source-input successor, never an in-place hash replacement.
 """
 from __future__ import annotations
 
@@ -147,6 +150,13 @@ def state(root, spec_path, expected_sha):
         read_pin(root, {key: files[path][key] for key in ("path", "sha256")})
         read_pin(root, entry["view"])
     receipt, directory = p.compose(root, spec["source_manifest"], projections)
+    # Match preview's original-row normalization and contract check before any
+    # output reservation. Historical adapters can share current runtime paths.
+    metadata = {path: {**item, "visibility": "coordinator_only"}
+                for path, item in files.items()}
+    for pin in receipt["implementations"]:
+        if pin["path"] in metadata:
+            p.metadata_member(metadata, pin, "proof_adapter", "coordinator_only")
     occupied = set(files) | {spec_path, spec["source_manifest"]["path"]}
     occupied |= {entry["view"]["path"] for entry in projections}
     occupied |= {pin["path"] for pin in runtime["execution_files"]}
