@@ -12,7 +12,11 @@ from threading import Barrier
 
 import pytest
 from test_calibration_round import round_inputs as round_inputs
-from test_science_evidence_views_20261128 import api_context_fixture, faprotax_context_fixture
+from test_science_evidence_views_20261128 import (
+    api_context_fixture,
+    faprotax_context_fixture,
+    producer_statement_fixture,
+)
 from test_science_package_builder_20261128 import package as package
 from test_science_presentation_integration_20261128 import (
     presentation_package as presentation_package,
@@ -147,6 +151,7 @@ def context_specification(delivery, mode, factory):
 @pytest.mark.parametrize("mode,factory", [
     (p.projection.API20E_CONTEXT, api_context_fixture),
     (p.projection.FAPROTAX_CONTEXT, faprotax_context_fixture),
+    (p.projection.PRODUCER_STATEMENT, producer_statement_fixture),
 ])
 def test_context_render_is_read_only_and_replays_native_delivery_builder(delivery, mode, factory):
     root, delivery_spec, _, build, build_pin = delivery
@@ -176,12 +181,55 @@ def test_context_render_is_read_only_and_replays_native_delivery_builder(deliver
     result = run(delivery)
     build["presentations"] = {key: result[key] for key in ("receipt", "directory")}
     actual = base.assemble(root, "build-spec.json", build_pin(), write=True)
-    _, manifest, _ = base.invocation.checked_plan(root, actual["manifest"]["path"],
-                                                 actual["instructions"]["path"])
+    actual_plan, manifest, _ = base.invocation.checked_plan(
+        root, actual["manifest"]["path"], actual["instructions"]["path"])
     assert len(manifest["cases"]) == 10
     assert result["scientific_authorization"] is actual["scientific_authorization"] is False
     assert actual["live_saves"] == actual["scoring_runs"] == actual["production_coverage"] == 0
     assert render_spec["source"]["sha256"] == base.binding(source_root, "source.data")["sha256"]
+    if mode == p.projection.PRODUCER_STATEMENT:
+        directory = base.document(root, result["directory"]["path"])
+        entry = next(item for item in directory["entries"] if item["mode"] == mode)
+        original_member = next(item for item in source["files"] if item["path"] == "authority.txt")
+        assert entry["evidence_ids"] == original_member["evidence_ids"]
+        assert entry["source_version"] == original_member["version"]
+        assert entry["source_sha256"] == original_member["sha256"]
+        assert {item["case_id"] for item in entry["cases"]} == {
+            case["case_id"] for case in source["cases"]}
+        assert entry["view"]["path"] in actual_plan["read_paths"]
+        assert "authority.txt" not in actual_plan["read_paths"]
+        persisted = base.document(root, entry["view"]["path"])
+        assert persisted["source_text"].encode() == (source_root / "source.data").read_bytes()
+        assert persisted["attribution"] and "negative strain" in persisted["scope_notice"]
+        assert next(item for item in manifest["files"]
+                    if item["path"] == "authority.txt")["visibility"] == "coordinator_only"
+
+
+@pytest.mark.parametrize("write", [False, True])
+@pytest.mark.parametrize("change", ["attribution", "scope_notice", "source_text", "evidentiary_status"])
+def test_rehashed_producer_view_cannot_drop_attribution_before_reservation(delivery, write, change):
+    root, spec, _, _, _ = delivery
+    original, view = producer_statement_fixture()
+    (root / "authority.txt").write_bytes(original)
+    source = base.document(root, spec["source_manifest"]["path"])
+    for item in source["files"]:
+        if item["path"] == "authority.txt":
+            item["sha256"] = base.binding(root, "authority.txt")["sha256"]
+    (root / spec["source_manifest"]["path"]).write_text(json.dumps(source))
+    spec["source_manifest"] = base.binding(root, spec["source_manifest"]["path"])
+    if change == "attribution":
+        del view[change]
+    elif change == "source_text":
+        view[change] = view[change].replace("negative", "positive")
+    else:
+        view[change] = "Synthetic misleading replacement."
+    target = spec["projections"][0]["view"]["path"]
+    (root / target).write_text(json.dumps(view))
+    spec["projections"][0].update({
+        "view": base.binding(root, target), "mode": p.projection.PRODUCER_STATEMENT})
+    with pytest.raises(ValueError, match="presentation content changed"):
+        run(delivery, write)
+    assert not (root / spec["output"]).parent.exists()
 
 
 @pytest.mark.parametrize("change", ["mode", "extra", "head", "digest", "relative-root", "traversal", "owner"])
