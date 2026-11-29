@@ -176,3 +176,225 @@ def test_oversized_or_nonbyte_inputs_are_refused_before_parsing():
     for source in (b" " * (views.MAX_BYTES + 1), b"", "{}"):
         with pytest.raises(ValueError, match="bounded JSON bytes required"):
             views.describe(source, b"{}", views.OWNER_METHOD)
+
+
+def api_context_fixture():
+    metadata = {"kit_name": "Other kit", "description": "Distinct procedure",
+                "category": "test", "well_count": 2, "occurrence_count": 7,
+                "metpo_predicates": {"positive": "synthetic:one", "negative": "synthetic:two"}}
+    other = {**metadata, "wells": [{"name": "CIT", "description": "Other CIT meaning"},
+                                  {"name": "OTHER", "description": "Omitted unrelated well"}]}
+    target = {**metadata, "kit_name": "API 20E", "wells": [
+        {"name": "CIT", "id": "synthetic:well", "value": 1.25},
+        {"name": "CONTROL", "description": "Contrary control; keep whole kit"}]}
+    metabolites = [{"name": "citrate", "id": "synthetic:different", "count": [13]},
+                   {"name": "Isocitrate", "description": "Lexical match is not equivalence"},
+                   {"name": "glucose", "description": "Unrelated omitted entry"}]
+    source = {"api_kits": [other, target], "metabolites": metabolites}
+    expected = {"schema": "edgemech-api20e-context/v1",
+                "scope": "selected_context_not_complete_source_proof_or_scientific_approval",
+                "source_counts": {"api_kits": 2, "metabolites": 3}, "api_kits": [
+                    {"source_pointer": "/api_kits/0", "metadata": metadata,
+                     "source_well_count": 2, "well_scope": "exact_name_CIT_only",
+                     "wells": [{"source_pointer": "/api_kits/0/wells/0", "value": other["wells"][0]}]},
+                    {"source_pointer": "/api_kits/1", "metadata": {**metadata, "kit_name": "API 20E"},
+                     "source_well_count": 2, "well_scope": "complete",
+                     "wells": [{"source_pointer": "/api_kits/1/wells/0", "value": target["wells"][0]},
+                               {"source_pointer": "/api_kits/1/wells/1", "value": target["wells"][1]}]}],
+                "metabolites": [{"source_pointer": "/metabolites/0", "value": metabolites[0]},
+                                {"source_pointer": "/metabolites/1", "value": metabolites[1]}],
+                "metabolite_selection": "name_contains_citrat_casefold_not_chemical_equivalence"}
+    return source, copy.deepcopy(expected)
+
+
+def faprotax_context_fixture(newline=b"\n", trailing_newline=False):
+    import hashlib
+
+    preamble = ("# FAPROTAX: synthetic fixture\n# Version: synthetic\n"
+                "# LICENSE AGREEMENT\n# Preserve the synthetic license notice.\n"
+                "# Instructions for editing this database\n"
+                "# Ordered set operations; retained context only.\n\n")
+    blocks = [preamble, "outside_first\tmeta:yes\n*Excluded*\n\n"]
+    for group in ("sulfate_respiration", "sulfur_respiration", "dark_sulfite_oxidation",
+                  "sulfite_respiration", "thiosulfate_respiration", "respiration_of_sulfur_compounds"):
+        block = group + "\tmeta:variable\n# Complete source comment.\n"
+        if group == "respiration_of_sulfur_compounds":
+            block += ("add_group:sulfite_respiration\nsubtract_group:sulfur_respiration\n"
+                      "intersect_group:sulfate_respiration\nadd_group:thiosulfate_respiration\n")
+        else:
+            block += "*Taxon*Δ*\n*Contrary*observations*\n"
+        blocks.append(block + "\n\n")
+    blocks.append("after_context\tmeta:no\n*Unrelated*" + ("\n" if trailing_newline else ""))
+    source = "".join(blocks).encode().replace(b"\n", newline)
+    preamble_end = source.index(b"outside_first\t")
+    start, end = source.index(b"sulfate_respiration\t"), source.index(b"after_context\t")
+    segments = []
+    for lo, hi in ((0, preamble_end), (start, end)):
+        part = source[lo:hi]
+        segments.append({"start_byte": lo, "end_byte_exclusive": hi,
+                         "first_line": source[:lo].count(b"\n") + 1,
+                         "last_line": source[:hi].count(b"\n"),
+                         "sha256": hashlib.sha256(part).hexdigest(), "text": part.decode()})
+    expected = {"schema": "edgemech-faprotax-context/v1",
+                "scope": "selected_context_not_complete_source_proof_or_scientific_approval",
+                "source_format": "utf8-text", "source_bytes": len(source),
+                "source_lines": len(source.splitlines()),
+                "range_convention": "zero_based_half_open_bytes",
+                "selection": "complete_preamble_and_contiguous_sulfate_to_broader_sulfur_context",
+                "modification_notice": "Selected excerpt; original source retained unchanged.",
+                "segments": segments, "omitted_regions": [
+                    {"locator": f"bytes:{lo}:{hi}", "sha256": hashlib.sha256(source[lo:hi]).hexdigest()}
+                    for lo, hi in ((preamble_end, start), (end, len(source)))]}
+    return source, expected
+
+
+def test_api_context_keeps_complete_kit_metadata_crosskit_and_different_identity():
+    source, expected = api_context_fixture()
+    result = views.describe(raw(source), raw(expected), "api20e-citrate-context/v1")
+    assert {x["pointer"] for x in result["omitted_fields"]} == {
+        "/api_kits/0/wells/1", "/metabolites/2"}
+    assert "/api_kits/1/wells/1" in result["retained_source_pointers"]
+    assert "/api_kits/0/metpo_predicates" in result["retained_source_pointers"]
+    assert "/metabolites/1" in result["retained_source_pointers"]
+    assert b"synthetic:different" in raw(expected)
+    assert b"Contrary control" in raw(expected)
+    assert b"Other CIT meaning" in raw(expected)
+
+
+@pytest.mark.parametrize("change", ["control", "predicate", "other_cit", "metabolite", "identifier", "scope"])
+def test_api_context_cannot_drop_or_relabel_relevant_content(change):
+    source, expected = api_context_fixture()
+    if change == "control":
+        expected["api_kits"][1]["wells"].pop()
+    elif change == "predicate":
+        del expected["api_kits"][1]["metadata"]["metpo_predicates"]
+    elif change == "other_cit":
+        expected["api_kits"][0]["wells"] = []
+    elif change == "metabolite":
+        expected["metabolites"].pop(0)
+    elif change == "identifier":
+        expected["metabolites"][0]["value"]["id"] = "synthetic:well"
+    else:
+        expected["scope"] = "complete_source_and_scientifically_approved"
+    with pytest.raises(ValueError, match="presentation content changed"):
+        views.describe(raw(source), raw(expected), views.API20E_CONTEXT)
+
+
+@pytest.mark.parametrize("change", ["missing", "duplicate", "root_extra", "kit_extra", "bad_well", "bad_metabolite", "no_cit"])
+def test_api_context_fails_ambiguous_or_unsupported_structures(change):
+    source, expected = api_context_fixture()
+    if change == "missing":
+        source["api_kits"][1]["kit_name"] = "Different kit"
+    elif change == "duplicate":
+        source["api_kits"].append(copy.deepcopy(source["api_kits"][1]))
+    elif change == "root_extra":
+        source["additional_context"] = "Do not drop unknown metadata"
+    elif change == "kit_extra":
+        source["api_kits"][0]["additional_context"] = "Do not drop"
+    elif change == "bad_well":
+        source["api_kits"][0]["wells"][0]["name"] = {"prose": "CIT"}
+    elif change == "bad_metabolite":
+        source["metabolites"][2]["name"] = None
+    else:
+        source["api_kits"][1]["wells"][0]["name"] = "Not CIT"
+    with pytest.raises(ValueError):
+        views.api20e_context(views.document(raw(source)))
+
+
+@pytest.mark.parametrize("replacement", [b"1.2500000000000000001", b"1.250", b"true"])
+def test_api_context_exact_numeric_tokens_survive(replacement):
+    source, expected = api_context_fixture()
+    with pytest.raises(ValueError, match="presentation content changed"):
+        views.describe(raw(source).replace(b"1.25", replacement), raw(expected), views.API20E_CONTEXT)
+
+
+@pytest.mark.parametrize("newline,trailing", [(b"\n", False), (b"\n", True), (b"\r\n", False)])
+def test_faprotax_exact_complete_context_bytes_and_complement(newline, trailing):
+    import hashlib
+
+    source, expected = faprotax_context_fixture(newline, trailing)
+    result = views.describe(source, raw(expected), "faprotax-sulfur-context/v1")
+    assert result["source_locator_kind"] == "zero_based_half_open_utf8_byte_range"
+    assert result["omitted_value_hash_encoding"] == "raw-source-bytes/sha256"
+    spans = []
+    for item in result["omitted_fields"]:
+        _, lo, hi = item["pointer"].split(":")
+        lo, hi = int(lo), int(hi)
+        assert hashlib.sha256(source[lo:hi]).hexdigest() == item["value_sha256"]
+        spans.append((lo, hi))
+    spans += [(item["start_byte"], item["end_byte_exclusive"]) for item in expected["segments"]]
+    spans.sort()
+    assert spans[0][0] == 0 and spans[-1][1] == len(source)
+    assert all(left[1] == right[0] for left, right in zip(spans, spans[1:]))
+    assert "*Contrary*observations*" in expected["segments"][1]["text"]
+
+
+@pytest.mark.parametrize("change", ["text", "license", "range", "omitted", "scope", "format", "locator"])
+def test_faprotax_cannot_rehash_away_context_or_extent(change):
+    source, expected = faprotax_context_fixture()
+    if change == "text":
+        expected["segments"][1]["text"] = expected["segments"][1]["text"].replace("*Contrary*observations*", "")
+    elif change == "license":
+        expected["segments"].pop(0)
+    elif change == "range":
+        expected["segments"][1]["start_byte"] += 1
+    elif change == "omitted":
+        expected["omitted_regions"] = []
+    elif change == "scope":
+        expected["scope"] = "complete"
+    elif change == "format":
+        expected["source_format"] = "jats"
+    else:
+        expected["segments"][1]["first_line"] += 1
+    with pytest.raises(ValueError, match="presentation content changed"):
+        views.describe(source, raw(expected), views.FAPROTAX_CONTEXT)
+
+
+@pytest.mark.parametrize("change", ["missing", "duplicate", "unseparated", "order", "license", "external", "forward", "malformed", "nul", "utf8", "bare_cr"])
+def test_faprotax_rejects_ambiguous_incomplete_or_malformed_source(change):
+    source, expected = faprotax_context_fixture()
+    if change == "missing":
+        source = source.replace(b"sulfite_respiration\t", b"different_group\t")
+    elif change == "duplicate":
+        source += b"\n\nsulfite_respiration\tduplicate:yes\n*Member*\n"
+    elif change == "unseparated":
+        source = source.replace(b"\n\n\nsulfite_respiration", b"\nsulfite_respiration")
+    elif change == "order":
+        source = source.replace(b"sulfate_respiration\t", b"TEMP\t").replace(
+            b"sulfur_respiration\t", b"sulfate_respiration\t").replace(b"TEMP\t", b"sulfur_respiration\t")
+    elif change == "license":
+        source = source.replace(b"# LICENSE AGREEMENT", b"# omitted")
+    elif change == "external":
+        source = source.replace(b"add_group:sulfite_respiration", b"add_group:outside_first")
+    elif change == "forward":
+        source = source.replace(b"add_group:sulfite_respiration", b"add_group:after_context")
+    elif change == "malformed":
+        source = source.replace(b"add_group:sulfite_respiration", b"add_group:bad reference")
+    elif change == "nul":
+        source += b"\x00"
+    elif change == "utf8":
+        source += b"\xff"
+    else:
+        source = source.replace(b"\n", b"\r", 1)
+    with pytest.raises(ValueError):
+        views.faprotax_context(source)
+
+
+@pytest.mark.parametrize("name", ["sulfate_respiration", "sulfur_respiration", "dark_sulfite_oxidation",
+                                  "sulfite_respiration", "thiosulfate_respiration",
+                                  "respiration_of_sulfur_compounds"])
+def test_faprotax_each_required_context_anchor_precedes_payload_comparison(name):
+    source, _ = faprotax_context_fixture()
+    changed = source.replace(name.encode() + b"\t", b"unlisted_group\t")
+    with pytest.raises(ValueError, match="sulfur group"):
+        views.faprotax_context(changed)
+
+
+@pytest.mark.parametrize("mode,factory", [(views.API20E_CONTEXT, api_context_fixture),
+                                         (views.FAPROTAX_CONTEXT, faprotax_context_fixture)])
+def test_context_payload_duplicate_keys_remain_rejected(mode, factory):
+    source, expected = factory()
+    source = source if isinstance(source, bytes) else raw(source)
+    target = raw(expected).replace(b'"scope":', b'"scope":"ignored","scope":', 1)
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        views.describe(source, target, mode)

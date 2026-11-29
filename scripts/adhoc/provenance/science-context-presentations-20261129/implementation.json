@@ -1,0 +1,121 @@
+{
+  "purpose": "Fixed native assay and functional-database context presentations with a separately bound stdout-only renderer",
+  "date": "2026-11-29",
+  "issues": [
+    220,
+    228
+  ],
+  "classification": "PROSPECTIVE_SOURCE_NOT_HISTORICAL_EXECUTION",
+  "source_base": "eec2e1a687bf33920bd90ab719bd5f01da0cbb3f",
+  "dependency": {
+    "pr": 256,
+    "branch": "campaign/science-presentation-delivery-20261128"
+  },
+  "source_and_tests": {
+    "scripts/adhoc/science_evidence_views_20261128.py": "bd706c628303705cda31ed6c30f70df2e6e688a3e809bec0cb7b49a8a4d7afd6",
+    "scripts/adhoc/science_evidence_presentations_20261128.py": "d3f42db95b277c7f579ea342b219e26ff474a7a2dbff119dbe980afc7503adfc",
+    "scripts/adhoc/deliver_science_presentations_20261128.py": "556a7e3e7d477d53cf5d80f37f355707b20f65162d01d3c62703f1d0f5061fbe",
+    "tests/test_science_evidence_views_20261128.py": "46290e9ecad34913cff50a2a0dc20af4fb0f8489806b6a3e6a36791da10116ac",
+    "tests/test_science_evidence_presentations_20261128.py": "143cdb029d217b10bcf2e9990a15b9f54d65477269d544018fee43d0c345cf46",
+    "tests/test_science_presentation_delivery_20261128.py": "6d4e96cd6ba3afa42ac900d1f3f9ab979a3c264edc923dd74db70f5aae7df558"
+  },
+  "inputs": [
+    "Exact retained source bytes and explicit enumerated mode",
+    "Exact private specification binding source root, relative path, digest and committed runtime head"
+  ],
+  "outputs": [
+    "Deterministic selected context, original locators and omission hashes",
+    "Native replay descriptor and reviewer directory metadata",
+    "For the separate renderer only: verified final view bytes on stdout; no reserved output or delivery"
+  ],
+  "profiles": {
+    "api20e-citrate-context/v1": "Complete API20E kit, every kit's metadata and exact-name CIT wells, lexical citrat metabolite matches; no chemical equivalence inference",
+    "faprotax-sulfur-context/v1": "Complete preamble and contiguous complete sulfur context with required ordered anchors, prior local dependencies and explicit UTF-8 byte locators"
+  },
+  "status": "SOURCE_AND_OFFLINE_VALIDATION_PASS_FINAL_PUBLICATION_REVIEW_PENDING",
+  "validation": {
+    "focused": {
+      "passed": 207,
+      "seconds": 12.05,
+      "exit_code": 0,
+      "receipt_sha256": "7579fcbf85f551fc198d76551fc4ec84e75be9a6369d4192722fd8940cf42b15"
+    },
+    "independent_focused": {
+      "passed": 207,
+      "seconds": 9.24,
+      "exit_code": 0,
+      "receipt_sha256": "8b574ab72f060b3ce02c6258b0413975d6866c9544b9d770b045b2f444a2570a"
+    },
+    "full_suite": {
+      "passed": 2267,
+      "seconds": 420.76,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "receipt_sha256": "14a0c1f4033b82216a3c7a5ee8f773177f17dca560f912a3eb2069540a246d6f",
+      "stdout_sha256": "f3121f5d1645b2a1945f660165735ffcb7d3922ad81477fff4f0ab17120221e1"
+    },
+    "contracts": {
+      "verified": 16,
+      "exit_code": 0,
+      "receipt_sha256": "110022d8b29047c84971f6b3870b9b174c9929d9e12c1479d1bde3d72cdf5154"
+    },
+    "repository_lint": {
+      "exit_code": 0,
+      "receipt_sha256": "2dcfad72733b192d470c7635ec933e0c2abbb8c905ab7f3f75cca78ceb45c485"
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "receipt_sha256": "e5baa5a7e85d85bada64d1127b61c8161b846c75d0f021f6bff0ed864374e62c",
+      "snapshot_manifest_sha256": "42e681de379708c218b02614af06f1722a362b1d08426fee806221d7e239212d",
+      "wheel_sha256": "e91612e19d346eaca9a35d12fe95e66a38e5205645babfe1c67c5173980b1508",
+      "sdist_sha256": "06be1337582d7661fc771957c9f42984ab5e19e3925d865244a0a07c0808f873",
+      "scope": "Tracked working source snapshot; new plan and provenance are separately reviewed narrative."
+    },
+    "actual_base_canonical": {
+      "base": "eec2e1a687bf33920bd90ab719bd5f01da0cbb3f",
+      "valid_pairs": 7,
+      "files_including_ignored": 14,
+      "base_diff_empty": true,
+      "exit_code": 0,
+      "receipt_sha256": "9a171a6386aca31d5ec49c8bb59de747866a893f4d3a4d3525475fd2b1fffe20"
+    },
+    "initial_focused_fixture_failure": {
+      "id": "CONTEXT-FOCUSED-FIXTURE-PARENT-001",
+      "receipt_sha256": "1e9537337108eae0528ffa5b46932aa65dad1d6c28cdf6d961c5e2bfdaa4a263",
+      "exit_code": 1,
+      "passed": 75,
+      "setup_errors": 108,
+      "disposition": "Missing explicit basetemp parent in a new checkout; filed before the successful successor. Original attempt retained; no source protection weakened."
+    },
+    "source_test_pins_unchanged_after_suite": true,
+    "test_state_scope": "Full-suite fixtures and caches used a durable sibling outside the candidate root; focused tests and other commands used explicit maintained private audit namespaces. No claim that all state was outside every ancestor repository.",
+    "independent_source_review": {
+      "disposition": "PASS_SCOPED_SOURCE_AND_FOCUSED_TESTS_NOT_LIVE_RENDER_OR_PUBLICATION",
+      "sha256": "80dfd02928580ae4f2e888e434680dcf843497f828e5df173a81b1b4a9f72d98",
+      "tracked_six_file_patch_sha256": "7ee0df55ffa1f17dec798896e0ba489a8f759b29ec838c597c42a87117a34edf"
+    },
+    "independent_retained_context_review": {
+      "disposition": "PASS_PROPOSED_CONTEXT_SELECTION_WITH_EXPLICIT_PARTIAL_CONTENT_LIMITS",
+      "sha256": "97792ca0ddd4919e95b3b78d5791eb262f79ca8f8aa67327d189ac6dda383d35",
+      "scope": "All selected assay objects and full preamble/selected sulfur interval; no complete database, referenced-paper or phenotype verdict."
+    },
+    "independent_final_preservation": {
+      "receipt_sha256": "e9c06a3452ad4557ffc86898bc22ce7890ce688edf6201a077ba463a2608d229",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "completion_sha256": "a071e4f554cc9bf223fd18a4c256873e6cc28c874c7042664c3dac664dd8a030",
+      "source_archive_sha256": "c649869d4896ccd8246dad20c2b418391dc2a918d06e085eb2a311ce11fdad0d"
+    }
+  },
+  "historical_preservation": "Accepted original delivery runtime and bytes remain unchanged. This successor was not used to produce that earlier result.",
+  "native_source_archive_sha256": "d8f9f3c86aa4a1643cf52288a531971a0c81695a3441113a28139dfd8e70ffe9",
+  "live_context_renders": 0,
+  "new_live_deliveries": 0,
+  "packages_assembled": 0,
+  "live_saves": 0,
+  "scoring_runs": 0,
+  "scientific_authorization": false,
+  "production_coverage": 0,
+  "privacy": "Only parameterized public source, synthetic tests, hashes and bounded result summaries; full retained bodies, identities and operational bindings stay private.",
+  "publication_scope": "Final narrative/provenance, exact committed/public head and hosted CI require separate readback."
+}

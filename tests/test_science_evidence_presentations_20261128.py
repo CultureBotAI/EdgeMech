@@ -9,7 +9,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from test_science_evidence_views_20261128 import catalogue, owner, raw
+from test_science_evidence_views_20261128 import (
+    api_context_fixture,
+    catalogue,
+    faprotax_context_fixture,
+    owner,
+    raw,
+)
 
 HELPERS = Path(__file__).parents[1] / "scripts/adhoc"
 sys.path.insert(0, str(HELPERS))
@@ -276,6 +282,41 @@ def test_byte_alias_group_preserves_distinct_ids_versions_and_cases(bundle):
     specs[-1]["view"] = reformatted
     with pytest.raises(ValueError, match="conflicting projections"):
         p.compose(root, source_pin, specs)
+
+
+@pytest.mark.parametrize("factory,mode", [
+    (api_context_fixture, p.projection.API20E_CONTEXT),
+    (faprotax_context_fixture, p.projection.FAPROTAX_CONTEXT),
+])
+def test_context_views_replay_through_original_case_and_directory_contract(bundle, factory, mode):
+    root, source, source_pin, specs, _, _, manifest = bundle
+    original, expected = factory()
+    original_pin = write(root, "original/context.data", original)
+    view_pin = write(root, "visible/context.json", expected)
+    original_member = member(original_pin, "authority", evidence_ids=["context-ID"], version="synthetic v1")
+    source["files"].append(original_member)
+    source["cases"][0]["evidence_ids"].append("context-ID")
+    source_pin = write(root, source_pin["path"], source)
+    specs.append({"source_path": original_pin["path"], "view": view_pin, "mode": mode})
+    receipt, directory = p.compose(root, source_pin, specs)
+    manifest["files"].extend([copy.deepcopy(original_member), member(view_pin, "evidence_view", "reviewer")])
+    manifest["cases"] = copy.deepcopy(source["cases"])
+    manifest["presentations"]["source_manifest"] = source_pin
+    update_member(manifest, source_pin)
+    rehash_metadata(bundle, "receipt", receipt)
+    rehash_metadata(bundle, "directory", directory)
+    result = p.validate(root, raw(manifest))
+    assert result["coverage"]["case-1"]["context-ID"] == view_pin
+    entry = next(item for item in directory["entries"] if item["evidence_ids"] == ["context-ID"])
+    if mode == p.projection.FAPROTAX_CONTEXT:
+        assert entry["source_locator_kind"] == "zero_based_half_open_utf8_byte_range"
+        entry["source_locator_kind"] = "json-pointer"
+    else:
+        assert "source_locator_kind" not in entry
+        entry["source_locator_kind"] = "invented"
+    rehash_metadata(bundle, "directory", directory)
+    with pytest.raises(ValueError, match="directory does not reconstruct"):
+        p.validate(root, raw(manifest))
 
 
 def test_no_presentation_chain_or_foreign_manifest(bundle):
