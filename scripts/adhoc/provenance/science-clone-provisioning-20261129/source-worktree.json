@@ -1,0 +1,41 @@
+{
+  "purpose": "Create the isolated source branch for the already-filed science-clone provisioning execution-control repair, preserving scientific runtime and evidence.",
+  "date_utc": "2026-11-29",
+  "issues": [
+    220,
+    228,
+    206
+  ],
+  "status": "SOURCE_WORKTREE_CREATED_PLAN_ONLY",
+  "branch": "campaign/science-clone-provisioning-20261129",
+  "base": "5187f1b9bc0832cb28c439f5b8e0996b63b1b072",
+  "base_tree": "59acb2d21fa2df8a79793f890c9f45e102aa9398",
+  "creator": {
+    "path": "scripts/adhoc/create_restart_science_worktree_20261128.py",
+    "sha256": "7daba1dd3bb5b71a3df3427c4eedbab9b623ceb07231806d5d93b8f590c6f9f3",
+    "test_sha256": "9c4a8bc21e7c061ae3a72ec20d05ea559de5ad2d3c0a951e465f88637f76e4e4",
+    "independent_test_result": "six offline tests passed in the retained prior helper review; not rerun for this operation"
+  },
+  "private_evidence": {
+    "plan_audit_sha256": "baa278f95e2a043832bc4b1cde4847b5078ee99e7b4ee79b1bf16cd776e3571b",
+    "actual_audit_sha256": "d6c061952b3ee79363566b1c5c5c1fc297259fb0ebfd44cc0d1e16e7951cec9e",
+    "actual_plan_sha256": "0e8f23902b5148714ce40f096b58b6939d730d622f300aa901b5ea6e0bf3b104",
+    "completion_sha256": "3f79536da6e19a22f8629825ec92994831299ca7a48683b37d10fb9dbe9a8cca",
+    "actual_started_at_utc": "2026-11-29T09:08:12.671118+00:00",
+    "actual_finished_at_utc": "2026-11-29T09:08:12.867036+00:00"
+  },
+  "preservation": {
+    "source_owner_head": "7510827b2f21df1603e1f6697456ffb0d4f45a09",
+    "source_owner_staged_patch_sha256": "917cb0124ff9d843dd275351e2926a3c272008c3a2097cf52d014d0da5643efe",
+    "actual_base_canonical_files": 14,
+    "scientific_runtime_head": "b31688ce97454456d2afe2300774840340983a6f"
+  },
+  "publication_scope": "Public digest/result mapping only. Exact private bindings, plan and completion bytes remain privately unchanged; no historical producer replay or Git sanitization claim.",
+  "actual_reviewer_clone_created": false,
+  "dependency_installation_run": false,
+  "intake_run": false,
+  "worker_launched": false,
+  "scientific_operation_run": false,
+  "scientific_production_coverage": 0,
+  "merge_or_release_authorized": false
+}
