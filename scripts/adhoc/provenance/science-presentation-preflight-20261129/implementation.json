@@ -1,0 +1,77 @@
+{
+  "purpose": "Reject conflicting source-manifest implementation metadata before presentation output reservation",
+  "date_utc": "2026-11-29",
+  "issues": [
+    220,
+    228
+  ],
+  "finding": "CONTEXT-ADAPTER-MANIFEST-COLLISION-001",
+  "distribution": "Prospective source/test successor; historical runtime, plan, inputs and receipts preserved separately without replay",
+  "actual_comparison_base": "c88e6a2793e7607c425b92534232f894e18e509f",
+  "source": {
+    "path": "scripts/adhoc/deliver_science_presentations_20261128.py",
+    "sha256": "64f380214120e38a3003d5141f89eb35270dab2cb169cdc25563f966995f8abb",
+    "previous_sha256": "556a7e3e7d477d53cf5d80f37f355707b20f65162d01d3c62703f1d0f5061fbe"
+  },
+  "tests": {
+    "path": "tests/test_science_presentation_delivery_20261128.py",
+    "sha256": "a0d2e05b5cd9b60dac338776a8d67bd9b62dd86ad53c728fdfc549b3567f1147",
+    "added_cases": 6
+  },
+  "inputs": "Explicit pinned local source manifest, reviewed view bytes and executing runtime; exact historical pins are never rewritten",
+  "outputs": "Existing read-only plan or exclusive private presentation attempt; new guard refuses conflicting original adapter metadata before reservation",
+  "validation": {
+    "pre_fix": {
+      "exit_code": 1,
+      "expected_failures": 4,
+      "passing_controls": 2,
+      "seconds": 2.19,
+      "receipt_sha256": "6c2b18fe3b4e09a5cb93e52e245afa9a7206c9d894ee63532245ddee0c5a3e59",
+      "stdout_sha256": "46be50d89de524e5e8809c420568df2fbed9ed49bc2fdd01356f0373159dc30a",
+      "meaning": "Two missing plan refusals; two synthetic writes left output before refusing. No live mutation."
+    },
+    "focused": {
+      "exit_code": 0,
+      "passed": 62,
+      "seconds": 8.09,
+      "receipt_sha256": "bc5d22dff9ea04c578bef26e3ab824c462e9243f30308136d92996d2422f5dff",
+      "stdout_sha256": "77056b8a0755d5fb41994ac2a94fb08bc57883e207b149dbbd620b3390343d5c"
+    },
+    "final_suite": {
+      "exit_code": 0,
+      "passed": 2273,
+      "seconds": 421.81,
+      "receipt_sha256": "58d4326ec347d9892411b7804bc4679e0bc651d52be3a3d3a95427a39389d441",
+      "stdout_sha256": "a82d436c6350c6b8747a65f9af1cf30a879c4b7c4e60024fa11e1f2b91e9ad89",
+      "stderr_bytes": 0,
+      "fixture_scope": "Durable owned storage outside the candidate checkout"
+    },
+    "contracts": {
+      "exit_code": 0,
+      "verified": 16,
+      "receipt_sha256": "593ae146220b4f33776b89d13c00d93c208eff1772d4752b723c03700f943c01"
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt_sha256": "ddfc2775fe0c36883f7ba278c766972ca887944ccb1a32105f13b093063c7ff5"
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "receipt_sha256": "a78e27bf248eaf94052768e0e5f9c8b2eb5f128892442e3bc5d804cbf7f18087",
+      "tracked_source_snapshot_manifest_sha256": "0bb5928e7c91051edb646dbcd7118f908a202c0ca512eff7e2c55d97e8e9c133",
+      "wheel_sha256": "9040dea9b0296cd3d0953dad0f252c772bdea6407a2b5f6ddfd9e97b3c2b965a",
+      "sdist_sha256": "2288ca75862874f54380141e8d78ad4294688f1199b8af300afb2793502e933e",
+      "scope": "Tracked candidate source snapshot; new narrative/provenance records reviewed separately"
+    },
+    "independent_review": "pending"
+  },
+  "limits": {
+    "scientific_authorization": false,
+    "production_coverage": 0,
+    "live_saves": 0,
+    "scoring_runs": 0,
+    "live_presentation_writes_for_reproduction": 0,
+    "merge_authorized": false,
+    "private_evidence_published": false
+  }
+}
