@@ -1,0 +1,102 @@
+{
+  "purpose": "Carry complete retained source-producer statements with fixed reviewer-visible attribution and evidentiary limits",
+  "date_utc": "2026-11-29",
+  "issues": [
+    220,
+    228
+  ],
+  "finding": "CONTEXT-NAVIGATION-049-ATTRIBUTION-001",
+  "distribution": "Prospective isolated source/test successor; historical source text, compiled runtime, plans, original identities and executed receipts remain unchanged",
+  "actual_comparison_base": "25bef91c279389ee5202cca444fbad03005b7d4e",
+  "sources": [
+    {
+      "path": "scripts/adhoc/science_evidence_views_20261128.py",
+      "sha256": "08702f17b36e846d1bd4a9edf05ae0e217370aaa39dc26a3454c6daa9c01d43c",
+      "previous_sha256": "bd706c628303705cda31ed6c30f70df2e6e688a3e809bec0cb7b49a8a4d7afd6"
+    },
+    {
+      "path": "scripts/adhoc/deliver_science_presentations_20261128.py",
+      "sha256": "4d5c2ec8dadeaf46109bc4f5de06fa15c21c47141ee31754e3e2690f60c113af",
+      "previous_sha256": "64f380214120e38a3003d5141f89eb35270dab2cb169cdc25563f966995f8abb"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/test_science_evidence_views_20261128.py",
+      "sha256": "17f1cf9e090eed1e264f1f61dd05321ea021024fea7c8493be948297a75f77b0"
+    },
+    {
+      "path": "tests/test_science_presentation_delivery_20261128.py",
+      "sha256": "ff2391edb883dcd72db1482b1f7afe4f6062a1bc65b6b2b1ac096e37415384eb"
+    }
+  ],
+  "inputs": "Bounded exact UTF-8 source bytes, caller-reviewed producer-statement mode, retained source identity/version/cases and current pinned implementation; no source text is published",
+  "outputs": "Deterministic complete statement carrier and native descriptor, or existing read-only render stdout; separately gated native directory/delivery/builder retain original IDs and visibility boundaries",
+  "mode": "retained-producer-statement/v1",
+  "validation": {
+    "focused": {
+      "exit_code": 0,
+      "passed": 237,
+      "seconds": 16.28,
+      "receipt_sha256": "aef564bf161d3b13f4de77d49d3e9de6c53708621beeb3b780ec9259f5efd465",
+      "stdout_sha256": "0f25b41560122b497fc61a3885de46e46a1e2f6f4996fbf77fc4f83849634d47",
+      "stderr_bytes": 0,
+      "fixture_scope": "Owned durable namespace outside the candidate checkout"
+    },
+    "preserved_executed_candidate_snapshot_sha256": "56a53e18e60df6e3641be136ab841a7036f6094e2d51748edbb43a6ec32c18b2",
+    "final_suite": {
+      "exit_code": 0,
+      "passed": 2297,
+      "seconds": 437.2,
+      "receipt_sha256": "e14f221b7ab231c5a191e625a20dffcf396d30f69ef041ef457f2a6887e6de55",
+      "stdout_sha256": "607295b499a0e7293c10d89812de5afdaae7d93e1f4a6e91cecbccfa19f3c301",
+      "stderr_bytes": 0,
+      "fixture_scope": "Owned durable namespace outside the candidate checkout"
+    },
+    "contracts": {
+      "exit_code": 0,
+      "verified": 16,
+      "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b",
+      "receipt_sha256": "d54f19730b850fac2bd45d5714889f5cc8206f5b030d2760334f2791ef59bd89"
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt_sha256": "3819ba644062a95980f796cfde0e395d18712c82ba5155be78ee44913bbf1cf3"
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "receipt_sha256": "4fca18f44a7a09b2d88d538f1a5459c2dcf20077552d44924bcc1772ad167de2",
+      "tracked_source_snapshot_manifest_sha256": "8c44f497eb13d3c4eb389950168047886815377604e3cf0bac0f26f0a88bf0bb",
+      "wheel_sha256": "5ee3f1c149d4681996440ac4dd649af12f7fd349736a8750d2ff5b9dc6b321d4",
+      "sdist_sha256": "866a4befcaaa5ce5b0946b123bab0e6dbcd9fa7f54dd05f38103377490ab3279",
+      "scope": "603-file tracked source snapshot; final validation narrative and provenance delta reviewed separately"
+    },
+    "independent_source_privacy_review": {
+      "status": "PASS_SOURCE_TEMPLATE_AND_SCOPED_PRIVACY_ONLY",
+      "source_disposition_sha256": "e5bb8711015a9f471a2cb59fa7a4eccd8eaaa619b905ba3c97068e702d804507",
+      "template_disposition_sha256": "f13b14948ad2c0f9ce10630ca131be83e15eda1961ef3f204d31878eaa638f86",
+      "privacy_disposition_sha256": "8df186deb367741992715ed224ddc0c0175989db8341c40081037c11a90c1cd8",
+      "focused_tests": {
+        "passed": 24,
+        "deselected": 142,
+        "seconds": 2.24,
+        "exit_code": 0,
+        "receipt_sha256": "7877d0bd40bbe9acd6003a0825504afd7e500d6a69dce261700e998256ae7a3d"
+      },
+      "operational_finding": "Open until exact actual carrier/runtime/source/delivery/build readbacks",
+      "final_delta_and_published_head": "Separate review required"
+    },
+    "exact_result_readback_sha256": "335922c0047afc1671d77541f3cd3b3aa337b02f13d9987c4b911b5fa210b240"
+  },
+  "limits": {
+    "source_classification": "Reviewed caller choice, not automatic authorship or truth detection",
+    "original_source_altered": false,
+    "scientific_authorization": false,
+    "production_coverage": 0,
+    "live_saves": 0,
+    "scoring_runs": 0,
+    "actual_evidence_rendered_for_repair": false,
+    "private_evidence_published": false,
+    "merge_authorized": false
+  }
+}

@@ -1,6 +1,7 @@
 """Offline scientific-content and privacy distinctions for #220 presentations."""
 
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -16,6 +17,83 @@ SPEC.loader.exec_module(views)
 
 def raw(value):
     return json.dumps(value, separators=(",", ":")).encode()
+
+
+def producer_statement_fixture():
+    source = (
+        "  Synthetic producer interpretation; strain α has a negative result.\r\n"
+        "Condition β differs; the source argument does not settle that case.\n"
+    ).encode()
+    return source, {
+        "schema": "edgemech-producer-statement/v1",
+        "evidentiary_status": "unvalidated_source_producer_statement",
+        "attribution": views.STATEMENT_ATTRIBUTION,
+        "scope_notice": views.STATEMENT_SCOPE,
+        "source_format": "utf8-text",
+        "source_bytes": len(source),
+        "source_sha256": hashlib.sha256(source).hexdigest(),
+        "source_text": source.decode(),
+    }
+
+
+def test_producer_statement_preserves_every_byte_with_visible_attribution():
+    original, expected = producer_statement_fixture()
+    projected, omitted, pointers = views.producer_statement(original)
+    assert projected == expected
+    assert projected["source_text"].encode() == original
+    assert "source producer" in projected["attribution"]
+    assert "independent assessment" in projected["attribution"]
+    assert "negative strain and condition-specific results" in projected["scope_notice"]
+    assert projected["evidentiary_status"] == "unvalidated_source_producer_statement"
+    assert omitted == {} and pointers == [f"bytes:0:{len(original)}"]
+    descriptor = views.describe(original, raw(projected), views.PRODUCER_STATEMENT)
+    assert descriptor["source_sha256"] == hashlib.sha256(original).hexdigest()
+    assert descriptor["retained_source_pointers"] == pointers
+    assert descriptor["omitted_fields"] == []
+    assert descriptor["source_locator_kind"] == "zero_based_half_open_utf8_byte_range"
+    assert descriptor["scope"] == "content_projection_not_native_proof_admission_or_scientific_verdict"
+
+
+@pytest.mark.parametrize("change", [
+    "attribution", "status", "scope", "negative-evidence", "digest", "bytes", "extra-verdict",
+])
+def test_producer_statement_rejects_removed_context_or_rewritten_evidence(change):
+    original, value = producer_statement_fixture()
+    if change == "attribution":
+        del value["attribution"]
+    elif change == "status":
+        value["evidentiary_status"] = "independently_validated"
+    elif change == "scope":
+        value["scope_notice"] = "Discard contrary strain evidence."
+    elif change == "negative-evidence":
+        value["source_text"] = value["source_text"].replace("negative", "positive")
+    elif change == "digest":
+        value["source_sha256"] = "0" * 64
+    elif change == "bytes":
+        value["source_bytes"] -= 1
+    else:
+        value["expected_verdict"] = "Synthetic prohibited label"
+    with pytest.raises(ValueError, match="presentation content changed"):
+        views.describe(original, raw(value), views.PRODUCER_STATEMENT)
+
+
+@pytest.mark.parametrize("source", [b"", b" \r\n\t", b"\xff", b"source\x00text", b"x" * 65537])
+def test_producer_statement_refuses_empty_nontext_or_unbounded_source(source):
+    with pytest.raises(ValueError):
+        views.producer_statement(source)
+
+
+def test_producer_statement_raw_source_change_is_not_hidden_by_equal_visible_text():
+    original, view = producer_statement_fixture()
+    with pytest.raises(ValueError, match="presentation content changed"):
+        views.describe(original.replace(b"\r\n", b"\n"), raw(view), views.PRODUCER_STATEMENT)
+
+
+def test_producer_statement_duplicate_attribution_key_is_not_last_value_wins():
+    original, view = producer_statement_fixture()
+    duplicated = raw(view)[:-1] + b',"attribution":"invented"}'
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        views.describe(original, duplicated, views.PRODUCER_STATEMENT)
 
 
 def catalogue():

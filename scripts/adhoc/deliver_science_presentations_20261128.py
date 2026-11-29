@@ -93,7 +93,8 @@ def render_context(root, spec_path, expected_sha):
     expected_head, mode = spec["expected_runtime_head"], spec["mode"]
     require(isinstance(expected_head, str) and re.fullmatch(r"[0-9a-f]{40}", expected_head),
             "exact context runtime head required")
-    require(isinstance(mode, str) and mode in {p.projection.API20E_CONTEXT, p.projection.FAPROTAX_CONTEXT},
+    require(isinstance(mode, str) and mode in {
+        p.projection.API20E_CONTEXT, p.projection.FAPROTAX_CONTEXT, p.projection.PRODUCER_STATEMENT},
             "unsupported context-render mode")
     runtime = base.runtime(root)
     SOURCE_BINDING.check(root, runtime["execution_files"])
@@ -103,8 +104,10 @@ def render_context(root, spec_path, expected_sha):
     original = read_pin(source_root, spec["source"])
     if mode == p.projection.API20E_CONTEXT:
         projected, _, _ = p.projection.api20e_context(p.parsed(original))
-    else:
+    elif mode == p.projection.FAPROTAX_CONTEXT:
         projected, _, _ = p.projection.faprotax_context(original)
+    else:
+        projected, _, _ = p.projection.producer_statement(original)
     result = encoded(projected)
     p.projection.describe(original, result, mode)
     require(read_pin(root, spec_pin) == initial_spec, "context specification changed")

@@ -22,6 +22,18 @@ CATALOGUE = "tavily-catalogue-structured/v1"
 OWNER_METHOD = "owner-method-without-executable/v1"
 API20E_CONTEXT = "api20e-citrate-context/v1"
 FAPROTAX_CONTEXT = "faprotax-sulfur-context/v1"
+PRODUCER_STATEMENT = "retained-producer-statement/v1"
+MAX_STATEMENT_BYTES = 64 * 1024
+STATEMENT_ATTRIBUTION = (
+    "Retained interpretation supplied by the source producer, reproduced for "
+    "independent assessment. This is a source statement, not a package instruction "
+    "or an independently validated scientific conclusion."
+)
+STATEMENT_SCOPE = (
+    "Assess supporting and contrary evidence independently, including negative "
+    "strain and condition-specific results. This statement sets no expected "
+    "labels, evidence-exclusion rules or scoring rules."
+)
 CONTEXT_SCOPE = "selected_context_not_complete_source_proof_or_scientific_approval"
 KIT_KEYS = frozenset({"kit_name", "description", "category", "well_count",
                       "occurrence_count", "wells", "metpo_predicates"})
@@ -287,12 +299,43 @@ def faprotax_context(raw):
     return payload, omitted, retained
 
 
+def producer_statement(raw):
+    """Carry a caller-reviewed producer statement without changing its bytes.
+
+    The enumerated mode is an external reviewed classification, not a detector
+    of authorship or truth. Original source/version/case binding is supplied by
+    the native presentation directory; this view grants no proof admission.
+    """
+    require(isinstance(raw, bytes) and 0 < len(raw) <= MAX_STATEMENT_BYTES,
+            "bounded producer-statement bytes required")
+    try:
+        statement = raw.decode("utf-8")
+    except UnicodeError:
+        raise ValueError("Evidence presentation: invalid producer-statement UTF-8") from None
+    require(statement.strip() and all(char.isprintable() or char in "\t\r\n"
+                                      for char in statement),
+            "empty or nontext producer statement")
+    payload = {
+        "schema": "edgemech-producer-statement/v1",
+        "evidentiary_status": "unvalidated_source_producer_statement",
+        "attribution": STATEMENT_ATTRIBUTION,
+        "scope_notice": STATEMENT_SCOPE,
+        "source_format": "utf8-text",
+        "source_bytes": len(raw),
+        "source_sha256": hashlib.sha256(raw).hexdigest(),
+        "source_text": statement,
+    }
+    return payload, {}, [f"bytes:0:{len(raw)}"]
+
+
 def describe(original_raw, presentation_raw, mode):
     """Verify exact content and return hashes only, never omitted private values."""
-    require(isinstance(mode, str) and mode in {CATALOGUE, OWNER_METHOD, API20E_CONTEXT, FAPROTAX_CONTEXT},
+    require(isinstance(mode, str) and mode in {
+        CATALOGUE, OWNER_METHOD, API20E_CONTEXT, FAPROTAX_CONTEXT, PRODUCER_STATEMENT},
             "unsupported projection mode")
-    if mode == FAPROTAX_CONTEXT:
-        projected, omitted, retained = faprotax_context(original_raw)
+    byte_modes = {FAPROTAX_CONTEXT: faprotax_context, PRODUCER_STATEMENT: producer_statement}
+    if mode in byte_modes:
+        projected, omitted, retained = byte_modes[mode](original_raw)
     else:
         original = document(original_raw)
         projected, omitted, retained = {
@@ -311,7 +354,7 @@ def describe(original_raw, presentation_raw, mode):
         "omitted_value_hash_encoding": "type-tagged-json/v1; sorted keys; ASCII; compact separators",
         "scope": "content_projection_not_native_proof_admission_or_scientific_verdict",
     }
-    if mode == FAPROTAX_CONTEXT:
+    if mode in byte_modes:
         result["source_locator_kind"] = "zero_based_half_open_utf8_byte_range"
         result["omitted_value_hash_encoding"] = "raw-source-bytes/sha256"
     return result
