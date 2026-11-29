@@ -1,0 +1,68 @@
+{
+  "schema": "edgemech-public-source-integration-provenance/v1",
+  "date": "2026-11-29",
+  "issues": [
+    220,
+    228,
+    244
+  ],
+  "base": "b31688ce97454456d2afe2300774840340983a6f",
+  "status": "INTEGRATED_SOURCE_FROZEN_REVIEW_AND_VALIDATION_PENDING",
+  "source_and_tests": {
+    "scripts/adhoc/existing_worker_readiness_20261129.py": "16f7f550d4666934aa8eddf14f6356baf54dcc1977aa70d1eaf00735d1b99168",
+    "scripts/adhoc/identify_m5_worker_20261116.py": "5f013f4bf98f127b3e269644608f1bbd5ffcbf72c1ab0e4b1941f14e24bc36ec",
+    "scripts/adhoc/run_m5_review_worker_20261116.py": "4c1321a4a780dfed19ce4ebdb13a44cdcb59000f98cc3c5ec3b59619fd5239eb",
+    "scripts/adhoc/scientific_invocation_20261117.py": "820d1ea459ba4f9ed3c4e9334a7afb94676bba0a99b95803b6a6b603231816fe",
+    "tests/test_existing_production_commands.py": "9273cd803a44328d48b6d7d15d6cbce9cb3eb48d93131272333913aebb994e33",
+    "tests/test_existing_readiness_consumers.py": "16708186b4f6d0b2f00e9842d9bd1bd16301077a85f6e0e4bcb86c16ddb544a0",
+    "tests/test_existing_readiness_originals.py": "422dfcec391470019091aab84f3da781f80b33c98abe58492cbee0f110a027b1",
+    "tests/test_existing_task_offsets.py": "cfa3ef5b9d1c52d53ede57945ccd4153d22595085d3b9a4775021b29e0e2f266",
+    "tests/test_existing_worker_readiness.py": "f212774681cbe82975f99de9d1194be219c40817172d89f45996d3fb0f5ecbf5",
+    "tests/test_existing_worker_task_identity.py": "58dd7de4f02604e0872dc52642a65d965716876b700b0d6674e70f4b3fea6f02"
+  },
+  "validation": {
+    "operation_finalize": {
+      "passed": 9,
+      "seconds": 35.13,
+      "receipt_sha256": "77777f5a4575a60682684a9a41a1819071b2ad680e01318a1ff1dc5e5a6eab95"
+    },
+    "current_legacy_consumers": {
+      "passed": 61,
+      "seconds": 87.18,
+      "receipt_sha256": "7a572e63f0e72cf0c5846504b2d1be30931f2d82d0f891b624ba7e380cdc0945"
+    },
+    "expanded_candidate": {
+      "passed": 254,
+      "failed": 1,
+      "seconds": 301.13,
+      "receipt_sha256": "5b09b17db7c5ddec927be398275c2a2584e6111aec28988f88f6729b98cbb193",
+      "finding": "READINESS-TEST-PROMPT-PATH-70-001",
+      "disposition": "Exact dependency-path privacy assertion successor required; current test substring also matches its authorized fixture clone root."
+    },
+    "contracts": {
+      "files": 16,
+      "passed": true,
+      "receipt_sha256": "53b4edd00753300afa906d02bba256c2e4e093cc53600159077a1a799e6bc07f"
+    },
+    "lint": {
+      "passed": true,
+      "receipt_sha256": "f312df787fbb0bf63afd3c746e241850b094bdc9811f09271253debe08b0c75f"
+    },
+    "full_suite": "NOT_YET_RUN_FOR_COMPLETE_CANDIDATE",
+    "independent_review": "ACCEPTED_INPUT_PINS_REVIEW_IN_PROGRESS_NOT_APPROVAL"
+  },
+  "mechanics_private": true,
+  "live_use": false,
+  "live_save_check": 0,
+  "new_provider_calls": 0,
+  "new_clients": 0,
+  "scientific_coverage": 0,
+  "historical_actions_replayed": false,
+  "limits": [
+    "No current child/provider capability inference from existing persistence",
+    "No change to frozen science runtime/package or canonical evidence",
+    "No change to original two scientific sessions, twenty initial pairs or ten final drafts",
+    "No public raw native identities or bodies",
+    "No publication approval or merge"
+  ]
+}

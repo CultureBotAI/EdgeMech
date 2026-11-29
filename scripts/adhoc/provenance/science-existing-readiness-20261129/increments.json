@@ -1,0 +1,42 @@
+{
+  "schema": "edgemech-public-source-increment-provenance/v1",
+  "date": "2026-11-29",
+  "issues": [
+    220,
+    228,
+    244
+  ],
+  "base": "b31688ce97454456d2afe2300774840340983a6f",
+  "status": "INTERNAL_COMPONENTS_TESTED_COMPLETE_READINESS_INTERFACE_PENDING",
+  "purpose": "Retain native task identity and exact command execution evidence for a future versioned same-clone excluded readiness interface.",
+  "source": {
+    "scripts/adhoc/identify_m5_worker_20261116.py": "5f013f4bf98f127b3e269644608f1bbd5ffcbf72c1ab0e4b1941f14e24bc36ec",
+    "scripts/adhoc/run_m5_review_worker_20261116.py": "ce564cdb8fe907958af6f4c1d66a5bc18fcea01d8dc12d24ec2c191712bfa671"
+  },
+  "tests": {
+    "tests/test_existing_worker_task_identity.py": "58dd7de4f02604e0872dc52642a65d965716876b700b0d6674e70f4b3fea6f02",
+    "tests/test_existing_task_offsets.py": "cfa3ef5b9d1c52d53ede57945ccd4153d22595085d3b9a4775021b29e0e2f266",
+    "tests/test_existing_production_commands.py": "9273cd803a44328d48b6d7d15d6cbce9cb3eb48d93131272333913aebb994e33"
+  },
+  "validation": {
+    "identity_passed": 97,
+    "production_and_legacy_passed": 89,
+    "production_after_import_format_passed": 25,
+    "pre_fix_offset_failures": 4,
+    "valid_offset_controls": 4,
+    "full_suite": "PENDING_FOR_COMPLETE_CANDIDATE",
+    "independent_identity_review": "FINDING_FILED_REPAIR_AWAITS_SUCCESSOR_REVIEW",
+    "independent_integrated_review": "PENDING"
+  },
+  "live_execution": false,
+  "historical_actions_replayed": false,
+  "scientific_coverage": 0,
+  "private_evidence": "Exact source copies, command receipts, native identities and original failures retained privately. Public hashes do not replace them.",
+  "limits": [
+    "No passing readiness receipt",
+    "No deployment into frozen science clone",
+    "No new live SAVE/CHECK or scoring",
+    "No provider or child-route readiness inference",
+    "No merge"
+  ]
+}

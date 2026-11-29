@@ -1,0 +1,92 @@
+{
+  "schema": "edgemech-public-source-repair-provenance/v1",
+  "date": "2026-11-29",
+  "issues": [
+    220,
+    228
+  ],
+  "finding": "EXISTING-READINESS-RETURN-PIN-71-001",
+  "comparison_base": "b31688ce97454456d2afe2300774840340983a6f",
+  "proposed_pr_base_branch": "campaign/science-source-attribution-20261129",
+  "base_pr": 259,
+  "base_canonical_files_preserved": 14,
+  "historical_review": {
+    "report_sha256": "e07db5b0bb1bef6be2605eba9850ff87cb14a2847e48ae79d854335f576b3ffb",
+    "completion_sha256": "35239294f81e58ccfa0b07ef52326b126c7a2d65d3a7c8724400169455187903",
+    "closing_sha256": "b3a2a315ce4d05d8d3d4f20309019867a1694b157e8d6fc690541ca9436b64e4",
+    "historical_source_sha256": "1f40c7e2ade64367d0d160ac9adc3a9aab88e0ead9bfdfd95317ff76700ce37e",
+    "meaningful_negative_failures": 2,
+    "controls_passed": 1,
+    "negative_receipt_sha256": "534525f4f50986c91cb9eeb8491033acbee2e798908e323b993171c94d7b7064",
+    "original_executed_bytes_preserved": true
+  },
+  "repair": "Compute the operation return pin first; check the captured lease token and monotonic deadline afterward before returning. Preserve complete post-link markers and failure evidence; do not rerun commands.",
+  "source_and_tests": {
+    "scripts/adhoc/existing_worker_readiness_20261129.py": "9c888928d8ef047ed02ca3869dd6227addb2552760e0f06797281227d668ad10",
+    "scripts/adhoc/identify_m5_worker_20261116.py": "5f013f4bf98f127b3e269644608f1bbd5ffcbf72c1ab0e4b1941f14e24bc36ec",
+    "scripts/adhoc/run_m5_review_worker_20261116.py": "4c1321a4a780dfed19ce4ebdb13a44cdcb59000f98cc3c5ec3b59619fd5239eb",
+    "scripts/adhoc/scientific_invocation_20261117.py": "820d1ea459ba4f9ed3c4e9334a7afb94676bba0a99b95803b6a6b603231816fe",
+    "tests/test_existing_production_commands.py": "8fb75b1bf22caa5ef6df6208ccc24226e0ba16bdc137aedf646b12e82870048b",
+    "tests/test_existing_readiness_consumers.py": "16708186b4f6d0b2f00e9842d9bd1bd16301077a85f6e0e4bcb86c16ddb544a0",
+    "tests/test_existing_readiness_originals.py": "a003c68f55118afaf3a70c6ffce985b2de1c582d59648930682cd405a53bc3bf",
+    "tests/test_existing_task_offsets.py": "73548c79cef3a0145f3dab18862abdb0e06efd99ce70d2f83e775c0553cf5f5b",
+    "tests/test_existing_worker_readiness.py": "f19e8446175818998917895df085c4f7af6980b32936cca61d01a107d8b77973",
+    "tests/test_existing_worker_task_identity.py": "2401760ec22ac1c2e18cfbd1d40ce7f4a14e78787509d1b77a9e3a8dd9244be7",
+    "tests/test_existing_readiness_lease.py": "784b895167e218ff9cce25644c3cbe1c4c8f3bb7c5b00e02dcbebadb8d89b47b"
+  },
+  "focused": {
+    "passed": 32,
+    "seconds": 151.37,
+    "exit_code": 0,
+    "receipt_sha256": "fc3326dd51f603cd6a505fbae640a525c30e63c6ba821ec98d7cf345af58d537"
+  },
+  "lint": {
+    "scope": "src/edgemech tests scripts/adhoc",
+    "exit_code": 0,
+    "receipt_sha256": "5e26e9d377f3c35b03a1be4cf1fc0b2ea5cea8590cd43feab1754bf63c479d0e"
+  },
+  "superseded_full_suite": {
+    "exit_code": -15,
+    "disposition": "TERMINATED_FOR_CONCRETE_NEW_FINDING_NOT_PASS",
+    "receipt_sha256": "1553bff52c9cb92bad6504e1872b4666829eb85454331ee4e4c300e98034c387",
+    "stdout_sha256": "5ccf539032d1c078149f59bc6dbed65764e5a81d0abf33d712856ce410d2028d"
+  },
+  "formatting": "Extra blank EOF lines removed after preserving the prior candidate; no other semantic delta in affected files.",
+  "prior_candidate_record_sha256": "b6b0adf3ea79f759ffb284efce67022fc44d4fba8f1ec502294e652ffc892fb1",
+  "prior_candidate_record_preserved_privately": true,
+  "final_independent_review": {
+    "status": "TASK72_SOURCE_PRIVACY_APPEND_ONLY_PASS_CONDITIONAL_ON_FINAL_PUBLICATION",
+    "report_sha256": "50fbccbb5568b848b91edfbdcbde3eeddc1931206770d04bf1aae5e84b93bb03",
+    "passed": 27,
+    "seconds": 191.55,
+    "receipt_sha256": "f1f29d9decf75a85906dc4c117730b04ef9dbd8354578cf9f20697a94e0ca5a6"
+  },
+  "final_full_suite": {
+    "passed": 2456,
+    "seconds": 673.45,
+    "exit_code": 0,
+    "receipt_sha256": "7bc7d5a11c9ee15b60dfe7fcec888aa5cf93cf2b416eafe4ce1b3499fecace8a",
+    "stdout_sha256": "6bfa7d0d245fc8ae600be1c199e8775e04b97177cd5442c0a89112bba59c24a0",
+    "stderr_bytes": 0,
+    "source_test_pins_unchanged_after_run": true
+  },
+  "final_build": {
+    "exit_code": 0,
+    "receipt_sha256": "6e32b9b1a007afd77963a6658d204a4f66416d064663f01d8a8e16098e52f1fb",
+    "snapshot_manifest_sha256": "799f73410ed79d1e57e810189abfff545ec9de025a259726602adbecbbae23ac",
+    "scope": "Frozen Task72 source candidate; subsequent delta is validation/provenance text only"
+  },
+  "exact_public_head": "PENDING",
+  "live_runtime_deployed": false,
+  "new_live_save_check": 0,
+  "scientific_coverage": 0,
+  "retained_candidates": 694,
+  "historical_census": {
+    "outer": "FAILED1",
+    "child": "UNKNOWN",
+    "complete_verifier_return": "ACCEPTED_HISTORICAL",
+    "current_baseline_qualification": "NOT_ESTABLISHED"
+  },
+  "branch_choice": "RESOLVED_SEPARATE_SOURCE_DISTRIBUTION",
+  "no_merge": true
+}
