@@ -1,0 +1,129 @@
+{
+  "schema": "edgemech-private-intake-source-provenance/v1",
+  "date": "2026-11-29",
+  "purpose": "Exact transport of an already frozen science-package intake into an existing isolated clone; source/engineering validation only.",
+  "issues": [
+    220,
+    228,
+    206
+  ],
+  "branch": "campaign/science-clone-intake-20261129",
+  "actual_comparison_base": "b31688ce97454456d2afe2300774840340983a6f",
+  "dependency_pr": 259,
+  "scientific_runtime_revision": "b31688ce97454456d2afe2300774840340983a6f",
+  "source": {
+    "path": "scripts/adhoc/stage_science_clone_intake_20261129.py",
+    "sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0"
+  },
+  "tests": {
+    "path": "tests/test_stage_science_clone_intake_20261129.py",
+    "sha256": "f0c475b6af8d1172cb93f0b3579c0051c73c0ac070644c63a8cf7f7c2e9b89e8"
+  },
+  "historical_executed_source": {
+    "sha256": "862bb485ea17f20cbd9c161bacbcc5d27f2b6a35b20b8b8c3311355000414ea3",
+    "private_snapshot_manifest_sha256": "fd694a0945a05231efc3bf07aa7805c6f43acacd70d0b32e4f4720da0551161a",
+    "historical_receipts_rewritten": false,
+    "executions_replayed": false
+  },
+  "finding": {
+    "id": "TASK46-TARGET-PACKAGE-INVENTORY-001",
+    "filed_before_repair": true,
+    "independent_finding_sha256": "875af7913dab03fc9f5e1c999a5f5687ba9d0f34e2139927e77d3027b32a10e6",
+    "owner_triage_sha256": "f82935bc53ce147b1dbc8b0981f02d8a00136656bac56009c085d224bb4bc10b",
+    "status": "RESOLVED_IN_EXACT_REPAIRED_SOURCE",
+    "independent_repair_review_sha256": "d591c97634ad351229e572f1fa32d153c6753e8c49b8e613467319c15250850a",
+    "original_hold_preserved": true
+  },
+  "validation": {
+    "full_suite": {
+      "passed": 2382,
+      "seconds": 481.85,
+      "exit_code": 0,
+      "receipt_sha256": "75b170500c16110d71d8913870819d2054f6f5f859f33b2cb6cc972646fac55d",
+      "stdout_sha256": "a223c6e6b5ec42b80b0d075512bd2116523bf2f734b3459e6bde61aa33a9943b",
+      "stderr_bytes": 0
+    },
+    "focused": {
+      "passed": 85,
+      "seconds": 28.38,
+      "receipt_sha256": "da3c973e671893a6c6d6fbd18872e556a5d8e225192690f44055d6deb4730e80"
+    },
+    "independent_focused": {
+      "passed": 85,
+      "seconds": 30.64,
+      "receipt_sha256": "c503cd970b45d37e6f4ad8aba721d52698121a1a8192ea86c4570af3d37a3f2c"
+    },
+    "pre_fix": {
+      "failed": 12,
+      "passed": 1,
+      "deselected": 72,
+      "seconds": 12.48,
+      "exit_code": 1,
+      "failure_kind": "expected refusal absent in all twelve negative cases",
+      "fresh_pytest_process": true,
+      "receipt_sha256": "64410ac30203f8ded4364183499ddb90eaeedffc1c208f6bd7e21170fc4efed6"
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt_sha256": "31023820ea58bc91da4edab14305eab4b7015fb6ea4a52810ddf6aba05b43234"
+    },
+    "contracts": {
+      "files": 16,
+      "exit_code": 0,
+      "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b",
+      "receipt_sha256": "383f4423f59346be42911e6109dbd49661646708b65ffbfddd056610b6972946"
+    },
+    "append_only": {
+      "actual_base": "b31688ce97454456d2afe2300774840340983a6f",
+      "pairs": 7,
+      "files": 14,
+      "exit_code": 0,
+      "receipt_sha256": "4f4e506858e2d72b5c548b205c1307e301cfea25de2f6b145be5973d991e6deb",
+      "scope": "No canonical changes in the repair; independent final source review rechecked actual-base preservation."
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "snapshot_files": 608,
+      "snapshot_manifest_sha256": "6c57c54f7cf6e08eabcd6b92c07a3a22782f3ae826e92c57f4a873d2d2da4a52",
+      "receipt_sha256": "b69556167ac36f7b85ad1025452137e41a6765090d4dbe2a2ae03bf11913b8c3",
+      "wheel_sha256": "0dbd19bed13d797c17007d30c7270d5f111e54b73d948d8ca591690af7e69111",
+      "sdist_sha256": "37e2ee6e399601d10062e40b34cebb6df8d405a91d16fac21bc5f9336d268d47",
+      "scope": "Exact repaired code/test snapshot; final publication-only documentation is reviewed separately."
+    }
+  },
+  "private_intake": {
+    "dossier_sha256": "7a5a0ca7d799f0731b595b2490fa44332ad7a6053af856374277ccc8a3ddbaf6",
+    "manifest_members": 340,
+    "package_outputs": 18,
+    "overlaps": 13,
+    "unique_paths": 345,
+    "verify_committed": 175,
+    "copy_private": 170,
+    "private_modes": {
+      "0400": 167,
+      "0600": 3
+    },
+    "reviewer_navigation_paths": 68,
+    "cases": 10,
+    "actual_transfers": 0
+  },
+  "publication_scope": {
+    "status": "VALIDATED_SOURCE_CANDIDATE_PUBLICATION_ACCEPTANCE_RECORDED_SEPARATELY",
+    "private_receipts_published": false,
+    "private_full_bodies_published": false,
+    "operational_identifiers_or_roots_published": false,
+    "scientific_runtime_changed": false,
+    "canonical_changes": 0,
+    "actual_reviewer_clones": 0,
+    "new_scientific_saves": 0,
+    "scoring_runs": 0,
+    "production_coverage": 0,
+    "merge_or_release_authorized": false
+  },
+  "remaining_requirements": [
+    "TASK45-PROVISION-EXECUTION-CONTROLS-001",
+    "TASK45-RETAINED-PREFLIGHT-CLOSURE-003 only for required future checkers",
+    "Concrete real argv/data review and actual-clone runtime/readiness",
+    "Final publication-delta and exact remote-head independent review"
+  ]
+}
