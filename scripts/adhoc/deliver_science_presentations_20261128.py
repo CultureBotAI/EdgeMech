@@ -5,7 +5,10 @@ Purpose: issues220/228, UTC2026-11-28. Inputs: exact local source manifest,
 already reviewed view bytes/modes, an exact specification and committed runtime.
 Outputs: one exclusive private attempt with byte-identical views, reconstructed
 receipt/directory, contract-only preview, validation and completion/failure.
-No new projection mode, source editing, reviewer, provider, SAVE or scoring.
+Context successor2026-11-29 adds a read-only render action for separately reviewed
+context profiles. Its exact input/runtime specification produces stdout only;
+the maintained audit may retain those bytes. No source editing, reviewer,
+provider, SAVE or scoring occurs. A rendered view is not a delivered contract.
 A source-input freeze and content/visibility review remain separate authorities.
 """
 from __future__ import annotations
@@ -15,6 +18,7 @@ import copy
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import assemble_scientific_package_20261128 as base
@@ -23,6 +27,7 @@ p = base.rounds.presentations
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = "scripts/adhoc/deliver_science_presentations_20261128.py"
 SCHEMA = "edgemech-presentation-delivery/v1"
+CONTEXT_SCHEMA = "edgemech-context-render/v1"
 SOURCE_HELPERS = (base, *base.SOURCE_HELPERS)
 SOURCE_BINDING = base.source_binding.SourceBinding(globals(), SOURCE_HELPERS)
 
@@ -70,6 +75,40 @@ def read_pin(root, pin):
     raw = p.pinned(root, pin)
     owned(root, pin["path"])
     return raw
+
+
+def render_context(root, spec_path, expected_sha):
+    """Bounded read-only view generation; do not reserve or publish any output."""
+    root = SOURCE_BINDING.check(base.invocation.absolute(str(root)))
+    owned(root)
+    spec_pin = {"path": spec_path, "sha256": expected_sha}
+    initial_spec = read_pin(root, spec_pin)
+    spec = p.parsed(initial_spec)
+    p.exact(spec, {"schema", "expected_runtime_head", "source_root", "source", "mode"},
+            "invalid context-render specification")
+    require(spec["schema"] == CONTEXT_SCHEMA, "unsupported context-render specification")
+    expected_head, mode = spec["expected_runtime_head"], spec["mode"]
+    require(isinstance(expected_head, str) and re.fullmatch(r"[0-9a-f]{40}", expected_head),
+            "exact context runtime head required")
+    require(isinstance(mode, str) and mode in {p.projection.API20E_CONTEXT, p.projection.FAPROTAX_CONTEXT},
+            "unsupported context-render mode")
+    runtime = base.runtime(root)
+    SOURCE_BINDING.check(root, runtime["execution_files"])
+    require(runtime["git_head"] == expected_head, "context runtime head changed")
+    source_root = base.invocation.absolute(spec["source_root"])
+    owned(source_root)
+    original = read_pin(source_root, spec["source"])
+    if mode == p.projection.API20E_CONTEXT:
+        projected, _, _ = p.projection.api20e_context(p.parsed(original))
+    else:
+        projected, _, _ = p.projection.faprotax_context(original)
+    result = encoded(projected)
+    p.projection.describe(original, result, mode)
+    require(read_pin(root, spec_pin) == initial_spec, "context specification changed")
+    require(read_pin(source_root, spec["source"]) == original, "context source changed")
+    SOURCE_BINDING.check(root, runtime["execution_files"])
+    require(base.runtime(root) == runtime, "context runtime changed")
+    return result
 
 
 def state(root, spec_path, expected_sha):
@@ -236,8 +275,12 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", action="store_true")
     mode.add_argument("--write", action="store_true")
+    mode.add_argument("--render-context", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
+    if args.render_context:
+        sys.stdout.buffer.write(render_context(args.root, args.specification, args.specification_sha256))
+        return
     result = deliver(args.root, args.specification, args.specification_sha256, write=args.write)
     print(encoded(result).decode("utf-8"), end="")
 

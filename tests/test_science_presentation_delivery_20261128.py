@@ -5,12 +5,14 @@ import copy
 import importlib
 import json
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 
 import pytest
 from test_calibration_round import round_inputs as round_inputs
+from test_science_evidence_views_20261128 import api_context_fixture, faprotax_context_fixture
 from test_science_package_builder_20261128 import package as package
 from test_science_presentation_integration_20261128 import (
     presentation_package as presentation_package,
@@ -79,6 +81,150 @@ def test_exact_private_delivery_and_actual_native_initial_builder(delivery):
     assert {k: v for k, v in manifest["cases"][0].items() if k != "reviewer_view_path"} == {
         k: v for k, v in source["cases"][0].items() if k != "reviewer_view_path"}
     assert all((root / path).read_bytes() == raw for path, raw in original.items())
+
+
+def context_specification(delivery, mode, factory):
+    root = delivery[0]
+    source, expected = factory()
+    source_root = root.parent / (root.name + "-retained-context")
+    source_root.mkdir()
+    source_path = source_root / "source.data"
+    source_path.write_bytes(source if isinstance(source, bytes) else json.dumps(source).encode())
+    spec = {"schema": d.CONTEXT_SCHEMA, "expected_runtime_head": "a" * 40,
+            "source_root": str(source_root), "source": base.binding(source_root, "source.data"),
+            "mode": mode}
+    def pin():
+        (root / "context-spec.json").write_text(json.dumps(spec))
+        return base.binding(root, "context-spec.json")["sha256"]
+    return source_root, spec, pin, expected
+
+
+@pytest.mark.parametrize("mode,factory", [
+    (p.projection.API20E_CONTEXT, api_context_fixture),
+    (p.projection.FAPROTAX_CONTEXT, faprotax_context_fixture),
+])
+def test_context_render_is_read_only_and_replays_native_delivery_builder(delivery, mode, factory):
+    root, delivery_spec, _, build, build_pin = delivery
+    source_root, render_spec, spec_pin, expected = context_specification(delivery, mode, factory)
+    expected_spec = spec_pin()
+    before = {str(path): path.read_bytes() for parent in (root, source_root)
+              for path in parent.rglob("*") if path.is_file()}
+    rendered = d.render_context(root, "context-spec.json", expected_spec)
+    assert p.same(p.parsed(rendered), p.parsed(json.dumps(expected).encode()))
+    after = {str(path): path.read_bytes() for parent in (root, source_root)
+             for path in parent.rglob("*") if path.is_file()}
+    assert before == after
+    assert not (root / delivery_spec["output"]).exists()
+    # Fixture construction only: bind the new synthetic original to its retained
+    # authority ID before running the real native contract/delivery/builder.
+    (root / "authority.txt").write_bytes((source_root / "source.data").read_bytes())
+    source = base.document(root, delivery_spec["source_manifest"]["path"])
+    for item in source["files"]:
+        if item["path"] == "authority.txt":
+            item["sha256"] = base.binding(root, "authority.txt")["sha256"]
+    (root / delivery_spec["source_manifest"]["path"]).write_text(json.dumps(source))
+    delivery_spec["source_manifest"] = base.binding(root, delivery_spec["source_manifest"]["path"])
+    build["source_manifest"] = delivery_spec["source_manifest"]
+    target = delivery_spec["projections"][0]["view"]["path"]
+    (root / target).write_bytes(rendered)
+    delivery_spec["projections"][0].update({"view": base.binding(root, target), "mode": mode})
+    result = run(delivery)
+    build["presentations"] = {key: result[key] for key in ("receipt", "directory")}
+    actual = base.assemble(root, "build-spec.json", build_pin(), write=True)
+    _, manifest, _ = base.invocation.checked_plan(root, actual["manifest"]["path"],
+                                                 actual["instructions"]["path"])
+    assert len(manifest["cases"]) == 10
+    assert result["scientific_authorization"] is actual["scientific_authorization"] is False
+    assert actual["live_saves"] == actual["scoring_runs"] == actual["production_coverage"] == 0
+    assert render_spec["source"]["sha256"] == base.binding(source_root, "source.data")["sha256"]
+
+
+@pytest.mark.parametrize("change", ["mode", "extra", "head", "digest", "relative-root", "traversal", "owner"])
+def test_context_render_refuses_unreviewed_binding_before_output(delivery, monkeypatch, change):
+    root = delivery[0]
+    source_root, spec, pin, _ = context_specification(delivery, p.projection.API20E_CONTEXT, api_context_fixture)
+    if change == "mode":
+        spec["mode"] = "arbitrary-pointer"
+    elif change == "extra":
+        spec["omit"] = ["contrary"]
+    elif change == "head":
+        spec["expected_runtime_head"] = "b" * 40
+    elif change == "digest":
+        spec["source"]["sha256"] = "0" * 64
+    elif change == "relative-root":
+        spec["source_root"] = "relative/source"
+    elif change == "traversal":
+        spec["source"]["path"] = "../source.data"
+    else:
+        original = d.owned
+        def refuse_source_owner(target, path=None):
+            if target == source_root:
+                raise ValueError("Synthetic different source owner")
+            return original(target, path)
+        monkeypatch.setattr(d, "owned", refuse_source_owner)
+    before = sorted(str(path) for path in root.rglob("*"))
+    digest = pin()
+    with pytest.raises((ValueError, OSError)):
+        d.render_context(root, "context-spec.json", digest)
+    assert sorted(str(path) for path in root.rglob("*")) == sorted(before + [str(root / "context-spec.json")])
+
+
+@pytest.mark.parametrize("kind", ["fifo", "directory", "symlink", "missing"])
+def test_context_render_nonregular_source_refuses_without_blocking(delivery, kind):
+    root = delivery[0]
+    source_root, _, pin, _ = context_specification(delivery, p.projection.API20E_CONTEXT, api_context_fixture)
+    expected = pin()
+    path = source_root / "source.data"
+    original = path.read_bytes()
+    path.unlink()
+    if kind == "fifo":
+        os.mkfifo(path)
+    elif kind == "directory":
+        path.mkdir()
+    elif kind == "symlink":
+        (source_root / "backup").write_bytes(original)
+        path.symlink_to(source_root / "backup")
+    with pytest.raises((ValueError, OSError)):
+        d.render_context(root, "context-spec.json", expected)
+
+
+@pytest.mark.parametrize("which", ["source", "specification", "runtime"])
+def test_context_render_rechecks_after_encoding_before_return(delivery, monkeypatch, which):
+    root = delivery[0]
+    source_root, _, pin, _ = context_specification(delivery, p.projection.API20E_CONTEXT, api_context_fixture)
+    expected = pin()
+    encode = d.encoded
+    def drift(value):
+        result = encode(value)
+        if which == "runtime":
+            (root / p.projection.HELPER).write_bytes(b"changed implementation")
+        else:
+            path = source_root / "source.data" if which == "source" else root / "context-spec.json"
+            path.write_bytes(path.read_bytes() + b"\n")
+        return result
+    monkeypatch.setattr(d, "encoded", drift)
+    with pytest.raises(ValueError):
+        d.render_context(root, "context-spec.json", expected)
+
+
+def test_context_render_cli_has_no_stdout_on_refusal(delivery, monkeypatch, capsysbinary):
+    root = delivery[0]
+    _, spec, pin, _ = context_specification(delivery, p.projection.API20E_CONTEXT, api_context_fixture)
+    spec["source"]["sha256"] = "0" * 64
+    monkeypatch.setattr(sys, "argv", [d.HELPER, "--root", str(root), "--specification", "context-spec.json",
+                                     "--specification-sha256", pin(), "--render-context"])
+    with pytest.raises(ValueError):
+        d.main()
+    assert capsysbinary.readouterr().out == b""
+
+
+def test_context_render_cli_cannot_also_write(delivery, monkeypatch):
+    root = delivery[0]
+    monkeypatch.setattr(sys, "argv", [d.HELPER, "--root", str(root), "--specification", "context-spec.json",
+                                     "--specification-sha256", "0" * 64, "--render-context", "--write"])
+    with pytest.raises(SystemExit) as refused:
+        d.main()
+    assert refused.value.code == 2
 
 
 def test_decimal_token_is_preserved_in_case_metadata_and_copied_view(delivery):

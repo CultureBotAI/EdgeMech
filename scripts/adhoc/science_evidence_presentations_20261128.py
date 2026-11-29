@@ -1,7 +1,7 @@
 """Reconstruct an ID-preserving scientific-package presentation contract.
 
 Purpose: #220 presentation implementation; #228 provenance, 2026-11-28.
-Inputs: an exact original v1 manifest, two enumerated JSON projections, source
+Inputs: an exact original v1 manifest, enumerated source-context projections, source
 and view byte pins, and this co-located implementation. Outputs: deterministic
 private receipt and reviewer navigation data, or a read-only validation result.
 No writing, provider, source execution, proof admission, SAVE or scoring occurs.
@@ -226,7 +226,9 @@ def compose(root, source_pin, specifications):
                               "mode": entry["projection"]["mode"],
                               "retained_source_pointers": entry["projection"]["retained_source_pointers"],
                               "omitted_source_pointers": [item["pointer"] for item
-                                                          in entry["projection"]["omitted_fields"]]}
+                                                          in entry["projection"]["omitted_fields"]],
+                              **({"source_locator_kind": entry["projection"]["source_locator_kind"]}
+                                 if "source_locator_kind" in entry["projection"] else {})}
                              for entry in entries]}
     return receipt, directory
 
