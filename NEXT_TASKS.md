@@ -1,5 +1,25 @@
 # Edge-review next tasks
 
+**Neutral first-case authoring repair — 2026-11-30:** [issue267](https://github.com/CultureBotAI/EdgeMech/issues/267)
+and the [repair plan](plans/neutral-authoring-navigation-20261130.md) retain the
+failed scientific attempt and register separate pinned authoring navigation.
+The candidate exposes the complete canonical schema, occurrence profile,
+categorical rubric and blank proof/specification templates as non-evidence assets.
+All original member tuples are checked before preparation and after native freeze.
+The unchanged single-case author/native validator handles one independently
+authored fresh47 case; its actual categorical draft and proofs must pass readback
+before the other nine. The ten-case seal and thresholds remain unchanged.
+Final tests32focused/2329complete passed with lint and16pinned contracts;
+four meaningful pre-fix failures preserve the compiler-member and intake-state
+distinctions. Reviewed ten-payload intake, unchanged native freeze, mandatory
+member comparison and native input/packet replay passed, preserving340original
+members,20canonical files and82historical entries. These supply no entailment or
+scientific result. Prepare the new package-bound A canary, then inspect the complete
+native one-case prompt and one independent fresh47 categorical draft/proofs/native
+validation before expansion. Source publication/readback remains separate.
+Operational partial saves remain excluded, production/calibration credit stays0,
+and all694 identities and declared-only historical timestamp limits remain retained.
+
 **Evidence presentations with original identities — 2026-11-28:** the
 [plan](docs/plans/science-evidence-presentation-20261128.md) and
 [validation](docs/validation/science-evidence-presentation-20261128.md) add

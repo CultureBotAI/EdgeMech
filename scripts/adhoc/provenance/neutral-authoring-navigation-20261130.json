@@ -1,0 +1,40 @@
+{
+  "purpose": "Neutral authoring interface and exact scientific-member preservation",
+  "date_utc": "2026-11-30",
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "source_base": "b31688ce97454456d2afe2300774840340983a6f",
+  "helper": "scripts/adhoc/prepare_authoring_navigation_20261130.py",
+  "inputs": "Hash-pinned request, original manifest/plan/all members, seven named neutral assets, explicit future reviewer bindings",
+  "outputs": "Exclusive private intake bundle and separate frozen original/successor member comparison; no native freeze, launch, save or scoring",
+  "preliminary_source_sha256": "d6f5a251433c4d48dd3a7e01b98576eda3aa3cb43b9f98af83c4229af9ae4ca6",
+  "preliminary_source_executed_offline": true,
+  "preliminary_source_applied_to_live_inputs": false,
+  "preliminary_execution_scope": "Two isolated negative-control pytest cases; both failed at the expected DID NOT RAISE assertion",
+  "preliminary_source_preserved_privately": true,
+  "findings": [
+    "ORIGINAL-INITIAL-FIRST-CASE-SEQUENCE-001",
+    "ORIGINAL-INITIAL-AUTHORING-NAVIGATION-001",
+    "ORIGINAL-SCIENTIFIC-MEMBER-REBIND-001"
+  ],
+  "independent_inventory_sha256": "c3d76f47e739b76e27c23c477e95e98122bcb66905de611eee59f7372a04e249",
+  "historical_actions_replayed": false,
+  "scientific_credit": 0,
+  "compiler_validation": "13 focused tests; 2310 complete tests; 16 contracts and lint passed; two pre-fix drift negatives reproduced",
+  "intake_adapter": "scripts/adhoc/intake_authoring_navigation_20261130.py",
+  "intake_dependency_sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0",
+  "intake_scope": "Exactly ten pinned completed-bundle payloads; preserved original members, canonical files and named historical trees; maintained exclusive writes and metadata context",
+  "intake_validation": "32 combined focused tests and lint passed; final complete tree 2329 tests passed in471.13s; two fresh-process intake negatives reproduced the old status refusal and missing cached-index guard",
+  "actual_preparation": "Reviewed ten-payload intake, unchanged native freeze, mandatory original/successor comparison and native input/packet replay passed; no scientific entailment or reviewer result follows",
+  "actual_preservation": "340 original members,20 canonical files and82 historical entries protected;349 successor members replayed",
+  "retained_negative_sources": [
+    "a2f1364262c4a4328b85d2ddf0333d984b56278110abfc94f7cb60f74470efdf",
+    "9001f9a27f62e1dfa8de46dcb8309d36ca6e4e993583bf8d6984e91c9a3083ae"
+  ],
+  "retained_intake_receipt_sha256": "132c18f690178ec7765a5766c8bd2f7901e2abf96cd0cf5d7bfce9f1926884b0",
+  "retained_original_successor_comparison_receipt_sha256": "73bc3d0bd7469118533a0a10ba69bfe3a36c17911a551644ad53eeddd8fbbb23",
+  "historical_tool_source_archive_sha256": "952c3f5be52b81e0c89abbcd515ae12b50b501c325ef41d63688e7192951cec9"
+}
