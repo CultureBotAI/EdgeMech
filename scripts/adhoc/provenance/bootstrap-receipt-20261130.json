@@ -1,0 +1,83 @@
+{
+  "purpose": "Restore one missing original preparation receipt before existing v3 operational replay; no new preparation or readiness claim",
+  "date_utc": "2026-11-30",
+  "issues": [
+    220,
+    228
+  ],
+  "adapter": {
+    "path": "scripts/adhoc/restore_science_bootstrap_receipt_20261130.py",
+    "sha256": "109c04290ff96f5e77d290234da324266d0c4949655034393db06da1879eef65"
+  },
+  "tests": {
+    "path": "tests/test_restore_science_bootstrap_receipt_20261130.py",
+    "sha256": "69de56c8ebe5ccbf2850baa9e7100f10a12800666965b01194b209fb84a7e0ff",
+    "original_test_sha256": "1051d7f3968894da565c3f342528902e7563df1f8b54771b5f274469d30365aa",
+    "independent_review_scope": "Earlier source review accepted the adapter without identifying exact test bytes. Later independent source/test readback inspected both versions and confirmed the sole unused-import removal; no retroactive test-review attribution.",
+    "delta": "Remove only an unused json import after the recorded F401 finding; original bytes are preserved privately."
+  },
+  "maintained_intake": {
+    "path": "scripts/adhoc/stage_science_clone_intake_20261129.py",
+    "sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0"
+  },
+  "source_review_sha256": "d9b686ffdf9d502ea2100f1da64eee3c8eca55506338937cb3c8f819264f1f89",
+  "validation": {
+    "focused": "11 passed in1.85s, exit0",
+    "focused_receipt_sha256": "33965510a3da73f1839c1f9b3d525f72ac549715b0e0bdbe590e6694f9e09196",
+    "successor_focused_and_full_scope_lint": "11 passed in1.28s and full-scope lint passed, exit0",
+    "successor_receipt_sha256": "1a5599f6c1d46dfbcbfbbd44fcad92da598dc0957863041181adc1452d3bc9fb",
+    "failed_lint_receipt_sha256": "029a4f339ddef56369023fb5e511b85ada0d7eca5eaa1ce0976d947045624737",
+    "original_test_beforeimage_receipt_sha256": "8e99a770ab8b2e6c40cc9c121a497082a45b5c886af180b42f5497aeb50f243f",
+    "contracts": "16 installed contract bindings verified",
+    "contracts_receipt_sha256": "a63be5f6c50d6659347eb6fcaca185de1d01eb6340e44f7ec44fbfccc375cab2",
+    "first_full_suite": "2393 passed in508.27s, exit0, empty stderr; original1051 test was collected before the unused-import edit. Final-test collection is separately validated.",
+    "first_full_suite_receipt_sha256": "282f017ebb8a2aac4722c549f14ccdb29869e64818aa3142ddcb4f9b5b3c1cd3",
+    "full_suite": "2393 passed in492.58s, exit0, empty stderr; final109c adapter and69de test pinned before collection and unchanged",
+    "full_suite_receipt_sha256": "6262e0ca29291c91ff4e37916cca653c9dce436fbd84e89df4dda6f1052a8b94",
+    "full_suite_stdout_sha256": "565b2b5b096ed66987d71a63d073bdf40a2f10ef9de1aa5aa84eb1bf747ff5a1",
+    "offline_build": "sdist and wheel built offline without build isolation, exit0; retained stderr is the normal build log",
+    "offline_build_receipt_sha256": "dcbc46db4d266f2ef0a19585203a769a0f6016831c85e04c733b88c9cea1d27b",
+    "build_snapshot_manifest_sha256": "ed91ba9d311c5ea864638fef8da300b9b354cbe7a31f24f89233d5e8fe4f5dc2",
+    "build_snapshot_source_files": 614,
+    "build_snapshot_scope": "Final adapter/test bytes; validation narrative updated afterward",
+    "wheel_sha256": "77ba70b10b0007a56f5d625860412c8c881989d07b4350bcafefdbc0c2a25787",
+    "sdist_sha256": "cc9d0c42b37ab2350b1e5d1ec8a2d080a243c6cb56015751394fba06beb2a5f3",
+    "whitespace_observation": "Preserved reviewed terminal blank lines trigger two blank-at-EOF diagnostics; no whitespace-clean claim or hook bypass. Required lint passes."
+  },
+  "actual_one_file_intake": {
+    "request_sha256": "57c067616e1f855ac71b6172bb9a05e769f73d74e7a2a42a6782303fe1508107",
+    "plan_sha256": "3e3891f1570c4f0b4a5e7a1ec7ca893756433a472112ec423a4c2887bac97164",
+    "receipt_sha256": "9b6f6ce88d4fe4e0d79e08fefcac0abf9270c084a1f18e1a7ae767246a979b07",
+    "exit_code": 0,
+    "bytes": 2779,
+    "mode": "0400",
+    "content_sha256": "894a803fc18fdf66e715884f51a899fdb5ba5107cec3ad13b237c9c9e369f7af",
+    "protected_files": 45,
+    "protected_canonical_files": 18,
+    "attempts": 1
+  },
+  "privacy": "Only parameterized source, validation summaries and hashes belong in Git. Absolute execution paths, actual identities, private requests/receipts and retained bodies remain private.",
+  "second_clone_one_file_intake": {
+    "request_sha256": "b2dbe425f940af0d46607c2e385539fb8189585f13e510acda0c8df7b1bc1f7b",
+    "plan_sha256": "e14fc5ddb6a0f034c32589957f78b4f5d3295e38261e772c52bf94887babe97a",
+    "receipt_sha256": "1ee8ee2964bd2b3e8c679a78fe78e69838f4099a129e3bb76fa733549d1514de",
+    "exit_code": 0,
+    "bytes": 2779,
+    "mode": "0400",
+    "content_sha256": "894a803fc18fdf66e715884f51a899fdb5ba5107cec3ad13b237c9c9e369f7af",
+    "protected_files": 37,
+    "protected_canonical_files": 14,
+    "attempts": 1,
+    "distinct_destination": true
+  },
+  "private_native_source_archive": {
+    "manifest_sha256": "05caf2987156f3d5e5a1d247d30cd2e37c63e13849af82f7f90fc744f292dbd1",
+    "records_sha256": "a33072a255b6b1132112bf3d21b84b1ab3d48788e459a2485215eeb68e5367a7",
+    "after_exclusive_utc": "2026-11-30T01:56:06.519184+00:00",
+    "until_inclusive_utc": "2026-11-30T02:22:20.638226+00:00",
+    "scope": "Exact retained native command/edit source and available paired outputs, including successor test correction and clone-specific intake; private paths and identities are not distributed. Later publication narrative updates remain in their original native history."
+  },
+  "historical_execution_recreated": false,
+  "scientific_authorization": false,
+  "readiness_claimed": false
+}

@@ -1,0 +1,37 @@
+{
+  "purpose": "Prepare a separate reviewed source/provenance path for exact frozen science-package clone intake; no scientific runtime mutation.",
+  "date_utc": "2026-11-29",
+  "issues": [
+    220,
+    228,
+    206
+  ],
+  "status": "PLAN_ONLY_IMPLEMENTATION_AND_INDEPENDENT_REVIEW_PENDING",
+  "actual_base": "b31688ce97454456d2afe2300774840340983a6f",
+  "base_tree": "304a2d0440dda305110557d41005391e98ba48c5",
+  "branch": "campaign/science-clone-intake-20261129",
+  "worktree_producer": {
+    "path": "scripts/adhoc/create_restart_science_worktree_20261128.py",
+    "sha256": "7daba1dd3bb5b71a3df3427c4eedbab9b623ceb07231806d5d93b8f590c6f9f3"
+  },
+  "private_evidence_digests": {
+    "plan_audit": "58f1d91079f0a619d58b2d0fe5841b2b8d8908db1db0299b290abb330353cf3d",
+    "operation_audit": "7a0d1ef566e3aca0e9f82a9178f66f5500addec0df410038a43d997d5accef54",
+    "operation_plan": "680d40cdd25ecdc99bbe58f3d78561cee5b620a92fb7344f666ed9b1be9c5549",
+    "operation_completion": "120921f99c13d3a2186fdad853072dd24bc8a00c76717cf22a3802a324ada0f6",
+    "actual_tree_readback": "c6af99ead3bd9f5e4eea368180752dcdf3da3d9c6380972f5cde9e5dccc4b8f9"
+  },
+  "operation_completed_utc": "2026-11-29T07:56:55.344062Z",
+  "initial_tree_validation": {
+    "actual_base_canonical_files": 14,
+    "all_preserved": true,
+    "ignored_inclusive_membership": true,
+    "owner_staged_work_unchanged": true
+  },
+  "reviewer_clones_created": 0,
+  "workers_launched": 0,
+  "scientific_saves": 0,
+  "scoring_runs": 0,
+  "production_coverage": 0,
+  "privacy": "Private paths, operational identities, invocation bytes and retained bodies remain private. Digests describe this new source-worktree operation only; no historical Git sanitization or scientific credit."
+}
