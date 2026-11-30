@@ -1,0 +1,20 @@
+{
+  "date_utc": "2026-11-30",
+  "issues": [220, 228],
+  "purpose": "Read-only diagnosis of a retained scientific-invocation distributions binding refusal",
+  "source": "scripts/adhoc/inspect_invocation_import_runtime_20261130.py",
+  "inputs": "Exact clone/head, its original v3 receipt and expected launcher/invocation/round source hashes",
+  "outputs": "Private before/after import runtime and distribution inventories with source-path multiplicity; no durable source/runtime edits",
+  "counterfactual_scope": "In-process diagnostic normalization only; never an execution adapter or authority to alter a gate",
+  "source_sha256": "05fea07d9df7d657f174b28b4021f2cea21273f24e8b39a5302255194bd40c12",
+  "actual_read_only_diagnostic_receipt_sha256": "936e4f36bd120f7ec7c79d88d52267e6da8eaa3a39228458d078b7f140bfced9",
+  "actual_private_stdout_sha256": "38081c25515642d43bccebdae7c1c9db203b1b4dd94d681a0c065cbeb7cfc23f",
+  "result_scope": "Original bindings match before import; one duplicate source path adds one distribution entry. The keep-first counterfactual restores metadata bindings but changes import precedence from H,S to S,H. It does not restore exact path order or qualify execution.",
+  "additive_correction": "TASK89-DIAGNOSTIC-PATH-ORDER-001; original source, private streams and earlier plan beforeimage preserved",
+  "repair_plan": "docs/plans/invocation-import-runtime-20261130.md",
+  "historical_execution_recreated": false,
+  "canary_repeated": false,
+  "scientific_authorization": false,
+  "diagnostic_candidate_validation": "6 focused tests; complete pre-caller suite2561 passed598.55s;16 contracts,lint and offline builds. The suite did not include the subsequently added external caller.",
+  "publication_validation": "Task90 combined source/test/privacy review PASS; final caller suite2609passed. Final narrative delta and exact publication remain separate. This diagnostic does not qualify readiness"
+}

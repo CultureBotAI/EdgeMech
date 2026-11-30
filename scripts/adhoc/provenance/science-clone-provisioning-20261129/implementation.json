@@ -1,0 +1,241 @@
+{
+  "schema": "edgemech-science-clone-provisioning-source-provenance/v1",
+  "date": "2026-11-29",
+  "purpose": "Guarded setup of a pinned isolated scientific clone; prospective source and offline engineering validation only.",
+  "issues": [
+    220,
+    228,
+    206
+  ],
+  "branch": "campaign/science-clone-provisioning-20261129",
+  "actual_comparison_base": "5187f1b9bc0832cb28c439f5b8e0996b63b1b072",
+  "dependency_pr": 260,
+  "scientific_runtime_revision": "b31688ce97454456d2afe2300774840340983a6f",
+  "source": {
+    "path": "scripts/adhoc/provision_science_clone_runtime_20261129.py",
+    "sha256": "3608e1f1d36861632d0a87095a5ff6906f346c6f0315890376e8032022ab0a35"
+  },
+  "tests": {
+    "path": "tests/test_provision_science_clone_runtime_20261129.py",
+    "sha256": "b00493dc7f9a660cc3ad1e341ca5fa61316d566fb8d1bc8ad071f9c709c24d0d"
+  },
+  "maintained_dependency": {
+    "path": "scripts/adhoc/stage_science_clone_intake_20261129.py",
+    "sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0"
+  },
+  "original_provisioner_preserved": {
+    "source_sha256": "5ef3117ec912885a7ed8ee8f903198b0e0a4e5783d30bedf4f046f255c0d6292",
+    "tests_sha256": "47ac3ac9290f183cac2d4a68f01884a5ae630a23e79ee7d13fdb6980d96c199a",
+    "historical_receipts_rewritten": false,
+    "historical_live_operations_replayed": false
+  },
+  "findings": [
+    {
+      "id": "TASK45-PROVISION-EXECUTION-CONTROLS-001",
+      "filed_before_implementation": true,
+      "status": "SOURCE_CONTROLS_IMPLEMENTED_ACTUAL_INVOCATION_NOT_RUN"
+    },
+    {
+      "id": "COORD-PROVISION-CANCELLATION-001",
+      "filed_before_repair": true,
+      "status": "BOUNDED_REAPING_AND_EXPLICIT_UNKNOWN_CLEANUP_IN_REVIEWED_SOURCE",
+      "failed_receipt_sha256": "7877e54414dfd152285c05e2c5a41483c909123d0a8e76b88e8de15a2fbf37ba"
+    },
+    {
+      "id": "COORD-PROVISION-PROCESS-GROUP-002",
+      "filed_before_repair": true,
+      "status": "UNKNOWN_GROUP_STATE_FAILS_CLOSED_IN_REVIEWED_SOURCE",
+      "failed_receipt_sha256": "6edbc6597f434ec1a0d8a5fde845e0d3bfcdcd935da5c8bcbd241f6a4b994cfe"
+    },
+    {
+      "id": "TASK50-EXECUTABLE-SOURCE-MEMBERSHIP-001",
+      "filed_before_repair": true,
+      "status": "RESOLVED_IN_EXACT_REPAIRED_SOURCE",
+      "finding_sha256": "53b13fbc0fce16b446315e43d8d4545d9f2aba0f702ecdd9842d73813bea7caf"
+    },
+    {
+      "id": "COORD-PROVISION-READBACK-BOUND-003",
+      "filed_before_repair": true,
+      "status": "INDEPENDENTLY_CONFIRMED_AND_RESOLVED_IN_EXACT_REPAIRED_SOURCE",
+      "owner_triage_sha256": "9a0f036902a65a909759738010807373e45cfde52aaa1f720e2c29e2d660f74a"
+    },
+    {
+      "id": "COORD-PROVISION-TOOL-SIZE-004",
+      "filed_before_repair": true,
+      "status": "INDEPENDENTLY_REVIEWED_SOURCE_REPAIR",
+      "owner_triage_sha256": "695bd294f8c8b061f938ad42eb7bff3c3b2426412e38bbc402a66afbaa2e50e3",
+      "original_observation_receipt_sha256": "b9c0efdb15f226a6b8e1d6d56c7c010aba60f6c921a85bed589daea7a0f94426",
+      "original_observation_exit_code": 1,
+      "original_failure_scope": "Separate guessed Git-path stat failed; tool size observation is not execution or content verification.",
+      "corrected_read_only_tool_pin_receipt_sha256": "96c06e645a4fa81a81d35d36618b44f0c5390268e690e1e09f297f7e5db78817"
+    }
+  ],
+  "independent_source_review": {
+    "report_sha256": "c3041545727a5c10d64a0040af23a54e207dabf8698b5e92edd769ab61230c63",
+    "findings_sha256": "457ef5d76011415c41b8ec78fb6cc3b8a93c26ba1d0c99bd7d5ab7666d32b82c",
+    "completion_sha256": "06db42710c19a53a20975d7d0e8f7a02445a7f88e69314787899bf117502632f",
+    "disposition": "PASS_EXACT_SOURCE_TEST_SUCCESSOR_NO_NEW_BLOCKING_FINDING",
+    "static_receipt_sha256": "8c2ccb20181bed983ecae553f2b3974f131d67242aec81037db7e5b9d380e9fb",
+    "selected_pins": 708,
+    "closing_receipt_sha256": "90bb268bf63089177bab969b3e9f0c54e4b00fc409a433cc38891c68b7c6bcd0",
+    "closing_selected_pins": 719
+  },
+  "validation": {
+    "full_suite": {
+      "passed": 2520,
+      "seconds": 475.48,
+      "exit_code": 0,
+      "receipt_sha256": "e1373e9c5b3092074e54cf77b2a619245e24cf45f754c4b880ee8791d9f5ea9d",
+      "stdout_sha256": "9cb47ee8fa567e296219e3f812e3df7636e23f5b2af19234c123148f5e1a5ab7",
+      "stderr_bytes": 0,
+      "started_at_utc": "2026-11-29T10:34:35.032416+00:00",
+      "finished_at_utc": "2026-11-29T10:42:31.239234+00:00"
+    },
+    "focused": {
+      "passed": 138,
+      "seconds": 38.78,
+      "exit_code": 0,
+      "receipt_sha256": "9a9e41b351550f002dda198fbbd0dc1d2da7f10fcd95c1873009830c9e41182f"
+    },
+    "independent_focused": {
+      "passed": 138,
+      "seconds": 41.65,
+      "exit_code": 0,
+      "receipt_sha256": "bc78502a87c13ca046e66eb9fa4f5b5722ecfba5f34c2637d8a4dff2b288dc07"
+    },
+    "pre_fix": {
+      "failed": 14,
+      "passed": 4,
+      "deselected": 117,
+      "seconds": 13.21,
+      "exit_code": 1,
+      "receipt_sha256": "717c24ee7c24c72ae99f0380b012024c6986dbfce8c1b458c42e1a7b48c1f094",
+      "source_sha256": "ae564945b4a99134c4f31c1ae77932bd4a767120a85710c4d55287301d1f473e",
+      "tests_sha256": "b645777742e35601450e23afe4b6853d5116f783f6e8c2ce1a6ffd0b229273a3",
+      "snapshot_sha256": "2c1d71813a7b9e421fcace9a517c6f4e49f9626014476357cfb202af87c3c439",
+      "fresh_pytest_process": true,
+      "failure_kind": "Eight absent membership refusals, bounded fourth-read assertion, absent deadline/size refusals, three escaped receipt finalizations."
+    },
+    "corrected_growth_negative": {
+      "failed": 1,
+      "deselected": 134,
+      "seconds": 1.24,
+      "exit_code": 1,
+      "receipt_sha256": "c9eaa70a200bc6fd9823450fef3fe9f642d81017cf4d386edaab77c9d5768a00",
+      "current_test_bytes": false,
+      "source_sha256": "ae564945b4a99134c4f31c1ae77932bd4a767120a85710c4d55287301d1f473e",
+      "failure_kind": "Fourth-read guard still failed after accepting the exact maintained identity-change error message.",
+      "tests_sha256": "23095328f4701315692e6ba4a854bf5b0d84d8628b321ed21a0245e45f6ff87d"
+    },
+    "preserved_intermediate_failure": {
+      "passed": 134,
+      "failed": 1,
+      "seconds": 38.96,
+      "receipt_sha256": "8b85ae890466cfcc206446a8f975b2ca8fdca474f7cab626cee6ba1af552ac22",
+      "cause": "Expected message too narrow; maintained census identity-change refusal was correct. Source unchanged by test correction."
+    },
+    "lint": {
+      "scope": "src/edgemech tests scripts/adhoc",
+      "exit_code": 0,
+      "receipt_sha256": "efbed8d22ed12a1d15a49b087143f193bc8436a8442f4e44b77ff85442767e1c"
+    },
+    "retained_contracts": {
+      "files": 16,
+      "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b",
+      "exit_code": 0,
+      "receipt_sha256": "842627da2588e82cfd6792a127aa6a37c8cae7a0686ef414512e5e19a564113c",
+      "scope": "Unchanged contract/core inputs; exact successor source review reused matching pins."
+    },
+    "actual_base_preservation": {
+      "base": "5187f1b9bc0832cb28c439f5b8e0996b63b1b072",
+      "pairs": 7,
+      "files": 14,
+      "retained_native_append_only_exit": 0,
+      "retained_receipt_sha256": "44f55e603c353bf1fec8e36420a14db9caa62361ef35c17f86a6fe227f17123b",
+      "fresh_independent_static_receipt_sha256": "8c2ccb20181bed983ecae553f2b3974f131d67242aec81037db7e5b9d380e9fb",
+      "scope": "Actual base/index/disk canonical bytes matched; no canonical edits."
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "snapshot_files": 617,
+      "snapshot_manifest_sha256": "b4a0c6f637bda4197bc269124a9afb142cf999d53038a8b60bae5d491ed84ddf",
+      "receipt_sha256": "d20fa7fdac06c8b2cbaf1efde8a7478433da00e28e22a93346c06dde97df4985",
+      "wheel_sha256": "0d72ac02bbcad159991d28c6165bccc3d017d1fc2edc7cee50dd936a705a1daa",
+      "sdist_sha256": "eb391c2dcac68594b7a97966b3d51de6ac35dfc447eef22bf21db69dccb514a0",
+      "scope": "Exact final helper/test snapshot; final public narrative/provenance separately reviewed."
+    },
+    "tool_size_pre_fix": {
+      "failed": 2,
+      "passed": 1,
+      "deselected": 135,
+      "seconds": 1.88,
+      "exit_code": 1,
+      "receipt_sha256": "27959af4b43c6571cbf654ee674d677fdd7f7545cdee73114f104dc5ce71f1ec",
+      "source_sha256": "8d0256bc66b56b9ec01f50c5b860a82a985bbf5c281045d49ac98a9731e03de8",
+      "tests_sha256": "b00493dc7f9a660cc3ad1e341ca5fa61316d566fb8d1bc8ad071f9c709c24d0d",
+      "snapshot_manifest_sha256": "0010c1623b2965ec1f9d4f9e92ea89b8a5ce5cecb8b406a5c04a2be996b349ec",
+      "failure_kind": "272MiB valid-hash tool refused by old size cap; wrong-hash case did not reach hash comparison.512MiB+1 rejection control passed.",
+      "fresh_pytest_process": true
+    }
+  },
+  "execution_limits": {
+    "trusted_cooperating_workspace": true,
+    "hostile_filesystem_swap_guarantee": false,
+    "hard_overall_wall_clock_guarantee": false,
+    "individual_os_read_return_guarantee": false,
+    "unknown_process_group_means_failure": true,
+    "stream_hash_max_bytes": 134217728,
+    "stream_readback_loop_seconds": 30,
+    "partial_failure_retry_or_overwrite_authorized": false,
+    "executable_hash_max_bytes": 536870912,
+    "source_tree_max_bytes": 134217728
+  },
+  "publication_scope": {
+    "status": "VALIDATED_SOURCE_CANDIDATE_PUBLICATION_ACCEPTANCE_RECORDED_SEPARATELY",
+    "private_receipts_published": false,
+    "private_bodies_published": false,
+    "operational_identifiers_or_roots_published": false,
+    "historical_git_sanitization_claim": false,
+    "scientific_runtime_changed": false,
+    "canonical_changes": 0,
+    "actual_reviewer_clones": 0,
+    "actual_installations": 0,
+    "actual_evidence_intakes": 0,
+    "new_scientific_saves": 0,
+    "scoring_runs": 0,
+    "production_coverage": 0,
+    "merge_or_release_authorized": false
+  },
+  "remaining_requirements": [
+    "Exact real request/tool/runtime/caller and invocation review before provisioning.",
+    "TASK45-RETAINED-PREFLIGHT-CLOSURE-003 for required future checkers.",
+    "Actual-clone own-runtime/setup evidence and separately reviewed exact private intake.",
+    "Final public-delta and exact remote-head review; all scientific readiness gates."
+  ],
+  "prior_exact_candidate": {
+    "source_sha256": "8d0256bc66b56b9ec01f50c5b860a82a985bbf5c281045d49ac98a9731e03de8",
+    "tests_sha256": "23095328f4701315692e6ba4a854bf5b0d84d8628b321ed21a0245e45f6ff87d",
+    "full_suite": {
+      "passed": 2517,
+      "seconds": 481.92,
+      "exit_code": 0,
+      "receipt_sha256": "a85e88642963cc5f444f225d729d4d85c43f2faf02eb1fde2d45378c013d3d87",
+      "stdout_sha256": "856b84f8d1e8532f088b54e0595eb0cc2ca7e612efef59f2b439cfdf87a33aac",
+      "stderr_bytes": 0,
+      "started_at_utc": "2026-11-29T10:08:46.271243+00:00",
+      "finished_at_utc": "2026-11-29T10:16:49.016657+00:00"
+    },
+    "independent_source_review": {
+      "report_sha256": "1052250b8ddd13352536243b102f4826abad0ef747d86bd530b83b69b446b522",
+      "findings_sha256": "520e3e5a5b0d8fc506e89566285c639b2866bb751e816f1423ed1785854f06ab",
+      "completion_sha256": "393e6784d04bad65fe9da045c8c6fdf4e96079075bd5671da252938fe635d650",
+      "disposition": "PASS_BOUNDED_SOURCE_TEST_PRIVACY_REPAIR_NO_NEW_BLOCKER",
+      "static_receipt_sha256": "a2f244fb8d6cee691251ff174be986eca1d62ac929ef589422fd4a530ed17f52",
+      "selected_pins": 587
+    },
+    "publication_review_report_sha256": "90b4d64af2df7238e3926d767f78c167781144d89f39ebab7dd4224630c4ad72",
+    "publication_review_completion_sha256": "e7029c257a02b78fb0b0a727df7951bdbcac5f3ed6b89bf9c24331035ae4c1ef",
+    "snapshot_manifest_sha256": "0199448e7251b99f35b795307c4c11cbd880f3342dfec174ef5bb468c855964c",
+    "scope": "Historical exact8d0256 source and2517-test candidate; unchanged and not current successor coverage."
+  }
+}

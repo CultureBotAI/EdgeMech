@@ -1,0 +1,111 @@
+{
+  "schema": "edgemech-adhoc-current-runtime-measurement-provenance/v1",
+  "date_utc": "2026-11-29",
+  "issues": [
+    220,
+    228,
+    206
+  ],
+  "purpose": "Distinct bounded current-runtime observation for a retained clone after a failed setup probe; preserve the original failure and frozen scientific inputs.",
+  "inputs": "Closed hash-bound private request, original plan/failure/probe receipt and retained evidence, current owner, exact frozen source/clone/tools and reviewed source/plan.",
+  "outputs": "Read-only plan or exclusive private measurement plan, complete process streams/receipt and completion/failure. No setup retry, installation, intake, reviewer launch or scientific operation.",
+  "source": {
+    "path": "scripts/adhoc/measure_science_clone_runtime_20261129.py",
+    "sha256": "d897e1074bd84d441b4dd75204a729b2b7feae0f9d7b33e0baef7526fbceb52e"
+  },
+  "tests": {
+    "path": "tests/test_measure_science_clone_runtime_20261129.py",
+    "sha256": "108b7732dad58b6bc2c5c1898bc5336bfe469b9ada2695bbce151376ae36e3b3"
+  },
+  "delegated_provisioner": {
+    "sha256": "1eb1c24c18b4615350b7a0c5c52f4a46f4c22acf8b1c33fd33ad55fcb8b54670",
+    "scope": "Maintained read-only inspector, source identity checks and bounded process runner; provisioning apply is never called."
+  },
+  "transport_sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0",
+  "historical_execution": {
+    "helper_sha256": "3608e1f1d36861632d0a87095a5ff6906f346c6f0315890376e8032022ab0a35",
+    "outer_exit": 1,
+    "probe_exit": 1,
+    "successful_setup_steps": 5,
+    "setup_status": "FAILED",
+    "replayed": false,
+    "rewritten": false
+  },
+  "findings": [
+    "COORD-MEASUREMENT-ORIGINAL-BINDING-001",
+    "COORD-MEASUREMENT-INVOCATION-BINDING-002",
+    "COORD-MEASUREMENT-LINT-003",
+    "COORD-MEASUREMENT-TEST-PLACEMENT-004"
+  ],
+  "validation": {
+    "pre_fix": {
+      "failed": 2,
+      "deselected": 25,
+      "seconds": 3.93,
+      "receipt_sha256": "0cf0424732cf7f60685dbfb84ac668c92ebd966ff499d34dce75dc3213b0ea31"
+    },
+    "focused": {
+      "passed": 32,
+      "seconds": 46.38,
+      "receipt_sha256": "e9065504452546c830e5aa6aaf5fdc0aaa94d02bc8d11d1e924a3325a96dbb80"
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt_sha256": "6e428a0ff849b6f902bfb03182956f7a662c52e9ef91e83a6ce5eff49249c95e"
+    },
+    "full_suite": {
+      "passed": 2555,
+      "seconds": 518.04,
+      "exit_code": 0,
+      "started_at_utc": "2026-11-29T12:17:28.993982+00:00",
+      "finished_at_utc": "2026-11-29T12:26:07.792192+00:00",
+      "receipt_sha256": "475923615fd101c2046f16aedbc9a662d0d444bf06c7766c91daa3c0cb9692e4",
+      "stdout_sha256": "8a982e842adfca8048a476c46507f07e39b738055f82aa7089b0b368a6fdd4d3",
+      "stderr_bytes": 0
+    },
+    "independent_review": {
+      "status": "PASS_EXACT_FOUR_FILE_SOURCE_TEST_PRIVACY",
+      "prospective_plan": "CONDITIONAL_PASS_EXECUTION_HELD_FOR_PUBLICATION_AND_FRESH_GUARDS",
+      "report_sha256": "4f63d062bce48bafe21a574207102189f96c2ab5cf40fca317c53a5213fecb78",
+      "findings_sha256": "8f5587ac7f5cb64489f536578f0666e39ea45af1df22a39e35b9c7f3e0a511d5",
+      "completion_sha256": "6bf188a4971338ecaba3707993650694c0f19fb6fa99855506b096467fd09ff6",
+      "closing_receipt_sha256": "18cfa1838afe8d700c0143ec2d9051b0a6abf3cd98d2b172a4ede7ced9e61c9b",
+      "source_archive_sha256": "efa1629be44280efb326a55942c41e30696dcd63bb130e0e251df7afdd8647d5",
+      "archive_readback_receipt_sha256": "7e9a58342a8b46da98bcbbce83f0c333c6147139293325451ddcd19a80892261",
+      "scope": "Exact helper/tests/initial plan and findings narrative; final validation/provenance narrative delta receives separate publication review."
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "receipt_sha256": "dae1d81ed9f15437ae9ed46edd2dcd38d2fd907bf79cb525e5ed2c83b0062d87",
+      "snapshot_manifest_sha256": "17f4f6b3e251eaf02576c27fcc35b59a0813dc6dc2730431a48e9130f195d1d3",
+      "wheel_sha256": "d806a2976a89557db475703f49cd71e80a2485ea0daaafb85bded0cf1f1be7a1",
+      "sdist_sha256": "1936cb5679ec62ab67a94a74dc954210e787ab9a43c4783d3303a60d044f630b",
+      "scope": "Frozen code/test snapshot; final result narrative and provenance receive separate exact-delta review."
+    },
+    "independent_focused": {
+      "passed": 32,
+      "seconds": 47.39,
+      "exit_code": 0,
+      "receipt_sha256": "c23e113fac70688fbfa7d151ba9c037e1d8e27727f78712e3c9a6e421a11b31b",
+      "stdout_sha256": "205e916ee3915d8b90dc3551ba025b798522b3f41c1ee42ea63eac34bc89ba55"
+    },
+    "retained_contracts": {
+      "files": 16,
+      "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b",
+      "receipt_sha256": "842627da2588e82cfd6792a127aa6a37c8cae7a0686ef414512e5e19a564113c",
+      "scope": "Unchanged source/runtime contract inputs. This is not a current installed-clone measurement."
+    }
+  },
+  "actual_runtime_measurement": {
+    "executed": false,
+    "scientific_authorization": false,
+    "production_coverage": 0
+  },
+  "publication": {
+    "parent": "c938e8b4e11ff63ddbb84437cda3b6ae5c384d4b",
+    "actual_comparison_base": "5187f1b9bc0832cb28c439f5b8e0996b63b1b072",
+    "existing_canonical_files": 14,
+    "merge_or_release": false
+  },
+  "privacy": "Public source/digests only; real operational locators, identities, retained bodies and complete measurement evidence stay private."
+}

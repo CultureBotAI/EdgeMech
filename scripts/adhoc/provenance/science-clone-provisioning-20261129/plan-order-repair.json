@@ -1,0 +1,156 @@
+{
+  "schema": "edgemech-science-provisioning-plan-order-repair/v1",
+  "date": "2026-11-29",
+  "issues": [
+    220,
+    228,
+    206
+  ],
+  "purpose": "Deterministic closed child environment across persisted plan serialization; offline repair of an actual failed setup comparison",
+  "inputs": [
+    "Reviewed explicit provisioning plan and tool mapping",
+    "Frozen source and own-runtime contract",
+    "Synthetic serialization and changed-environment controls"
+  ],
+  "outputs": [
+    "Parameterized source successor and offline tests",
+    "Public digest-only actual failure/preservation mapping"
+  ],
+  "finding": {
+    "id": "COORD-PROVISION-PLAN-ORDER-005",
+    "filed_before_repair": true,
+    "private_triage_sha256": "c2af4f7e9ddbf3bfd66861a12bb9fec54622856d94d1cc80f3b24b81ae6cd676"
+  },
+  "actual_attempt": {
+    "count": 1,
+    "outer_exit_code": 1,
+    "outer_receipt_sha256": "2be091bd627bc82d62d6ed172006fbfa7a99f3bdcbd2fa851bd509b7f79a7ee1",
+    "failure_sha256": "03d507155ffd9ad57816d38208f7b4afbfa5d93104992c650a9d930656f01ec2",
+    "completed_step_exits": {
+      "clone": 0,
+      "fetch": 0,
+      "checkout": 0,
+      "sync": 0,
+      "pip-check": 0
+    },
+    "probe_exit_code": 1,
+    "probe_stderr_sha256": "93c982140b96bdec1e31143b69e96450f51047a89ef6b3d8a62eca50b21f8314",
+    "status": "failed_partial_preserved",
+    "runtime_envelope_emitted": false,
+    "completion_marker": false,
+    "repeated": false,
+    "clone_created": true,
+    "environment_installed": true,
+    "setup_success": false
+  },
+  "executed_precursor": {
+    "published_head": "cad7be0366eed432f3ff8082a173453b6720eab4",
+    "helper_sha256": "3608e1f1d36861632d0a87095a5ff6906f346c6f0315890376e8032022ab0a35",
+    "tests_sha256": "b00493dc7f9a660cc3ad1e341ca5fa61316d566fb8d1bc8ad071f9c709c24d0d",
+    "private_snapshot_sha256": "2feddfdcacc4df87c43fa7779a90edcb859c99d2f3576a80f92245da6e7cebac",
+    "unchanged_original_bytes_preserved": true
+  },
+  "successor": {
+    "helper": "scripts/adhoc/provision_science_clone_runtime_20261129.py",
+    "helper_sha256": "1eb1c24c18b4615350b7a0c5c52f4a46f4c22acf8b1c33fd33ad55fcb8b54670",
+    "tests": "tests/test_provision_science_clone_runtime_20261129.py",
+    "tests_sha256": "fe85cc9984f6ee68e85441c38a6ce738a8b001ee218e3088c72f36dc36c52363",
+    "used_on_actual_clone": false
+  },
+  "validation": {
+    "pre_fix": {
+      "failed": 2,
+      "passed": 1,
+      "deselected": 138,
+      "seconds": 2.28,
+      "exit_code": 1,
+      "receipt_sha256": "ecfa13497be370f9e46eae53e3b8e1a40f998c2356813235423339a7a91d0e30",
+      "fresh_process": true
+    },
+    "intermediate": {
+      "passed": 128,
+      "failed": 13,
+      "seconds": 40.46,
+      "exit_code": 1,
+      "receipt_sha256": "a40212c6c7447fd10c529176b91c6227b2ecc620ef1de98a4996b9ea3e2415c9",
+      "helper_sha256": "8db7c5469a64f61af5cb1da540590fc1a71008173dbcf41db5480e7905459664",
+      "snapshot_sha256": "33df1be215a8a8a8981267ef441e3edde76b090bb6865e5a546b5dbcd60cbe41",
+      "cause": "Explicit four-key access broke synthetic lower-level partial-tool fixtures."
+    },
+    "focused": {
+      "passed": 141,
+      "seconds": 40,
+      "exit_code": 0,
+      "receipt_sha256": "12d1e1de58a8accc9e8e69ddb78c6acf2f51ebd70a4a424dda9473db9c7ad44f",
+      "stdout_sha256": "2d722905e633a3436ec46b7ef512218e746af0290cc93a2fb3814a7d07729741"
+    },
+    "full_suite": {
+      "passed": 2523,
+      "seconds": 477.14,
+      "exit_code": 0,
+      "started_at_utc": "2026-11-29T11:28:29.705880+00:00",
+      "finished_at_utc": "2026-11-29T11:36:27.578861+00:00",
+      "receipt_sha256": "56d22586c8e713d929a16c3c0cce6b3ca858b34ef6580b7cc04ba92a7abd9728",
+      "stdout_sha256": "afc79a1600798ac2336f9e446d763f667a10e41f26717d5203c52c5a78605524",
+      "stderr_bytes": 0
+    },
+    "independent_focused": {
+      "passed": 141,
+      "seconds": 42.03,
+      "exit_code": 0,
+      "receipt_sha256": "0b97808909d76b4d2b338d09451ede8317e75059ca4a9f3147b695ef3371b503"
+    },
+    "independent_source_review": {
+      "status": "PASS_EXACT_TOOL_ORDER_SOURCE_AND_THREE_REGRESSIONS",
+      "report_sha256": "560f823b387b0218bbca64304e9a28a58c3b0e00444337b1e15e3e5fb6bfff6c",
+      "findings_sha256": "f751797f884f3eabd996b0ceca34f1e351b995f94190201152026cfbc7899316",
+      "completion_sha256": "6556744c8c403fe5025af0da6fff487c4486fa948807b40bba951b71161b59f3",
+      "static_receipt_sha256": "1b894ef62e876fd6e9ffe893cee76c535bd6073854a14051d737c50e7f24acd1",
+      "pins": 483,
+      "actual_failed_status_unchanged": true
+    },
+    "lint": {
+      "exit_code": 0,
+      "scope": "src/edgemech tests scripts/adhoc",
+      "receipt_sha256": "2fc26944e1f87bfb233c09bd1645f2ffa969ef04d240b71e9febd2b0744c82b3"
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "receipt_sha256": "072953b91ba05e271242354f49d22ceefadfbfda3553dfb1fd215d9e4f6a81ea",
+      "snapshot_manifest_sha256": "65a1046099bce847bfd248999a9d195395f0331957ff9ffca8f1ba4e68fa3f1a",
+      "snapshot_files": 619,
+      "wheel_sha256": "a14913f875903df4efe334eb0cf4c8d71ad62e438470a2ac9e79b9b529d415e8",
+      "sdist_sha256": "6c2957e1f9339bab4157059dc9c6a9ef8144183d1b5b2d8c9428d9603dcbbb5f",
+      "scope": "Frozen final helper/test snapshot; final narrative/provenance delta reviewed separately."
+    },
+    "retained_contracts": {
+      "files": 16,
+      "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b",
+      "receipt_sha256": "842627da2588e82cfd6792a127aa6a37c8cae7a0686ef414512e5e19a564113c",
+      "scope": "Unchanged source/core/contract inputs; prior measured check reused."
+    },
+    "actual_failed_attempt_readback": {
+      "receipt_sha256": "b9aedffdae46004a8bbe20d6b39bf9101886489676eb7952448d8b700650bc81",
+      "step_streams_matched": true,
+      "canonical_files": 14,
+      "canonical_ignored_inclusive_membership": true,
+      "completion_marker_absent": true
+    }
+  },
+  "scope": {
+    "actual_comparison_base": "5187f1b9bc0832cb28c439f5b8e0996b63b1b072",
+    "scientific_runtime": "b31688ce97454456d2afe2300774840340983a6f",
+    "scientific_runtime_changed": false,
+    "canonical_changes": 0,
+    "live_setup_retries": 0,
+    "private_intake": 0,
+    "reviewer_launches": 0,
+    "new_scientific_saves": 0,
+    "scoring": 0,
+    "production_coverage": 0,
+    "private_receipts_or_bodies_published": false,
+    "private_operational_paths_or_identities_published": false,
+    "merge_or_release_authorized": false
+  },
+  "publication_status": "SOURCE_VALIDATED_FINAL_CANDIDATE_REVIEW_AND_EXACT_HEAD_SEPARATE"
+}
