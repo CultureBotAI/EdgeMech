@@ -22,10 +22,17 @@ The B sequential-intake repair reads the completed bundle without requiring A's
 completed session to be absent. It copies the exact already-frozen manifest as a
 separately pinned companion; paired matrices require identical manifest bytes.
 Actual B copy, original/successor comparison and native349-member/10-packet replay
-passed. Continue B-specific operational input/canary and a fresh independent
-first-case reviewer with A ratings excluded. The new repair has52focused checks,
-two fresh-process negative controls, lint,16contracts and2,349complete tests passed
-in515.99seconds. Exact publication readback remains separate. No second freeze.
+passed. B's successor operational canary and independent fresh47 categorical
+draft/proof/native-validation milestone also passed separate readbacks. Both
+scientific first-case results remain partial private drafts, without canonical
+SAVE, scientific approval or calibration credit. Preserve rejected attempts.
+The repair has52focused checks, two fresh-process negative controls, lint,
+16contracts and2,349complete tests passed in515.99seconds. Draft PR268 exact head
+`9921b3f183d60e7cfd65e4fc3a1571ec5721770b` passed independent publication readback
+and hosted CI. No second freeze or merge. The next bounded work follows the
+[initial continuation plan](plans/scientific-initial-continuation-20261130.md):
+retain the package and original first-case artifacts, bind a separate existing-
+session continuation, and validate one remaining case before further expansion.
 Operational partial saves remain excluded, production/calibration credit stays0,
 and all694 identities and declared-only historical timestamp limits remain retained.
 
