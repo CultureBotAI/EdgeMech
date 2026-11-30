@@ -392,3 +392,54 @@ def test_cleanup_observation_failure_cannot_claim_release_evidence(audit_copy):
     assert "preserve ownership" in receipt["error"]
     assert (work / "cleanup-failure/stdout").read_bytes() == b"123\n"
     group_absent(observed["process_group"])
+
+
+@pytest.mark.parametrize("first_signal", [signal.SIGINT, signal.SIGTERM])
+@pytest.mark.parametrize("cleanup_case", ["exited", "live_writer", "observation_failure"])
+def test_first_and_repeated_signals_during_cleanup_are_retained(
+        audit_copy, first_signal, cleanup_case):
+    """Issue265: cancellation in cleanup must survive without skipping group teardown."""
+    root, work = audit_copy
+    repeated_signal = signal.SIGTERM if first_signal == signal.SIGINT else signal.SIGINT
+    child = ("import time;print('partial',flush=True);time.sleep(30)"
+             if cleanup_case == "live_writer" else "print('partial',flush=True)")
+    driver = (
+        "import os,signal,sys\nfrom pathlib import Path\n"
+        "sys.path.insert(0,str(Path.cwd()/'scripts/adhoc'))\n"
+        "import preparation_repair_audit_20261126 as audit\n"
+        "original=audit.close_command_group\n"
+        "def cleanup(process,grace,observation):\n"
+        f" os.kill(os.getpid(),{int(first_signal)})\n"
+        f" os.kill(os.getpid(),{int(repeated_signal)})\n"
+        + (" def unavailable(pgid):\n  raise PermissionError('injected cleanup observation failure')\n"
+           " audit.group_exists=unavailable\n" if cleanup_case == "observation_failure" else "")
+        + " return original(process,grace,observation)\n"
+        "audit.close_command_group=cleanup\n"
+        f"code,pin=audit.run([sys.executable,'-c',{child!r}],"
+        "Path.cwd()/'.temp/preparation-repairs-236-238-20261126/cleanup-interrupt',"
+        "timeout_seconds=.2,termination_grace_seconds=.1)\n"
+        "raise SystemExit(code)\n"
+    )
+    result = subprocess.run([sys.executable, "-c", driver], cwd=root, capture_output=True,
+                            timeout=5, env={"PATH": os.defpath, "TMPDIR": str(root.parent),
+                                            "PYTHONPYCACHEPREFIX": str(root.parent / "pycache")})
+    (root.parent / "cleanup-interrupt.stdout").write_bytes(result.stdout)
+    (root.parent / "cleanup-interrupt.stderr").write_bytes(result.stderr)
+    receipt = json.loads((work / "cleanup-interrupt/receipt.json").read_bytes())
+    observed = receipt["supervision"]
+    assert observed["interrupt_signal"] == first_signal
+    assert observed["direct_child_joined"] is True
+    assert observed["command_returncode"] == (-signal.SIGTERM if cleanup_case == "live_writer" else 0)
+    assert (work / "cleanup-interrupt/stdout").read_bytes() == b"partial\n"
+    group_absent(observed["process_group"])
+    if cleanup_case == "observation_failure":
+        assert result.returncode == receipt["exit_code"] == 125
+        assert observed["outcome"] == "cleanup_failed"
+        assert observed["process_group_quiescent"] is False
+        assert observed["cleanup_errors"]
+        assert "preserve ownership" in receipt["error"]
+    else:
+        assert result.returncode == receipt["exit_code"] == 128 + first_signal
+        assert observed["outcome"] == "interrupted"
+        assert observed["process_group_quiescent"] is True
+        assert observed["term_sent"] is (cleanup_case == "live_writer")

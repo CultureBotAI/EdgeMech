@@ -1,5 +1,8 @@
 {
   "schema": "edgemech-bounded-audit-supervision-provenance/v1",
+  "record_scope": "Historical candidate before PR263 adversarial findings 265 and 266; retained unchanged results are not validation of the repairs.",
+  "candidate_commit": "10ee54cdd8a9f44e4bbe017159ba70d846dbe246",
+  "successor_validation": "docs/validation/pr263-adversarial-followup-20261130.md",
   "date": "2026-11-29",
   "issues": [
     228,

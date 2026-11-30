@@ -8,6 +8,8 @@ below the owned repair tree. Date: 2026-11-29. No live intake or lease is run.
 The legacy-wait control routes parsed options through the retained historical
 1800-second command path; other controls remove one prospective protection.
 Only isolated copies change. Original source and all historical receipts remain.
+Issue266, 2026-11-30: retain incomplete-control diagnostics and stop before any
+subsequent control; an infrastructure failure is never a meaningful negative.
 """
 
 from __future__ import annotations
@@ -66,6 +68,69 @@ CONTROLS = {
 }
 
 
+def evaluate_control(name, case, command, checkout, env, source_pins):
+    """Retain one terminal control record, including incomplete executions."""
+    exit_code, raw_stdout, raw_stderr = None, b"", b""
+    outcome, diagnostics = "completed", []
+    try:
+        completed = subprocess.run(command, cwd=checkout, env=env, capture_output=True,
+                                   timeout=120, check=False)
+        exit_code, raw_stdout, raw_stderr = (
+            completed.returncode, completed.stdout, completed.stderr)
+    except subprocess.TimeoutExpired as exc:
+        outcome = "timeout"
+        raw_stdout, raw_stderr = exc.stdout or b"", exc.stderr or b""
+        diagnostics.append(f"{type(exc).__name__}: {exc}")
+    except OSError as exc:
+        outcome = "spawn_failed"
+        diagnostics.append(f"{type(exc).__name__}: {exc}")
+    stdout = save(case / "stdout", raw_stdout)
+    stderr = save(case / "stderr", raw_stderr)
+    # An interrupted launch has no observed exit code; never invent a command status.
+    if exit_code is not None:
+        save(case / "exit-code", f"{exit_code}\n".encode())
+
+    xml, cases, failed, errors, skipped = None, [], [], [], []
+    try:
+        xml = read_regular(case / "junit.xml")
+    except (OSError, ValueError) as exc:
+        if outcome == "completed":
+            outcome = "junit_unavailable"
+        diagnostics.append(f"JUnit read failed: {type(exc).__name__}: {exc}")
+    else:
+        try:
+            report = ET.fromstring(xml)
+            if report.tag not in {"testsuite", "testsuites"}:
+                raise ValueError("Expected a JUnit testsuite or testsuites root")
+            cases = report.findall(".//testcase")
+            if any(not node.get("name") for node in cases):
+                raise ValueError("JUnit testcase is missing its name")
+            failed = [node for node in cases if node.find("failure") is not None]
+            errors = [node.attrib["name"] for node in cases if node.find("error") is not None]
+            skipped = [node.attrib["name"] for node in cases if node.find("skipped") is not None]
+        except (ET.ParseError, ValueError) as exc:
+            cases, failed, errors, skipped = [], [], [], []
+            if outcome == "completed":
+                outcome = "junit_invalid"
+            diagnostics.append(f"JUnit parse failed: {type(exc).__name__}: {exc}")
+    if name == "positive":
+        meaningful = exit_code == 0 and len(cases) >= 26 and not failed
+    else:
+        _, _, expected, assertion = CONTROLS[name]
+        meaningful = (exit_code == 1 and len(cases) == len(failed) == 1
+                      and failed[0].attrib["name"] == expected
+                      and assertion in (failed[0].find("failure").text or ""))
+    result = {"name": name, "exit_code": exit_code, "outcome": outcome,
+              "diagnostics": diagnostics, "tests": len(cases),
+              "failures": [node.attrib["name"] for node in failed],
+              "errors": errors, "skipped": skipped,
+              "meaningful": outcome == "completed" and meaningful and not errors and not skipped,
+              "sources": source_pins, "stdout": stdout, "stderr": stderr,
+              "junit_sha256": None if xml is None else digest(xml)}
+    save_json(case / "result.json", result)
+    return result
+
+
 def execute(output):
     originals = {name: read_regular(ROOT / name) for name in INPUTS}
     for old, _, _, _ in CONTROLS.values():
@@ -74,7 +139,8 @@ def execute(output):
     checked_path(output, "directory", base=WORK, absent=True)
     output = reserve(output)
     runs = []
-    for name in ("positive", *CONTROLS):
+    planned_runs = ["positive", *CONTROLS]
+    for name in planned_runs:
         case = output / name
         checkout = case / "synthetic-checkout"
         source_pins = []
@@ -96,36 +162,19 @@ def execute(output):
                    "--junitxml=" + str(case / "junit.xml"),
                    "-o", "cache_dir=" + str(case / "pytest-cache")]
         save_json(case / "command.json", command)
-        result = subprocess.run(command, cwd=checkout, env=env, capture_output=True,
-                                timeout=120, check=False)
-        stdout = save(case / "stdout", result.stdout)
-        stderr = save(case / "stderr", result.stderr)
-        save(case / "exit-code", f"{result.returncode}\n".encode())
-        xml = read_regular(case / "junit.xml")
-        cases = ET.fromstring(xml).findall(".//testcase")
-        failed = [node for node in cases if node.find("failure") is not None]
-        errors = [node.attrib["name"] for node in cases if node.find("error") is not None]
-        skipped = [node.attrib["name"] for node in cases if node.find("skipped") is not None]
-        if name == "positive":
-            meaningful = result.returncode == 0 and len(cases) >= 26 and not failed
-        else:
-            _, _, expected, assertion = CONTROLS[name]
-            meaningful = (result.returncode == 1 and len(cases) == len(failed) == 1
-                          and failed[0].attrib["name"] == expected
-                          and assertion in (failed[0].find("failure").text or ""))
-        runs.append({"name": name, "exit_code": result.returncode, "tests": len(cases),
-                     "failures": [node.attrib["name"] for node in failed],
-                     "errors": errors, "skipped": skipped,
-                     "meaningful": meaningful and not errors and not skipped,
-                     "sources": source_pins, "stdout": stdout, "stderr": stderr,
-                     "junit_sha256": digest(xml)})
+        run = evaluate_control(name, case, command, checkout, env, source_pins)
+        runs.append(run)
+        if not run["meaningful"]:
+            break
     unchanged = all(read_regular(ROOT / name) == raw for name, raw in originals.items())
     result = {
         "classification": "SYNTHETIC_BOUNDED_AUDIT_CONTROLS_NOT_LIVE_INTAKE_OR_LEASE",
         "producer": pin(Path(__file__)),
         "original_inputs": {name: digest(raw) for name, raw in originals.items()},
         "original_inputs_unchanged": unchanged, "runs": runs,
-        "passed": unchanged and all(run["meaningful"] for run in runs),
+        "planned_runs": planned_runs, "not_run": planned_runs[len(runs):],
+        "passed": (unchanged and len(runs) == len(planned_runs)
+                   and all(run["meaningful"] for run in runs)),
         "limit": "Component controls only; no enclosing lease deadline/release is certified.",
         "scientific_review_coverage": 0,
     }

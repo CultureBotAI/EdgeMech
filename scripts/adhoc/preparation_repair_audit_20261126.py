@@ -267,7 +267,8 @@ def bounded_command(command, env, stdout, stderr, options):
     def interrupted(signum, frame):
         # Defer raising until Popen has returned its owned child handle. Raising
         # between fork and assignment could lose the child that needs cleanup.
-        interruption["signal"] = signum
+        if interruption["signal"] is None:
+            interruption["signal"] = signum
 
     previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
     process, code, error = None, 1, None
@@ -301,9 +302,8 @@ def bounded_command(command, env, stdout, stderr, options):
         code, error = 1, f"{type(exc).__name__}: {exc}"
         observation["outcome"] = "producer_failed" if process else "spawn_failed"
     finally:
-        # Repeated ordinary termination requests cannot skip group cleanup.
-        for sig in previous:
-            signal.signal(sig, signal.SIG_IGN)
+        # Keep recording the first request through cleanup. The non-raising
+        # handler lets repeated requests arrive without skipping group cleanup.
         try:
             if process is not None and not close_command_group(process, grace, observation):
                 code, error = 125, "command-group cleanup was not proved; preserve ownership"
@@ -311,6 +311,12 @@ def bounded_command(command, env, stdout, stderr, options):
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
+    if interruption["signal"] is not None:
+        observation["interrupt_signal"] = interruption["signal"]
+        if observation["outcome"] != "cleanup_failed":
+            exc = CommandInterrupted(interruption["signal"])
+            code, error = 128 + exc.signum, str(exc)
+            observation["outcome"] = "interrupted"
     observation["finished_monotonic_ns"] = time.monotonic_ns()
     observation["deadline_met"] = (None if deadline is None else
                                    observation["finished_monotonic_ns"] <= deadline)

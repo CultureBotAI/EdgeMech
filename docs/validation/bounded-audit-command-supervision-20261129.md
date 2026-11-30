@@ -1,5 +1,11 @@
 # Bounded audit command validation
 
+This is the historical validation of candidate `10ee54cdd8a9f44e4bbe017159ba70d846dbe246`.
+The subsequent PR #263 adversarial review found issues #265 and #266. Their
+repairs and fresh validation are recorded in the
+[follow-up](pr263-adversarial-followup-20261130.md); the original results and
+source hashes below remain unchanged.
+
 The intake deadline review found that checking elapsed time before a command cannot stop an in-flight writer. The existing audit producer now has optional finite timeout and same-host absolute monotonic-deadline arguments. It supervises its own POSIX child group, reserves cleanup time, joins the direct child, checks group absence and retains partial output with an exclusive receipt. Unproved cleanup returns failure and cannot authorize release of an enclosing lease. Legacy calls without bounds retain their existing behavior.
 
 The four source/test/plan files passed independent source and privacy review. Validation on those unchanged code bytes completed:
