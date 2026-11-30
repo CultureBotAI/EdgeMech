@@ -5,11 +5,17 @@ import copy
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from test_calibration_round import round_inputs
+from test_m5_scientific_invocation import contract
+from test_prepare_authoring_navigation_20261130 import compiler, successor
 
 from edgemech.census import _read_handle
 
@@ -25,54 +31,59 @@ def require(value, message):
 
 
 @pytest.fixture
-def case(tmp_path):
+def case(tmp_path, monkeypatch):
     owner = tmp_path
-    source, target = (owner / ".temp/restart-20261120" / name for name in ("source", "target"))
-    for root in (source, target):
-        root.mkdir(parents=True)
-    bundle = source / ".temp/bundle"
-    bundle.mkdir(parents=True)
-    prefix = ".temp/successor/package"
-    payloads = {prefix + "/file-" + str(n): ("payload" + str(n)).encode() for n in range(10)}
-    member = {"path": ".temp/original/evidence.txt", "sha256": adapter.digest(b"source bytes")}
-    for root in (source, target):
-        old = root / member["path"]
-        old.parent.mkdir(parents=True)
-        old.write_bytes(b"source bytes")
+    source = owner / ".temp/restart-20261120/source"
+    source.mkdir(parents=True)
+    rounds = round_inputs.__wrapped__(source, monkeypatch)
+    original_contract = contract.__wrapped__(rounds, monkeypatch)
+    fixture = successor.__wrapped__(original_contract, monkeypatch)
+    _, request_value, request, pin, *_ = fixture
+    # Real immutable compiler output is created while both reviewer sessions are
+    # absent. The donor is then frozen once; B must receive those exact bytes.
+    request_sha = pin()
+    prepared = compiler.prepare(request, request_sha)
+    compiler.prepare(request, request_sha, write=True,
+                     expected_plan_sha256=prepared["plan_sha256"])
+    planned = prepared["plan"]
+    bundle = Path(planned["output_root"])
+    donor, target = [Path(v["workdir"]) for v in request_value["reviewers"]]
+    for root in (donor, target):
+        for member in planned["original_members"]:
+            destination = root/member["path"]
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source/member["path"], destination)
+    payloads = {row["path"]: (bundle/"files"/row["path"]).read_bytes()
+                for row in planned["files"]}
+    for name, raw in payloads.items():
+        path = donor/name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+    prefix = str(Path(planned["future_manifest"]).parent)
+    rounds[0].freeze(donor, prefix+"/freeze-config.json", planned["future_manifest"])
+    finalized = donor/planned["future_manifest"]
+    package_root = target/".temp"/planned["package_id"]
+    member = next(v for v in planned["original_members"] if v["path"] == "authority.txt")
     canon = target / "reviews/structured/existing/review.yaml"
     canon.parent.mkdir(parents=True)
     canon.write_bytes(b"historical canonical bytes")
     canon.with_suffix(".md").write_bytes(b"historical Markdown bytes")
     history = target / ".temp/historical/failed.json"
-    history.parent.mkdir()
+    history.parent.mkdir(parents=True)
     history.write_bytes(b'{"scientific_success":false}')
-    for name, raw in payloads.items():
-        path = bundle / "files" / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(raw)
-    compiler_path, intake_path = source / "compiler.py", source / "intake.py"
-    compiler_path.write_bytes(b"compiler fixture")
+    compiler_path, intake_path = Path(compiler.__file__), source / "intake.py"
     intake_path.write_bytes(b"intake fixture")
-    planned = {"output_root": str(bundle), "package_id": "successor",
-               "future_manifest": prefix + "/initial-manifest.json", "original_members": [member],
-               "files": [{"path": p, "sha256": adapter.digest(b), "bytes": len(b)}
-                         for p, b in payloads.items()]}
-    plan_sha = adapter.digest(adapter.encoded(planned))
-    completion = {"status": "INTAKE_BUNDLE_ONLY_NOT_FROZEN_OR_READY", "plan_sha256": plan_sha,
-                  "producer_sha256": adapter.digest(compiler_path.read_bytes())}
-    (bundle / "completion.json").write_bytes(adapter.encoded(completion))
-    (bundle / "plan.json").write_bytes(adapter.encoded(planned))
-    request = source / "request.json"
-    request.write_bytes(adapter.encoded({"asset_root": str(source),
-                                        "reviewers": [{"workdir": str(target)}]}))
     args = SimpleNamespace(owner=owner, target=target, owner_head="1"*40, source_head="2"*40,
                            target_head="3"*40, request=request,
                            request_sha256=adapter.digest(request.read_bytes()),
                            compiler=compiler_path, compiler_sha256=adapter.digest(compiler_path.read_bytes()),
                            intake_module=intake_path, intake_module_sha256=adapter.digest(intake_path.read_bytes()),
-                           bundle_plan_sha256=plan_sha,
+                           bundle_plan_sha256=prepared["plan_sha256"],
                            completion_sha256=adapter.digest((bundle / "completion.json").read_bytes()),
                            attempt=".temp/authoring-intake-fixture", protected_path=[".temp/historical"],
+                           finalized_root=donor, finalized_head="4"*40,
+                           finalized_manifest_sha256=adapter.digest(finalized.read_bytes()),
+                           verify_frozen=False,
                            claw=owner, apply=False, expected_plan_sha256=None)
     state = {"version": 1}
     lease = {"entered": 0, "released": 0}
@@ -112,26 +123,30 @@ def case(tmp_path):
                         ensure_parents=lambda root, name: (root/name).mkdir(parents=True, exist_ok=True),
                         exclusive_bytes=write, publish=lambda p, v: write(p, adapter.encoded(v), 0o400),
                         utc=lambda: "2000-01-01T00:00:00Z")
-    compiler = SimpleNamespace(LOADED_SOURCE=compiler_path.read_bytes(), encode=adapter.encoded,
-                               compile_bundle=lambda *_a, **_k: (copy.deepcopy(planned), dict(payloads), {}))
     result = adapter.execute(m, compiler, args)
     args.apply, args.expected_plan_sha256 = True, result["plan_sha256"]
     return SimpleNamespace(m=m, compiler=compiler, args=args, target=target, bundle=bundle,
                            state=state, lease=lease, payloads=payloads, member=member,
-                           canonical=canon, history=history)
+                           canonical=canon, history=history, donor=donor, source=source,
+                           finalized=finalized, planned=planned, package_root=package_root,
+                           a_session=donor/".temp"/planned["package_id"]/"reviewer-a")
 
 
 def test_actual_adapter_plan_and_copy_preserve_old_bytes(case):
     assert case.lease["entered"] == 0
     original = case.canonical.read_bytes(), case.history.read_bytes()
     result = adapter.execute(case.m, case.compiler, case.args)
-    assert result["files_copied"] == 10 and result["metadata_context_released"]
+    assert result["files_copied"] == 11 and result["metadata_context_released"]
     assert result["scientific_authorization"] is False
     assert (case.canonical.read_bytes(), case.history.read_bytes()) == original
     for name, raw in case.payloads.items():
         assert (case.target/name).read_bytes() == raw
         assert (case.target/name).stat().st_mode & 0o777 == 0o400
     assert case.lease == {"entered": 1, "released": 1}
+    assert (case.target/case.planned["future_manifest"]).read_bytes() == case.finalized.read_bytes()
+    case.args.apply, case.args.verify_frozen = False, True
+    assert adapter.execute(case.m, case.compiler, case.args)["mutation"] is False
+    case.args.apply, case.args.verify_frozen = True, False
     with pytest.raises(ValueError, match="Existing output"):
         adapter.execute(case.m, case.compiler, case.args)
 
@@ -142,10 +157,11 @@ def test_drift_is_rejected_before_any_write(case, kind):
             "payload": case.bundle/"files"/next(iter(case.payloads)),
             "completion": case.bundle/"completion.json", "history": case.history,
             "canonical": case.canonical}[kind]
+    path.chmod(0o600)
     path.write_bytes(b"changed")
     with pytest.raises(ValueError):
         adapter.execute(case.m, case.compiler, case.args)
-    assert not (case.target/".temp/successor").exists() and case.lease["entered"] == 0
+    assert not case.package_root.exists() and case.lease["entered"] == 0
 
 
 @pytest.mark.parametrize("kind", ["fifo", "symlink"])
@@ -169,7 +185,7 @@ def test_lock_refusal_prevents_copy(case):
     case.m.metadata_lease = refuse
     with pytest.raises(RuntimeError, match="refused"):
         adapter.execute(case.m, case.compiler, case.args)
-    assert not (case.target/".temp/successor").exists()
+    assert not case.package_root.exists()
 
 
 def test_owner_change_under_lease_refuses_and_releases(case):
@@ -182,7 +198,7 @@ def test_owner_change_under_lease_refuses_and_releases(case):
     case.m.metadata_lease = changed
     with pytest.raises(ValueError, match="State changed"):
         adapter.execute(case.m, case.compiler, case.args)
-    assert not (case.target/".temp/successor").exists()
+    assert not case.package_root.exists()
     assert case.lease == {"entered": 1, "released": 1}
 
 
@@ -218,7 +234,7 @@ def test_untracked_canonical_pair_is_preserved(case):
         return old(*args)
     case.m.git = git
     result = adapter.execute(case.m, case.compiler, case.args)
-    assert result["files_copied"] == 10
+    assert result["files_copied"] == 11
     assert case.canonical.read_bytes() == b"historical canonical bytes"
 
 
@@ -236,7 +252,7 @@ def test_unrelated_target_changes_are_not_admitted(case, kind):
     case.m.git = git
     with pytest.raises(ValueError):
         adapter.execute(case.m, case.compiler, case.args)
-    assert not (case.target/".temp/successor").exists()
+    assert not case.package_root.exists()
     assert case.lease["entered"] == 0
 
 
@@ -266,4 +282,131 @@ def test_index_drift_with_restored_working_bytes_is_rejected(case):
     with pytest.raises(ValueError, match="Target index must remain unchanged"):
         adapter.execute(case.m, case.compiler, case.args)
     assert case.lease["entered"] == 0
-    assert not (case.target/".temp/successor").exists()
+    assert not case.package_root.exists()
+
+
+def test_completed_a_then_b_uses_exact_saved_bundle_and_one_manifest(case):
+    bundle_before = [(case.bundle/name).read_bytes() for name in ("plan.json", "completion.json")]
+    manifest_before = case.finalized.read_bytes()
+    case.a_session.mkdir()
+    report = case.a_session/"FINAL_REPORT.md"
+    report.write_bytes(b"Completed A fixture result: never a B input")
+    with pytest.raises(ValueError, match="Occupied reviewer session"):
+        case.compiler.compile_bundle(case.args.request, case.args.request_sha256,
+                                     existing_output=True)
+    # The original producer remains unchanged. Reintroducing its global freshness
+    # check here must fail at the occupied A session, not at fixture construction.
+    result = adapter.execute(case.m, case.compiler, case.args)
+    assert result["files_copied"] == 11
+    assert case.finalized.read_bytes() == manifest_before
+    assert (case.target/case.planned["future_manifest"]).read_bytes() == manifest_before
+    assert [(case.bundle/name).read_bytes() for name in ("plan.json", "completion.json")] == bundle_before
+    assert report.read_bytes() == b"Completed A fixture result: never a B input"
+    assert not (case.package_root/"reviewer-a").exists()
+    case.args.apply, case.args.verify_frozen = False, True
+    compared = adapter.execute(case.m, case.compiler, case.args)
+    assert compared["plan"]["finalized_manifest_companion"]["sha256"] == adapter.digest(manifest_before)
+    assert compared["plan"]["native_freeze_required"] is False
+
+
+@pytest.mark.parametrize("field", ["sha256", "role", "version", "evidence_ids"])
+def test_companion_cannot_rebind_original_member_even_with_new_manifest_pin(case, field):
+    frozen = json.loads(case.finalized.read_bytes())
+    item = next(v for v in frozen["files"] if v["path"] == case.member["path"])
+    item[field] = {"sha256": "0"*64, "role": "evidence", "version": "changed",
+                   "evidence_ids": ["substituted-id"]}[field]
+    case.finalized.chmod(0o600)
+    case.finalized.write_bytes(adapter.encoded(frozen))
+    case.args.finalized_manifest_sha256 = adapter.digest(case.finalized.read_bytes())
+    with pytest.raises(ValueError, match="member tuple changed"):
+        adapter.execute(case.m, case.compiler, case.args)
+    assert not case.package_root.exists() and case.lease["entered"] == 0
+
+
+@pytest.mark.parametrize("field", ["round_id", "package_purpose", "cases", "presentations", "thresholds_changed"])
+def test_companion_cannot_change_cohort_or_purpose(case, field):
+    frozen = json.loads(case.finalized.read_bytes())
+    frozen[field] = "changed"
+    case.finalized.chmod(0o600)
+    case.finalized.write_bytes(adapter.encoded(frozen))
+    case.args.finalized_manifest_sha256 = adapter.digest(case.finalized.read_bytes())
+    with pytest.raises(ValueError, match="cohort, presentation or purpose changed"):
+        adapter.execute(case.m, case.compiler, case.args)
+    assert not case.package_root.exists()
+
+
+@pytest.mark.parametrize("kind", ["recorded-input", "donor-member", "manifest"])
+def test_completed_replay_rejects_drift_without_recompiling(case, kind):
+    path = {"recorded-input": case.source/case.member["path"],
+            "donor-member": case.donor/case.member["path"], "manifest": case.finalized}[kind]
+    path.chmod(0o600)
+    path.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Input hash differs"):
+        adapter.execute(case.m, case.compiler, case.args)
+    assert not case.package_root.exists() and case.lease["entered"] == 0
+
+
+def test_target_session_stays_fresh_even_in_comparison_mode(case):
+    adapter.execute(case.m, case.compiler, case.args)
+    (case.package_root/"reviewer-b").mkdir()
+    case.args.apply, case.args.verify_frozen = False, True
+    with pytest.raises(ValueError, match="Occupied target reviewer"):
+        adapter.execute(case.m, case.compiler, case.args)
+
+
+def test_first_intake_without_companion_still_requires_native_freeze(case):
+    case.args.finalized_root = case.args.finalized_head = case.args.finalized_manifest_sha256 = None
+    case.args.apply = False
+    plan = adapter.execute(case.m, case.compiler, case.args)
+    assert plan["plan"]["native_freeze_required"] is True
+    assert plan["plan"]["finalized_manifest_companion"] is None
+    case.args.apply, case.args.expected_plan_sha256 = True, plan["plan_sha256"]
+    assert adapter.execute(case.m, case.compiler, case.args)["files_copied"] == 10
+    assert not (case.target/case.planned["future_manifest"]).exists()
+
+
+@pytest.mark.parametrize("omitted", ["finalized_root", "finalized_head", "finalized_manifest_sha256"])
+def test_incomplete_finalized_binding_refuses_before_copy(case, omitted):
+    setattr(case.args, omitted, None)
+    with pytest.raises(ValueError, match="Complete finalized manifest binding required"):
+        adapter.execute(case.m, case.compiler, case.args)
+    assert not case.package_root.exists() and case.lease["entered"] == 0
+
+
+@pytest.mark.parametrize("mutation,selection,distinction", [
+    ("old-global-freshness", "test_completed_a_then_b_uses_exact_saved_bundle_and_one_manifest",
+     "Occupied reviewer session"),
+    ("missing-companion-pin", "test_incomplete_finalized_binding_refuses_before_copy[finalized_manifest_sha256]",
+     "DID NOT RAISE"),
+])
+def test_repaired_distinctions_detect_old_guards_in_fresh_pytest(tmp_path, mutation, selection, distinction):
+    """Durable isolated negatives; neither mutation touches a live source/input."""
+    root = SOURCE.parents[2]
+    raw = SOURCE.read_text()
+    if mutation == "old-global-freshness":
+        old = "    planned, payloads, inputs = completed_bundle(m, compiler, args, request)"
+        new = ("    compiler.compile_bundle(args.request, args.request_sha256, existing_output=True)\n"
+               + old)
+    else:
+        old = ('    m.require(all(v is None for v in companion_binding) or all(companion_binding),\n'
+               '              "Complete finalized manifest binding required")')
+        new = "    # Offline mutant: omit required finalized-manifest pin guard."
+    assert raw.count(old) == 1
+    mutant = tmp_path/"mutant"
+    module = mutant/"scripts/adhoc"/SOURCE.name
+    module.parent.mkdir(parents=True)
+    module.write_text(raw.replace(old, new))
+    test = mutant/"tests"/Path(__file__).name
+    test.parent.mkdir()
+    test.write_bytes(Path(__file__).read_bytes())
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1",
+           "PYTHONPATH": os.pathsep.join((str(root/"src"), str(root/"tests")))}
+    result = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", str(test)+"::"+selection,
+                             "--basetemp", str(tmp_path/"fixtures"), "-o",
+                             "cache_dir="+str(tmp_path/"cache")],
+                            cwd=root, env=env, capture_output=True, timeout=90)
+    (tmp_path/"negative.stdout").write_bytes(result.stdout)
+    (tmp_path/"negative.stderr").write_bytes(result.stderr)
+    assert result.returncode == 1
+    assert b"1 failed" in result.stdout and b"ERROR at setup" not in result.stdout
+    assert distinction.encode() in result.stdout

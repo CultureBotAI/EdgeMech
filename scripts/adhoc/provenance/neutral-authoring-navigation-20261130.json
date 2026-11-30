@@ -18,7 +18,9 @@
   "findings": [
     "ORIGINAL-INITIAL-FIRST-CASE-SEQUENCE-001",
     "ORIGINAL-INITIAL-AUTHORING-NAVIGATION-001",
-    "ORIGINAL-SCIENTIFIC-MEMBER-REBIND-001"
+    "ORIGINAL-SCIENTIFIC-MEMBER-REBIND-001",
+    "AUTHORING-COMPLETED-BUNDLE-REPLAY-001",
+    "FINALIZED-MANIFEST-COMPANION-PIN-001"
   ],
   "independent_inventory_sha256": "c3d76f47e739b76e27c23c477e95e98122bcb66905de611eee59f7372a04e249",
   "historical_actions_replayed": false,
@@ -26,8 +28,8 @@
   "compiler_validation": "13 focused tests; 2310 complete tests; 16 contracts and lint passed; two pre-fix drift negatives reproduced",
   "intake_adapter": "scripts/adhoc/intake_authoring_navigation_20261130.py",
   "intake_dependency_sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0",
-  "intake_scope": "Exactly ten pinned completed-bundle payloads; preserved original members, canonical files and named historical trees; maintained exclusive writes and metadata context",
-  "intake_validation": "32 combined focused tests and lint passed; final complete tree 2329 tests passed in471.13s; two fresh-process intake negatives reproduced the old status refusal and missing cached-index guard",
+  "intake_scope": "Ten pinned completed-bundle payloads and optional separately pinned finalized manifest; preserved original members, canonical files and named historical trees; maintained exclusive writes and metadata context",
+  "original_intake_validation": "32 combined focused tests and lint passed; original complete tree 2329 tests passed in471.13s; two fresh-process intake negatives reproduced the old status refusal and missing cached-index guard",
   "actual_preparation": "Reviewed ten-payload intake, unchanged native freeze, mandatory original/successor comparison and native input/packet replay passed; no scientific entailment or reviewer result follows",
   "actual_preservation": "340 original members,20 canonical files and82 historical entries protected;349 successor members replayed",
   "retained_negative_sources": [
@@ -36,5 +38,30 @@
   ],
   "retained_intake_receipt_sha256": "132c18f690178ec7765a5766c8bd2f7901e2abf96cd0cf5d7bfce9f1926884b0",
   "retained_original_successor_comparison_receipt_sha256": "73bc3d0bd7469118533a0a10ba69bfe3a36c17911a551644ad53eeddd8fbbb23",
-  "historical_tool_source_archive_sha256": "952c3f5be52b81e0c89abbcd515ae12b50b501c325ef41d63688e7192951cec9"
+  "historical_tool_source_archive_sha256": "952c3f5be52b81e0c89abbcd515ae12b50b501c325ef41d63688e7192951cec9",
+  "sequential_replay_repair": {
+    "issue_comment": "https://github.com/CultureBotAI/EdgeMech/issues/267#issuecomment-7270934762",
+    "adapter_sha256": "79dddc4f6d827a60420d89f1f660d22f22f5b1cb40186ce50461e3b786cd7629",
+    "tests_sha256": "21dc9595179a261eadcc0878c0dd7d88599d1b08429e0ebd9e2e7ef6d2a4e520",
+    "unchanged_original_compiler_sha256": "a224b7982df8d9986934a647c4030efd4fb4e07d726700f8a97ae2b6621c4f7b",
+    "preserved_previous_adapter_sha256": "368d6c511dbf32188f53b64ad3d1f65d90cdb3eb11ad278fc04ceaa6ea9895a4",
+    "original_plan_and_completion_restamped": false,
+    "second_native_freeze": false,
+    "finalized_manifest_sha256": "bcdd8c838f577c84293c83fbeb8815954f66d8c56f3695544596f5310c1f3672",
+    "focused_validation": "52 passed in18.46s, followed only by test import ordering; final lint and16contracts passed",
+    "full_suite_validation": "2349 passed in515.99s; exit0 at2026-11-30T07:07:56.521471Z, empty stderr; earlier2329-pass suite separately retained",
+    "full_suite_receipt_sha256": "43487f387895bbce49258cfbe98d2853a458e4c84893aac6b5aab060692d899b",
+    "full_suite_stdout_sha256": "9a7bc0e3cc459dd07f1094d8cfe24af78aa84d4ef6d1f21b480329b8cb4c3256",
+    "focused_receipt_sha256": "91377b5429c0e61590d852e66e74b19878d725909d8a685d4af3256a7c0b7551",
+    "negative_stdout_sha256": [
+      "b2333cf3d13e72548f9726b08dbf66113205aa59f6a63ca00a5305f7f53debc6",
+      "3824e391b88a5f2cf740c15745855132f5965dc53660da64532c2772bcd1fc21"
+    ],
+    "independent_application_review_sha256": "fb1221640f7c31464e58065b67e69ecdc4f32f8424ae64ad214730c0a7505b78",
+    "actual_copy_receipt_sha256": "c4116e9045bf47eb0119e5c280f1fec642dddea6a2b8a1cae892e75f840adc48",
+    "actual_comparison_receipt_sha256": "1312e0fb8c4faf8f84243dc4972ccffffb96b0e421e3a61cc0954934b3d31259",
+    "actual_native_replay_receipt_sha256": "67b7d0040f1c86d1c3c9bb2d78272f21e1bb5e44e794a760e130a1b0237ce78e",
+    "independent_actual_readback_sha256": "f142da061f103dbaf932a3546943dc7e2de1eea673bcc43e4db1bd59be770e89",
+    "scope": "11 new private files;340 original members,16 canonical files and58 historical entries preserved;349-member/10-packet native input replay; no A scientific result transfer or scientific credit"
+  }
 }

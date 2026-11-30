@@ -9,14 +9,23 @@ All original member tuples are checked before preparation and after native freez
 The unchanged single-case author/native validator handles one independently
 authored fresh47 case; its actual categorical draft and proofs must pass readback
 before the other nine. The ten-case seal and thresholds remain unchanged.
-Final tests32focused/2329complete passed with lint and16pinned contracts;
+The original repair passed32focused/2329complete tests with lint and16pinned contracts;
 four meaningful pre-fix failures preserve the compiler-member and intake-state
 distinctions. Reviewed ten-payload intake, unchanged native freeze, mandatory
 member comparison and native input/packet replay passed, preserving340original
 members,20canonical files and82historical entries. These supply no entailment or
-scientific result. Prepare the new package-bound A canary, then inspect the complete
-native one-case prompt and one independent fresh47 categorical draft/proofs/native
-validation before expansion. Source publication/readback remains separate.
+scientific result. The successor A operational canary and one fresh independent
+six-axis fresh47 draft/proofs/native-validation milestone now passed readback.
+Its honest partial/blocked result remains a draft, without scientific approval,
+canonical SAVE, ten-case seal or calibration credit. Preserve its original bytes.
+The B sequential-intake repair reads the completed bundle without requiring A's
+completed session to be absent. It copies the exact already-frozen manifest as a
+separately pinned companion; paired matrices require identical manifest bytes.
+Actual B copy, original/successor comparison and native349-member/10-packet replay
+passed. Continue B-specific operational input/canary and a fresh independent
+first-case reviewer with A ratings excluded. The new repair has52focused checks,
+two fresh-process negative controls, lint,16contracts and2,349complete tests passed
+in515.99seconds. Exact publication readback remains separate. No second freeze.
 Operational partial saves remain excluded, production/calibration credit stays0,
 and all694 identities and declared-only historical timestamp limits remain retained.
 
