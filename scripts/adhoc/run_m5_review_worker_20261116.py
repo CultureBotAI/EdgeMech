@@ -21,6 +21,7 @@ import socket
 import stat
 import subprocess
 import sys
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -286,6 +287,130 @@ def production_validator(name, command, root, environment, output=None):
     return record, result
 
 
+class ExistingProductionCommands:
+    """Prospective private command recorder, UTC2026-11-29, issues220/228.
+
+    Inputs: exact production spec, execution root and environment from the
+    maintained preparation path; a fresh private attempt directory. Outputs:
+    exclusive invocation/stream/result bytes with actual times and exits. This
+    internal component is not a readiness producer or a live-operation CLI.
+    Its future caller must hold the owner lease and bind runtime/actor before
+    entering save_production, then finalize native task evidence separately.
+    It cannot wrap a historical SAVE, repeat a completed command, start Codex,
+    load credentials or infer scientific/provider/launch readiness.
+    """
+
+    ORDER = ("production-package", "production-input", "production-package",
+             "production-save", "production-check")
+
+    def __init__(self, root, spec, environment, output, *, timeout=300,
+                 runtime_check=False, deadline=None, guard=None):
+        self.root, self.output = Path(root), Path(output)
+        require(self.root.is_absolute() and self.root.resolve() == self.root
+                and self.root.is_dir(), "Canonical execution root required")
+        require(self.output.is_absolute() and self.output.is_relative_to(self.root / ".temp")
+                and self.output != self.root / ".temp" and ".." not in self.output.parts
+                and self.output.parent.is_dir()
+                and not any(p.is_symlink() for p in (self.output, *self.output.parents)),
+                "Fresh private command attempt must be beneath the execution root")
+        require(type(timeout) is int and 0 < timeout <= 300,
+                "Bounded command timeout required")
+        require(spec.get("workdir") == str(self.root), "Command spec belongs to another clone")
+        self.environment, self.timeout = dict(environment), timeout
+        require(type(runtime_check) is bool, "Explicit runtime check mode required")
+        self.order = (("runtime-contracts",) + self.ORDER) if runtime_check else self.ORDER
+        self.deadline, self.guard = deadline, guard
+        self.commands = {"production-" + action: production_command(self.root, spec, action)
+                         for action in ("save", "check")}
+        self.commands["production-input"] = production_command(self.root, spec, "validate")
+        self.commands["production-package"] = [
+            sys.executable, "-B", str(self.root / "scripts/adhoc/calibration_round_20261116.py"),
+            "--root", str(self.root), "verify", "--manifest", spec["package"]["path"]]
+        self.commands["runtime-contracts"] = [sys.executable, "-B", "-m", "edgemech", "check-contracts"]
+        self.records, self.failed = [], False
+        # Existence, including a dangling link, refuses a second attempt. No
+        # cleanup or resume can accidentally repeat persistence after failure.
+        self.output.mkdir(mode=0o700, exist_ok=False)
+        self._flush_directory(self.output.parent)
+
+    @staticmethod
+    def _flush_directory(path):
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+    @classmethod
+    def _exclusive_bytes(cls, path, raw):
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        cls._flush_directory(path.parent)
+
+    @classmethod
+    def _exclusive_json(cls, path, document):
+        cls._exclusive_bytes(path, (json.dumps(document, indent=2, sort_keys=True,
+                                              allow_nan=False) + "\n").encode())
+
+    def __call__(self, name, command, root, environment, output=None):
+        require(not self.failed and len(self.records) < len(self.order),
+                "Command attempt is failed or complete; preserve it")
+        require(name == self.order[len(self.records)] and command == self.commands.get(name)
+                and Path(root) == self.root and environment == self.environment
+                and (output is None or Path(output) == self.output),
+                "Command, order, root, environment or output differs from bound production path")
+        if self.guard is not None:
+            self.guard()
+        timeout = self.timeout if self.deadline is None else min(
+            self.timeout, self.deadline - time.monotonic())
+        require(timeout > 0, "Existing operation deadline elapsed before command")
+        index = len(self.records) + 1
+        directory = self.output / f"command-{index:02d}"
+        # Mark failed before any allocation/execution. Only a completely durable
+        # successful record permits the next command in this object.
+        self.failed = True
+        directory.mkdir(mode=0o700, exist_ok=False)
+        self._flush_directory(self.output)
+        request = {"schema": "edgemech-existing-production-command/v1",
+                   "index": index, "name": name, "command": list(command),
+                   "cwd": str(self.root), "started_at": now(), "timeout_seconds": timeout}
+        self._exclusive_json(directory / "invocation.json", request)
+        error, exit_code, stdout, stderr = None, None, b"", b""
+        try:
+            completed = subprocess.run(command, cwd=self.root, env=environment,
+                                       capture_output=True, timeout=timeout)
+            exit_code, stdout, stderr = completed.returncode, completed.stdout, completed.stderr
+        except subprocess.TimeoutExpired as exception:
+            error = "TimeoutExpired"
+            stdout, stderr = exception.stdout or b"", exception.stderr or b""
+        except OSError as exception:
+            # Exception messages may include unrelated private data; retain the
+            # bounded type and errno without pretending a process exited.
+            error = {"type": type(exception).__name__, "errno": exception.errno}
+        record = {**request, "finished_at": now(), "exit_code": exit_code, "error": error,
+                  "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
+                  "stderr_sha256": hashlib.sha256(stderr).hexdigest()}
+        for stream, raw in (("stdout", stdout), ("stderr", stderr)):
+            self._exclusive_bytes(directory / stream, raw)
+        self._exclusive_json(directory / "result.json", record)
+        self.records.append(record)
+        require(error is None and type(exit_code) is int and exit_code == 0,
+                f"Recorded production command failed: {name}")
+        import calibration_round_20261116 as rounds
+
+        def reject_constant(_value):
+            raise ValueError("Nonfinite production response")
+
+        result = json.loads(stdout, object_pairs_hook=rounds.unique_object,
+                            parse_constant=reject_constant)
+        require(isinstance(result, dict), "Production command response is not an object")
+        self.failed = False
+        return record, result
+
+
 def production_command(root, spec, action):
     review = spec["review"] if action == "check" else spec["inputs"]["review"]["path"]
     return [sys.executable, "-B", "-m", "edgemech.occurrence_review", action,
@@ -294,26 +419,27 @@ def production_command(root, spec, action):
             "--proofs", spec["inputs"]["proofs"]["path"]]
 
 
-def verify_package(root, manifest_path, environment, output=None):
+def verify_package(root, manifest_path, environment, output=None, *, validator=None):
     pin = relative_pin(root, manifest_path)
-    record, result = production_validator("production-package", [sys.executable, "-B",
+    validate = production_validator if validator is None else validator
+    record, result = validate("production-package", [sys.executable, "-B",
         str(root / "scripts/adhoc/calibration_round_20261116.py"), "--root", str(root),
         "verify", "--manifest", pin["path"]], root, environment, output)
     require(result.get("manifest_sha256") == pin["sha256"], "Package verifier read different bytes")
     return record
 
 
-def prepare_production(root, spec, environment):
+def prepare_production(root, spec, environment, *, validator=None):
     production_current(root, spec)
     target = (root / spec["review"]).parent
     require(not target.exists() and not target.is_symlink(),
             "Production canary target already exists; use a new operational review ID")
-    verify_package(root, spec["package"]["path"], environment)
+    verify_package(root, spec["package"]["path"], environment, validator=validator)
     manifest = json.loads(read_bytes(root, spec["package"]["path"]))
     require(any(case.get("packet_path") == spec["inputs"]["packet"]["path"]
                 for case in manifest["cases"]), "Production packet is outside the frozen cohort")
-    production_validator("production-input", production_command(root, spec, "validate"),
-                         root, environment)
+    validate = production_validator if validator is None else validator
+    validate("production-input", production_command(root, spec, "validate"), root, environment)
 
 
 def inspect_production_pair(root, spec):
@@ -325,18 +451,20 @@ def inspect_production_pair(root, spec):
             "markdown": relative_pin(root, markdown)}
 
 
-def save_production(root, spec, environment, output):
+def save_production(root, spec, environment, output, *, validator=None):
     """The parent executes the real save/check, never an agent's claimed success."""
-    prepare_production(root, spec, environment)
-    package_check = verify_package(root, spec["package"]["path"], environment, output)
-    saved, result = production_validator("production-save", production_command(root, spec, "save"),
-                                        root, environment, output)
+    prepare_production(root, spec, environment, validator=validator)
+    validate = production_validator if validator is None else validator
+    package_check = verify_package(root, spec["package"]["path"], environment, output,
+                                   validator=validator)
+    saved, result = validate("production-save", production_command(root, spec, "save"),
+                             root, environment, output)
     require(result.get("review") == spec["review"], "Save returned another canonical review")
     outputs = inspect_production_pair(root, spec)
     require(result.get("review_sha256") == outputs["review"]["sha256"],
             "Save returned the wrong review hash")
-    checked, _ = production_validator("production-check", production_command(root, spec, "check"),
-                                      root, environment, output)
+    checked, _ = validate("production-check", production_command(root, spec, "check"),
+                          root, environment, output)
     production_current(root, spec)
     require(inspect_production_pair(root, spec) == outputs, "Production output changed during replay")
     return {"spec": spec, "outputs": outputs, "validators": [package_check, saved, checked]}
@@ -375,11 +503,20 @@ def assert_immutable_execution(root, bindings, environment, label):
             f"{label} host or Python runtime changed during execution")
 
 
-def verify_receipt(path, bindings, root, environment, *, reviewer_package=None):
+def verify_receipt(path, bindings, root, environment, *, reviewer_package=None,
+                   allow_existing_persistence=False):
     path = Path(path).absolute()
     checked_file(path, path.parent)
     receipt = json.loads(path.read_text())
     require(isinstance(receipt, dict), "Invalid canary receipt")
+    if receipt.get("schema") == "edgemech-existing-worker-readiness/v1":
+        require(allow_existing_persistence is True and reviewer_package is not None,
+                "Existing persistence does not establish a child/provider launch route")
+        require(path.is_relative_to(root), "Existing persistence belongs to another clone")
+        import existing_worker_readiness_20261129 as existing
+
+        return existing.verify(root, str(path.relative_to(root)), bindings=bindings,
+                               manifest_path=reviewer_package)
     require(receipt.get("schema") == SCHEMA and receipt.get("status") == "passed",
             "Canary receipt is not a passing worker receipt")
     scope = PRODUCTION_SCOPE if reviewer_package is not None else SCOPE
@@ -423,7 +560,8 @@ def scientific_context(root, args, bindings, *, fresh=True):
     return invocation.validate(
         root, contract, manifest_path=args.package_manifest, runtime=bindings,
         receipt_path=args.canary_receipt, output=Path(args.output_root).absolute(),
-        prompt=Path(args.prompt).resolve(), fresh=fresh)
+        prompt=Path(args.prompt).resolve(), fresh=fresh,
+        operational_receipt=getattr(args, "operational_receipt", None))
 
 
 def reserve_scientific(root, contract):
@@ -470,11 +608,19 @@ def launch(args):
         require(package, "Reviewer requires the frozen package manifest")
     else:
         require(package is None, "Package manifest requires production canary or reviewer role")
-    canary = None
+    canary = operational = None
     if args.role != "canary":
         require(args.canary_receipt, "A passing canary receipt is required")
         canary = verify_receipt(args.canary_receipt, bindings, root, environment,
-                               reviewer_package=package if args.role == "reviewer" else None)
+                               reviewer_package=package if args.role == "reviewer" else None,
+                               allow_existing_persistence=args.role == "reviewer")
+        if canary.get("execution_mode") == "existing_native_worker":
+            operational_path = getattr(args, "operational_receipt", None)
+            require(operational_path, "Child route needs its separate measured operational receipt")
+            operational = verify_receipt(operational_path, bindings, root, environment)
+        else:
+            require(getattr(args, "operational_receipt", None) is None,
+                    "Separate operational receipt requires existing persistence contract")
     scientific = None
     if args.role == "reviewer":
         scientific = scientific_context(root, args, bindings)
@@ -508,6 +654,8 @@ def launch(args):
              "canary": canary, "production_plan": production,
              "scientific_invocation": scientific, "command": command,
              "host": socket.gethostname(), "launcher_pid": os.getpid(), "model": "configured_default"}
+    if operational is not None:
+        state["operational_canary"] = operational
     if args.plan:
         print(json.dumps({**state, "status": "plan_only"}, indent=2))
         return 0
@@ -541,7 +689,11 @@ def launch(args):
             assert_immutable_execution(root, bindings, environment, args.role.title())
         if args.role == "reviewer":
             state["ending_replay"] = verify_receipt(args.canary_receipt, bindings, root, environment,
-                                                    reviewer_package=package)
+                                                    reviewer_package=package,
+                                                    allow_existing_persistence=True)
+            if operational is not None:
+                state["ending_operational_replay"] = verify_receipt(
+                    args.operational_receipt, bindings, root, environment)
             require(scientific_context(root, args, bindings, fresh=False) == scientific,
                     "Scientific invocation changed during execution")
             # Validators are read-only. Recheck after running them before declaring completion.
@@ -577,6 +729,10 @@ def launch(args):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "existing":
+        import existing_worker_readiness_20261129 as existing
+
+        return existing.main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", action="store_true")
@@ -587,6 +743,8 @@ def main():
     parser.add_argument("--codex", type=Path)
     parser.add_argument("--role", choices=("canary", "calibration", "release", "reviewer"), required=True)
     parser.add_argument("--canary-receipt", "--production-receipt", dest="canary_receipt", type=Path)
+    parser.add_argument("--operational-receipt", type=Path,
+                        help="Separate v3 bootstrap for a child route using existing-worker persistence")
     parser.add_argument("--package-manifest")
     parser.add_argument("--scientific-invocation", help="Repository-relative generated invocation JSON")
     parser.add_argument("--production-review")

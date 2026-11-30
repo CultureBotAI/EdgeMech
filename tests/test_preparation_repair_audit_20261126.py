@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -160,3 +162,284 @@ def test_build_snapshot_pins_working_bytes_and_preserves_sources(audit_copy, mod
         assert not (output / "source").exists()
         if mode == "existing_output":
             assert (output / "retained").read_bytes() == b"retain"
+
+
+def group_absent(pgid):
+    with pytest.raises(ProcessLookupError):
+        os.killpg(pgid, 0)
+
+
+@pytest.mark.parametrize("exit_code", [0, 7])
+def test_bounded_short_command_keeps_actual_outcome(audit_copy, exit_code):
+    root, work = audit_copy
+    result = execute(audit_copy, "run", "--output", work / "short",
+                     "--timeout-seconds", "1", "--termination-grace-seconds", ".1", "--",
+                     sys.executable, "-c", f"print('partial');raise SystemExit({exit_code})")
+    assert result.returncode == exit_code
+    receipt = json.loads((work / "short/receipt.json").read_bytes())
+    observed = receipt["supervision"]
+    assert receipt["exit_code"] == observed["command_returncode"] == exit_code
+    assert observed["direct_child_joined"] is True
+    assert observed["process_group_quiescent"] is True
+    assert observed["term_sent"] is observed["kill_sent"] is False
+    assert observed["deadline_met"] is None
+    assert (work / "short/stdout").read_bytes() == b"partial\n"
+    group_absent(observed["process_group"])
+
+
+@pytest.mark.parametrize("ignore_term", [False, True])
+def test_bounded_timeout_stops_writer_and_retains_partial_bytes(audit_copy, ignore_term):
+    root, work = audit_copy
+    program = (
+        "import signal,sys,time\n"
+        + ("signal.signal(signal.SIGTERM,signal.SIG_IGN)\n" if ignore_term else "")
+        + "print('started',flush=True)\nprint('partial stderr',file=sys.stderr,flush=True)\n"
+        "time.sleep(2)\nfrom pathlib import Path\nPath('late-write').write_text('wrong')\n"
+    )
+    result = execute(audit_copy, "run", "--output", work / "timeout",
+                     "--timeout-seconds", ".2", "--termination-grace-seconds", ".1",
+                     "--", sys.executable, "-c", program)
+    assert result.returncode == 124
+    receipt = json.loads((work / "timeout/receipt.json").read_bytes())
+    observed = receipt["supervision"]
+    assert observed["outcome"] == "timeout"
+    assert observed["command_returncode"] == (-signal.SIGKILL if ignore_term else -signal.SIGTERM)
+    assert observed["direct_child_joined"] is observed["process_group_quiescent"] is True
+    assert observed["term_sent"] is True
+    assert observed["kill_sent"] is ignore_term
+    assert (work / "timeout/stdout").read_bytes() == b"started\n"
+    assert (work / "timeout/stderr").read_bytes() == b"partial stderr\n"
+    assert not (root / "late-write").exists()
+    group_absent(observed["process_group"])
+
+
+def test_absolute_deadline_reserves_cleanup_and_refuses_expired_start(audit_copy):
+    root, work = audit_copy
+    expired = time.monotonic_ns() - 1
+    refused = execute(audit_copy, "run", "--output", work / "expired",
+                      "--deadline-monotonic-ns", expired, "--",
+                      sys.executable, "-c", "from pathlib import Path;Path('ran').touch()")
+    assert refused.returncode == 124
+    observed = json.loads((work / "expired/receipt.json").read_bytes())["supervision"]
+    assert observed["outcome"] == "deadline_exhausted"
+    assert observed["launched"] is False and observed["pid"] is None
+    assert not (root / "ran").exists()
+    deadline = time.monotonic_ns() + 1_500_000_000
+    timed = execute(audit_copy, "run", "--output", work / "deadline",
+                    "--timeout-seconds", "30", "--termination-grace-seconds", ".1",
+                    "--deadline-monotonic-ns", deadline, "--", sys.executable, "-c",
+                    "import time;print('started',flush=True);time.sleep(2)")
+    assert timed.returncode == 124
+    observed = json.loads((work / "deadline/receipt.json").read_bytes())["supervision"]
+    assert observed["outcome"] == "timeout"
+    assert observed["admitted_run_seconds"] < 1.5
+    assert observed["finished_monotonic_ns"] <= deadline
+    assert observed["deadline_met"] is True
+    assert observed["process_group_quiescent"] is True
+    group_absent(observed["process_group"])
+
+
+@pytest.mark.parametrize("options", [
+    ["--timeout-seconds", "nan"], ["--timeout-seconds", "inf"],
+    ["--timeout-seconds", "0"], ["--deadline-monotonic-ns", "0"],
+    ["--deadline-monotonic-ns", str(2**64)],
+    ["--termination-grace-seconds", ".1"],
+    ["--timeout-seconds", "1", "--termination-grace-seconds", "nan"],
+])
+def test_invalid_bound_refuses_before_reservation(audit_copy, options):
+    root, work = audit_copy
+    result = execute(audit_copy, "run", "--output", work / "invalid", *options,
+                     "--", sys.executable, "-c", "from pathlib import Path;Path('ran').touch()")
+    assert result.returncode != 0
+    assert not (work / "invalid").exists()
+    assert not (root / "ran").exists()
+
+
+def test_bounded_spawn_failure_retains_receipt_without_process_claim(audit_copy):
+    root, work = audit_copy
+    result = execute(audit_copy, "run", "--output", work / "spawn",
+                     "--timeout-seconds", "1", "--", root / "absent-executable")
+    assert result.returncode == 1
+    receipt = json.loads((work / "spawn/receipt.json").read_bytes())
+    assert receipt["supervision"]["outcome"] == "spawn_failed"
+    assert receipt["supervision"]["launched"] is False
+    assert receipt["supervision"]["process_group_quiescent"] is None
+    assert "FileNotFoundError" in receipt["error"]
+
+
+def test_interrupting_audit_joins_its_writer_and_keeps_receipt(audit_copy):
+    root, work = audit_copy
+    script = root / "scripts/adhoc/preparation_repair_audit_20261126.py"
+    command = [sys.executable, str(script), "run", "--output", str(work / "interrupted"),
+               "--timeout-seconds", "5", "--termination-grace-seconds", ".1", "--",
+               sys.executable, "-c", "import time;print('ready',flush=True);time.sleep(2)"]
+    with (root.parent / "interrupted.stdout").open("wb") as stdout, (
+            root.parent / "interrupted.stderr").open("wb") as stderr:
+        process = subprocess.Popen(command, cwd=root, stdout=stdout, stderr=stderr,
+                                   start_new_session=True,
+                                   env={"PATH": os.defpath, "TMPDIR": str(root.parent),
+                                        "PYTHONPYCACHEPREFIX": str(root.parent / "pycache")})
+        try:
+            boundary = time.monotonic() + 3
+            child_stdout = work / "interrupted/stdout"
+            while (not child_stdout.exists() or b"ready" not in child_stdout.read_bytes()):
+                assert process.poll() is None and time.monotonic() < boundary
+                time.sleep(.01)
+            process.send_signal(signal.SIGTERM)
+            assert process.wait(timeout=3) == 128 + signal.SIGTERM
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=3)
+    receipt = json.loads((work / "interrupted/receipt.json").read_bytes())
+    observed = receipt["supervision"]
+    assert observed["outcome"] == "interrupted"
+    assert observed["interrupt_signal"] == signal.SIGTERM
+    assert observed["command_returncode"] == -signal.SIGTERM
+    assert observed["direct_child_joined"] is observed["process_group_quiescent"] is True
+    assert (work / "interrupted/stdout").read_bytes() == b"ready\n"
+    group_absent(observed["process_group"])
+
+
+def test_same_group_child_is_stopped_and_reaped_before_receipt(audit_copy):
+    root, work = audit_copy
+    child = "import time;from pathlib import Path;time.sleep(2);Path('late-child').touch()"
+    program = (
+        "import os,signal,subprocess,sys,time\n"
+        f"child=subprocess.Popen([sys.executable,'-c',{child!r}])\n"
+        "def stopping(signum,frame):\n"
+        " child.wait(timeout=1)\n raise SystemExit(0)\n"
+        "signal.signal(signal.SIGTERM,stopping)\n"
+        "print(child.pid,flush=True)\ntime.sleep(2)\n"
+    )
+    result = execute(audit_copy, "run", "--output", work / "child",
+                     "--timeout-seconds", ".3", "--termination-grace-seconds", ".3",
+                     "--", sys.executable, "-c", program)
+    receipt = json.loads((work / "child/receipt.json").read_bytes())
+    observed = receipt["supervision"]
+    try:
+        assert result.returncode == 124
+        assert observed["direct_child_joined"] is observed["process_group_quiescent"] is True
+        assert observed["command_returncode"] == 0  # Parent reaped its signalled child.
+        with pytest.raises(ProcessLookupError):
+            os.kill(int((work / "child/stdout").read_text().strip()), 0)
+        group_absent(observed["process_group"])
+        assert not (root / "late-child").exists()
+    finally:
+        try:
+            os.killpg(observed["process_group"], signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def test_signal_during_spawn_keeps_the_created_handle_for_cleanup(audit_copy):
+    root, work = audit_copy
+    driver = (
+        "import os,signal,sys\n"
+        "from pathlib import Path\n"
+        "sys.path.insert(0,str(Path.cwd()/'scripts/adhoc'))\n"
+        "import preparation_repair_audit_20261126 as audit\n"
+        "original=audit.subprocess.Popen\n"
+        "def spawn(*args,**kwargs):\n"
+        " child=original(*args,**kwargs)\n"
+        " os.kill(os.getpid(),signal.SIGTERM)\n"
+        " return child\n"
+        "audit.subprocess.Popen=spawn\n"
+        "code,pin=audit.run([sys.executable,'-c','import time;time.sleep(2)'],"
+        "Path.cwd()/'.temp/preparation-repairs-236-238-20261126/spawn-interrupt',"
+        "timeout_seconds=1,termination_grace_seconds=.1)\n"
+        "raise SystemExit(code)\n"
+    )
+    result = subprocess.run([sys.executable, "-c", driver], cwd=root, capture_output=True,
+                            timeout=5, env={"PATH": os.defpath, "TMPDIR": str(root.parent),
+                                            "PYTHONPYCACHEPREFIX": str(root.parent / "pycache")})
+    (root.parent / "spawn-interrupt.stdout").write_bytes(result.stdout)
+    (root.parent / "spawn-interrupt.stderr").write_bytes(result.stderr)
+    assert result.returncode == 128 + signal.SIGTERM
+    observed = json.loads((work / "spawn-interrupt/receipt.json").read_bytes())["supervision"]
+    assert observed["outcome"] == "interrupted"
+    assert observed["launched"] is True
+    assert observed["direct_child_joined"] is observed["process_group_quiescent"] is True
+    group_absent(observed["process_group"])
+
+
+def test_cleanup_observation_failure_cannot_claim_release_evidence(audit_copy):
+    root, work = audit_copy
+    driver = (
+        "import sys\nfrom pathlib import Path\n"
+        "sys.path.insert(0,str(Path.cwd()/'scripts/adhoc'))\n"
+        "import preparation_repair_audit_20261126 as audit\n"
+        "def unavailable(pgid):\n raise PermissionError('injected observation failure')\n"
+        "audit.group_exists=unavailable\n"
+        "code,pin=audit.run([sys.executable,'-c','print(123)'],"
+        "Path.cwd()/'.temp/preparation-repairs-236-238-20261126/cleanup-failure',"
+        "timeout_seconds=1,termination_grace_seconds=.05)\n"
+        "raise SystemExit(code)\n"
+    )
+    result = subprocess.run([sys.executable, "-c", driver], cwd=root, capture_output=True,
+                            timeout=5, env={"PATH": os.defpath, "TMPDIR": str(root.parent),
+                                            "PYTHONPYCACHEPREFIX": str(root.parent / "pycache")})
+    (root.parent / "cleanup-failure.stdout").write_bytes(result.stdout)
+    (root.parent / "cleanup-failure.stderr").write_bytes(result.stderr)
+    assert result.returncode == 125
+    receipt = json.loads((work / "cleanup-failure/receipt.json").read_bytes())
+    observed = receipt["supervision"]
+    assert observed["outcome"] == "cleanup_failed"
+    assert observed["command_returncode"] == 0
+    assert observed["direct_child_joined"] is True
+    assert observed["process_group_quiescent"] is False
+    assert observed["cleanup_errors"]
+    assert "preserve ownership" in receipt["error"]
+    assert (work / "cleanup-failure/stdout").read_bytes() == b"123\n"
+    group_absent(observed["process_group"])
+
+
+@pytest.mark.parametrize("first_signal", [signal.SIGINT, signal.SIGTERM])
+@pytest.mark.parametrize("cleanup_case", ["exited", "live_writer", "observation_failure"])
+def test_first_and_repeated_signals_during_cleanup_are_retained(
+        audit_copy, first_signal, cleanup_case):
+    """Issue265: cancellation in cleanup must survive without skipping group teardown."""
+    root, work = audit_copy
+    repeated_signal = signal.SIGTERM if first_signal == signal.SIGINT else signal.SIGINT
+    child = ("import time;print('partial',flush=True);time.sleep(30)"
+             if cleanup_case == "live_writer" else "print('partial',flush=True)")
+    driver = (
+        "import os,signal,sys\nfrom pathlib import Path\n"
+        "sys.path.insert(0,str(Path.cwd()/'scripts/adhoc'))\n"
+        "import preparation_repair_audit_20261126 as audit\n"
+        "original=audit.close_command_group\n"
+        "def cleanup(process,grace,observation):\n"
+        f" os.kill(os.getpid(),{int(first_signal)})\n"
+        f" os.kill(os.getpid(),{int(repeated_signal)})\n"
+        + (" def unavailable(pgid):\n  raise PermissionError('injected cleanup observation failure')\n"
+           " audit.group_exists=unavailable\n" if cleanup_case == "observation_failure" else "")
+        + " return original(process,grace,observation)\n"
+        "audit.close_command_group=cleanup\n"
+        f"code,pin=audit.run([sys.executable,'-c',{child!r}],"
+        "Path.cwd()/'.temp/preparation-repairs-236-238-20261126/cleanup-interrupt',"
+        "timeout_seconds=.2,termination_grace_seconds=.1)\n"
+        "raise SystemExit(code)\n"
+    )
+    result = subprocess.run([sys.executable, "-c", driver], cwd=root, capture_output=True,
+                            timeout=5, env={"PATH": os.defpath, "TMPDIR": str(root.parent),
+                                            "PYTHONPYCACHEPREFIX": str(root.parent / "pycache")})
+    (root.parent / "cleanup-interrupt.stdout").write_bytes(result.stdout)
+    (root.parent / "cleanup-interrupt.stderr").write_bytes(result.stderr)
+    receipt = json.loads((work / "cleanup-interrupt/receipt.json").read_bytes())
+    observed = receipt["supervision"]
+    assert observed["interrupt_signal"] == first_signal
+    assert observed["direct_child_joined"] is True
+    assert observed["command_returncode"] == (-signal.SIGTERM if cleanup_case == "live_writer" else 0)
+    assert (work / "cleanup-interrupt/stdout").read_bytes() == b"partial\n"
+    group_absent(observed["process_group"])
+    if cleanup_case == "observation_failure":
+        assert result.returncode == receipt["exit_code"] == 125
+        assert observed["outcome"] == "cleanup_failed"
+        assert observed["process_group_quiescent"] is False
+        assert observed["cleanup_errors"]
+        assert "preserve ownership" in receipt["error"]
+    else:
+        assert result.returncode == receipt["exit_code"] == 128 + first_signal
+        assert observed["outcome"] == "interrupted"
+        assert observed["process_group_quiescent"] is True
+        assert observed["term_sent"] is (cleanup_case == "live_writer")

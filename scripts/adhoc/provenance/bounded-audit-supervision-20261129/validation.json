@@ -1,0 +1,108 @@
+{
+  "schema": "edgemech-bounded-audit-supervision-provenance/v1",
+  "record_scope": "Historical candidate before PR263 adversarial findings 265 and 266; retained unchanged results are not validation of the repairs.",
+  "candidate_commit": "10ee54cdd8a9f44e4bbe017159ba70d846dbe246",
+  "successor_validation": "docs/validation/pr263-adversarial-followup-20261130.md",
+  "date": "2026-11-29",
+  "issues": [
+    228,
+    220
+  ],
+  "finding": "INTAKE-LEASE-DEADLINE-076-001",
+  "classification": "ENGINEERING_COMPONENT_ONLY",
+  "source_base": "56e76fd7705c943f224c5b75e3d1032daa5374bf",
+  "original_executed_audit_source_sha256": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8",
+  "historical_executions_replayed": false,
+  "candidate_pins": {
+    "scripts/adhoc/preparation_repair_audit_20261126.py": "60ea600abda90a5b76b2ee4ea1b2bfd64ca66f1220ca98e9cdef300bd0077117",
+    "tests/test_preparation_repair_audit_20261126.py": "d09500286fd4a53810cd445380adf9c85f62196da8e8990fe2ef73e85e0739b2",
+    "scripts/adhoc/prove_bounded_audit_supervision_20261129.py": "8c2c088d5b091a56c1c79405a4a4bd85b351679b15f44d958cb4bad83a2f09bd",
+    "docs/plans/bounded-audit-command-supervision-20261129.md": "5bead5ccb8ed3c79b8abe369c4231c9e5da6b514b5e115001ce4230ad3e93fe1"
+  },
+  "source_review": {
+    "outcome": "PASS_WITH_DECLARED_COOPERATING_POSIX_LIMITS",
+    "report_sha256": "1cd41ba4c5299295f76431b94bd7b0653d4b233e19e6e4fb7ff1fc41ebb6cdd2",
+    "completion_sha256": "635ee7092eb9b6092596ef613439e38c24bbdd37e3fb3e02543a04acc53113c2",
+    "closing_sha256": "14cb76f075bb5232732a8332669102b8813139f73d0b03838a56f3fc983befda",
+    "blocking_component_findings": 0,
+    "scope": "Four named source/test/plan paths. Complete lease integration and final publication remain separate."
+  },
+  "validation": {
+    "focused": {
+      "passed": 26,
+      "seconds": 4.8,
+      "exit_code": 0,
+      "receipt_sha256": "878ad4b4528a7d3f20284639506c080d54e6cdeced0ee67dcf2a47db4a36fa9f"
+    },
+    "independent_focused": {
+      "passed": 26,
+      "seconds": 4.87,
+      "exit_code": 0,
+      "receipt_sha256": "95817f237fc41973c72d6796b616e4364d2fadb377dc9ac629dca4e09b039d97"
+    },
+    "negative_controls": {
+      "positive_passed": 26,
+      "intended_assertion_failures": 4,
+      "unexpected_errors": 0,
+      "result_sha256": "9c2208a0e922638b93e52c8bad30a2529570062fd0dcc6d4d6ddc0bf184ad002",
+      "receipt_sha256": "06400efa32a4bbfcd278faf100194594d839d433626555e48bdfffd8146e0747",
+      "distinctions": [
+        "legacy_wait",
+        "expired_start_allowed",
+        "direct_child_only",
+        "cleanup_failure_ignored"
+      ],
+      "limit": "Fresh-process synthetic behavioral controls. The legacy control routes parsed options through retained legacy logic; exact historical bytes were not rerun with unsupported options."
+    },
+    "complete_suite": {
+      "passed": 2473,
+      "seconds": 685.42,
+      "exit_code": 0,
+      "receipt_sha256": "43366652c7ae6f571f2b0068f3fd846b48dc963925ffea3c51bde2a5fa37edb0",
+      "stdout_sha256": "5c4a755d578fdb37ddb3f42588ffabe99faa4d9e2c05eebea2e2d5e17b273171",
+      "stderr_bytes": 0
+    },
+    "contracts": {
+      "verified": 16,
+      "exit_code": 0,
+      "claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b",
+      "receipt_sha256": "e1cbe63a2ff797fa6aeb40fe5f96e400dd2e03a528d163d076f10eeb9edde984"
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt_sha256": "7ee681cb7ac86b8d33d4835da4b4719599d48ef6350314564a0d64924df3af5f"
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "kinds": [
+        "wheel",
+        "sdist"
+      ],
+      "receipt_sha256": "ea72312e11243f52ba5bbdafbf5142370623a33ead99c114c8fabf1026e13115",
+      "snapshot_manifest_sha256": "2de8616987638f8aa1707a1d33ece2230af0360fc2e21793bf1cc01c0e9472a2",
+      "scope": "Frozen code/test/plan snapshot; this result-summary document was authored afterward."
+    }
+  },
+  "preservation": {
+    "original_receipts_and_source": "Private unchanged historical evidence",
+    "native_source_archive_manifest_sha256": "72afc11ca97f6911f2075e1e887d2433aabb6c5a173bc8d878a10a20ba7cfaea",
+    "native_source_archive_raw_sha256": "b2e4454687672b886fbef4c461830559a5edb206c5c7a5b14808e1a38780cfcc",
+    "native_source_archive_producer_calls": 83,
+    "native_source_archive_readback_receipt_sha256": "0f963d7c687b1b157a81e18c6fbf2c45b1986536ec8b1db81a8c238d9fb96d3f",
+    "snapshot_semantics": "Exact original native tool text retained privately, inert and not reconstructed interpreter state."
+  },
+  "limits": {
+    "complete_lease_integration": "NOT_PROVED; existing live-method finding remains open",
+    "process_scope": "Owned POSIX group; cooperating commands must not detach sessions",
+    "fatal_producer_termination": "No guaranteed receipt or cleanup",
+    "deadline_scope": "Command-group completion/cleanup only; later flush/fsync/receipt I/O excluded",
+    "real_time_guarantee": false,
+    "live_input_transfers": 0,
+    "live_intake_leases": 0,
+    "scientific_coverage": 0,
+    "new_canonical_saves": 0,
+    "production": 0,
+    "full_AB_frozen": false,
+    "merge_authorized": false
+  }
+}

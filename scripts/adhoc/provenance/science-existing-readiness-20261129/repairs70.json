@@ -1,0 +1,44 @@
+{
+  "schema": "edgemech-public-source-repair-provenance/v1",
+  "date": "2026-11-29",
+  "issues": [
+    220,
+    228
+  ],
+  "findings": [
+    "EXISTING-READINESS-LEASE-70-001",
+    "EXISTING-READINESS-ASSERTION-70-002"
+  ],
+  "coordinator_assertion_finding": "READINESS-TEST-PROMPT-PATH-70-001",
+  "historical_source_sha256": "16f7f550d4666934aa8eddf14f6356baf54dcc1977aa70d1eaf00735d1b99168",
+  "historical_originals_test_sha256": "422dfcec391470019091aab84f3da781f80b33c98abe58492cbee0f110a027b1",
+  "beforeimages_preserved": true,
+  "source_and_tests": {
+    "scripts/adhoc/existing_worker_readiness_20261129.py": "1f40c7e2ade64367d0d160ac9adc3a9aab88e0ead9bfdfd95317ff76700ce37e",
+    "scripts/adhoc/identify_m5_worker_20261116.py": "5f013f4bf98f127b3e269644608f1bbd5ffcbf72c1ab0e4b1941f14e24bc36ec",
+    "scripts/adhoc/run_m5_review_worker_20261116.py": "4c1321a4a780dfed19ce4ebdb13a44cdcb59000f98cc3c5ec3b59619fd5239eb",
+    "scripts/adhoc/scientific_invocation_20261117.py": "820d1ea459ba4f9ed3c4e9334a7afb94676bba0a99b95803b6a6b603231816fe",
+    "tests/test_existing_production_commands.py": "9273cd803a44328d48b6d7d15d6cbce9cb3eb48d93131272333913aebb994e33",
+    "tests/test_existing_readiness_consumers.py": "16708186b4f6d0b2f00e9842d9bd1bd16301077a85f6e0e4bcb86c16ddb544a0",
+    "tests/test_existing_readiness_originals.py": "a003c68f55118afaf3a70c6ffce985b2de1c582d59648930682cd405a53bc3bf",
+    "tests/test_existing_task_offsets.py": "cfa3ef5b9d1c52d53ede57945ccd4153d22595085d3b9a4775021b29e0e2f266",
+    "tests/test_existing_worker_readiness.py": "f212774681cbe82975f99de9d1194be219c40817172d89f45996d3fb0f5ecbf5",
+    "tests/test_existing_worker_task_identity.py": "58dd7de4f02604e0872dc52642a65d965716876b700b0d6674e70f4b3fea6f02",
+    "tests/test_existing_readiness_lease.py": "4999f288ced3aca3b5e812a29684ed170010b0838835704fdea233f61dfff09d"
+  },
+  "focused": {
+    "passed": 29,
+    "seconds": 131.47,
+    "exit_code": 0,
+    "receipt_sha256": "540aeb3d7ef7a566009be63194f92b947a5e03f89c0514b6b31a94891ca4f0f1"
+  },
+  "source_pin_scope": "PRESERVED_TASK71_REVIEW_INPUT_NOT_CURRENT_SUCCESSOR",
+  "independent_delta_review": "COMPLETE_HOLD_RETURN_PIN_71_001",
+  "full_suite": "SUPERSEDED_TERMINATED_CHILD_EXIT_MINUS_15_NO_PASS",
+  "source_runtime_deployed": false,
+  "live_readiness": false,
+  "scientific_coverage": 0,
+  "new_live_save_check": 0,
+  "new_provider_calls": 0,
+  "historical_actions_replayed": false
+}

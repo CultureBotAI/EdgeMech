@@ -22,6 +22,7 @@ ADJUDICATION_PLAN_SCHEMA = "edgemech-scientific-instructions/v2"
 ADJUDICATION_SCHEMA = "edgemech-initial-results-binding/v1"
 TEMPLATE_SCHEMA = "edgemech-scientific-instruction-template/v1"
 SCHEMA = "edgemech-scientific-invocation/v1"
+EXISTING_SCHEMA = "edgemech-scientific-invocation/v2"
 PURPOSE = "scientific_calibration_candidate"
 HELPER = "scripts/adhoc/scientific_invocation_20261117.py"
 PHASES = {"blinded_initial_review", "evidence_adjudication"}
@@ -37,6 +38,26 @@ INITIAL_ROLES = {"initial_manifest", "initial_matrix", "initial_receipt", "initi
                  "initial_invocation", "initial_worker_metadata", "initial_worker_identity",
                  "initial_worker_events", "initial_native_session", "initial_config",
                  "initial_prompt", "initial_readiness"}
+
+
+def contract_shape(value):
+    """Versioned readiness declaration; no fallback from an unknown envelope."""
+    keys = {"schema", "purpose", "round_id", "manifest", "instructions", "runtime",
+            "production_receipt", "session", "prompt"}
+    rounds.require(isinstance(value, dict), "Invalid scientific invocation contract")
+    if value.get("schema") == EXISTING_SCHEMA:
+        keys.add("readiness_contract")
+        declaration = value.get("readiness_contract")
+        rounds.require(isinstance(declaration, dict) and set(declaration) == {
+            "production_schema", "execution_mode", "operational_receipt"}
+            and declaration["production_schema"] == "edgemech-existing-worker-readiness/v1"
+            and declaration["execution_mode"] == "existing_native_worker",
+            "Invalid declared existing-worker readiness contract")
+    else:
+        rounds.require(value.get("schema") == SCHEMA, "Unknown scientific invocation schema")
+    rounds.require(set(value) == keys and value.get("purpose") == PURPOSE,
+                   "Invalid scientific invocation contract")
+    return value["schema"] == EXISTING_SCHEMA
 
 
 def original_runtime(original, original_files):
@@ -69,7 +90,7 @@ def original_runtime(original, original_files):
     return runtime
 
 
-def original_readiness(root, files, original, original_files, metadata):
+def original_readiness(root, files, original, original_files, metadata, *, bootstrap_only=False):
     """Replay retained original readiness lineage without reusing its environment authority.
 
     Absolute paths are interpreted under the recorded original clone. Only their
@@ -79,6 +100,10 @@ def original_readiness(root, files, original, original_files, metadata):
     import run_m5_review_worker_20261116 as worker
 
     from edgemech.occurrence_review import validate_occurrence_review
+
+    if original.get("schema") == EXISTING_SCHEMA:
+        rounds.require(not bootstrap_only, "Existing persistence cannot stand in for bootstrap")
+        return original_existing_readiness(root, files, original, original_files, metadata)
 
     runtime = original_runtime(original, original_files)
     clone = Path(original["session"]["workdir"])
@@ -116,7 +141,7 @@ def original_readiness(root, files, original, original_files, metadata):
     output = clone / Path(receipt_pin["path"]).parent
     output_relative = Path(receipt_pin["path"]).parent
     rounds.require(receipt.get("schema") == worker.SCHEMA and receipt.get("status") == "passed"
-                   and receipt.get("scope") == worker.PRODUCTION_SCOPE
+                   and receipt.get("scope") == (worker.SCOPE if bootstrap_only else worker.PRODUCTION_SCOPE)
                    and all(receipt.get(key) == value for key, value in runtime.items()),
                    "Original readiness receipt does not match the complete initial runtime")
     state_pin = {"path": str(output_relative / "metadata.json"),
@@ -169,6 +194,45 @@ def original_readiness(root, files, original, original_files, metadata):
         rounds.require(doc.get("occurrence_id") == target["occurrence_id"]
                        and (name != "receipt.json" or doc.get("case_id") == "fresh-47"),
                        "Original readiness used another bootstrap occurrence")
+    if bootstrap_only:
+        # Invocation v2 keeps the existing-worker persistence fact separate from
+        # the actual v3 child route. Reuse the complete original bootstrap checks
+        # above, and replay its command/stream and entry/exit lineage privately.
+        rounds.require(state.get("production_plan") is None and receipt.get("production") is None,
+                       "Operational-only receipt has an unexpected production scope")
+        prompt_path = relative_saved(state.get("prompt_path"))
+        retained({"path": prompt_path, "sha256": receipt.get("prompt_sha256")})
+        rounds.require(state.get("prompt_sha256") == receipt.get("prompt_sha256")
+                       and state.get("executed_prompt_sha256") == receipt.get("executed_prompt_sha256"),
+                       "Original operational prompt bindings differ")
+        validators = bootstrap.get("validators", [])
+        commands = {
+            "runtime_contracts": [runtime["python_executable"], "-B", "-m", "edgemech", "check-contracts"],
+            "fresh47_packet_replay": [runtime["python_executable"], "-B",
+                str(clone / "scripts/adhoc/prepare_calibration_20261115.py"), "--check", "fresh-47"]}
+        rounds.require(isinstance(validators, list) and len(validators) == 2
+                       and {v.get("name") for v in validators} == set(commands),
+                       "Original operational validator records are incomplete")
+        for validation in validators:
+            name = validation["name"]
+            rounds.require(type(validation.get("exit_code")) is int and validation["exit_code"] == 0
+                           and validation.get("command") == commands[name],
+                           "Original operational validator command or exit differs")
+            for stream in ("stdout", "stderr"):
+                path = str(output_relative / f"validator-{name}.{stream}")
+                expected = {"path": path, "sha256": validation.get(stream + "_sha256")}
+                rounds.require(path in files and files[path].get("visibility") != "reviewer"
+                               and files[path]["sha256"] == expected["sha256"]
+                               and pin(root, path) == expected,
+                               "Original operational validator stream changed or is exposed")
+        for field in ("operational_canary", "ending_operational_replay"):
+            replay = metadata.get(field, {})
+            rounds.require(replay.get("path") == str(clone / receipt_pin["path"])
+                           and replay.get("sha256") == receipt_pin["sha256"]
+                           and replay.get("current_replay", {}).get("artifacts") == bootstrap["artifacts"]
+                           and replay.get("production_replay") is None,
+                           "Initial child route did not replay its separate operational receipt")
+        return
     production = receipt.get("production")
     rounds.require(isinstance(production, dict) and production == state.get("production"),
                    "Original production readiness lineage is missing or inconsistent")
@@ -247,6 +311,41 @@ def original_readiness(root, files, original, original_files, metadata):
                        and replay.get("production_replay", {}).get("spec") == spec
                        and replay.get("production_replay", {}).get("outputs") == production["outputs"],
                        "Initial worker did not replay its bound original readiness at entry and exit")
+
+
+def original_existing_readiness(root, files, original, original_files, metadata):
+    """Retain both v2 capabilities without running any historical command."""
+    import existing_worker_readiness_20261129 as existing
+
+    rounds.require(contract_shape(original), "Expected declared existing-worker readiness")
+    runtime = original_runtime(original, original_files)
+    clone = Path(original["session"]["workdir"])
+    receipt_pin = original["production_receipt"]
+    receipt = artifact(root, files, receipt_pin, "initial_readiness", visible=False)
+    rounds.require(receipt.get("runtime") == runtime and receipt.get("workdir") == str(clone),
+                   "Original existing-worker readiness runtime or clone differs")
+    replay = existing.verify(root, receipt_pin["path"], files=files, before=metadata["started_at"])
+    production = replay["production_replay"]
+    rounds.require(production["spec"]["package"] == original["manifest"],
+                   "Original existing-worker readiness package differs")
+    for item in production["spec"]["execution_files"]:
+        rounds.require(item["path"] in original_files
+                       and original_files[item["path"]]["sha256"] == item["sha256"],
+                       "Original existing-worker execution source was not frozen")
+    for field in ("canary", "ending_replay"):
+        observed = metadata.get(field, {})
+        rounds.require(observed.get("path") == str(clone / receipt_pin["path"])
+                       and observed.get("sha256") == receipt_pin["sha256"]
+                       and observed.get("scope") == existing.SCOPE
+                       and observed.get("execution_mode") == existing.MODE
+                       and observed.get("current_replay") == replay["current_replay"]
+                       and observed.get("production_replay") == production
+                       and observed.get("unmeasured_capabilities") == ["child_launch", "provider_access"],
+                       "Original reviewer did not preserve both existing-readiness replays")
+    operational_pin = original["readiness_contract"]["operational_receipt"]
+    rounds.require(operational_pin != receipt_pin, "Persistence cannot certify its unmeasured child route")
+    legacy = {**original, "schema": SCHEMA, "production_receipt": operational_pin}
+    original_readiness(root, files, legacy, original_files, metadata, bootstrap_only=True)
 
 
 def timestamp(value, name):
@@ -403,10 +502,8 @@ def adjudication_inputs(root, plan, manifest, files):
                     rounds.require(document["source"]["git_revision"] == commit,
                                    "Initial authored review uses another runtime commit")
         original = artifact(root, files, entry["invocation"], "initial_invocation", visible=False)
-        rounds.require(isinstance(original, dict) and set(original) == {
-            "schema", "purpose", "round_id", "manifest", "instructions", "runtime",
-            "production_receipt", "session", "prompt"} and original["schema"] == SCHEMA
-            and original["purpose"] == PURPOSE and original["round_id"] == initial["round_id"]
+        contract_shape(original)
+        rounds.require(original["round_id"] == initial["round_id"]
             and original["manifest"] == value["initial_manifest"]
             and original["runtime"]["git_head"] == commit,
             "Initial launch manifest, identity or runtime differs")
@@ -705,7 +802,7 @@ def generated_prompt(plan, manifest, session, bindings, templates):
 
 
 def session_marker(contract_path, value):
-    return {"schema": SCHEMA, "invocation": contract_path,
+    return {"schema": value["schema"], "invocation": contract_path,
             "invocation_sha256": rounds.digest(json.dumps(value, sort_keys=True).encode()),
             "session": value["session"]}
 
@@ -717,12 +814,9 @@ def check_phase_runtime(plan, runtime):
 
 
 def validate(root, contract_path, *, manifest_path, runtime, receipt_path, output, prompt,
-             fresh=True):
+             fresh=True, operational_receipt=None):
     value = rounds.read(root, contract_path)
-    rounds.require(set(value) == {"schema", "purpose", "round_id", "manifest", "instructions",
-                                 "runtime", "production_receipt", "session", "prompt"}
-                   and value["schema"] == SCHEMA and value["purpose"] == PURPOSE,
-                   "Invalid scientific invocation contract")
+    existing_mode = contract_shape(value)
     rounds.require(value["manifest"]["path"] == manifest_path,
                    "Supplied package differs from scientific invocation")
     plan, manifest, bindings = checked_plan(root, manifest_path, value["instructions"]["path"])
@@ -735,6 +829,30 @@ def validate(root, contract_path, *, manifest_path, runtime, receipt_path, outpu
     rounds.require(receipt_path.is_relative_to(root), "Receipt belongs to another clone")
     rounds.require(value["production_receipt"] == pin(root, str(receipt_path.relative_to(root))),
                    "Scientific invocation production receipt changed")
+    if existing_mode:
+        import existing_worker_readiness_20261129 as existing
+        import run_m5_review_worker_20261116 as worker
+
+        rounds.require(isinstance(operational_receipt, (str, Path)),
+                       "Child route needs its separate measured operational receipt")
+        operational_path = Path(operational_receipt).absolute()
+        rounds.require(operational_path.is_relative_to(root), "Operational receipt belongs to another clone")
+        operational_pin = value["readiness_contract"]["operational_receipt"]
+        rounds.require(operational_pin == pin(root, str(operational_path.relative_to(root)))
+                       and Path(operational_pin["path"]).parts[0] == ".temp",
+                       "Declared operational receipt changed or is not private")
+        production_doc = rounds.read(root, value["production_receipt"]["path"])
+        operational_doc = rounds.read(root, operational_pin["path"])
+        rounds.require(production_doc.get("schema") == existing.SCHEMA
+                       and production_doc.get("scope") == existing.SCOPE
+                       and production_doc.get("child_launch_measured") is False
+                       and production_doc.get("provider_access_measured") is False
+                       and operational_doc.get("schema") == worker.SCHEMA
+                       and operational_doc.get("scope") == worker.SCOPE,
+                       "Readiness declaration cannot substitute an unmeasured capability")
+    else:
+        rounds.require(operational_receipt is None,
+                       "Separate operational receipt requires invocation v2")
     session = value["session"]
     rounds.require(session in plan["sessions"] and session["workdir"] == str(root),
                    "Invocation session differs from package plan or clone")
@@ -764,7 +882,9 @@ def reserve(root, contract_path):
                  session_marker(contract_path, value))
 
 
-def prepare(root, manifest_path, plan_path, reviewer_id, receipt_path, output):
+def prepare(root, manifest_path, plan_path, reviewer_id, receipt_path, output,
+            operational_receipt_path=None):
+    import existing_worker_readiness_20261129 as existing
     import run_m5_review_worker_20261116 as worker
 
     plan, manifest, bindings = checked_plan(root, manifest_path, plan_path)
@@ -775,30 +895,47 @@ def prepare(root, manifest_path, plan_path, reviewer_id, receipt_path, output):
     rounds.require(not absolute(session["session_root"]).exists(),
                    "Scientific session root already exists")
     receipt = rounds.read(root, receipt_path)
+    existing_mode = receipt.get("schema") == existing.SCHEMA
+    codex_path = receipt["runtime"]["codex_path"] if existing_mode else receipt["codex_path"]
     environment = worker.child_environment(root)
     runtime = {"git_head": subprocess.check_output(
         ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip(),
         "helper_sha256": worker.digest(worker.HELPER),
-        "codex_path": receipt["codex_path"], "codex_sha256": worker.digest(receipt["codex_path"]),
+        "codex_path": codex_path, "codex_sha256": worker.digest(codex_path),
         **worker.runtime_bindings(root, environment), **worker.repository_bindings(root)}
     check_phase_runtime(plan, runtime)
     worker.verify_receipt(root / receipt_path, runtime, root, environment,
-                          reviewer_package=manifest_path)
+                          reviewer_package=manifest_path, allow_existing_persistence=existing_mode)
+    if existing_mode:
+        rounds.require(operational_receipt_path, "Existing persistence cannot establish the child route")
+        private_path = rounds.safe(root, operational_receipt_path)
+        rounds.require(Path(operational_receipt_path).parts[0] == ".temp",
+                       "Operational receipt must be private")
+        worker.verify_receipt(private_path, runtime, root, environment)
+    else:
+        rounds.require(operational_receipt_path is None,
+                       "Separate operational receipt requires existing persistence")
     prompt_path = output + ".prompt.md"
     for path in (output, prompt_path):
         rounds.require(not rounds.safe(root, path, exists=False).exists(), "Invocation output exists")
         rounds.require(not (root / path).is_relative_to(absolute(session["session_root"])),
                        "Instruction artifacts must be outside the reserved fresh session")
-    value = {"schema": SCHEMA, "purpose": PURPOSE, "round_id": manifest["round_id"],
+    value = {"schema": EXISTING_SCHEMA if existing_mode else SCHEMA,
+             "purpose": PURPOSE, "round_id": manifest["round_id"],
              **bindings, "runtime": runtime, "production_receipt": pin(root, receipt_path),
              "session": session}
+    if existing_mode:
+        value["readiness_contract"] = {"production_schema": existing.SCHEMA,
+                                        "execution_mode": existing.MODE,
+                                        "operational_receipt": pin(root, operational_receipt_path)}
     prompt = generated_prompt(plan, manifest, session, bindings, instruction_templates(root, plan))
     value["prompt"] = {"path": prompt_path, "sha256": rounds.digest(prompt)}
     rounds.write(root, prompt_path, raw=prompt)
     rounds.write(root, output, value)
     return validate(root, output, manifest_path=manifest_path, runtime=runtime,
                     receipt_path=root / receipt_path, output=Path(session["output_root"]),
-                    prompt=root / prompt_path)
+                    prompt=root / prompt_path,
+                    operational_receipt=root / operational_receipt_path if existing_mode else None)
 
 
 def main():
@@ -808,10 +945,13 @@ def main():
     parser.add_argument("--instruction-plan", required=True)
     parser.add_argument("--reviewer-id", required=True)
     parser.add_argument("--production-receipt", required=True)
+    parser.add_argument("--operational-receipt",
+                        help="Private v3 bootstrap receipt when production uses existing-worker mode")
     parser.add_argument("--output", required=True, help="Exclusive repository-relative invocation JSON")
     args = parser.parse_args()
     print(json.dumps(prepare(args.root.resolve(), args.manifest, args.instruction_plan,
-                             args.reviewer_id, args.production_receipt, args.output), sort_keys=True))
+                             args.reviewer_id, args.production_receipt, args.output,
+                             args.operational_receipt), sort_keys=True))
 
 
 if __name__ == "__main__":
