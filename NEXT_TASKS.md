@@ -1,5 +1,22 @@
 # Edge-review next tasks
 
+**Original runtime continuation — 2026-11-30:** four named partial occurrence
+saves and the separate first-clone v3 operational SAVE/CHECK/readback are complete
+and independently accepted; do not repeat or retrospectively promote them.
+The second frozen clone completed its own setup measurement and exact package
+intake. Its separate operational v3 canary also completed with a real native
+SAVE and CHECK, both exit0; exact independent readback remains separately recorded.
+Next are fresh reviewer invocations under the original contract. Exposed
+preparation/canary sessions cannot become independent scientific reviewers.
+The [receipt adapter](docs/validation/bootstrap-receipt-20261130.md) and its
+provenance accompany the narrowly scoped historical-receipt copies; publication
+checks and exact-head readback remain separate from scientific readiness.
+Eight retained-ID dispositions preserve both identity domains and all694
+candidates. Historical finished-at fields declare source timestamps; independent
+historical execution timing is unverified. No automatic baseline qualification,
+fixture exclusion, A/B freeze, production/calibration credit, provider access,
+merge or release follows. The prior task notes below retain their historical scope.
+
 **Evidence presentations with original identities — 2026-11-28:** the
 [plan](docs/plans/science-evidence-presentation-20261128.md) and
 [validation](docs/validation/science-evidence-presentation-20261128.md) add
