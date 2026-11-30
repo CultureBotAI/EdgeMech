@@ -1,0 +1,116 @@
+{
+  "case_id": "",
+  "accessed_at": null,
+  "ownership_note": "",
+  "reviewer_identity": {
+    "id": "",
+    "model": "",
+    "session_id": "",
+    "historical_exposure": ""
+  },
+  "review": {
+    "schema_version": "",
+    "review_id": "",
+    "title": "",
+    "started_at": null,
+    "finished_at": null,
+    "reviewer": {
+      "identity": "",
+      "kind": "agent",
+      "model": "",
+      "independence": null,
+      "independence_basis": ""
+    },
+    "completion": null,
+    "verdict": null,
+    "scientific_review": null,
+    "summary": "",
+    "scope": {
+      "description": "",
+      "selection": null,
+      "coverage": null,
+      "population_size": 1,
+      "reviewed_target_ids": []
+    },
+    "checks": [],
+    "findings": [],
+    "actions": [],
+    "limitations": []
+  },
+  "assessments": [
+    {
+      "axis": "claim",
+      "category": null,
+      "scope": "",
+      "rationale": "",
+      "evidence_ids": [],
+      "dimensions": {
+        "assertion_scope": ""
+      }
+    },
+    {
+      "axis": "literature",
+      "category": null,
+      "scope": "",
+      "rationale": "",
+      "evidence_ids": [],
+      "dimensions": {
+        "search_scope": ""
+      }
+    },
+    {
+      "axis": "relation",
+      "category": null,
+      "scope": "",
+      "rationale": "",
+      "evidence_ids": [],
+      "dimensions": {
+        "direction": "",
+        "domain_range": "",
+        "specificity": "",
+        "qualifiers": ""
+      }
+    },
+    {
+      "axis": "subject_node",
+      "category": null,
+      "scope": "",
+      "rationale": "",
+      "evidence_ids": [],
+      "dimensions": {
+        "identity": "",
+        "label": "",
+        "category_fit": "",
+        "rank_or_type": "",
+        "definition": "",
+        "authority_version": ""
+      }
+    },
+    {
+      "axis": "object_node",
+      "category": null,
+      "scope": "",
+      "rationale": "",
+      "evidence_ids": [],
+      "dimensions": {
+        "identity": "",
+        "label": "",
+        "category_fit": "",
+        "rank_or_type": "",
+        "definition": "",
+        "authority_version": ""
+      }
+    },
+    {
+      "axis": "source_fidelity",
+      "category": null,
+      "scope": "",
+      "rationale": "",
+      "evidence_ids": [],
+      "dimensions": {
+        "source_binding": ""
+      }
+    }
+  ],
+  "proofs": []
+}

@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-30",
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "purpose": "Register a bounded next-case continuation for an existing scientific reviewer without changing frozen runtime or original first-stage evidence.",
+  "source": {
+    "path": "scripts/adhoc/register_scientific_continuation_20261130.py",
+    "sha256": "ad9ec7311e3e39a5998efb0b8bc874adfddf49915a01718f30afe848f2da7e94"
+  },
+  "tests": {
+    "path": "tests/test_register_scientific_continuation_20261130.py",
+    "sha256": "0638e25706406582bf81c2c350ee96797143de04d93b169f1f76f242bbcbbe04"
+  },
+  "inputs": "Private exact original caller request, invocation, same-clone canary, native history/settings, unchanged scientific members, preserved outputs and next-case task.",
+  "outputs": "Read-only plan or exclusive registration and original native-history beforeimage; actual native follow-up is a separate operation.",
+  "validation": {
+    "focused_passed": 22,
+    "seconds": 0.04,
+    "focused_scope": "Offline controls before EOF-whitespace-only cleanup",
+    "read_only_live_preflight": "PASS: original existing-reservation/14-runtime checks, 517 member/execution bindings and 49 prior-output/canonical files",
+    "full_suite": "2371 passed in488.51s; exit0, stderr empty; finished2026-11-30T08:03:25.452734Z",
+    "full_suite_receipt_sha256": "287fe48dc6e5a661173e69ab88e82a5426d6ef8d7cc215468cf93507709b01f3",
+    "full_suite_stdout_sha256": "439efa764f7a991b5cf4591904eba1282def5a36ae279bc62d897336d115bb04",
+    "lint_contracts": "PASS; all16 contracts verified",
+    "lint_contracts_receipt_sha256": "63cfade44b74412581760618b15811c969fef995cc02e7246594290b6eb01345",
+    "live_registration": "not executed",
+    "live_continuation": "not dispatched"
+  },
+  "limitations": [
+    "Cooperating workspace; registration is not a native session writer lock.",
+    "No model/settings overrides, canary repetition, evidence retrieval, SAVE, sealing, scoring or scientific approval.",
+    "Private operational bindings and scientific evidence are excluded from this public record."
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "edgemech-blank-proof-templates/v1",
+  "notice": "Blank authoring aids, not evidence or valid proofs. Select only inspected applicable witnesses and fill from exact frozen inputs. Do not submit unused templates.",
+  "templates": {
+    "packet": {
+      "evidence_id": "",
+      "manifest_evidence_id": "",
+      "scope": null,
+      "scope_rationale": "",
+      "inspected_extent": "",
+      "support": null,
+      "axes": [],
+      "reference": "",
+      "summary": "",
+      "locator": "",
+      "kind": "packet"
+    },
+    "authority": {
+      "evidence_id": "",
+      "manifest_evidence_id": "",
+      "scope": null,
+      "scope_rationale": "",
+      "inspected_extent": "",
+      "support": null,
+      "axes": [],
+      "reference": "",
+      "summary": "",
+      "locator": "",
+      "kind": "authority",
+      "version": "",
+      "quote": ""
+    },
+    "europepmc_abstract": {
+      "evidence_id": "",
+      "manifest_evidence_id": "",
+      "scope": null,
+      "scope_rationale": "",
+      "inspected_extent": "",
+      "support": null,
+      "axes": [],
+      "reference": "",
+      "summary": "",
+      "locator": "",
+      "kind": "europepmc_abstract",
+      "title": "",
+      "pmid": "",
+      "doi": "",
+      "pmcid": "",
+      "quote": ""
+    },
+    "jats": {
+      "evidence_id": "",
+      "manifest_evidence_id": "",
+      "scope": null,
+      "scope_rationale": "",
+      "inspected_extent": "",
+      "support": null,
+      "axes": [],
+      "reference": "",
+      "summary": "",
+      "locator": "",
+      "kind": "jats",
+      "title": "",
+      "pmcid": "",
+      "doi": "",
+      "quote": ""
+    }
+  },
+  "conditional_fields": {
+    "authority_original_entities": "Only when a source-report identity/definition witness is actually applicable; bind original subject, predicate and object identities as required.",
+    "missing_doi_reason": "Add this nonempty authored field only when primary metadata verifies DOI absence. Keep doi empty or absent; bind the exact PMID URL for an abstract or PMCID article URL for JATS. Never invent an identifier.",
+    "report_witnesses": "Only for an original source-report assertion; preserve exact scope and explicit source-instance, identity and definition evidence groups."
+  }
+}
