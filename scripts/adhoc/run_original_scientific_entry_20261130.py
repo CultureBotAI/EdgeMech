@@ -8,6 +8,8 @@ plus only the original entrypoint's authorized outputs. No package/source/receip
 rewrite, metadata filtering, function monkeypatch, model selection or new child
 helper. An exact single prepended import path is removed; every original runtime
 comparison, exclusive output/session gate and ending check remains operative.
+The round and original view-adapter imports each have their own exact pinned
+single-prepend boundary. All later read-only replay must preserve that runtime.
 Requires independent source/tests/publication/exact-command review before use.
 Trusted cooperating workspace, not a hostile filesystem-swap guarantee.
 """
@@ -30,11 +32,17 @@ SOURCES = {
     "launcher": "scripts/adhoc/run_m5_review_worker_20261116.py",
     "invocation": "scripts/adhoc/scientific_invocation_20261117.py",
     "round": "scripts/adhoc/calibration_round_20261116.py",
+    "view_original": "scripts/adhoc/prepare_m5_reviewer_views_20261116.py",
+    "view_prior": "scripts/adhoc/prepare_m5_round02_views_20261116.py",
+    "view_future": "scripts/adhoc/prepare_m5_future_views_20261117.py",
 }
 MODULES = {
     "launcher": "run_m5_review_worker_20261116",
     "invocation": "scientific_invocation_20261117",
     "round": "calibration_round_20261116",
+    "view_original": "prepare_m5_reviewer_views_20261116",
+    "view_prior": "prepare_m5_round02_views_20261116",
+    "view_future": "prepare_m5_future_views_20261117",
 }
 require = files.require
 
@@ -97,22 +105,38 @@ def normalize_imports(root, source_pins, receipt, expected_path):
     original_runtime = runtime(worker, root, receipt)
     require_runtime(worker, original_runtime, receipt)
     invocation = importlib.import_module(MODULES["invocation"])
-    for name, module_name in MODULES.items():
-        module = sys.modules.get(module_name)
-        require(module is not None
-                and Path(module.__file__).resolve() == root / SOURCES[name],
-                "Wrong original module origin")
-        files.read_regular(root / SOURCES[name], source_pins[name]["sha256"])
+
+    def verify_modules(names):
+        for name in names:
+            module = sys.modules.get(MODULES[name])
+            require(module is not None
+                    and Path(module.__file__).resolve() == root / SOURCES[name],
+                    "Wrong original module origin")
+            files.read_regular(root / SOURCES[name], source_pins[name]["sha256"])
+
+    verify_modules(("launcher", "invocation", "round"))
     after_path = list(sys.path)
     restored = restore_exact_prepend(before_path, after_path, str(root / "src"))
     sys.path[:] = restored
+    require_runtime(worker, runtime(worker, root, receipt), receipt)
+    # The unchanged round verifier lazily imports the versioned view adapters.
+    # Their original module adds one more src entry. Bind and normalize that
+    # exact import separately, before any package/receipt replay or callback.
+    importlib.import_module(MODULES["view_original"])
+    view_after_path = list(sys.path)
+    sys.path[:] = restore_exact_prepend(before_path, view_after_path, str(root / "src"))
+    for name in ("view_prior", "view_future"):
+        importlib.import_module(MODULES[name])
+        require(list(sys.path) == before_path, "Unexpected versioned view import effect")
+    verify_modules(MODULES)
     restored_runtime = runtime(worker, root, receipt)
     require_runtime(worker, restored_runtime, receipt)
     require(restored_runtime == original_runtime and list(sys.path) == before_path,
             "Import normalization changed original runtime or precedence")
     return worker, invocation, {
         "before_path": before_path, "after_import_path": after_path,
-        "restored_path": restored, "runtime": restored_runtime,
+        "restored_path": restored, "view_after_import_path": view_after_path,
+        "view_restored_path": list(sys.path), "runtime": restored_runtime,
     }
 
 
@@ -234,11 +258,19 @@ def prepare(args):
             )
             worker.scientific_context(root, launch_args, normalized["runtime"])
         check_static(data, owner, root, args)
+        require(list(sys.path) == data["expected_entry_sys_path"],
+                "Original replay changed import path")
+        post_replay_runtime = runtime(worker, root, receipt)
+        require_runtime(worker, post_replay_runtime, receipt)
+        require(post_replay_runtime == normalized["runtime"],
+                "Original replay changed runtime")
         result = {
             "schema": SCHEMA, "scope": "separate_coordinator_caller_not_original_child_helper",
             "request_sha256": args.request_sha256, "request": data,
             "normalization": normalized, "original_session": session,
             "original_receipt_replay": replay,
+            "post_replay_runtime": post_replay_runtime,
+            "post_replay_path": list(sys.path),
             "scientific_authorization": False,
         }
         return result, (data, owner, root, receipt, attempt, worker, invocation, launch_args)

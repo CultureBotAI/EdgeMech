@@ -1,0 +1,77 @@
+{
+  "date_utc": "2026-11-30",
+  "issues": [
+    220,
+    228
+  ],
+  "finding": "ORIGINAL-CALLER-POST-REPLAY-RUNTIME-001",
+  "purpose": "Bind the original lazy view imports and recheck complete runtime after read-only replay",
+  "source": "scripts/adhoc/run_original_scientific_entry_20261130.py",
+  "source_sha256": "4f11eabd73bcd839e20538fd94e73fd14fa372439cbf92bd71a88d516e312118",
+  "tests": "tests/test_run_original_scientific_entry_20261130.py",
+  "tests_sha256": "96a166095d2858d985186ff03336d1e9ebfff4c91d62004d41c8de1900d8087b",
+  "transport_sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0",
+  "inputs": "Six original module pins plus unchanged private owner,clone,head,interpreter,package,receipt,invocation and complete ordered-path bindings",
+  "outputs": "Read-only complete ending-bound plan or exclusive original invocation/reviewer operation with private intent/result records",
+  "privacy": "Operational paths, native identities, source bodies and exact invocation mapping stay private; public digests only",
+  "failed_predecessor": {
+    "head": "9aa19719f9f99714308a45dba01bc468448867c0",
+    "source_sha256": "d6e8d994704a3cb881b6cbb5590776f25eab6d4b37eb2f75d54d01dde580b398",
+    "tests_sha256": "9810f60bfed78b66c8b4213581881504b5213f5b25472140a1a19b0a7b81b20e",
+    "plan_sha256": "c43986fdf89b92a50c4177827d4fc0df412c20992a31187147c5f44c69a98f44",
+    "run_receipt_sha256": "b4f8c8b4f2bdd804939fa6b1df665f1c77773579980c65379aad7b3da92c914c",
+    "exit_code": 1,
+    "stderr_sha256": "c7d8e4f46535632977ab421689a34cd6971d452d39258313a98e7142f39c5bd5",
+    "scope": "Final pre-entry refusal, before attempt reservation or invocation creation",
+    "preservation_receipt_sha256": "f21e378132e371f2d487c2469d77429345938eaa2d879b4f38ef31f8375cc927"
+  },
+  "focused": {
+    "result": "61 passed51.58s; Ruff passed; empty stderr",
+    "receipt_sha256": "f69019de4bfc533dcc1518d8a972a51e3002d5b5d463b50bbe31a27ed1e12cae"
+  },
+  "retained_negative_fixture_failure": {
+    "receipt_sha256": "5b0237c6146968f2080f0fed6148830cdfe8dceb98a4ce68005b56c204820025",
+    "tests_sha256": "0f71cacc1865502d536170c49d9a4e8811c54cd65b4654ab612691a5e2051970",
+    "result": "1 failed60 passed; missing import in negative fixture; original bytes preserved before repair"
+  },
+  "complete_suite": {
+    "result": "2616 passed in 688.06s; exit0; empty stderr",
+    "receipt_sha256": "64d6951fde874c96475ccd090c44749eaef2c527a5e3ccc126c8e09c1e00668a",
+    "stdout_sha256": "ad64cfce6439e0c42de781e5b86f2fa7b22c13a89845b7d6789d591386524dfc",
+    "started_at_utc": "2026-11-30T03:53:40.006186+00:00",
+    "finished_at_utc": "2026-11-30T04:05:09.097370+00:00",
+    "scope": "Frozen successor code/tests; later final narrative-only edits are not a rerun of this suite"
+  },
+  "independent_review": {
+    "scope": "Exact source/test repair PASS; final publication candidate and prospective requests reviewed separately",
+    "report_sha256": "f4b77b9f6d1264ea31a46719e19d6821ffd70d9b4537fe027c21e3d0fe53d8c1",
+    "completion_sha256": "061fb7a849f431f42420c58d7857364d5daa613f39c6d258b3d60ad23359ecce",
+    "closing_sha256": "b94bdb92a20b74f693898b1170944e158ff01464322ca4fdaf7d7f56a8dc4c32",
+    "focused_result": "55 passed54.18s; exit0",
+    "focused_receipt_sha256": "393f3ef062b700f7a40d6d5d9c3c72c49dc5f3c7b4f9d5889a62b064fb8391eb",
+    "pre_fix_result": "Three meaningful failures5.76s in a fresh pytest process: original-view replay distribution mismatch, missing post-replay path refusal, missing post-replay runtime refusal",
+    "pre_fix_receipt_sha256": "be63ce50a25fbf3005318535e42258303a4b3ea9ac8a9e35cf2572a3fc45d33e",
+    "pre_fix_stdout_sha256": "023805dfe257d0047b3dbe81bafa352690e9562c142049b62573c21dbd77c59e"
+  },
+  "lint_and_contracts": {
+    "result": "Ruff and all16 contracts passed",
+    "receipt_sha256": "c514ed4d688088d1778ed8121361a493dee74ae091b3e045eec8139a454091df"
+  },
+  "offline_build": {
+    "result": "wheel and sdist passed",
+    "receipt_sha256": "a8a82406c3afe88defce27b426c92240cd553016ac49530de6418fe95aa9897f",
+    "snapshot_manifest_sha256": "20db6ef887044d15c876147d341579e45f33badd4b5277ea352d95b9b3653f58",
+    "wheel_sha256": "5d9fe1f49b8218577e9c35348fd7aaf305cd0427a05ad0df4d8ca968c2b92fda",
+    "sdist_sha256": "7b148fc3d32cc4930639cdb723671b1918b2e5c21c331c844c9b9c2b5e749318",
+    "scope": "Exact successor source/test in index-listed working-byte snapshot. Excludes the two then-untracked new narrative/provenance companions and predates final NEXT_TASKS/prose changes; not a build of the entire final five-file candidate."
+  },
+  "private_native_source_archive": {
+    "manifest_sha256": "c4adcb97b5e5cd66e6b6a52aef499faecf4f4fe7407bd4e116ad4e73b01ec44e",
+    "raw_sha256": "084beda313d9933898b418529fbf13320edf552dfbc532eef264218e7501854d",
+    "scope": "Exact private coordinator producer history through2026-11-30T04:00:37.061902+00:00; historical operations not replayed"
+  },
+  "successor_live_uses": 0,
+  "original_canaries_repeated": false,
+  "original_execution_inventory_attests_external_caller": false,
+  "scientific_authorization": false
+}

@@ -82,7 +82,34 @@ else:
         baseline["receipt"]["distributions_sha256"] = "0" * 64
     if mode == "wrong-path":
         baseline["path"][0], baseline["path"][1] = baseline["path"][1], baseline["path"][0]
-    _, _, result = h.normalize_imports(root, pins, baseline["receipt"], baseline["path"])
+    worker, _, result = h.normalize_imports(root, pins, baseline["receipt"], baseline["path"])
+    if mode == "view-replay":
+        # This is the real lazy dependency chain used by original reviewer_view,
+        # not a mocked sys.path mutation. Older callers normalize only the first
+        # round import, then this versioned view import changes their runtime.
+        views = importlib.import_module("prepare_m5_future_views_20261117")
+        packet = {
+            "occurrence_id": "synthetic-occurrence",
+            "original_assertion": {"predicate": "synthetic"},
+            "endpoints": {
+                "subject": {"id": "synthetic-a", "record": {}},
+                "object": {"id": "synthetic-b", "record": {}},
+            },
+            "measurement_context": {}, "source_records": [],
+        }
+        view_path = ".temp/synthetic-view.json"
+        (root / view_path).write_text(json.dumps(views.projection(packet)))
+        rounds = sys.modules[h.MODULES["round"]]
+        rounds.reviewer_view(root, {"reviewer_view_path": view_path}, packet,
+                            {view_path,
+                             "scripts/adhoc/prepare_m5_reviewer_views_20261116.py",
+                             "scripts/adhoc/prepare_m5_round02_views_20261116.py",
+                             "scripts/adhoc/prepare_m5_future_views_20261117.py"})
+        current = h.runtime(worker, root, baseline["receipt"])
+        h.require_runtime(worker, current, baseline["receipt"])
+        assert list(sys.path) == baseline["path"]
+        result["post_view_runtime"] = current
+        result["post_view_path"] = list(sys.path)
     winner = importlib.import_module("precedence_probe").VALUE
     assert winner == "helper-directory"
     print(json.dumps(result))
@@ -94,6 +121,9 @@ def imported(tmp_path):
     root = tmp_path / "original"
     init(root)
     for rel in [*h.SOURCES.values(),
+                "scripts/adhoc/prepare_m5_reviewer_views_20261116.py",
+                "scripts/adhoc/prepare_m5_round02_views_20261116.py",
+                "scripts/adhoc/prepare_m5_future_views_20261117.py",
                 "scripts/adhoc/science_evidence_presentations_20261128.py",
                 "scripts/adhoc/science_evidence_views_20261128.py"]:
         put(root / rel, (ROOT / rel).read_bytes())
@@ -134,6 +164,31 @@ def test_fresh_process_actual_import_restores_complete_order_and_metadata(import
     assert observed["after_import_path"] == [str(root / "src")] + baseline["path"]
     assert observed["runtime"] == baseline["receipt"]
     assert len(observed["runtime"]) == 14
+
+
+def test_real_blinded_view_replay_preserves_pre_entry_runtime(imported):
+    _, run, baseline = imported
+    result = run("view-replay")
+    assert result.returncode == 0, result.stderr
+    observed = json.loads(result.stdout)
+    assert observed["post_view_path"] == baseline["path"]
+    assert observed["post_view_runtime"] == baseline["receipt"]
+
+
+@pytest.mark.parametrize("member,change,error", [
+    ("view_original", "\nsys.path.append('unexpected-view-entry')\n",
+     "Unexpected import path effect"),
+    ("view_prior", "\nimport sys\nsys.path.insert(0, str(ROOT / 'src'))\n",
+     "Unexpected versioned view import effect"),
+    ("view_future", "\n__file__ = str(ROOT / 'wrong-view.py')\n",
+     "Wrong original module origin"),
+])
+def test_versioned_view_import_effects_are_narrowly_bound(imported, member, change, error):
+    root, run, _ = imported
+    path = root / h.SOURCES[member]
+    path.write_text(path.read_text() + change)
+    result = run()
+    assert result.returncode != 0 and error in result.stderr
 
 
 @pytest.mark.parametrize("mode,error", [
@@ -432,4 +487,44 @@ def test_prepare_calls_actual_original_receipt_guard_before_any_output(case, mon
     with pytest.raises(ValueError, match="not a passing worker receipt"):
         h.prepare(case.args)
     assert not case.attempt.exists() and not (case.root / ".temp/session").exists()
+
+
+@pytest.mark.parametrize("change", ["none", "path", "runtime"])
+def test_plan_checks_runtime_after_original_replay(case, monkeypatch, change):
+    current = {"binding": "original"}
+    session = {"reviewer_id": "reviewer-a", "workdir": str(case.root),
+               "session_root": str(case.root / ".temp/session"),
+               "output_root": str(case.root / ".temp/session/output")}
+
+    def replay(*_, **__):
+        if change == "path":
+            sys.path.insert(0, "unexpected-replay-entry")
+        elif change == "runtime":
+            current["binding"] = "changed"
+        return {"synthetic": "read-only replay"}
+
+    receipt = dict(current)
+    worker = SimpleNamespace(RUNTIME_KEYS=("binding",), verify_receipt=replay,
+                             child_environment=lambda _: {})
+    invocation = SimpleNamespace(checked_plan=lambda *_: ({"sessions": [session]}, {}, {}))
+    original_request = h.request
+
+    def request(args):
+        data, owner, root, _, attempt = original_request(args)
+        return data, owner, root, receipt, attempt
+
+    monkeypatch.setattr(h, "request", request)
+    monkeypatch.setattr(sys, "path", list(case.data["expected_entry_sys_path"]))
+    monkeypatch.setattr(h, "runtime", lambda *_: dict(current))
+    monkeypatch.setattr(h, "normalize_imports",
+                        lambda *_: (worker, invocation, {"runtime": dict(receipt)}))
+    if change != "none":
+        with pytest.raises(ValueError, match="Original replay changed import path|Original runtime"):
+            h.prepare(case.args)
+    else:
+        result, _ = h.prepare(case.args)
+        assert result["post_replay_runtime"] == receipt
+        assert result["post_replay_path"] == case.data["expected_entry_sys_path"]
+    assert not case.attempt.exists()
+    assert not (case.root / ".temp/session").exists()
 
