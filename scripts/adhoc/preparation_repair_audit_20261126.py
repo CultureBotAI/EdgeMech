@@ -16,8 +16,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
+import signal
 import stat
 import subprocess
 import time
@@ -146,9 +148,189 @@ def archive(history, after, output, until=None):
     })
 
 
-def run(command, output):
+class CommandInterrupted(Exception):
+    """An external signal requests cleanup of this producer's own command group."""
+
+    def __init__(self, signum):
+        self.signum = signum
+        super().__init__(f"audit producer received signal {signum}")
+
+
+def bounded_options(timeout_seconds, deadline_monotonic_ns, termination_grace_seconds):
+    """Validate prospective bounds before reserving output or launching a command."""
+    if timeout_seconds is None and deadline_monotonic_ns is None:
+        if termination_grace_seconds is not None:
+            raise ValueError("termination grace requires a bounded timeout or deadline")
+        return None
+    timeout = 1800.0 if timeout_seconds is None else timeout_seconds
+    termination_grace_seconds = (1.0 if termination_grace_seconds is None
+                                 else termination_grace_seconds)
+    if (not isinstance(timeout, (int, float)) or isinstance(timeout, bool)
+            or not math.isfinite(timeout) or not 0 < timeout <= 1800):
+        raise ValueError("bounded timeout must be finite and in (0,1800]")
+    if (not isinstance(termination_grace_seconds, (int, float))
+            or isinstance(termination_grace_seconds, bool)
+            or not math.isfinite(termination_grace_seconds)
+            or not 0.05 <= termination_grace_seconds <= 5):
+        raise ValueError("termination grace must be finite and in [0.05,5]")
+    if (deadline_monotonic_ns is not None
+            and (type(deadline_monotonic_ns) is not int
+                 or not 0 < deadline_monotonic_ns < 2**63)):
+        raise ValueError("absolute monotonic deadline must be a positive signed64 integer")
+    if os.name != "posix":
+        raise ValueError("bounded process groups require POSIX")
+    return float(timeout), deadline_monotonic_ns, float(termination_grace_seconds)
+
+
+def group_exists(pgid):
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def close_command_group(process, grace, observation):
+    """Stop/join our cooperating child group; never signal the caller's group.
+
+    A command that deliberately creates another session is outside this scope.
+    A surviving/inaccessible group is a failed cleanup, never release evidence.
+    """
+    pgid = process.pid  # start_new_session=True made this exact child the leader.
+    errors = []
+    for signum, field in ((signal.SIGTERM, "term_sent"), (signal.SIGKILL, "kill_sent")):
+        try:
+            if group_exists(pgid):
+                os.killpg(pgid, signum)
+                observation[field] = True
+        except ProcessLookupError:
+            pass
+        except OSError as exc:
+            errors.append(f"{type(exc).__name__}: {exc}")
+        boundary = time.monotonic() + grace
+        try:
+            process.wait(timeout=max(0, boundary - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            while group_exists(pgid) and time.monotonic() < boundary:
+                time.sleep(min(0.01, max(0, boundary - time.monotonic())))
+            if not group_exists(pgid) and process.returncode is not None:
+                break
+        except OSError as exc:
+            errors.append(f"{type(exc).__name__}: {exc}")
+    observation["direct_child_joined"] = process.returncode is not None
+    observation["command_returncode"] = process.returncode
+    try:
+        observation["process_group_quiescent"] = not group_exists(pgid)
+    except OSError as exc:
+        observation["process_group_quiescent"] = False
+        errors.append(f"{type(exc).__name__}: {exc}")
+    observation["cleanup_errors"] = errors
+    return (observation["direct_child_joined"]
+            and observation["process_group_quiescent"] and not errors)
+
+
+def bounded_command(command, env, stdout, stderr, options):
+    """Issue228 / INTAKE-LEASE-DEADLINE-076-001 prospective repair, 2026-11-29.
+
+    Inputs are one explicit argv and optional same-host monotonic deadline.
+    Outputs distinguish the command's actual return code from audit timeout or
+    cleanup failure. This owns no repository lease and cannot certify its release.
+    """
+    timeout, deadline, grace = options
+    observation = {
+        "schema": "edgemech-bounded-audit-command/v1", "timeout_seconds": timeout,
+        "deadline_monotonic_ns": deadline, "termination_grace_seconds": grace,
+        "cleanup_reserve_seconds": 2 * grace + 0.25,
+        "started_monotonic_ns": time.monotonic_ns(), "launched": False,
+        "pid": None, "process_group": None, "command_returncode": None,
+        "direct_child_joined": False, "process_group_quiescent": None,
+        "term_sent": False, "kill_sent": False, "cleanup_errors": [],
+        "scope": "Own POSIX command group; cooperating commands must not detach sessions. "
+                 "No repository lease or end-to-end caller deadline is certified.",
+    }
+    remaining = timeout
+    if deadline is not None:
+        remaining = min(remaining, (deadline - time.monotonic_ns()) / 1e9
+                        - observation["cleanup_reserve_seconds"])
+    observation["admitted_run_seconds"] = max(0, remaining)
+    if remaining <= 0:
+        observation.update(outcome="deadline_exhausted", finished_monotonic_ns=time.monotonic_ns())
+        observation["deadline_met"] = observation["finished_monotonic_ns"] <= deadline
+        return 124, "absolute deadline leaves no command/cleanup budget", observation
+    run_until_ns = time.monotonic_ns() + int(remaining * 1e9)
+    observation["run_until_monotonic_ns"] = run_until_ns
+
+    interruption = {"signal": None}
+
+    def interrupted(signum, frame):
+        # Defer raising until Popen has returned its owned child handle. Raising
+        # between fork and assignment could lose the child that needs cleanup.
+        if interruption["signal"] is None:
+            interruption["signal"] = signum
+
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+    process, code, error = None, 1, None
+    try:
+        for sig in previous:
+            signal.signal(sig, interrupted)
+        process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=stdout, stderr=stderr, start_new_session=True)
+        observation.update(launched=True, pid=process.pid, process_group=process.pid)
+        while True:
+            if interruption["signal"] is not None:
+                raise CommandInterrupted(interruption["signal"])
+            budget = max(0, (run_until_ns - time.monotonic_ns()) / 1e9)
+            try:
+                code = process.wait(timeout=min(.05, budget))
+                break
+            except subprocess.TimeoutExpired:
+                if time.monotonic_ns() >= run_until_ns:
+                    raise
+        if interruption["signal"] is not None:
+            raise CommandInterrupted(interruption["signal"])
+        observation["outcome"] = "exited" if code == 0 else "command_failed"
+    except subprocess.TimeoutExpired:
+        code, error = 124, "bounded command exceeded its admitted run budget"
+        observation["outcome"] = "timeout"
+    except CommandInterrupted as exc:
+        code, error = 128 + exc.signum, str(exc)
+        observation["outcome"] = "interrupted"
+        observation["interrupt_signal"] = exc.signum
+    except BaseException as exc:
+        code, error = 1, f"{type(exc).__name__}: {exc}"
+        observation["outcome"] = "producer_failed" if process else "spawn_failed"
+    finally:
+        # Keep recording the first request through cleanup. The non-raising
+        # handler lets repeated requests arrive without skipping group cleanup.
+        try:
+            if process is not None and not close_command_group(process, grace, observation):
+                code, error = 125, "command-group cleanup was not proved; preserve ownership"
+                observation["outcome"] = "cleanup_failed"
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+    if interruption["signal"] is not None:
+        observation["interrupt_signal"] = interruption["signal"]
+        if observation["outcome"] != "cleanup_failed":
+            exc = CommandInterrupted(interruption["signal"])
+            code, error = 128 + exc.signum, str(exc)
+            observation["outcome"] = "interrupted"
+    observation["finished_monotonic_ns"] = time.monotonic_ns()
+    observation["deadline_met"] = (None if deadline is None else
+                                   observation["finished_monotonic_ns"] <= deadline)
+    if observation["deadline_met"] is False and code == 0:
+        code, error = 124, "command finished after its absolute deadline"
+        observation["outcome"] = "deadline_missed"
+    return code, error, observation
+
+
+def run(command, output, *, timeout_seconds=None, deadline_monotonic_ns=None,
+        termination_grace_seconds=None):
     if not command:
         raise ValueError("Explicit nonempty local command required")
+    options = bounded_options(timeout_seconds, deadline_monotonic_ns, termination_grace_seconds)
     checked_path(output, "directory", base=WORK, absent=True)
     caches = {"TMPDIR": "tmp", "PYTHONPYCACHEPREFIX": "pycache", "UV_CACHE_DIR": "uv-cache",
               "RUFF_CACHE_DIR": "ruff-cache", "XDG_CACHE_HOME": "cache"}
@@ -163,20 +345,27 @@ def run(command, output):
         env[key] = str(WORK / name)
     start, tick = utc(), time.monotonic()
     error = None
+    supervision = None
     with new_stream(output / "stdout") as stdout, new_stream(output / "stderr") as stderr:
-        try:
-            result = subprocess.run(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
-                                    stdout=stdout, stderr=stderr, timeout=1800, check=False)
-            code = result.returncode
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            code, error = None, f"{type(exc).__name__}: {exc}"
-    receipt = save_json(output / "receipt.json", {
+        if options is not None:
+            code, error, supervision = bounded_command(command, env, stdout, stderr, options)
+        else:
+            try:
+                result = subprocess.run(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                        stdout=stdout, stderr=stderr, timeout=1800, check=False)
+                code = result.returncode
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                code, error = None, f"{type(exc).__name__}: {exc}"
+    record = {
         "classification": "OFFLINE_ENGINEERING_REPAIR_COMMAND_NOT_CANARY",
         "started_at_utc": start, "finished_at_utc": utc(), "elapsed_seconds": time.monotonic()-tick,
         "command": command, "cwd": str(ROOT), "exit_code": code, "error": error,
         "producer": pin(Path(__file__)), "stdout": pin(output / "stdout"),
         "stderr": pin(output / "stderr"), "scientific_review_coverage": 0,
-    })
+    }
+    if supervision is not None:
+        record["supervision"] = supervision
+    receipt = save_json(output / "receipt.json", record)
     return code, receipt
 
 
@@ -301,6 +490,11 @@ def main():
     archival.add_argument("--output", type=Path, required=True)
     runner = commands.add_parser("run")
     runner.add_argument("--output", type=Path, required=True)
+    runner.add_argument("--timeout-seconds", type=float,
+                        help="Opt into supervised POSIX command groups with a finite run bound")
+    runner.add_argument("--deadline-monotonic-ns", type=int,
+                        help="Optional absolute same-host monotonic deadline, reserving cleanup time")
+    runner.add_argument("--termination-grace-seconds", type=float)
     runner.add_argument("command", nargs=argparse.REMAINDER)
     reporter = commands.add_parser("handoff")
     reporter.add_argument("--output", type=Path, required=True)
@@ -312,7 +506,9 @@ def main():
         receipt = archive(args.history, args.after, args.output, args.until)
     elif args.action == "run":
         command = args.command[1:] if args.command[:1] == ["--"] else args.command
-        code, receipt = run(command, args.output)
+        code, receipt = run(command, args.output, timeout_seconds=args.timeout_seconds,
+                            deadline_monotonic_ns=args.deadline_monotonic_ns,
+                            termination_grace_seconds=args.termination_grace_seconds)
         print(json.dumps(receipt))
         return code if code is not None and 0 <= code <= 255 else 1
     elif args.action == "snapshot":
