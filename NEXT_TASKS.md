@@ -1,24 +1,5 @@
 # Edge-review next tasks
 
-## Current caller repair — 2026-11-30
-
-The original A/B operational canaries and the four named partial occurrence saves
-are complete and preserved. No repeat is queued. Eight retained accounting
-dispositions remain qualified by declared-only historical timestamps; all 694
-candidates remain retained and production/calibration coverage remains 0.
-
-The first external-caller invocation preparation refused before any output
-because a lazy blinded-view import changed runtime after plan capture. Preserve
-that failed receipt and the original source. The narrow successor pins the three
-view dependencies and verifies complete runtime after replay. Focused 61 tests,
-the complete 2,616-test suite, lint, 16 contracts and offline builds pass.
-Independent source review passed 55 tests and reproduced three meaningful
-pre-fix failures. Finish final candidate review, publication/exact-head readback and a new
-six-source request/plan before any original invocation operation. Keep original
-runtime/package/thresholds and canonical bytes unchanged. No merge is authorized.
-See docs/validation/original-scientific-caller-post-replay-20261130.md.
-
-
 **Evidence presentations with original identities — 2026-11-28:** the
 [plan](docs/plans/science-evidence-presentation-20261128.md) and
 [validation](docs/validation/science-evidence-presentation-20261128.md) add
@@ -200,6 +181,27 @@ Last reconciled: **2026-11-19** (America/Los_Angeles), against `main` at `f841b1
 Scope: the stratified edge review and related edge-quality follow-ups. Update this file when work starts or ships, checking GitHub and current code before changing status. Record completion dates and PRs. Preserve historical manifests, packets, reports and scientific decisions; a merged engineering PR does not promote an edge's scientific status. Unrelated release/deployment work is outside this backlog.
 
 **Priority objective:** find and correct edge problems. Every selected occurrence needs separate categorical assessments of the exact claim, literature support, relation modeling, subject-node modeling and object-node modeling, with source fidelity retained separately. Supporting and refuting literature must carry verified short verbatim snippets and DOI identity where available. Missing evidence stays unresolved; it is not false. See the [implementation and acceptance plan](docs/plans/edge-correctness-review-20261115.md).
+
+## Current caller continuation — 2026-11-30
+
+The original A/B operational canaries and the four named partial occurrence saves
+are complete and preserved. No repeat is queued. Eight retained accounting
+dispositions remain qualified by declared-only historical timestamps; all 694
+candidates remain retained and production/calibration coverage remains 0.
+
+The first external-caller invocation preparation refused before any output
+because a lazy blinded-view import changed runtime after plan capture. Its failed
+receipt and executed source remain preserved. The six-source successor passed
+61 focused tests, the complete 2,616-test suite, lint, 16 contracts and offline
+builds; independent source review passed 55 tests and reproduced three meaningful
+pre-fix failures. Its exact published head and five-file candidate passed
+independent readback. Both original A/B invocation preparations then completed
+with their own receipts and unchanged prior canonical files. Their separate
+fresh-reviewer launch plans passed; exact launch review remains pending.
+Hosted CI and this documentation-only integration repair have separate status.
+Keep original runtime/package/thresholds and canonical bytes unchanged. No
+scientific credit or merge is authorized by engineering or publication success.
+See docs/validation/original-scientific-caller-post-replay-20261130.md.
 
 ## Review coverage and completed work
 
