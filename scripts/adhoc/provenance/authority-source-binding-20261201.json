@@ -1,0 +1,103 @@
+{
+  "schema": "edgemech-source-validation-provenance/v1",
+  "purpose": "Original packet/input/embedded-body closure for a future reviewed structured-authority profile.",
+  "date": "2026-12-01",
+  "issues": [
+    "https://github.com/CultureBotAI/EdgeMech/issues/220",
+    "https://github.com/CultureBotAI/EdgeMech/issues/228",
+    "https://github.com/CultureBotAI/EdgeMech/issues/267"
+  ],
+  "comparison_base": "d20aebd9b539a984c18164506a316b8a115908b9",
+  "source_files": {
+    "src/edgemech/authority_source_binding.py": "3d1e57958998e17bb256ea59802543618924d21f404259ac1f9d85ed461ee6bf",
+    "tests/test_authority_source_binding.py": "a5f9a3cb017748a8e90f9b126e4282798b35a6a841d37f83cd96dffe3ff8aea1",
+    "scripts/adhoc/contrast_authority_source_binding_20261130.py": "460c7aad518a890569f78bd88acd13846e31523880d3414f6c17d77424027081",
+    "docs/plans/authority-source-binding-20261130.md": "ff4ad5197abb362a746c93b69101fa2d2a64fcfcf2eca31178d2103cfe48599d"
+  },
+  "scope": {
+    "offline_engineering": true,
+    "active_native_profile_changed": false,
+    "source_qualification": false,
+    "real_source_replay": false,
+    "scientific_approval": false,
+    "calibration_credit": 0,
+    "production_credit": 0,
+    "canonical_writes": 0
+  },
+  "validation": {
+    "full_suite": {
+      "passed": 2412,
+      "seconds": 615.23,
+      "exit_code": 0,
+      "completed_at_utc": "2026-11-30T23:50:56.329550Z",
+      "receipt_sha256": "813e62fa110f26b29da6a561563a3bda4f4c15a6e792664dcab7fc016f58e28f",
+      "stdout_sha256": "96ea40b90bcd76a5db291f3257360bb0aa0d57daeeed07c4e570a9175704e308",
+      "stderr_bytes": 0
+    },
+    "focused": {
+      "passed": 41,
+      "seconds": 1.75,
+      "receipt_sha256": "af3ad674ed746b59c3bb31a8bfe59ffb44048c230907943cc9bd9a1278f8f485"
+    },
+    "contracts": {
+      "verified": 16,
+      "unchanged": true
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt_sha256": "ca3217a95cd1b768b850386e00202249fd992f8f87b5e4b8bcaf4ccec1237c58"
+    },
+    "offline_build": {
+      "exit_code": 0,
+      "receipt_sha256": "3e0a01dffed058ba68f95c7d2550c53a80aed2b4aaf0486f363db9d746263a69",
+      "stderr_bytes": 32407,
+      "readback_receipt_sha256": "ad9dfe5ab39071ff24aa4bda7530da204f1717817696386048666aa04addb314",
+      "wheel_sha256": "767111ee6ec5bc36c0da61b78beca57c9959e1be28abedd487d72605c62bd8f7",
+      "sdist_sha256": "8ade8bc5c91ff1b84fb40b5aeb4e7675ce804d6edf3f49031007f6e66d660204"
+    },
+    "independent_source_review": {
+      "receipt_sha256": "d19534f205800e36050162c4649562acfe775abd359b15f2d9f42bcb56e775b8",
+      "scope": "Offline mechanical binding only"
+    },
+    "independent_terminal_readback": {
+      "receipt_sha256": "4df5439434a256cb8ffd3d08f1424d7930165ba9be95870540b62e5d5041e77c",
+      "result_sha256": "4ab4f29ffd237d7a223242fc0fddc468346ab754efbeffd0ecd7810e9c98d8eb",
+      "named_files_verified": 107,
+      "canonical_files_preserved_against_actual_base": 14
+    }
+  },
+  "contrasts": [
+    {
+      "distinction": "Typed replay rejects numeric/boolean substitution and nonfinite overflow",
+      "pre_fix_source_sha256": "24f038444fcc5084c352d02b6c7a70ab982cd131b0f70d8143490c4c6260f521",
+      "expected_failures": 2,
+      "valid_controls": 1,
+      "receipt_sha256": "5d7f4fd0cb6ca6e16802b9478cf4a8b3d72869b07db139c0d9275ad433b1c447"
+    },
+    {
+      "distinction": "Occurrence ID shape and actual NUL path rejection",
+      "pre_fix_source_sha256": "211a4285d8d607e394d65936bf268b784aa3e4141c1a1164eaaaeecb6e29c3f5",
+      "expected_failures": 9,
+      "valid_controls": 1,
+      "receipt_sha256": "590dd4303d6a8013b43e74b57587d64ab3086b48eac3bfce57f2c57ee6cb3783"
+    },
+    {
+      "distinction": "Removing embedded-body exclusion admits copied bodies through changed wrappers",
+      "executed_helper_sha256": "460c7aad518a890569f78bd88acd13846e31523880d3414f6c17d77424027081",
+      "expected_failures": 2,
+      "valid_controls": 4,
+      "receipt_sha256": "1460cf68447d783812160ad1b159d8b12b79fbb13169271a683dd63947f1d26a"
+    }
+  ],
+  "preserved_history": {
+    "initial_full_suite": "Interrupted and incomplete after a source defect was found; exit1 with retained KeyboardInterrupt and teardown errors. Not a passed suite.",
+    "initial_full_suite_receipt_sha256": "b34130d51c4daa46c4e665b258a32423351032981d023a4e2e707c7bfc7f62fd",
+    "preliminary_control_and_permission_refusals_retained": true,
+    "executed_original_sources_and_streams_retained_privately": true,
+    "historical_executions_replayed": false,
+    "final_private_handoff_sha256": "cbb04ae373d48e7ca825abfeb27128d23621fee5e03d67c9679bffff23546278",
+    "final_handoff_producer_sha256": "d124123d9adb052f31b952cbadb9d007ebffee8e384c6e9102c4551deac8c592"
+  },
+  "privacy": "Public source names, hashes and result summaries only. Exact operational bindings and historical producer captures remain private. This is not a claim of historical Git sanitization.",
+  "limits": "Byte inequality does not authenticate source origin, independence, identity or definition coverage. The shared qualification contract, native runtime registration and real witness completeness remain separate gates. Existing literature proofs, quotation allocations and scientific thresholds are unchanged."
+}
