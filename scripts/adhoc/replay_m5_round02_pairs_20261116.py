@@ -588,14 +588,471 @@ def run(config, output, mode, reviewer="reviewer-a", canary=None):
     return receipt
 
 
+# Fixed-profile v4 successor, 2026-12-01, issues220/228/267.
+# Legacy functions and schemas above remain unchanged.
+V4_CONFIG = "edgemech-v4-original-pair-config/v1"
+V4_RECEIPT = "edgemech-v4-original-pair-replay/v1"
+V4_HELPER = "scripts/adhoc/replay_m5_round02_pairs_20261116.py"
+
+# Prospective fixed-profile integration, 2026-12-01, issues 220/228/267.
+# Expected raw config/action pins originate with the separately reviewed caller.
+# This consumer does not issue authority, select evidence, SAVE or score reviews.
+
+
+def _v4_external(value):
+    """Read an externally pinned absolute record through the existing Reader."""
+    import seal_m5_round03_initial_20261116 as initial
+
+    initial.binding.closed(value, {"path", "sha256"}, "external record pin")
+    path = Path(value["path"])
+    require(path.is_absolute() and ".." not in path.parts
+            and str(path.resolve()) == value["path"], "Exact external path required")
+    reader = initial.binding.Reader(path.parent)
+    raw = reader.raw({"path": path.name, "sha256": value["sha256"]})
+    return raw
+
+
+def _v4_config(root, config_pin):
+    import seal_m5_round03_initial_20261116 as initial
+
+    reader = initial.binding.Reader(root)
+    config = initial.binding.closed(reader.json(config_pin), {
+        "schema", "review_profile", "manifest", "selector", "consumer_sha256",
+        "reviewers", "entries",
+    }, "v4 pair configuration")
+    require(config["schema"] == V4_CONFIG
+            and config["review_profile"] == initial.binding.local.adapter.PROFILE,
+            "Unknown v4 pair profile")
+    initial.binding.local._hash(config["consumer_sha256"])
+    require(config["consumer_sha256"] == sha(Path(__file__).read_bytes()),
+            "Pair consumer differs from external config")
+    initial.binding.pin(config["selector"])
+    manifest = reader.json(config["manifest"])
+    rounds.verify(reader.root, config["manifest"]["path"])
+    frozen = {item["path"]: item for item in manifest["files"]}
+    require(V4_HELPER in frozen
+            and frozen[V4_HELPER]["sha256"] == config["consumer_sha256"],
+            "Pair consumer is not frozen")
+    cases = {item["case_id"]: item for item in manifest["cases"]}
+    require(len(cases) == len(manifest["cases"]) == 10 and "fresh-47" in cases,
+            "Original complete ten cases including fresh-47 required")
+    initial.binding.closed(config["reviewers"], {"reviewer-a", "reviewer-b"},
+                           "original pair reviewers")
+    roots = []
+    for settings in config["reviewers"].values():
+        initial.binding.closed(settings, {"root", "python", "seal"}, "original pair reviewer")
+        original_root = Path(settings["root"])
+        require(original_root.is_absolute() and ".." not in original_root.parts
+                and str(original_root.resolve()) == settings["root"] and original_root.is_dir(),
+                "Exact original root required")
+        require(settings["python"] == sys.executable, "Use the pinned current interpreter")
+        initial.binding.pin(settings["seal"])
+        roots.append(original_root)
+    require(not roots[0].is_relative_to(roots[1]) and not roots[1].is_relative_to(roots[0]),
+            "Original roots overlap")
+    entries = config["entries"]
+    require(type(entries) is list, "Pair entries must be a list")
+    expected = {(slot, cid) for slot in config["reviewers"] for cid in cases}
+    keys = []
+    for entry in entries:
+        initial.binding.closed(entry, {"reviewer", "case_id", "review", "markdown", "check_binding"},
+                               "original v4 pair")
+        keys.append((entry["reviewer"], entry["case_id"]))
+        for key in ("review", "markdown"):
+            if entry[key] is not None:
+                initial.binding.pin(entry[key])
+        if entry["check_binding"] is not None:
+            control = initial.binding.closed(entry["check_binding"], {
+                "registration", "expected_registration_sha256",
+                "expected_anchors_sha256", "expected_runtime_sha256",
+            }, "check-only action controls")
+            initial.binding.pin(control["registration"])
+            for key in ("expected_registration_sha256", "expected_anchors_sha256",
+                        "expected_runtime_sha256"):
+                initial.binding.local._hash(control[key])
+    require(len(keys) == len(set(keys)) == 20 and set(keys) == expected,
+            "Exactly twenty original pair slots required")
+    reader.recheck()
+    return reader, config, manifest, cases
+
+
+def _v4_context(config, slot, manifest):
+    """Replay the maintained original seal once; retain its complete input union."""
+    import seal_m5_round03_initial_20261116 as initial
+
+    settings = config["reviewers"][slot]
+    root = Path(settings["root"])
+    reader = initial.binding.Reader(root)
+    require(reader.json(config["manifest"]) == manifest, "Original manifest differs")
+    for item in manifest["files"]:
+        reader.raw({key: item[key] for key in ("path", "sha256")})
+    frozen = {item["path"]: item for item in manifest["files"]}
+    for path, source in ((V4_HELPER, Path(__file__)),
+                         (initial.HELPER, Path(initial.__file__)),
+                         (initial.binding.HELPER, Path(initial.binding.__file__)),
+                         ("src/edgemech/occurrence_profile.py", Path(initial.binding.local.__file__))):
+        require(path in frozen and frozen[path]["sha256"] == sha(source.read_bytes()),
+                "Loaded consumer is not the frozen original implementation")
+    document = reader.json(settings["seal"])
+    require(document["manifest"] == config["manifest"]
+            and document["selector"] == config["selector"]
+            and document["reviewer_slot"] == slot
+            and document["review_profile"] == config["review_profile"],
+            "Original seal selector/profile/slot differs")
+    checked = initial.check_v4(root, seal_pin=settings["seal"])
+    require(checked["status"] == "V4_INITIAL_SEAL_CHECKED_NOT_ADMITTED"
+            and checked["cases"] == 10 and checked["authored_axes"] == 60
+            and checked["native_admission"] is False and checked["scientific_approval"] is False
+            and checked["calibration_credit"] == checked["production_credit"] == 0,
+            "Unexpected original complete-ten check")
+    actual, matrix, receipt_pin = initial._v4_outputs(root, settings["seal"])
+    require(actual == document and checked["receipt"] == receipt_pin
+            and checked["matrix"] == document["matrix"], "Original seal changed")
+    reader.json(document["matrix"])
+    reader.json(receipt_pin)
+    for item in document["inputs"]:
+        reader.raw(item)
+    return {"root": root, "reader": reader, "document": document, "matrix": matrix,
+            "checked": checked, "receipt": receipt_pin, "settings": settings}
+
+
+def _v4_command(root, argv, out):
+    """One fixed check CLI, existing installed shared, actual private streams."""
+    import kg_microbe_governance
+
+    target = Path(kg_microbe_governance.__file__).resolve().parent.parent
+    env = {**os.environ, "PYTHONPATH": str(root / "src") + os.pathsep + str(target),
+           "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1",
+           "UV_OFFLINE": "1", "UV_PYTHON_DOWNLOADS": "never"}
+    try:
+        result = subprocess.run(argv, cwd=root, capture_output=True, check=False,
+                                env=env, timeout=300)
+        code, stdout, stderr, timed_out = result.returncode, result.stdout, result.stderr, False
+    except subprocess.TimeoutExpired as error:
+        code, stdout, stderr, timed_out = 124, error.stdout or b"", error.stderr or b"", True
+    record = {"argv": argv, "cwd": str(root), "exit_code": code, "timed_out": timed_out,
+              "stdout": write(out / "stdout.log", raw=stdout),
+              "stderr": write(out / "stderr.log", raw=stderr)}
+    record["receipt"] = write(out / "command.json", record)
+    return record, stdout
+
+
+def _v4_unit(config, entry, ctx, case, out):
+    import seal_m5_round03_initial_20261116 as initial
+
+    reader, root = ctx["reader"], ctx["root"]
+    require(all(entry[key] is not None for key in ("review", "markdown", "check_binding")),
+            "Missing original canonical pair or check controls")
+    review_path = entry["review"]["path"]
+    require(Path(review_path).name == "review.yaml"
+            and entry["markdown"]["path"] == str(Path(review_path).with_name("review.md")),
+            "Declared Markdown is not the canonical YAML sibling")
+    saved = load_document(reader.raw(entry["review"]))
+    reader.raw(entry["markdown"])
+    matched = [item for item in ctx["document"]["validations"]
+               if item["case_id"] == entry["case_id"]]
+    require(len(matched) == 1, "Missing original sealed case")
+    original = matched[0]
+    late = reader.json(original["case_binding"])
+    authored = reader.json(late["review"])
+    require(initial.binding.digest(saved) == initial.binding.digest(authored),
+            "Canonical whole review differs from sealed authorship")
+    anchors = reader.json(late["anchors"])
+    control = entry["check_binding"]
+    registration = reader.json(control["registration"])
+    require(registration["actions"] == ["check"] and registration["storage_authorization"] is None,
+            "Pair replay requires separate check-only authorization")
+    require(control["expected_anchors_sha256"] == late["anchors_sha256"],
+            "Check controls change the original whole anchors")
+    runtime_sha = initial.binding.digest(initial.binding.runtime_manifest()["local_actions"])
+    require(control["expected_runtime_sha256"] == runtime_sha, "Check runtime differs")
+    initial.binding.local._authorize(
+        "check", root, authored, anchors, registration, control["expected_registration_sha256"],
+        control["expected_anchors_sha256"], control["expected_runtime_sha256"])
+    initial._v4_recheck(root, ctx["document"])
+    reader.recheck()
+    attempt = out / "check-attempt"
+    argv = [ctx["settings"]["python"], "-B", "-m", "edgemech.occurrence_profile", "check",
+            "--root", str(root), "--review", review_path, "--packet", late["packet"]["path"],
+            "--proofs", late["proofs"]["path"], "--anchors", late["anchors"]["path"],
+            "--registration", control["registration"]["path"], "--attempt-dir", str(attempt),
+            "--expected-anchors-sha256", control["expected_anchors_sha256"],
+            "--expected-registration-sha256", control["expected_registration_sha256"],
+            "--expected-runtime-sha256", control["expected_runtime_sha256"]]
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    receipt, stdout = _v4_command(root, argv, out / "command")
+    require(receipt["exit_code"] == 0 and not receipt["timed_out"], "Actual canonical check failed")
+    final = json.loads(stdout, object_pairs_hook=rounds.unique_object)
+    require(final["profile"] == initial.binding.local.PROFILE
+            and final["status"] == "LOCAL_ACTION_COMPLETED_NOT_ADMITTED"
+            and final["action"] == "check" and final["review"] == review_path
+            and final["v4_validation_calls_attempted"] == 1
+            and final["shared_save_calls_attempted"] == 0 and final["postchecks"] == "MATCH"
+            and final["native_admission"] is False and final["scientific_approval"] is False
+            and type(final["calibration_credit"]) is int and final["calibration_credit"] == 0
+            and type(final["production_credit"]) is int and final["production_credit"] == 0,
+            "Unexpected actual check response")
+    action_reader = initial.binding.Reader(attempt)
+    nested_pin = initial.binding.closed(final["validation_result"], {"path", "sha256", "bytes"},
+                                        "actual validation result pin")
+    require(nested_pin["path"] == "VALIDATION-RESULT.json"
+            and type(nested_pin["bytes"]) is int, "Unexpected result path/size")
+    raw = action_reader.raw({key: nested_pin[key] for key in ("path", "sha256")})
+    require(len(raw) == nested_pin["bytes"], "Actual result size differs")
+    nested = json.loads(raw, object_pairs_hook=rounds.unique_object)
+    initial.binding.local._result_limits(nested)
+    require(nested["occurrence_id"] == case["occurrence_id"]
+            and initial.binding.digest(nested)
+            == initial.binding.digest(original["result"]["validation"]),
+            "Actual canonical validation differs from original sealed result")
+    final_raw = rounds.input_bytes(attempt, "FINAL.json")
+    final_pin = {"path": "FINAL.json", "sha256": sha(final_raw)}
+    require(initial.binding.digest(action_reader.json(final_pin)) == initial.binding.digest(final),
+            "Persisted action summary differs")
+    mapping = original["result"]["evidence_mapping"]
+    require(set(mapping) == {item["evidence_id"] for item in saved["evidence"]},
+            "Incomplete sealed evidence mapping")
+    sidecar = reader.json(late["proofs"])
+    proofs_by_id = {item["evidence_id"]: item for item in sidecar["proofs"]}
+    require(len(proofs_by_id) == len(sidecar["proofs"]), "Repeated proof declaration")
+    proofs, contexts = [], []
+    for eid, item in mapping.items():
+        if item["representation"] == "proof":
+            require(item["proof_verified"] is True and eid in proofs_by_id,
+                    "Invalid sealed proof mapping")
+            proofs.append({"evidence_id_sha256": sha(eid.encode()), "proof_count": 1,
+                           "status": "passed", "kind": proofs_by_id[eid]["kind"],
+                           "mapping": item})
+        else:
+            require(item["representation"] == "inspection_context"
+                    and item["proof_verified"] is False and item["eligibility"] == "none"
+                    and eid in nested["inspection_context"] and eid not in proofs_by_id,
+                    "Context gained proof eligibility")
+            contexts.append({"evidence_id_sha256": sha(eid.encode()), "mapping": item,
+                             "proof_credit": 0, "quote_credit": 0, "capability_credit": 0})
+    require(len(proofs) == nested["verified_evidence"]
+            and len(contexts) == nested["inspected_context_entries"],
+            "Typed proof/context counts differ")
+    projected = initial._v4_project(saved, mapping, case)
+    require(projected == next(item for item in ctx["matrix"]["cases"]
+                              if item["case_id"] == entry["case_id"]), "Canonical matrix parity differs")
+    action_reader.recheck()
+    reader.recheck()
+    initial.binding.local._authorize(
+        "check", root, authored, anchors, registration, control["expected_registration_sha256"],
+        control["expected_anchors_sha256"], control["expected_runtime_sha256"])
+    return {"reviewer": entry["reviewer"], "case_id": entry["case_id"],
+            "occurrence_id": case["occurrence_id"], "status": "passed", "errors": [],
+            "review_id_sha256": sha(saved["review_id"].encode()), "canonical_pair_replayed": True,
+            "canonical_command": receipt, "action_summary": final,
+            "actual_validation": {"path": str(attempt / nested_pin["path"]),
+                                  "sha256": nested_pin["sha256"]},
+            "authored_saved_document_equal": True, "adaptation_parity": {"status": "passed"},
+            "proofs": proofs, "inspection_context": contexts, "unknown_proof_denominator": False,
+            "verified_evidence": nested["verified_evidence"], "verified_quotes": nested["verified_quotes"],
+            "canonical_pair": {"review": entry["review"], "markdown": entry["markdown"]}}
+
+
+def _v4_artifacts(output):
+    result = []
+    for path in sorted(output.rglob("*")):
+        require(not path.is_symlink() and (path.is_dir() or path.is_file()),
+                "Nonregular attempt artifact")
+        if path.is_file() and path != output / "receipt.json":
+            result.append({"path": str(path.relative_to(output)),
+                           "sha256": sha(rounds.input_bytes(output, str(path.relative_to(output))))})
+    return result
+
+
+def check_v4_canary(root, *, config_pin, canary_pin):
+    import seal_m5_round03_initial_20261116 as initial
+
+    config_reader, config, _, _ = _v4_config(root, config_pin)
+    receipt = json.loads(_v4_external(canary_pin), object_pairs_hook=rounds.unique_object)
+    directory = Path(canary_pin["path"]).parent
+    require(Path(canary_pin["path"]).name == "receipt.json"
+            and receipt["schema"] == V4_RECEIPT and receipt["mode"] == "canary"
+            and receipt["config"] == config_pin
+            and receipt["consumer_sha256"] == config["consumer_sha256"]
+            and len(receipt["rows"]) == 1 and receipt["rows"][0]["case_id"] == "fresh-47"
+            and receipt["summary"]["technical_integrity_complete"] is True
+            and receipt["rows"][0]["canonical_pair_replayed"] is True,
+            "Actual v4 original-pair canary required")
+    require(_v4_artifacts(directory) == receipt["artifact_pins"], "Canary artifacts changed")
+    require(set(receipt["contexts"]) == set(config["reviewers"])
+            and receipt["context_errors"] == {}
+            and receipt["native_admission"] is False and receipt["scientific_approval"] is False
+            and receipt["calibration_credit"] == receipt["production_credit"] == 0,
+            "Canary complete original contexts required")
+    documents = {}
+    for slot, ctx in receipt["contexts"].items():
+        require(ctx["root"] == config["reviewers"][slot]["root"]
+                and ctx["seal"] == config["reviewers"][slot]["seal"],
+                "Canary original root/seal differs")
+        reader = initial.binding.Reader(Path(ctx["root"]))
+        doc = reader.json(ctx["seal"])
+        require(doc["selector"] == config["selector"] and doc["manifest"] == config["manifest"]
+                and doc["matrix"] == ctx["matrix"] and doc["saved_at"] == ctx["original_saved_at"],
+                "Canary original seal binding changed")
+        for item in ctx["inputs"]:
+            reader.raw(item)
+        initial._v4_recheck(reader.root, doc)
+        reader.recheck()
+        documents[slot] = doc
+    row = receipt["rows"][0]
+    selected = next(item for item in config["entries"]
+                    if item["reviewer"] == row["reviewer"] and item["case_id"] == "fresh-47")
+    require(row["status"] == "passed" and row["errors"] == []
+            and row["canonical_pair"] == {key: selected[key] for key in ("review", "markdown")},
+            "Canary selected original pair differs")
+    command = row["canonical_command"]
+    require(command["exit_code"] == 0 and command["timed_out"] is False
+            and json.loads(_v4_external(command["receipt"]), object_pairs_hook=rounds.unique_object)
+            == {key: value for key, value in command.items() if key != "receipt"},
+            "Canary actual command receipt differs")
+    final = json.loads(_v4_external(command["stdout"]), object_pairs_hook=rounds.unique_object)
+    attempt = directory / row["reviewer"] / "fresh-47/check-attempt"
+    nested_raw = _v4_external(row["actual_validation"])
+    nested = json.loads(nested_raw, object_pairs_hook=rounds.unique_object)
+    initial.binding.local._result_limits(nested)
+    require(row["actual_validation"]["path"] == str(attempt / "VALIDATION-RESULT.json")
+            and final == row["action_summary"]
+            and final == json.loads(rounds.input_bytes(attempt, "FINAL.json"),
+                                    object_pairs_hook=rounds.unique_object)
+            and final["validation_result"] == {
+                "path": "VALIDATION-RESULT.json", "sha256": sha(nested_raw), "bytes": len(nested_raw)}
+            and final["action"] == "check" and final["shared_save_calls_attempted"] == 0,
+            "Canary actual nested check result differs")
+    original = next(item for item in documents[row["reviewer"]]["validations"]
+                    if item["case_id"] == "fresh-47")
+    require(initial.binding.digest(nested) == initial.binding.digest(original["result"]["validation"])
+            and nested["occurrence_id"] == row["occurrence_id"],
+            "Canary actual validation differs from original seal")
+    config_reader.recheck()
+    return receipt
+
+
+def run_v4(root, *, config_pin, output, mode, reviewer="reviewer-a", canary_pin=None):
+    """Read-only twenty-original-pair replay; no trust issuance, SAVE or scoring."""
+    import seal_m5_round03_initial_20261116 as initial
+
+    reader, config, manifest, cases = _v4_config(root, config_pin)
+    require(mode in {"canary", "batch"} and reviewer in config["reviewers"], "Unknown v4 mode")
+    output = Path(output)
+    require(output.is_absolute() and ".." not in output.parts and ".temp" in output.parts
+            and not output.exists()
+            and not any(p.is_symlink() for p in (output, *output.parents)),
+            "Use one absent exact private output")
+    for settings in config["reviewers"].values():
+        require(not output.is_relative_to(Path(settings["root"])),
+                "Attempt output must be outside both original roots")
+    if mode == "batch":
+        require(canary_pin is not None, "Batch requires actual pinned v4 canary")
+        check_v4_canary(root, config_pin=config_pin, canary_pin=canary_pin)
+    else:
+        require(canary_pin is None, "Canary cannot consume another canary")
+    entries = sorted(config["entries"], key=lambda item: (item["reviewer"], item["case_id"]))
+    if mode == "canary":
+        entries = [item for item in entries
+                   if item["reviewer"] == reviewer and item["case_id"] == "fresh-47"]
+    output.mkdir(mode=0o700, parents=True)
+    write(output / "config.json", raw=reader.raw(config_pin))
+    contexts, errors, rows = {}, {}, []
+    for slot in ("reviewer-a", "reviewer-b"):
+        try:
+            contexts[slot] = _v4_context(config, slot, manifest)
+        except Exception as error:
+            errors[slot] = write(output / slot / "context-error.json",
+                                 {"error_type": type(error).__name__, "message": str(error)})
+    if len(contexts) == 2:
+        for field in ("id", "session_id"):
+            if len({ctx["document"]["reviewer"][field] for ctx in contexts.values()}) != 2:
+                errors["identity_" + field] = write(output / ("identity-" + field + ".json"),
+                                                   {"error": "Repeated bound reviewer " + field})
+    by_path = {}
+    for entry in config["entries"]:
+        if entry["review"] is not None:
+            key = (config["reviewers"][entry["reviewer"]]["root"], entry["review"]["path"])
+            by_path.setdefault(key, []).append((entry["reviewer"], entry["case_id"]))
+    duplicated = {key for group in by_path.values() if len(group) > 1 for key in group}
+    for entry in entries:
+        out = output / entry["reviewer"] / entry["case_id"]
+        try:
+            require(not errors and entry["reviewer"] in contexts, "Original contexts unavailable")
+            require((entry["reviewer"], entry["case_id"]) not in duplicated, "Repeated canonical path")
+            row = _v4_unit(config, entry, contexts[entry["reviewer"]], cases[entry["case_id"]], out)
+        except Exception as error:
+            failure = write(out / "error.json", {"error_type": type(error).__name__, "message": str(error)})
+            row = {"reviewer": entry["reviewer"], "case_id": entry["case_id"],
+                   "occurrence_id": cases[entry["case_id"]]["occurrence_id"], "status": "failed",
+                   "errors": ["v4_pair_or_context_failed"], "private_failure_receipt": failure,
+                   "canonical_pair_replayed": False, "proofs": [], "inspection_context": [],
+                   "unknown_proof_denominator": True}
+        rows.append(row)
+    for slot, ctx in contexts.items():
+        try:
+            initial._v4_recheck(ctx["root"], ctx["document"])
+            ctx["reader"].recheck()
+        except Exception as error:
+            errors["post_" + slot] = write(output / slot / "post-error.json",
+                                           {"error_type": type(error).__name__, "message": str(error)})
+    try:
+        reader.recheck()
+        require(sha(Path(__file__).read_bytes()) == config["consumer_sha256"], "Pair source changed")
+    except Exception as error:
+        errors["post_config"] = write(output / "post-config-error.json",
+                                      {"error_type": type(error).__name__, "message": str(error)})
+    if errors:
+        for row in rows:
+            row["status"] = "failed"
+            row["errors"].append("complete_context_or_postcheck_failed")
+    totals = summary(rows, mode)
+    totals.update(inspected_context_entries=sum(len(r["inspection_context"]) for r in rows),
+                  context_proof_credit=0, context_quote_credit=0, context_capability_credit=0)
+    record = {"schema": V4_RECEIPT, "mode": mode, "config": config_pin,
+              "consumer_sha256": config["consumer_sha256"], "review_profile": config["review_profile"],
+              "manifest": config["manifest"], "selector": config["selector"],
+              "rows": rows, "summary": totals, "context_errors": errors,
+              "contexts": {slot: {"root": str(ctx["root"]), "seal": config["reviewers"][slot]["seal"],
+                                  "matrix": ctx["document"]["matrix"], "receipt": ctx["receipt"],
+                                  "original_saved_at": ctx["document"]["saved_at"],
+                                  "inputs": [{"path": p, "sha256": h}
+                                             for p, h in sorted(ctx["reader"].pins.items())]}
+                           for slot, ctx in contexts.items()},
+              "native_admission": False, "scientific_approval": False,
+              "calibration_credit": 0, "production_credit": 0}
+    record["artifact_pins"] = _v4_artifacts(output)
+    write(output / "receipt.json", record)
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("canary", "check-canary", "batch", "input-canary", "check-input-canary", "input-batch"))
+    parser.add_argument("mode", choices=("canary", "check-canary", "batch", "input-canary", "check-input-canary", "input-batch", "v4-canary", "v4-check-canary", "v4-batch"))
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--canary", type=Path)
     parser.add_argument("--reviewer", choices=("reviewer-a", "reviewer-b"), default="reviewer-a")
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--config-sha256")
+    parser.add_argument("--canary-sha256")
     args = parser.parse_args()
+    if args.mode.startswith("v4-"):
+        require(args.config_sha256 is not None, "External raw config SHA256 required")
+        config_path = args.config if not args.config.is_absolute() else args.config.relative_to(args.root)
+        config_pin = {"path": str(config_path), "sha256": args.config_sha256}
+        canary_pin = ({"path": str(args.canary.absolute() / "receipt.json"),
+                       "sha256": args.canary_sha256} if args.canary is not None else None)
+        if args.mode == "v4-check-canary":
+            require(canary_pin is not None, "Explicit canary pin required")
+            result = check_v4_canary(args.root, config_pin=config_pin, canary_pin=canary_pin)
+        else:
+            require(args.output is not None, "External attempt output required")
+            result = run_v4(args.root, config_pin=config_pin, output=args.output,
+                            mode=args.mode.removeprefix("v4-"), reviewer=args.reviewer,
+                            canary_pin=canary_pin)
+        print(json.dumps(result["summary"], sort_keys=True))
+        return 0 if result["summary"]["technical_integrity_complete"] else 1
     config = json.loads(args.config.read_text())
     if args.mode in {"check-canary", "check-input-canary"}:
         result = check_canary(args.canary, config, input_mode=args.mode == "check-input-canary")
