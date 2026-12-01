@@ -1,0 +1,167 @@
+{
+  "status": "PASS_ENGINEERING_VALIDATION_NOT_ADMITTED",
+  "date": "2026-12-01",
+  "issues": [220, 228, 267],
+  "purpose": "Explicit pending v4 authoring and complete-ten sealing with external case bindings.",
+  "inputs": "Pinned frozen package, selector and authored spec; separately pinned ten-case configuration and actual late case bindings.",
+  "outputs": "Pending author draft artifacts; explicitly validated complete-ten seal, typed proof/context matrix and distinct v4 receipt. Neither helper issues trusted authorizations or performs canonical SAVE.",
+  "base_commit": "b2c4b64c530be4247ab3330c5b069c612898eb69",
+  "source_scope": {
+    "base_files": 688,
+    "unchanged_base_files": 686,
+    "base_replacements": 2,
+    "new_test_files": 2,
+    "tested_snapshot_files": 690,
+    "canonical_files_preserved_at_freeze": 14,
+    "installed_shared_files_preserved_at_freeze": 343,
+    "focused_handoff_sha256": "297147439520f975fdd77b6cd6a93c34a0f24c92f48b3170ece13c24e369e293",
+    "validation_plan_sha256": "0e862d4204d03e8820c1bff6ba5b6ad9a6ff2e7ab982623281dc0243802cc5d5",
+    "snapshot_sha256": "00eb344352072799ce9cbfa938010017ff4854e2f87fecec5842bb8a0380453a",
+    "candidate_files": {
+      "scripts/adhoc/author_m5_review_data_20261116.py": "a245655ae5d0f5ef0b126f7e7e5e1b84a48ca8f4b94466a739ed8b29f4e65453",
+      "tests/test_m5_review_authoring_v4.py": "0e89e68044c36dd8f3f1dc91343c4c843150ddb1602c6a01c11593a4b93741b0",
+      "scripts/adhoc/seal_m5_round03_initial_20261116.py": "84de2b635d8b530431f290f4f428ac6f44ba0bbc25cb39771ba47cdc33cef29d",
+      "tests/test_round03_initial_seal_v4.py": "71e7f5708b66931d6e5129d3dfe7adeed149e713cdbb38de0c0023e00abbf3ba"
+    },
+    "later_reporting": "This narrative and hash-only companion are outside the tested 690-file snapshot and its built archives. The four source/test bytes remain identical to the validated candidate."
+  },
+  "focused": {
+    "author": {
+      "passed": 24,
+      "pytest_seconds": 4.33,
+      "receipt_sha256": "bf8feb28d6fd233531716dcbb53d0ae2fc4b2b2690e8876a20b06d693aa93761",
+      "stdout_sha256": "310992f77915c963b24ca307f75baf82e86d59e63600fe946b85bc5991829b61"
+    },
+    "seal": {
+      "passed": 70,
+      "pytest_seconds": 38.17,
+      "executed_test_sha256": "ed94a8061ee0098ecfcda9f2b88348095916e9894b2ab02524508fd06f6a8b4e",
+      "receipt_sha256": "2a03a3f3c3ce9aa38c8414ed60f585a6966572cb5c6462428b5e6685e4982ba3",
+      "stdout_sha256": "be21fe3b9ec858517d8e0234b5f0b52b645c986622ad3e039c02a2bfef856a74"
+    },
+    "corrected_lint": {
+      "exit_code": 0,
+      "receipt_sha256": "8fb26a97ea5a6a333265463f638de1e6f711f6b00040d313c6d6eaf7bba70353"
+    },
+    "test_successor_scope": "The current seal test differs from the executed focused version only by ordering two imports; no focused result is restamped onto the successor. Final full validation must bind the current bytes."
+  },
+  "preserved_source_contrast": {
+    "source_sha256": "1d172f1ad785d693d7c5a516b450dfad9c0c31cca56daee315367995abd149ff",
+    "test_sha256": "ed94a8061ee0098ecfcda9f2b88348095916e9894b2ab02524508fd06f6a8b4e",
+    "fresh_processes": 1,
+    "meaningful_expected_test_failures": 9,
+    "valid_full_ten_control_passes": 1,
+    "deselected": 31,
+    "actual_exit": 1,
+    "pytest_seconds": 25.55,
+    "receipt_sha256": "e56bacc81d185d9abb8a7f3ae1042dd64c4d0dd8f12537b5ac65462623d39bb5",
+    "stdout_sha256": "ed2243ce5244d8380ee2cb586d91e1d1fe9b75eb3fc23b102fef96760368c642",
+    "meaning": "The pre-correction seal accepted nine coherently repinned assessment or metadata changes that violated the authored spec. All nine failures were DID NOT RAISE; the valid complete-ten control passed. Setup failures are excluded from this count."
+  },
+  "retained_beforeimages": {
+    "published_author": "c1d847f7d8b677e3ddca8c8615986267d295fdb1eaa57ed627d5c0bae830ada3",
+    "initial_private_author": "4a263152a6f52b33e2478b675c1a2c86662b3b9a1e0989d20105d29a83f32f8a",
+    "published_seal": "4e7f709d5c076849c89ffeb31f9e9c9aaa53156a2aa6ddaf54daf50f513a6715",
+    "seal_before_spec_correspondence": "1d172f1ad785d693d7c5a516b450dfad9c0c31cca56daee315367995abd149ff",
+    "test_before_packet_field_correction": "60f5b21f2edc40d6e78f1c8cbd3f70b53cc7ab939597f794eba684e3fd697cea",
+    "executed_test_before_original_record_repair": "b43bfecb3158841ca7c0120ec2d2a3d47487346e1011ab1d3190ab58146ab926",
+    "executed_test_before_import_order": "ed94a8061ee0098ecfcda9f2b88348095916e9894b2ab02524508fd06f6a8b4e"
+  },
+  "retained_findings": {
+    "spec_correspondence": "4096f115f69bbf3607c29c470e896944bfd5df3dd32f9cfb4e99233af98bc82d",
+    "fixture_packet_field": "b408da7b79123fa3f8545dfb67eba91fbc8e89e7fdad5fc4008f8040d820d8c8",
+    "fixture_original_records": "666627ef72ad665cc7ac7919678bdb54137a093173b8687188de2ee99301e17c",
+    "fixture_repair_review": "ea6daef35d6cd0655350d5cb142a5ce155fad23917fdcfcccb9a2ea225f73214",
+    "test_import_order": "1228e406c03b97d558b80db7cd0b1a1b2aaf604e3b538ee04f96780ae5683575"
+  },
+  "retained_earlier_attempt_receipts": {
+    "author_01": "496a26c2b680a15c7af036e5efab8f0b7ad6df1311881572f0d369f93f8afe90",
+    "author_02": "5be8aa20af7471b0e296ceb2697b0edd8af964304a91f12b97aa547d1029c4ff",
+    "author_03": "ec8425ac9badfa9b7c7a63d374fb79add1c1b7f48906d9f7c476698bc5924274",
+    "author_04": "39d37438511bd68f358d858fb50d91067a9d37d0988d0be1d347bec555750698",
+    "seal_fixture_failure_8_failed_62_passed": "254c50a7608aa7fdf5ba578106bcf0c1e316af6b9b7a279cb13022833e09e292",
+    "lint_import_order_failure": "084a8ef9411d2fbe453d019be0cab2bbca745ef29fd33f425be169a8e6f6b285"
+  },
+  "independent_source_focused_review_sha256": "9eb439e8eadfd25f7277ef3ee56fb0395dbeee24be25b2104284c2f5c2e05d4c",
+  "independent_helper_snapshot_review_sha256": "d138c5c22ab6ccbf1be69bd0ba48af7c114c48d4efe22c574986eb6509cf29bc",
+  "retained_private_validation_sources": {
+    "audit_runner": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8",
+    "handoff_binder": "1d9b79dd577bf13c13b13030184f3a2938ebde71f9172897cafb45f3cde38558",
+    "actual_freeze_inputs": "62a72de47fce6a0ebc19ee6444e680cb814b22350c0dc61712fe7a0a9755ecd7",
+    "draft_final_runner": "378e236cc953ea9d4c2e7145ebb936694b0e5292641cbf3f187ac27693be7902",
+    "bound_final_runner": "3d21dbd6c1f201fba66bb16da51cb3e432010d2cdda0c764d4f797f51b2dfad7",
+    "draft_archive_reader": "a2bc77d2200cb49dfd58b244a2c8faef8870169cdb87ea13bdc112907c17877e",
+    "bound_archive_reader": "04aa9b08037c8ef92690af10bf36bb58039c753a84fe60e6b1573b62058c34d3"
+  },
+  "private_source_scope": "Original private drafts, failed attempts and execution sources remain retained separately from the public parameterized helpers. The bound validation runner differs from its draft by the actual frozen handoff digest; its archive reader pins that exact successor. Hash references neither reproduce private source bodies nor grant authority to reviewed outputs.",
+  "preflight_receipt_sha256": "fa7528e6b6d0e5073096ac0145265a8827fe8a03c80fcecab5f23e6272f42745",
+  "snapshot_receipt_sha256": "7fbb033a772cf8dc0e15a46549984ee334d35d7063b8954440d15ee83b41f1ce",
+  "full_suite": {
+    "status": "PASS",
+    "passed": 3459,
+    "pytest_seconds": 632.67,
+    "child_exit": 0,
+    "outer_exit": 0,
+    "timed_out": false,
+    "owned_group_remaining": false,
+    "child_terminal_sha256": "39638c8be532632511a014d81b94d3da8952a45e73285dc50ffd5f12f5269c98",
+    "receipt_sha256": "9dd660967cbd9f7e8a97d3ad9f0d8cf93dec8e0232033295f451a910da246cff",
+    "stdout_sha256": "da2fa9439bb5553a41894e9d192e59c2912fdbaf4a705f8f50c007fe50909ac4",
+    "stderr_bytes": 0,
+    "postguards": "MATCH"
+  },
+  "contracts": {"verified_files": 16, "exit_code": 0, "receipt_sha256": "e963ce1e014d1d4731157ba2ef4c9047c072658a9f4aa2b9be21bbdb542da918"},
+  "final_lint": {"exit_code": 0, "receipt_sha256": "81c9fb51e45cdbde51d8952eeb20f7330ff0b313b6f1ae312a93fd07a57fdd50"},
+  "packaging": {
+    "offline_build_exit": 0,
+    "archive_readback_exit": 0,
+    "build_receipt_sha256": "eb9edd6ef7e39d0b930b158b61fcb94700fe2a49e78b8037ed59bf34ace5894f",
+    "build_stderr_bytes": 38379,
+    "build_stderr_sha256": "6ae4180dfb9dffe18a30e71c9c3396c6862f6bd66973954f21dbc1b0ab7cbbee",
+    "build_stderr_scope": "Actual ordinary build output retained; successful build does not imply empty stderr.",
+    "archive_readback_receipt_sha256": "72abdd1b672ea6dd35c112509f8cec76fc171ec6320f94fb8bd5212b38223e68",
+    "package_readback_sha256": "ad2f5234229f1562efb75e00893665eb65a1de4e0ad2ec44d88e33d4f646b8fa",
+    "wheel_sha256": "0996cadf330bc36eb813dcc14651359690089425c85c00ea19c6bb54220b1f66",
+    "sdist_sha256": "960895d61c689d72241962d5128a7a28c2d934a714431ba20ef57c19c45364e8",
+    "wheel_members": 41,
+    "wheel_source_files_equal": 36,
+    "sdist_members": 335,
+    "sdist_source_files_equal": 312,
+    "wheel_import_verified": true,
+    "edge_installed": false,
+    "shared_isolated_installation": true,
+    "shared_commit": "d1d3ac010da3998a3914b97aa6bbdfccab496674",
+    "contract_commit_label_scope": "The sixteen-file contract manifest retains its historical origin label; the actual installed dependency and wheel metadata independently bind the shared commit above.",
+    "source_and_installation_postguards": "MATCH"
+  },
+  "private_source_archives": [
+    {
+      "after_exclusive_utc": "2026-12-01T16:01:13Z",
+      "until_inclusive_utc": "2026-12-01T16:28:51Z",
+      "manifest_sha256": [
+        "f0a54a4a1a507d853c900692c961ef8a6a4e8038f05b3d339abeb0d256bcfe21",
+        "d484b24ce6b69e480145f3299f78606a48fe3779e98753d73fe66d1196cf7011",
+        "0188c7448d6fbf7db6c96be0de085382b274c4d240115eb47898475108d0b627",
+        "76a47726e8fab9d1789d5360de809a4bbae9aec6f8d3d8987f741a8ab476eb04"
+      ]
+    },
+    {
+      "after_exclusive_utc": "2026-12-01T16:28:51Z",
+      "until_inclusive_utc": "2026-12-01T16:45:36Z",
+      "manifest_sha256": [
+        "7a35d4b4ab5f5547ffac1edb74d357b862437d91841990b8c2b8ad91a9f356a3",
+        "e8819c2e605d8b22bac3427ee3305c0d6247650daafcf46d21b76f7dd180b906",
+        "925d4e370c13fc93f051e50804a94ed4bfc0afeff159a8b6bd4e0fcb4c3c9ada",
+        "3f6935892a9e06bd9f7da9e47fd798414eebc5b7ffbdce57e541e8ebc8d2ab2e"
+      ]
+    }
+  ],
+  "private_archive_scope": "Finite captures include separate private preparation; their presence is not approval of every captured proposal. Cutoffs preserve actual chronology and imply no later execution or acceptance.",
+  "independent_final_readback_sha256": "a8219b6ccd040cdf9f1ace3b7a96e112c8ac8083dc66460ac605a0d15a5609ce",
+  "independent_final_readback_scope": "Read-only retained-result and finite source/archive comparison; no tests, build, import or review API repeated by the reviewer. This confirms the tested 690-file snapshot before later reporting additions.",
+  "next_slice": "Integrate explicit v4 invocation, pair replay and finalization with the existing scientific lifecycle; preserve original cohort, thresholds and independent-review requirements before live activation.",
+  "scientific_approval": false,
+  "native_admission": false,
+  "calibration_credit": 0,
+  "production_credit": 0
+}

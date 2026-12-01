@@ -1,0 +1,15 @@
+# Explicit v4 authoring and complete-ten sealing
+
+2026-12-01. Engineering validation and independent final readback passed. Related work: [#220](https://github.com/CultureBotAI/EdgeMech/issues/220), [#228](https://github.com/CultureBotAI/EdgeMech/issues/228), [#267](https://github.com/CultureBotAI/EdgeMech/issues/267).
+
+The author helper now has an explicit v4 path for a pinned spec and frozen ten-case package. It preserves the six canonical assessments and their evidence links, derives the mechanical source and evidence fields, and writes `draft_pending_external_binding`. It does not issue the trusted anchors, registration or later case binding. Those remain explicit inputs from a separately reviewed caller.
+
+The v4 seal requires the original complete ten cases and separately pinned case bindings. It compares each bound review with its authored assessments and complete authored metadata, requires the same externally bound reviewer identity and session across all ten, and runs the existing fixed-profile validator for each case. The seal retains whole results and typed proof/context mappings, then rechecks the complete input closure. Inspection context contributes no proof or capability credit. Its distinct completion receipt cannot be consumed as a legacy seal. Existing legacy helper behavior remains unchanged.
+
+Actual focused validation passed 24 author tests and 70 seal tests. A fresh process using the preserved pre-correction seal produced nine expected failures for coherently repinned assessment or metadata drift, while its valid full-ten control passed. The earlier eight fixture failures remain preserved separately; they are not counted as meaningful guard contrasts. The 70-pass run used the preserved test version before an import-order-only correction. Corrected lint passed; final validation binds the resulting test bytes.
+
+The source-equal 690-file snapshot passed the complete suite: 3,459 tests in 632.67 seconds. All sixteen contracts, final lint, offline build and archive readback passed. Independent readback confirmed that the wheel's 36 package-source files and the source archive's 312 required source files matched the snapshot; the existing isolated shared installation and fourteen canonical files remained unchanged. Ordinary build stderr was retained.
+
+The snapshot contains the published 688-file base with two script replacements and two new tests. This reporting document and the hash-only companion were authored afterward and are outside that tested snapshot and its archives. Private helper sources, beforeimages, failed attempts, actual receipts and bounded archive manifests are mapped by hash in the companion; archive captures do not approve every captured proposal.
+
+This implements pending authoring and complete-ten sealing. Scientific invocation, pair replay and finalization still need coherent integration before live activation. Synthetic tests do not establish a formal calibration pass, scientific approval, native admission, new persistence authority or production credit. The original ten-case, six-axis, twenty-pair and threshold requirements remain unchanged.
