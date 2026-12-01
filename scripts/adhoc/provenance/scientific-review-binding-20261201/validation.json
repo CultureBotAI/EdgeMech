@@ -1,0 +1,143 @@
+{
+  "status": "PASS_ENGINEERING_VALIDATION_NOT_ADMITTED",
+  "date": "2026-12-01",
+  "issues": [220, 228, 267],
+  "purpose": "First-stage fixed v4 execution-selector and late case-binding validation foundation.",
+  "inputs": "Externally expected raw selector, frozen ten-case manifest and late case-binding pins; complete original review, primary sources, authored artifacts and independently selected runtime/policies.",
+  "outputs": "An in-memory whole-v4 validation result and typed proof/context source mapping, with no writer, SAVE or launcher.",
+  "base_commit": "8503d78678bb5186516c164cb6d812988c400fc8",
+  "source_scope": {
+    "unchanged_base_files": 683,
+    "tested_snapshot_files": 687,
+    "canonical_files_preserved": 14,
+    "installed_shared_files_preserved": 343,
+    "snapshot_sha256": "41453d5375e92692582284895097b32a3d123e78231cf32b437135f9737f7f81",
+    "focused_handoff_sha256": "fb8a01949575c73f20a3553770ac413c8f56a9935c79198624d8b6acc1d4d2ec",
+    "validation_plan_sha256": "2669cf1ecaa3c2f7a3fbe23b939fe0a987245c9dd48cee05dbf106fa03a4a4f8",
+    "tested_files": {
+      "scripts/adhoc/scientific_review_binding_20261201.py": "40f748367e32bd0037c07c89656c782b93c7fd5748dc1fbfd3c4b1493eceaf93",
+      "tests/test_scientific_review_binding_20261201.py": "35d0503e8edb08ec09156f5dd3c4e3ee1a391f238d8f47980b3631a98b7caca7",
+      "docs/plans/scientific-v4-lifecycle-20261201.md": "3d2e1dfc245d43d61f2a4426b46f22728cf3ed28decc2c0a8ea2f3ebe2bbef02",
+      "docs/plans/scientific-v4-lifecycle-findings-20261201.md": "c3b286d763ce0bfc3b95f1124083b326e073e7e1b3ea0648c5747c878ee27ac4"
+    },
+    "later_reporting": "The two plan documents receive reporting-only updates and an extra EOF blank line is removed from the plan after validation. This new hash-only companion is also outside the tested 687-file snapshot. Code and tests remain identical; neither plan document is in the built wheel or sdist."
+  },
+  "focused": {
+    "passed": 66,
+    "pytest_seconds": 13.04,
+    "receipt_sha256": "0748c099327b0ac542b2ff833e2e51b20dd4a70e960fc644379900dcb3a1523f",
+    "stdout_sha256": "fd68c30f959089a37e4af2d81dc49c927517e32e432be7bfc0f1125236799ef3"
+  },
+  "preserved_source_contrasts": {
+    "fresh_processes": 2,
+    "meaningful_expected_test_failures": 7,
+    "valid_control_passes": 2,
+    "post_replay_identity": {
+      "source_sha256": "f7587f77fd8308e3efc274b1b856255babb9c1e01f65310157e2828a8281d623",
+      "test_sha256": "080c7f43bdfa6ca3abce658709ecaeb36858cf84d37a592eed63b8cc99482a87",
+      "expected_failures": 2,
+      "valid_controls": 1,
+      "actual_exit": 1,
+      "receipt_sha256": "edbea2a37110f6f4d3a755aac740ca2df25ccf5dde8fdbf08d96bc6b3d215f1f",
+      "stdout_sha256": "cfd7f09a27bd00ba7ca756dbf22685ecb1c0464566e20fd10536d7a46cedabe1"
+    },
+    "nested_primary_sources": {
+      "source_sha256": "16b8ad65bbb45db6e487aa6fe38746144e8619e2d8ed80674fe9c897ee16a87f",
+      "test_sha256": "35d0503e8edb08ec09156f5dd3c4e3ee1a391f238d8f47980b3631a98b7caca7",
+      "expected_failures": 5,
+      "valid_controls": 1,
+      "actual_exit": 1,
+      "receipt_sha256": "701d7c1aa4e1dc15ec73866eca9031973e96dd7a4ea222cc26f5f8d310ca082c",
+      "stdout_sha256": "faa339122efcefe7dbb9e1a91d05c8d5bbcaa3029f8b715b7f039c6f28c96f00"
+    },
+    "meaning": "Missing post-replay Git checks and missing frozen-primary membership checks each allowed their controlled invalid input. Seven DID NOT RAISE failures and two valid passes were observed; no setup/import failure is counted as a guard contrast. Current code passes the corresponding controls in focused and complete validation."
+  },
+  "full_suite": {
+    "passed": 3408,
+    "pytest_seconds": 538.71,
+    "child_exit": 0,
+    "outer_exit": 0,
+    "timed_out": false,
+    "owned_group_remaining": false,
+    "postguards": "MATCH",
+    "receipt_sha256": "687c3486b9805d50fe8efc67effd1a688d6b7107c1b498f9329da76e38f504a7",
+    "stdout_sha256": "51cd97ac26df5d859e097c7bb47634978882f2f9529352cc7b6b4b03969b91f5"
+  },
+  "contracts": {
+    "verified_files": 16,
+    "exit_code": 0,
+    "receipt_sha256": "f6d42a053f2ebfda6b9392dfa85e8e55186703b9bcaa1122246c8996260d716e"
+  },
+  "lint": {
+    "exit_code": 0,
+    "receipt_sha256": "33616f53c7db431e0676a004f8bcd251f62503fce24dbc74339dcca1975b03eb"
+  },
+  "packaging": {
+    "offline_build_exit": 0,
+    "archive_readback_exit": 0,
+    "build_receipt_sha256": "c8a61e555c5793526989c31473110298a0c675c315bc229c19d2c4a43971f9ee",
+    "build_stderr_bytes": 38240,
+    "build_stderr_sha256": "a1755c072e127f55f582e84f7682dd033ce0d51464d7aaae0e1543ed52d452f3",
+    "build_stderr_scope": "Actual ordinary build output is retained; successful build does not imply empty stderr.",
+    "archive_readback_receipt_sha256": "a915515ee0f98638912870bddd839fb1618abac62e9c3d7241817e857f182e8e",
+    "package_readback_sha256": "fe0a82cb69fa61404e3383beca31b5ce1c5dd51d0e2d3c7259814a0b9f94ade6",
+    "wheel_sha256": "864c26a100cde66328b0ab878189201ea5fa03e1c8894f3cec556e187d119df6",
+    "sdist_sha256": "67912c0b1c5d73045c8aa29eb35d6a81b29b539464ea3aa083e8543f9354e93a",
+    "wheel_members": 41,
+    "wheel_source_files_equal": 36,
+    "sdist_members": 333,
+    "sdist_source_files_equal": 310,
+    "wheel_import_verified": true,
+    "edge_installed": false,
+    "shared_isolated_installation": true,
+    "shared_commit": "d1d3ac010da3998a3914b97aa6bbdfccab496674",
+    "public_plan_documents_in_archives": false
+  },
+  "independent_source_focused_review_sha256": "38bcd6b9f9a4599a66ea89fd23974bf5ff161aa49a87a7f9c80d837975587beb",
+  "independent_final_readback_sha256": "d9142f6a8e13b774afe7d589de529510363ce43daae061607d4664c550647c7d",
+  "independent_final_readback_scope": "Static report backed by retained native read-only comparisons; no separate execution receipt is invented. Confirms the frozen 687-file snapshot before these later reporting changes.",
+  "retained_private_producers": {
+    "audit_runner": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8",
+    "handoff_freeze": "a3d793dad539b23d42763c4d1fe135b9438374002ae7743661e095baf9f1a093",
+    "final_validation_runner": "17eaa291e804db2e474a1259fa88555a26e8ff8599b95ba53db0dd117bc95832",
+    "archive_reader": "5826e7e7d9b83ead2695ebd0a25de796ef7bd666c6bcdfdc81d4abc5a2b38f1b"
+  },
+  "private_source_archives": [
+    {
+      "after_exclusive_utc": "2026-12-01T15:25:00Z",
+      "until_inclusive_utc": "2026-12-01T15:40:33Z",
+      "manifest_sha256": [
+        "50cfdda515da009a81ebbe2c20e7f04011c113657f5b31f871b912cfbc153914",
+        "e3e35bdf300981c08c801b822e9af06ec403214802429485b6f3c968fe2823f8",
+        "ab08f623cfc6f47076c64e935e4850b632705c013bd1a38038205408b80e3cf8",
+        "ddc8e28aecde8994530c0a2a6feb87ca38a9e2b17613440deeb6e9c3fe812121"
+      ]
+    },
+    {
+      "after_exclusive_utc": "2026-12-01T15:40:33Z",
+      "until_inclusive_utc": "2026-12-01T15:53:22Z",
+      "manifest_sha256": [
+        "cce7162b64dc7746b5edec412feec8dc5c1ada6ffb4032927aba354eb4cdb7b0",
+        "440d66ae9dcc62540fb8e03c7391fc9a55008c40f9b09dc195c46b33c6b14c6b",
+        "1596b1dffb9c177eeea098a31d243bc8bc63018228bd740b98961eca3f2d9a70",
+        "8f112e33bec7ecccf5ea48beeb509a2061e9a4a522246c8df397d1ec7fbae8ed"
+      ]
+    },
+    {
+      "after_exclusive_utc": "2026-12-01T15:53:22Z",
+      "until_inclusive_utc": "2026-12-01T16:01:13Z",
+      "manifest_sha256": [
+        "f5b41aabefd07b49248e1ac2ef5d0e691f6da2c6460fb8a4c24877003b8c580c",
+        "dec2630be2f2c2c2cbca9efd91f7ab42551ae2bd5cc2f28402b701d6e1667893",
+        "44959d240e93b8c42a0d967820c95da4ea0321e1de924c9339690b104c31a887",
+        "a5f79a2ff8af74f29764fe310ad249a9235366fe883c2e7a0a3eef28b8ce7ece"
+      ]
+    }
+  ],
+  "private_source_scope": "Private execution sources and historical native authoring/command records are retained separately from the public parameterized helper. These hash-only mappings preserve before/fixed source and actual receipt lineage; archives end at their stated cutoffs and contain no implied later acceptance. No private source bodies, operational paths or reviewer answers are reproduced here.",
+  "next_slice": "Explicit pending v4 authoring and complete-ten typed sealing, with late bindings supplied by a separately reviewed caller. Legacy consumers remain unchanged and scientific dispatch remains unenabled.",
+  "scientific_approval": false,
+  "native_admission": false,
+  "calibration_credit": 0,
+  "production_credit": 0
+}
