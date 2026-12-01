@@ -369,6 +369,13 @@ def compare(root, manifest_path, reviewer_a, reviewer_b):
     protocol, _ = baseline(root)
     left, a = sealed_matrix(root, manifest_path, reviewer_a)
     right, b = sealed_matrix(root, manifest_path, reviewer_b)
+    matrices = [{"path": path, "sha256": digest(safe(root, path).read_bytes())}
+                for path in (reviewer_a, reviewer_b)]
+    return _compare_checked(left, a, right, b, replay, protocol, matrices)
+
+
+def _compare_checked(left, a, right, b, replay, protocol, matrices):
+    """Unchanged initial-agreement arithmetic for already validated matrices."""
     require(left["reviewer"]["id"] != right["reviewer"]["id"], "Repeated reviewer")
     require(left["reviewer"]["session_id"] != right["reviewer"]["session_id"], "Repeated session")
     thresholds = protocol["thresholds"]
@@ -420,8 +427,7 @@ def compare(root, manifest_path, reviewer_a, reviewer_b):
                            "exact_authority_backed_incorrect_model_judgments")}
     return {"schema": SCHEMA, "round_id": left["round_id"],
             "package_sha256": left["package_sha256"],
-            "matrices": [{"path": path, "sha256": digest(safe(root, path).read_bytes())}
-                         for path in (reviewer_a, reviewer_b)],
+            "matrices": matrices,
             "reviewers": [left["reviewer"], right["reviewer"]],
             "same_model": left["reviewer"]["model"] == right["reviewer"]["model"],
             "interpretation": "Operational agreement only; no independent expert validation inferred.",
@@ -433,6 +439,90 @@ def compare(root, manifest_path, reviewer_a, reviewer_b):
             "scientific_calibration_passed": False,
             "status": "pending_adjudication" if passed else "failed_initial_gate",
             "remaining_90_authorized_by_result": False, "expansion_authorized": False}
+
+
+def compare_v4(root, *, manifest_pin, reviewers):
+    """Compare two externally pinned original v4 seals; never issue bindings.
+
+    Issue220/228/267, 2026-12-01. The fixed maintained sealer replays each
+    complete original ten-case set. Distinct bound identities and roots do
+    not establish blind independence or attest a live reviewer process.
+    """
+    import seal_m5_round03_initial_20261116 as initial
+
+    reader = initial.binding.Reader(root)
+    manifest = reader.json(manifest_pin)
+    replay = verify(reader.root, manifest_pin["path"])
+    protocol, _ = baseline(reader.root)
+    helper_path = "scripts/adhoc/calibration_round_20261116.py"
+    frozen = {item["path"]: item for item in manifest["files"]}
+    require(helper_path in frozen and frozen[helper_path]["sha256"]
+            == digest(Path(__file__).read_bytes()), "Comparison implementation is not frozen")
+    for item in manifest["files"]:
+        reader.raw({key: item[key] for key in ("path", "sha256")})
+    initial.binding.closed(reviewers, {"reviewer-a", "reviewer-b"}, "v4 comparison reviewers")
+    roots = []
+    for slot in ("reviewer-a", "reviewer-b"):
+        item = initial.binding.closed(reviewers[slot], {"root", "seal"}, "v4 original seal reference")
+        original_root = Path(text(item["root"], "original reviewer root"))
+        require(original_root.is_absolute() and ".." not in original_root.parts
+                and str(original_root.resolve()) == item["root"] and original_root.is_dir(),
+                "Original reviewer root must be exact")
+        initial.binding.pin(item["seal"])
+        roots.append(original_root)
+    require(not roots[0].is_relative_to(roots[1]) and not roots[1].is_relative_to(roots[0]),
+            "Original reviewer roots overlap")
+    checked, matrices, labels, inputs = [], [], [], []
+    common_selector = None
+    for slot, original_root in zip(("reviewer-a", "reviewer-b"), roots, strict=True):
+        seal_pin = reviewers[slot]["seal"]
+        source = initial.binding.Reader(original_root)
+        document = source.json(seal_pin)
+        require(document["manifest"] == manifest_pin and document["reviewer_slot"] == slot
+                and document["review_profile"] == initial.binding.local.adapter.PROFILE,
+                "Original seal profile/manifest/slot differs")
+        initial.binding.pin(document["selector"])
+        if common_selector is None:
+            common_selector = document["selector"]
+        require(document["selector"] == common_selector,
+                "Original seals use different execution selectors")
+        require(source.json(manifest_pin) == manifest, "Original frozen manifest differs")
+        result = initial.check_v4(original_root, seal_pin=seal_pin)
+        require(result["status"] == "V4_INITIAL_SEAL_CHECKED_NOT_ADMITTED"
+                and result["cases"] == 10 and result["authored_axes"] == 60
+                and result["native_admission"] is False and result["scientific_approval"] is False
+                and result["calibration_credit"] == result["production_credit"] == 0
+                and result["canonical_persistence"] == "not_attempted",
+                "Unexpected complete v4 seal check")
+        actual, matrix, receipt_pin = initial._v4_outputs(original_root, seal_pin)
+        require(actual == document and result["seal"] == seal_pin
+                and result["matrix"] == document["matrix"] and result["receipt"] == receipt_pin,
+                "Original v4 seal changed during comparison")
+        source.json(document["matrix"])
+        source.json(receipt_pin)
+        for item in document["inputs"]:
+            source.raw(item)
+        labels.append(validate_matrix(original_root, manifest_pin["path"], matrix))
+        matrices.append(matrix)
+        checked.append({"slot": slot, "root": str(original_root), "seal": dict(seal_pin),
+                        "matrix": dict(document["matrix"]), "receipt": receipt_pin,
+                        "original_saved_at": document["saved_at"], "check": result})
+        inputs.append((source, document))
+    result = _compare_checked(matrices[0], labels[0], matrices[1], labels[1], replay, protocol,
+                              [{"root": item["root"], **item["matrix"]} for item in checked])
+    for source, document in inputs:
+        initial._v4_recheck(source.root, document)
+        source.recheck()
+    reader.recheck()
+    require(digest(Path(__file__).read_bytes()) == frozen[helper_path]["sha256"],
+            "Comparison implementation changed")
+    return {**result, "schema": "edgemech-v4-initial-comparison/v1",
+            "review_profile": initial.binding.local.adapter.PROFILE,
+            "manifest": dict(manifest_pin), "selector": dict(common_selector), "original_seals": checked,
+            "scope": "complete_original_initial_comparison_not_final_calibration",
+            "interpretation": "Operational agreement between externally bound reviewer records; blind independence and live process identity are not inferred.",
+            "native_admission": False, "scientific_approval": False,
+            "calibration_credit": 0, "production_credit": 0}
 
 
 def main():
@@ -455,6 +545,13 @@ def main():
     comparison.add_argument("--reviewer-a", required=True)
     comparison.add_argument("--reviewer-b", required=True)
     comparison.add_argument("--output", required=True)
+    v4 = sub.add_parser("compare-v4")
+    v4.add_argument("--manifest", required=True)
+    v4.add_argument("--manifest-sha256", required=True)
+    for slot in ("reviewer-a", "reviewer-b"):
+        for field in ("root", "seal", "seal-sha256"):
+            v4.add_argument("--" + slot + "-" + field, required=True)
+    v4.add_argument("--output", required=True)
     args = parser.parse_args()
     try:
         if args.command == "freeze":
@@ -465,6 +562,14 @@ def main():
                 write(args.root, args.output, result)
         elif args.command == "save-matrix":
             result = save_matrix(args.root, args.manifest, args.matrix, args.output)
+        elif args.command == "compare-v4":
+            result = compare_v4(args.root, manifest_pin={"path": args.manifest,
+                                "sha256": args.manifest_sha256}, reviewers={
+                slot: {"root": getattr(args, slot.replace("-", "_") + "_root"),
+                       "seal": {"path": getattr(args, slot.replace("-", "_") + "_seal"),
+                                "sha256": getattr(args, slot.replace("-", "_") + "_seal_sha256")}}
+                for slot in ("reviewer-a", "reviewer-b")})
+            write(args.root, args.output, result)
         else:
             result = compare(args.root, args.manifest, args.reviewer_a, args.reviewer_b)
             write(args.root, args.output, result)
