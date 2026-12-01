@@ -1,0 +1,51 @@
+{
+  "purpose": "Hash-only provenance for one private format projection of retained occurrence evidence into a prospective inspection-context draft.",
+  "date_utc": "2026-12-01",
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "source_beforeimage_sha256": "b77753cd10196ee4ec57e6b2beb6a3bd907e736c382cb1844697d21082810374",
+  "source_beforeimage_executed": false,
+  "preuse_finding_sha256": "0ba680194d43bf6701caf2b3129737034afde8c1393c59e391dc6022ac34cdd8",
+  "source_successor_sha256": "d7e6d73931383bd1f598ffa0ac0e3422005a46767eba9aa75d43da70acab8006",
+  "correction_handoff_sha256": "587ef8e35278c723981dc6d607f9c73cf9f45acf3276327a4e3cd7329630688a",
+  "source_review_sha256": "decdee283363df9f6e31ea27e87aef5f8d1e6487cbb19013f5c495e91ab77278",
+  "correction": "Only named raw projection inputs use the existing reviewed 16 MiB regular-file reader. The 2 MiB metadata bound and all data-projection logic remain unchanged.",
+  "retained_guard_controls": 9,
+  "actual_receipt_sha256": "e7e0e533a2d26e4bd4300f6056711debe01b47e5777179ac21f6020b81efe9c8",
+  "actual_handoff_sha256": "d7ff61a2e759090e7d5fef42a400252131b828932170a2e5175fbbe4db1ced93",
+  "independent_readback_sha256": "77273bc78ecfe20ed0e99a4e104fcc1de691c58c2263d28b1d5e989685d34869",
+  "actual_executions": 1,
+  "exit_code": 0,
+  "stderr_bytes": 0,
+  "preserved": {
+    "original_canonical_evidence": 13,
+    "original_source_records": 11,
+    "six_axis_judgments": 6,
+    "original_findings": true,
+    "original_source_bytes": true,
+    "unknown_inspection_times": "Explicit null with basis; no reconstructed historical time."
+  },
+  "format_delta": "Two previously disclosed context-paper applicability links plus explicit prospective format, input pointers, authoring clocks and notes. All original judgments and evidence objects remain unchanged.",
+  "output_scope": {
+    "output_files": 11,
+    "nonpaper_context_entries": 8,
+    "nonpaper_capabilities": 0,
+    "pending_literal_paper_slots": 3,
+    "pending_object_authority_slots": 2
+  },
+  "limits": "These slots are not whole-case completeness. Exact packet/source-fidelity proof and separately bound relation proof remain necessary, alongside coherent runtime, policy and protocol inputs. The incomplete templates are not runnable case input.",
+  "native_calls": 0,
+  "parser_calls": 0,
+  "new_quote_words": 0,
+  "source_acquisition": false,
+  "canonical_save": false,
+  "native_admission": false,
+  "scientific_approval": false,
+  "calibration_credit": 0,
+  "production_credit": 0,
+  "merge": false,
+  "private_preservation": "Exact executed helper bytes, beforeimage, inputs, outputs and receipts remain private under repository scripts/adhoc captures. No historical execution was reconstructed and no private operational paths or bodies are published here."
+}

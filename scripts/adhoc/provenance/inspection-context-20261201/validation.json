@@ -1,0 +1,178 @@
+{
+  "actual_installed_shared_commit": "d1d3ac010da3998a3914b97aa6bbdfccab496674",
+  "actual_receipts": {
+    "build": "bdf7d492330766e8f129532cfcfb800ba145f05481dfcbdaa687ae65b4819445",
+    "build-readback": "66857d6c46d1d28e3cfbf2146b3e89c9c6c7601a763b3b61e109bbe54e9d35ad",
+    "contracts": "a83e48b4ab9b042fa36ebefd5af7f9918cb8c30830732abe7d8d2d0281118752",
+    "full": "2b493f0f2707353c98e945eadedf743f6be264b585ef663b7903dfb396179cbd",
+    "lint": "f9b77935e7b9707d07d0c57dbea985adb9a60861f6a7634ae3c0209b95ce072c",
+    "placement": "2536561ab5e7cd1c6ea6c3ee23a509208da36739542ef4cc8edab12c0b1c8aaa",
+    "preflight": "c0d6da7c7ab776199cd77fd3d203256cdfb0961cf3614d78b38cd0011bdee4ef",
+    "snapshot": "a1fdebcd0a02dc6b4cddd2292e5b412dbe2e9a1d55d2a57ab34e8d4674693bf9"
+  },
+  "base_commit": "02a3c8738c9f70e3e19e5958094414d3d120c69f",
+  "build_exit": 0,
+  "build_stderr": "37450 retained bytes of build output; not empty.",
+  "calibration_credit": 0,
+  "canonical_files_preserved": 14,
+  "canonical_save": false,
+  "chronology": "Owner source review and preflight/snapshot preceded the source author late plan. That plan and its historical-companion pointer error remain unchanged with additive corrections; no execution or review time was reconstructed.",
+  "chronology_addendum_sha256": "69efb5c7597dbffbef9bf0e0baa8c35b89b5ec34f99bf864ae1b45ab6a607beb",
+  "contract_origin_label": "Historical sixteen-file contract origin remains separate from the actual installed dependency commit.",
+  "contracts": 16,
+  "edge_installed": false,
+  "edge_wheel_import": true,
+  "focused": {
+    "contrast_result_sha256": "16ad275746265fbf66f26e6a20a668d56be68bae59d3fd054152939975aca2e4",
+    "meaningful_guard_removals": 9,
+    "passed": 101,
+    "receipt_sha256": "4378ab25264b4da6ae11b1de8f426b61a8792a65ae64999be48fdc1b2e26382b",
+    "seconds": 11.48,
+    "unmodified_controls": 10
+  },
+  "full_suite": {
+    "exit_code": 0,
+    "passed": 3270,
+    "seconds": 472.79,
+    "stderr_bytes": 0
+  },
+  "installed_shared_files_preserved": 343,
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "lint_exit": 0,
+  "merge": false,
+  "native_admission": false,
+  "new_source_acquisition": false,
+  "package_artifacts": {
+    "edgemech-0.1.0-py3-none-any.whl": {
+      "bytes": 150302,
+      "sha256": "86093ca13dc88721b91860f6b986cc6a8bebd28605b12f74cbad639f21668854"
+    },
+    "edgemech-0.1.0.tar.gz": {
+      "bytes": 926441,
+      "sha256": "44c95afc4b8e48dbcb7a828f37754426517974d7745dbeb643e2b01c00bf7cc1"
+    }
+  },
+  "package_readback_sha256": "6db5e09e7e75294cfae275eb0891f8c017cd0d2cb2a4751060fd489ef9faa9da",
+  "preserved_findings": {
+    "historical_plan_companion": "1eca378279e4a2ed2caf2e4a6b68fad1b7b0a6da6aa154fd44839788c9416ad9",
+    "public_receipt_transcription": "054b6193ed232e8e60d522f23f67dee60e428cf4e44427f08e351df8ebc8caf8",
+    "timestamp_precision": "9edfe174df9dc9be5b5219bd183cdd0745cd00204af4988f1961c03820739f7c"
+  },
+  "private_provenance": "Exact producers, original beforeimages, commands, retained failures and native streams remain private; hashes identify historical evidence without replaying it.",
+  "producer_sha256": "f920c56966660988db41326f42e5ca615e4bc18c6c6fa7b22de9b9c49e9be402",
+  "production_credit": 0,
+  "public_plan_delta": "Only final validation status text; executable, test and contrast bytes unchanged.",
+  "purpose": "Prospective inspection-context adapter source and completed offline validation; issues220/228/267.",
+  "quotation_allocations_changed": false,
+  "recorded_at_utc": "2026-12-01T12:46:08.276985+00:00",
+  "reviews": {
+    "companion_correction": "894447cc61a262b26ee02ba7f43a459894d55287419676a76af637e36718d626",
+    "final_validation": "2fe86b64cfdace1e0df06b7da8fbc52bae3daa1b9eb761b4315086a3a68f765f",
+    "four_file_source": "5646765ad7e98a3fdcb1c3283606866241c5cd96d90d319c3b5089ab79343fd5",
+    "runner_and_finite_stages": "c5c28cfab022ade7c09107249d208f60aaec2e8a772cb5d454178f03401ed705"
+  },
+  "scientific_approval": false,
+  "sdist_source_files": 303,
+  "shared_reinstalled": false,
+  "snapshot_sha256": "f8d2816b6522fc67757ae4475b1cd5ee530bc8f40e9524186711ea61115f057b",
+  "source_files": 670,
+  "source_sha256s": {
+    "scripts/adhoc/contrast_inspection_context_20261201.py": "3d894a26aefcadaad63aa57969f6627e04e0b4a9f64ce9ad50e98f2aa3ca2972",
+    "scripts/adhoc/provenance/inspection-context-20261201/retained-component-evidence.json": "7fc2e304216568a2721c79fd944c4e1b8e901ca5e241e23d1354aba3295e0c3c",
+    "src/edgemech/occurrence_review_v4.py": "4f54ef84bfab7948694a3a2172e3d2f711ddadb43074a35d5a9c11ac7bf9e190",
+    "tests/test_occurrence_review_v4.py": "495a391aa117c3be04083cf90b91e2c40d07c7b27b969df0c1bf863d9536ba8d"
+  },
+  "streams": {
+    "build": {
+      "stderr": {
+        "bytes": 37450,
+        "sha256": "c990ef22dfe43b30bdacb57a65811ea8a4a5cfab05602c0f59c0d6c758ddd732"
+      },
+      "stdout": {
+        "bytes": 1450,
+        "sha256": "57c2d2ff02ab568a819fe37ba6ad762b6a4eca5b2f00feb77262df17095f03fc"
+      }
+    },
+    "build-readback": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3381,
+        "sha256": "65ba8d9592c0fb04ad9bb8d8b447f4a2458a635089ab276d1a1b56438c5676a4"
+      }
+    },
+    "contracts": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1152,
+        "sha256": "578a850077ceeb9e09db527ffc5ff7743f6888c3ca985adf597978ea889df838"
+      }
+    },
+    "full": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 5102,
+        "sha256": "ff12c6fd808dfff7673a22e4e8b963d44990c9a3df9779e44390853425583357"
+      }
+    },
+    "lint": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1105,
+        "sha256": "677bb4b2c2ceacf4d7902336b7286c94b99f083c555abcd3ff2cbdcf9b9ad14c"
+      }
+    },
+    "placement": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1629,
+        "sha256": "9aa6ef98f6881db282405eab702187a61dde9092c908466eb1c8ccfdef1265e6"
+      }
+    },
+    "preflight": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 259,
+        "sha256": "7dd3b38cb6b2060976b262963a1b6574539712affa0ef73859f0d0f1147039b5"
+      }
+    },
+    "snapshot": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 274,
+        "sha256": "9c9ddc81821aa296498c1f23fe28b0cb1772b8be665f06a8162611b1b2020051"
+      }
+    }
+  },
+  "tested_plan_sha256": "ddb432f3bc7597a9637012467039de73a53dbce434594e305af25ffcc86ff89d",
+  "validation_helpers": {
+    "command_receipt_and_private_capture": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8",
+    "package_reader": "883fa43aa3e1c23d907d92aafa6ebf843964843b54864e9b7196f27dd1210ef3",
+    "runner": "d88b97bcbd7b776ab485e789a7df83368341d357448ceeb42b2272604f4c3220"
+  },
+  "wheel_package_files": 35
+}
