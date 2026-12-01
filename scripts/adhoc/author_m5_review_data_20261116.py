@@ -194,15 +194,28 @@ def assemble_v4(root, *, selector_pin, manifest_pin, spec_pin, output):
     """
     import scientific_review_binding_20261201 as binding
 
-    adapter = binding.local.adapter
     reader = binding.Reader(root)
     selector, manifest, files = binding._selector(reader, selector_pin, manifest_pin)
+    authored = binding.closed(reader.json(spec_pin), V4_SPEC_FIELDS, "v4 authored spec")
+    slot = authored["reviewer_slot"]
+    rounds.require(slot in selector["reviewers"], "Unknown reviewer slot")
+    return _assemble_v4(reader, selector_pin=selector_pin, manifest_pin=manifest_pin,
+                        spec_pin=spec_pin, output=output, selector=selector,
+                        manifest=manifest, files=files, authored=authored,
+                        declaration=selector["reviewers"][slot])
+
+
+def _assemble_v4(reader, *, selector_pin, manifest_pin, spec_pin, output, selector,
+                 manifest, files, authored, declaration, stage_context_pin=None):
+    """Shared canonical construction after fixed-stage selection; no trust issuance."""
+    import scientific_review_binding_20261201 as binding
+
+    adapter = binding.local.adapter
     actual_helper = rounds.digest(Path(__file__).read_bytes())
     rounds.require(AUTHOR_HELPER in files
                    and files[AUTHOR_HELPER]["sha256"] == actual_helper,
                    "V4 author must be in the frozen runtime")
     reader.raw({"path": AUTHOR_HELPER, "sha256": actual_helper})
-    authored = binding.closed(reader.json(spec_pin), V4_SPEC_FIELDS, "v4 authored spec")
     rounds.require(authored["review_profile"] == adapter.PROFILE
                    and authored["assessment_representation"] == "canonical",
                    "Explicit v4 canonical assessment representation required")
@@ -211,8 +224,6 @@ def assemble_v4(root, *, selector_pin, manifest_pin, spec_pin, output):
     case = selected[0]
     original = next(c for c in manifest["cases"] if c["case_id"] == case["case_id"])
     slot = authored["reviewer_slot"]
-    rounds.require(slot in selector["reviewers"], "Unknown reviewer slot")
-    declaration = selector["reviewers"][slot]
     namespace = Path(declaration["namespace"])
     rounds.require(str(reader.root) == declaration["workdir"], "Wrong reviewer root")
 
@@ -382,8 +393,19 @@ def assemble_v4(root, *, selector_pin, manifest_pin, spec_pin, output):
                "inspection_construction_checked": True, "canonical_persistence": "not_attempted",
                "native_admission": False, "scientific_approval": False,
                "calibration_credit": 0, "production_credit": 0}
+    if stage_context_pin is not None:
+        receipt["stage_context"] = copy.deepcopy(stage_context_pin)
     rounds.write(reader.root, receipt_path, receipt)
     return receipt
+
+
+def assemble_adjudication_v4(root, *, selector_pin, manifest_pin, context_pin, spec_pin, output):
+    """Construct only a pending adjudication draft using separately pinned stage inputs."""
+    import scientific_adjudication_v4_20261201 as adjudication
+
+    return adjudication.assemble_pending(
+        root, selector_pin=selector_pin, manifest_pin=manifest_pin,
+        context_pin=context_pin, spec_pin=spec_pin, output=output)
 
 
 def main():
