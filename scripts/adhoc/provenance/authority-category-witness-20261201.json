@@ -1,0 +1,229 @@
+{
+  "actual_edge_final_validation": {
+    "actual_runtime_readback_sha256": "46633e505e3fcc72c162aaf85661c6f060e5cc45179ed85396017a392f687d11",
+    "artifacts": {
+      "edgemech-0.1.0-py3-none-any.whl": {
+        "bytes": 143811,
+        "sha256": "56e9ba590dd4416370ac2a92992fefaed363e16c2f405a9143b20a57e4c9356f"
+      },
+      "edgemech-0.1.0.tar.gz": {
+        "bytes": 914788,
+        "sha256": "c2d1f3d8eb3e4998029c0e7e3ee7aa7fffaf2ed4f694f6429ba3d17382de60f3"
+      }
+    },
+    "build": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:24:59.870331+00:00",
+      "receipt_sha256": "744648b49530e9753f561014ab16bed6b2da2f72303f69f0c64d3613707a434f",
+      "stderr_sha256": "66a16a6ee52fd267e080763b71b55c54510c043eaed6c39ce0b861a70b3fb063",
+      "stdout_sha256": "a4fdbb09fdbfef19a3598ff3069b96f61d57c91df1cd33c12772d5b826a10b05"
+    },
+    "build_readback": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:25:24.184502+00:00",
+      "receipt_sha256": "5ba7767acf8f8d16af04e2b2ad9d4e0b0a3f1e11cdf3c4a66c123b0e7bc4d5a3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "34cfef418099b698c3ecfea5ba2e667af9084a75a62d52d5ece4695c1a651b6f"
+    },
+    "contracts": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:17:16.313503+00:00",
+      "receipt_sha256": "1504374cfe39293222f8c884597c516518a95cf34afb61504fabbd057f6a29a7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2d9b5f51d406c230c79a996ade9dd326a5ccc6392482fabb98b37042f44de426"
+    },
+    "edge_archive_import": true,
+    "edge_installation": false,
+    "full_suite": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:24:25.039890+00:00",
+      "receipt_sha256": "34c1afa5e1cb7ffdbbf9a98481b441ea01320c19778013b61102c485957cc2ff",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "89a9998400754c9013f1aece59ec77a2e5e17f4948613bea5b63400bf1ee9384"
+    },
+    "full_summary": {
+      "passed": 3169,
+      "seconds": 447.42,
+      "summary": "3169 passed"
+    },
+    "future_reporting_additions_absent_tested_archives": {
+      "sdist": true,
+      "wheel": true
+    },
+    "independent_final_readback_sha256": "4d3d3a768c51cbd910786b2fdd7e9799a57cbea1a6206d5ee22e12d67bd5ca67",
+    "installation": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:14:09.493696+00:00",
+      "receipt_sha256": "e5b8885ac8bb43cfa6bae680bd4f1a4874d41fd9ba50a500a2d59d52d1dea9b9",
+      "stderr_sha256": "010b3f2066832d697c5924c1d79062bcf1b8d67fdda8a8eb62ef6192648071dc",
+      "stdout_sha256": "75a316cf76b511ab5baa4230bd972c0ad46757d224e052d611cc2fcffe576e2a"
+    },
+    "installed_observation_sha256": "76499b20a5d5e59ab81409b184646351c2ed9de45b4d3e921b0c2b76adade101",
+    "lint": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:17:05.508364+00:00",
+      "receipt_sha256": "2a87123bf994028b071f03059f0eb4a0ec45e4af0bd219bb693a51423f1cfbc1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "1fcf3b827625b70350198155e7c912fb1a91af8e0a69ed9ed409841fff9d23ab"
+    },
+    "package_readback_sha256": "a99052c72e6133f422aeae849ddfde7110bc2170f83d6224958836bfa1cb8fd7",
+    "placement": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:16:39.350932+00:00",
+      "receipt_sha256": "78695cd1dd42d56ab838f37c2e4c77a50b839e363517d930124acd4d0bd23b27",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e9918e72414bb9cd7e3c82a61079d20c595ee210d902bd55bbd74464ccaf28fb"
+    },
+    "preflight": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:13:50.721315+00:00",
+      "receipt_sha256": "529273e13f7403fe45d9ef52893ce181de499653003cf5ff933dcb79a630f150",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a402b1d4cd567fb7ad2a510d8428384ed04c4a17d5b50892af990bc901e03e3f"
+    },
+    "runtime_readback": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:15:59.957233+00:00",
+      "receipt_sha256": "7065ea276be514570138399a7b49c30f7ce090883b987dc922e0e2a33ecbd875",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b847f7a9e7b4bff84f34a073156c2a7fe430860fb4f0464f7162be1f26f627b0"
+    },
+    "sdist_equal_source_files": 300,
+    "sdist_members": 323,
+    "shared_isolated_installation": true,
+    "snapshot": {
+      "actual_exit": 0,
+      "finished_at_utc": "2026-12-01T10:16:17.756859+00:00",
+      "receipt_sha256": "6f2d9ef6c1367c7a5236da8910140ef50216a05312ecc052ce7af8cd35997915",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "1f6374d547e90639e16df80a578d2b019f78bfb06ec7b6f7fa6ab1e3587a1130"
+    },
+    "snapshot_sha256": "32a00fb1de2069beb1104d6bd9c8d0983a30e76c14e3c826376ddeed8d41ac37",
+    "wheel_equal_package_files": 34,
+    "wheel_members": 39
+  },
+  "actual_inputs_sha256": "dedf27bff0096783a2fe3395eac12ebd8a2c0a7678cd0c2f48557d2784827b0e",
+  "calibration_credit": 0,
+  "canonical_files": 14,
+  "encoding_repair_handoff_sha256": "5cffed738c6516c24168cb790edacd54392ac992cbf87c470c0d6f1928d469a3",
+  "encoding_review_sha256": "d29c40bf56d1907fa2afe27367f80a003afd5cbf3e3fe6c9339368bbdd374ac2",
+  "hosted_shared_ci_dated_observation": {
+    "checks": [
+      {
+        "conclusion": "",
+        "name": "pytest",
+        "status": "IN_PROGRESS"
+      },
+      {
+        "conclusion": "SUCCESS",
+        "name": "isolated-contracts",
+        "status": "COMPLETED"
+      },
+      {
+        "conclusion": "SUCCESS",
+        "name": "candidate-contracts",
+        "status": "COMPLETED"
+      },
+      {
+        "conclusion": "SUCCESS",
+        "name": "id-label-contract",
+        "status": "COMPLETED"
+      },
+      {
+        "conclusion": "FAILURE",
+        "name": "public-fleet",
+        "status": "COMPLETED"
+      },
+      {
+        "conclusion": "SUCCESS",
+        "name": "embedding-projection",
+        "status": "COMPLETED"
+      },
+      {
+        "conclusion": "FAILURE",
+        "name": "fleet-audit",
+        "status": "COMPLETED"
+      },
+      {
+        "conclusion": "SUCCESS",
+        "name": "history-round-trip",
+        "status": "COMPLETED"
+      }
+    ],
+    "failure_code": "producer_untrusted",
+    "failure_receipt_sha256": "a9ddc8ea0f95ca67a24eff5bef5372ea9b970a75098af000f6cd066acbef1777",
+    "failure_stage": "protected_runtime",
+    "head": "d1d3ac010da3998a3914b97aa6bbdfccab496674",
+    "observed_at_utc": "2026-12-01T10:14:53.285109+00:00",
+    "receipt_sha256": "69f6ee5e76d97f01742273be26261ffed44395dac687488e49bbed6c4e94240c"
+  },
+  "implementation_and_dependency_files": {
+    "docs/plans/authority-category-witness-successor-20261201.md": {
+      "bytes": 5275,
+      "git_mode": "100644",
+      "sha256": "00ea27ad5e3e06e2ad4133b0188c26bf85f8ff1a8db2184cd05eae728da823bb"
+    },
+    "pyproject.toml": {
+      "bytes": 921,
+      "git_mode": "100644",
+      "sha256": "7ddb7770c7eb4c45839ff9fa7720117bbd8c337e727b8808a947635084c923c3"
+    },
+    "scripts/adhoc/contrast_authority_category_witness_20261201.py": {
+      "bytes": 5823,
+      "git_mode": "100644",
+      "sha256": "8114e1077de941f45c333724bcc3288492d07ff453620668e0312e38b22c24fa"
+    },
+    "src/edgemech/authority_category_witness_composition.py": {
+      "bytes": 17938,
+      "git_mode": "100644",
+      "sha256": "3cc05e577dd15279081f1dd7f7a9f1526968bb280add9e248ad19f2a27508af9"
+    },
+    "src/edgemech/occurrence_review_v3.py": {
+      "bytes": 35976,
+      "git_mode": "100644",
+      "sha256": "e45ec67cfdf8fb1e2a9f9a5f19a95e072a91410bca27f5e080435be3a8447018"
+    },
+    "tests/test_authority_category_witness_composition.py": {
+      "bytes": 21529,
+      "git_mode": "100644",
+      "sha256": "0c41ce54c222a8079e7b0a5581ed60a5599b9c60c27762461185dab7df645972"
+    },
+    "tests/test_occurrence_review_v3.py": {
+      "bytes": 15009,
+      "git_mode": "100644",
+      "sha256": "2616e4ce9370f5790fd86abfb42fffb8a46e37d4456e9d2847762bd6898408a8"
+    },
+    "uv.lock": {
+      "bytes": 630692,
+      "git_mode": "100644",
+      "sha256": "72707410cd3e3f64bd72fdccc01ad8639c3da0e41ff188b8c81e07f1c0b2fd20"
+    }
+  },
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "merge": false,
+  "native_admission": false,
+  "preflight_failure_receipt_sha256": "1d5c2affdbec9557e5569683aba6870edb095747918e303341f99992ba8902e9",
+  "production_credit": 0,
+  "runtime_transition": {
+    "after_sha256": "82160511fd9dc410ceb53efa8e4745eb237d852d9678e9dd9b989b738fcb1d8d",
+    "before_sha256": "6e8b794da30de267fd8618cc91141593a9f4534f98578e5627ae1746ec182f87",
+    "component": "shared_category_qualification",
+    "historical_runtime_sha256": "4773cce2747b86f6afd4b62ce657339a5318ff35f962707bcc2ab048581e0884",
+    "prospective_runtime_sha256": "cc72f8092e88580b146f688d19495fc19851f24703d3d1d4d2a599e12a5292d9"
+  },
+  "scientific_approval": false,
+  "shared_baseline_sha256": "b29a606c8d4f253ced2b3d049af552813ae6188a49c9c0087ca04013b3dc6584",
+  "shared_commit": "d1d3ac010da3998a3914b97aa6bbdfccab496674",
+  "shared_final_readback_sha256": "441b33e12022a8cca16379fa344f0a9bea9be4b6b3d3fedeee47046389e6f0a9",
+  "shared_pr": "https://github.com/CultureBotAI/culturebotai-claw/pull/1358",
+  "shared_published_readback_sha256": "ac22a76492648d9f0372faeaa050157314ebd1311509ed0a85cbf89e8abe645b",
+  "shared_source_ref": "9f9257ad32099933b9c7292ea3df74aff2025ede",
+  "source_base": "90a6b4c80883594d0f52dc352f06753482eff88c",
+  "source_focused_handoff_sha256": "66007122635bb39204b0f082424a866334e76a5e5ce77b4b4beb11e4c12f62cb",
+  "status": "ACTUAL_LOCAL_INSTALLED_PACKAGE_VALIDATION_PUBLICATION_CANDIDATE",
+  "validation_source_count": 663
+}
