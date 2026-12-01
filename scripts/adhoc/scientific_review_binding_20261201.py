@@ -285,6 +285,19 @@ def validate(root, *, selector_pin, manifest_pin, case_binding_pin):
                    and str(reader.root) == selector["reviewers"][reviewer["slot"]]["workdir"]
                    and reviewer["model"] not in {"unknown", "configured_default"},
                    "Reviewer namespace/model differs")
+    return _replay_case(reader, selector["runtime"], selector_pin, manifest_pin,
+                        case_binding_pin, binding, case, manifest)
+
+
+def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
+                 case_binding_pin, binding, case, manifest):
+    """Shared replay after a fixed stage has checked its own closed identity.
+
+    The initial entrypoint above still admits exactly A/B. The separate
+    adjudication entrypoint checks its own frozen stage and original context.
+    This internal function neither chooses a role nor issues trusted inputs.
+    """
+    reviewer = binding["reviewer"]
     for key in ("review", "proofs", "anchors", "registration"):
         pin(binding[key])
         path = Path(binding[key]["path"])
@@ -344,7 +357,7 @@ def validate(root, *, selector_pin, manifest_pin, case_binding_pin):
                    and registration["storage_authorization"] is None
                    and registration["git_head"] is not None,
                    "Foundation permits validation only")
-    runtime_sha = digest(selector["runtime"]["local_actions"])
+    runtime_sha = digest(expected_runtime["local_actions"])
     local._authorize("validate", reader.root, review, anchors, registration,
                      binding["registration_sha256"], binding["anchors_sha256"], runtime_sha)
     result = local.adapter.validate_occurrence_review(
@@ -354,7 +367,7 @@ def validate(root, *, selector_pin, manifest_pin, case_binding_pin):
     mapping = _mapping(review, sidecar, result, manifest, case)
     rounds.verify(reader.root, manifest_pin["path"])
     reader.recheck()
-    rounds.require(selector["runtime"] == runtime_manifest(), "Runtime changed during validation")
+    rounds.require(expected_runtime == runtime_manifest(), "Runtime changed during validation")
     local._authorize("validate", reader.root, review, anchors, registration,
                      binding["registration_sha256"], binding["anchors_sha256"], runtime_sha)
     return {"status": "TRUSTED_BINDING_REPLAYED_NOT_ADMITTED", "case_id": case["case_id"],
