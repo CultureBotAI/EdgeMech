@@ -1,0 +1,106 @@
+{
+  "status": "PASS_ENGINEERING_VALIDATION_NOT_ADMITTED",
+  "date": "2026-12-01",
+  "issues": [220, 228, 267],
+  "base_commit": "043f4ac0a7164e862ffe799b0764c4b27bb89fdc",
+  "source_scope": {
+    "unchanged_base_files": 679,
+    "tested_snapshot_files": 682,
+    "canonical_files_preserved": 14,
+    "installed_shared_files_preserved": 343,
+    "snapshot_sha256": "a6ceda3f6867a7f828c07782eb408c07b89feea9e50f8e1194097d79f7eeaaba",
+    "focused_handoff_sha256": "11a5f728a323d9eda729953ca46a5f0524cbaca5eb64b20dc1ea2284880e4075",
+    "source_files": {
+      "scripts/adhoc/intake_occurrence_profile_inputs_20261201.py": "6620a62c108924833e708ab130cce5cdff029ce5013001a5e17a9f0f0d160d31",
+      "tests/test_intake_occurrence_profile_inputs_20261201.py": "8ba81ff5ac76ffdd872b725af67f9683690bbc5a5913d90764af3d1ec2ff9567",
+      "docs/plans/occurrence-input-intake-20261201.md": "8095f5ad8a74247888147e03abe99e7b5ba2cc51f8f8b65a1519e8f3036a3393"
+    },
+    "later_companion": "This hash-only reporting file is separately reviewed metadata outside the tested 682-file snapshot and its archives."
+  },
+  "focused": {
+    "passed": 29,
+    "pytest_seconds": 9.83,
+    "receipt_sha256": "fb9c8d13f2abfe0cb1cea62eb826f3795e850d9dd9315896aaf506e317e93775",
+    "stdout_sha256": "78c956344bec1a9bbebb7ce5e3233780db65a18ff1ef37cf50b56c8fb52d7db9"
+  },
+  "contrasts": {
+    "processes": 6,
+    "expected_guard_failures": 2,
+    "successful_processes": 4,
+    "receipt_sha256": "8f0818b411fbaa8bc4f84ff057b5081e14b374971ac655b2866302355a813647",
+    "report_sha256": "5b91299d951a7983bd9e6b8c2bfdf71e3ed7b6319cda2e3f9ddf968e4a0af95d",
+    "meaning": "Removing lease-entry reinspection permits forbidden output before a later refusal; narrowing interruption handling loses the failure record. Both altered versions pass valid-copy controls; the current helper passes the guard and copy controls."
+  },
+  "full_suite": {
+    "passed": 3342,
+    "pytest_seconds": 499.33,
+    "child_exit": 0,
+    "outer_exit": 0,
+    "timed_out": false,
+    "owned_group_remaining": false,
+    "postguards": "MATCH",
+    "receipt_sha256": "7288f7a493e0e710772b31f36e2d9a60e9c976897a87949cc88c222d4f534c99",
+    "stdout_sha256": "6347d203c61ddb4086d144351e381a0c6d37b80e7bd1c6eb0b89f4b66ec94450"
+  },
+  "contracts": {
+    "verified_files": 16,
+    "exit_code": 0,
+    "receipt_sha256": "98fb9d3c1297aa54b6c5814e7723892b948ef0af096f018ccc0ced42b02f9962"
+  },
+  "lint": {
+    "exit_code": 0,
+    "receipt_sha256": "90b705f5cd27865cd2fbb9d9d0a8b3573ee473d5c9e02c95601d7536da7e1a94"
+  },
+  "packaging": {
+    "offline_build_exit": 0,
+    "archive_readback_exit": 0,
+    "build_receipt_sha256": "9cfef18428d5b90c131fa02f199578fe9b91d6fa3fe9c3c72d11106bcdffd96b",
+    "build_stderr_bytes": 38064,
+    "build_stderr_sha256": "e5747f3318fe1eca5d8a3c0664fe912e7a96dbbdbec9606deb6baa9c6a03a959",
+    "build_stderr_scope": "Retained ordinary build output; successful build does not imply empty stderr.",
+    "archive_readback_receipt_sha256": "7df15e6de44a1307bf4c94ece43863932604e11ba5da7f05b9932a861592ac5f",
+    "package_readback_sha256": "dbed0053ca437b9c62ec26fc4e0f1f1cd6597ce452a2a2b385761fabfcfaa1ea",
+    "wheel_sha256": "ddf278885adc519e2939661a7f5b14d33a37df9763dd564f4d6478f854e9e73c",
+    "sdist_sha256": "2a4988005dda22706391d2a8711402375e7db9f89e5ccc5a297cb7053082db00",
+    "wheel_members": 41,
+    "wheel_source_files_equal": 36,
+    "sdist_members": 331,
+    "sdist_source_files_equal": 308,
+    "wheel_import_verified": true,
+    "edge_installed": false,
+    "shared_isolated_installation": true,
+    "shared_commit": "d1d3ac010da3998a3914b97aa6bbdfccab496674",
+    "design_document_in_archives": false
+  },
+  "actual_transport": {
+    "copied_files": 51,
+    "scientific_files": 48,
+    "control_files": 3,
+    "native_calls": 0,
+    "canonical_save": false,
+    "receipt_sha256": "1d1384971b34be451b50bc905ae4c7e0f497a4a7dbdb153e7d03fd475c979db3",
+    "completion_sha256": "4b306ba2f5d55f2769b1d82c6887edd24e00f9654fc03e4810377a1b1b90793d",
+    "independent_readback_sha256": "86ef2e5f84314c22a5fb1548f82e8f8e90a295abf9e2dd1a597a8ade37434cf4",
+    "chronology": "Focused validation preceded this transport; contrast and full-suite validation followed it. These later checks are not retrospective pre-copy authorization."
+  },
+  "independent_final_readback_sha256": "44383116a65d5990e3fb7345aae4cc9e6cdc9d9c969011d63097e61aa2e2608e",
+  "independent_final_readback_audit_sha256": "405edb967ae73a766a06368d52807c858d93a293c6070f1c53bb23ec2f51f30c",
+  "independent_final_reader_sha256": "ac25d1891765a469a690b0c42f37aa46fd4306e208448f5a7609f789eeba693c",
+  "separate_placement_stage_executed": false,
+  "retained_private_producer_sha256": {
+    "focused_runner": "4ad448249f6f36ea673cb24b0ee2ef234ef1204c93cf5ad7542966eb4c83304a",
+    "contrast_runner": "c554f9152fa6120ec556a96eaba616be91edc6460d5ef0d2d12b2123f52c1c1c",
+    "handoff_reader_before": "e664ddf2174d28fa2f299d7619ac67988b0829a4ad785d857861b521a2c33914",
+    "handoff_reader_successor": "0b3c585b893d51418d20a85258a031cedc93674f7c40217a42479dc96a75ff63",
+    "final_runner": "701b01c4d6cf3b1231e5c3e1ca70ddcdd5ea5b03af289c0a2d10c16a5b48bcb1",
+    "archive_reader": "bb3be9ccbdd962ea7b37a02ea84d42961145666df31de2700f7b82d46aada70e"
+  },
+  "preserved_reader_failure_receipts": [
+    "1865d536fdf7fafcccf116acd4b10240acb3ac00e33a20c0d53e1bb0fd180ddd",
+    "7d4c9e6bced39fe84e62a2ef54b8e26c75244397930f1fcc1fc9c813dff0772f"
+  ],
+  "private_source_scope": "The hash references identify retained private execution sources and receipts. They are distinct from the public parameterized helper and do not reproduce private inputs or action bindings.",
+  "scientific_approval": false,
+  "native_admission": false,
+  "production_credit": 0
+}
