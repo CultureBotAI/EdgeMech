@@ -8,7 +8,7 @@ dependencies = [
   "duckdb==2.0.0",
   "pyarrow==26.0.1",
   "pyyaml==6.0.3",
-  "kg-microbe-orchestration @ git+https://github.com/CultureBotAI/culturebotai-claw.git@d1d3ac010da3998a3914b97aa6bbdfccab496674",
+  "kg-microbe-orchestration @ git+https://github.com/CultureBotAI/culturebotai-claw.git@ba2d2b20f056acae000e4183272e2779bd542de3",
 ]
 
 [project.optional-dependencies]

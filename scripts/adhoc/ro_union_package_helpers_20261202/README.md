@@ -12,3 +12,7 @@ Example (unissued placeholder inputs deliberately do not execute):
 python -B <selected-helper.py> --helper-inputs <durable-reviewed-input.json> --helper-inputs-sha256 <exact-input-sha256> [retained-helper-arguments]
 
 Use the exact declared external dependencies, not inferred defaults. Do not publish private paths, identities, selected science, source bodies or private decision payloads.
+
+## Public style successor
+
+The PR282 CI run stopped at 772 Ruff errors in public helper sources. The style successor preserves historical execution hashes and the original control summaries. Current source hashes and unissued helper-input templates are rebound together. Newly dated offline checks are in `PACKAGE-INPUT-CONTROLS-02.json`; earlier control counts do not attest to the new bytes. Formatting, standard-library import placement, explicit delayed wheel imports and named unused-binding normalization preserve operation order, guards and refusal behavior. No historical helper operation or scientific suite was rerun. The shared-dependency prerequisite remains separate.

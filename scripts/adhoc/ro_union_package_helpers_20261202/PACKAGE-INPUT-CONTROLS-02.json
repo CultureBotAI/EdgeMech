@@ -1,0 +1,81 @@
+{
+  "boundary_sha256": "3da52ef1e506534ad4eeca131c6e8d0822d75952bee3831bf77709da043ee146",
+  "candidate_operations": 0,
+  "control_count": 14,
+  "controls": [
+    {
+      "case": "freeze_final_package_bound_03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "freeze_final_package_bound_03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "apply_canary_twelve_bound_02 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "apply_canary_twelve_bound_02 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "place_canary_package_bound_03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "place_canary_package_bound_03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "guard_canary_runtime_bound_02 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "guard_canary_runtime_bound_02 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "observe_canary_runtime_bound_03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "observe_canary_runtime_bound_03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "select_canary_launch03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "select_canary_launch03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "unissued record refuses",
+      "passed": true
+    },
+    {
+      "case": "execution authorization false refuses",
+      "passed": true
+    }
+  ],
+  "historical_operations_reexecuted": 0,
+  "historical_summary_preserved": true,
+  "mapping_sha256": "cf866d8a43b70612d003a87f2e7f4687a3d37a880a32b0323fab144c1ea813f5",
+  "native_calls": 0,
+  "observed_at_utc": "2026-12-02T15:18:48.408447+00:00",
+  "previous_public_control_summary": {
+    "bytes": 2378,
+    "sha256": "aa58925ad37f5cc6914d9b53b690ab6f455b3670d9ace8d67a2ebd2a8ef5f123"
+  },
+  "process_network_signal_calls": 0,
+  "published_source_beforeimage": "a1c7ef74f5f0251c0348326eef3fb50445c887f7",
+  "raw_private_result_sha256": "9228ed9bc6ecb05b8723a459edacfd352117c568439784fe4fd073641716c7e9",
+  "runtime_calls": 0,
+  "scientific_approval": false,
+  "status": "PASS_FIXED_SIX_INPUT_BOUNDARY_CONTROLS",
+  "synthetic_metadata_only": true,
+  "template_sha256": "ada43b839b87bbd58e173ca712c116b5cc4ea7b28f57a190b626ad2401feb343",
+  "test_source_sha256": "9df909b25703e9f63acf9b9ed09bafc54192cbfce2c19d5a31588c8dddc1c318"
+}

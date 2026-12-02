@@ -2,32 +2,32 @@
   "execution_authorized": false,
   "helper_sources": {
     "apply_canary_twelve_bound_02.py": {
-      "bytes": 17160,
-      "sha256": "219b6abfad16a875ae9b544d70d0e0fe607199bfd692c470a0ee4e7a5f77bf18"
+      "bytes": 21322,
+      "sha256": "8d09055c47415787dbaa34ec93537f53ab9442ee6decdfc0a0355e00242bbf80"
     },
     "freeze_final_package_bound_03.py": {
-      "bytes": 23965,
-      "sha256": "bd97a8124e635d9e3c57532be9f59059838bf67e700b9186f2bf227feb6d2426"
+      "bytes": 30044,
+      "sha256": "cce02641343ea7f0b5bb284ffc4e36b9f7fd0979bded494b430e189f683b6655"
     },
     "guard_canary_runtime_bound_02.py": {
-      "bytes": 10180,
-      "sha256": "bba0b7a6b46ab69d621aa242566657d3b7487c5dd6824975156822f7a7380378"
+      "bytes": 11748,
+      "sha256": "73d3e90276d6eb839475551a65e85add1b05564ea6868fb54fb3fdebf6b6053c"
     },
     "observe_canary_runtime_bound_03.py": {
-      "bytes": 8243,
-      "sha256": "be794a1a68740364bafbd9f9222d43409dfcd9624e856b3f98aea19c9349a873"
+      "bytes": 9462,
+      "sha256": "6088feb6a677dfaeb3563026ce94adb33086472f11520c1faca117bb51a6b2b2"
     },
     "place_canary_package_bound_03.py": {
-      "bytes": 16405,
-      "sha256": "82da8bedab2210045c3b74418ab842495b433390b58baf56f37d1f7db271c280"
+      "bytes": 20104,
+      "sha256": "9560105ace176d5adc50a82ebcefbc2a06e9fabff047a433c54fa87422348504"
     },
     "ro_union_package_inputs_20261202.py": {
-      "bytes": 5891,
-      "sha256": "fa81376efff242f7d4a47eb5f5a729cbb98c4c724c234987fadb6f117c973c1d"
+      "bytes": 6173,
+      "sha256": "3da52ef1e506534ad4eeca131c6e8d0822d75952bee3831bf77709da043ee146"
     },
     "select_canary_launch03.py": {
-      "bytes": 5542,
-      "sha256": "a015fdb0f44a7ba8aba361500db71a77a9ccb42de4a5a52df42eb94f52da8729"
+      "bytes": 6437,
+      "sha256": "ad8564690ed913ebcb646505f7bbc88eb26b3cdac78d4ba516d9ae9d565db740"
     }
   },
   "modules": {
