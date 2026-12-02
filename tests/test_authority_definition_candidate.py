@@ -343,7 +343,8 @@ def test_altered_modifier_with_same_literal_still_changes_definition_facts():
     (lambda raw: raw.replace(b'comment:', b'def: "Second definition." []\ncomment:'), "one selected OBO definition"),
     (lambda raw: raw + b'\n[Term]\nid: TEST:42\ndef: "Ambiguous definition." []\n', "exactly one OBO term"),
     (lambda raw: raw.replace(b' [REF:1 "fixture origin"]', b' [REF:1, REF:1]'), "Duplicate OBO definition xref"),
-    (lambda raw: raw.replace(b'{IAO:0000119="REF:2"}', b'{IAO:0000119="REF:2", IAO:0000119="REF:3"}'), "Duplicate OBO definition modifier"),
+    # Repeated modifier keys retain order/multiplicity (covered in the dedicated tests).
+    (lambda raw: raw + b'\n[Term]\nid: TEST:2\nname: ambiguous parent context\n', "Duplicate OBO context term"),
     (lambda raw: raw.replace(b' [REF:1 "fixture origin"] {IAO:0000119="REF:2"}', b' [] junk'), "complete OBO xref/modifier suffix"),
 ])
 def test_obo_drift_and_ambiguity(change, match):

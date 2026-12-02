@@ -114,7 +114,6 @@ def _obo_definition(value):
         if fact.CURIE.fullmatch(content) or fact.IRI.fullmatch(content):
             entry.update({"reference": content, "inspected": False})
         modifiers.append(entry)
-    require(len({x["key"] for x in modifiers}) == len(modifiers), "Duplicate OBO definition modifier")
     return {**_fingerprint(literal), "xrefs": xrefs, "modifiers": modifiers}
 
 
