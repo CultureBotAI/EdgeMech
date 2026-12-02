@@ -1,0 +1,434 @@
+{
+  "schema": "edgemech-scientific-v4-finalization-engineering-provenance/v1",
+  "date": "2026-12-02",
+  "prepared_at_utc": "2026-12-02T01:22:11.491519+00:00",
+  "status": "PRIVATE_FINAL_ENGINEERING_REPORTS_NOT_PUBLISHED",
+  "purpose": "Retained synthetic finalizer evidence and source-bound engineering provenance, with separately reported full-suite, artifact and publication outcomes.",
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "intended_public_paths": {
+    "narrative": "docs/validation/scientific-v4-finalization-20261201.md",
+    "companion": "scripts/adhoc/provenance/scientific-v4-finalization-20261201/validation.json"
+  },
+  "parent": {
+    "head": "c8df8aab3a171a0f4ebc461d826ef93188349a0c",
+    "pr": 279,
+    "url": "https://github.com/CultureBotAI/EdgeMech/pull/279",
+    "published_readback_sha256": "5a7bbfb4f58968ed6c98faa42ca42afeca4aca7dd5477a1bbae499c9cc0ede0d",
+    "retained_review_sha256": "c8e8214b97eb0c8295a106e95642f3805630822191c4116353d4430d2e021665",
+    "hosted_ci": {
+      "observed_at_utc": "2026-12-02T00:42:21.667618+00:00",
+      "head": "c8df8aab3a171a0f4ebc461d826ef93188349a0c",
+      "run": 46766720321,
+      "url": "https://github.com/CultureBotAI/EdgeMech/actions/runs/46766720321",
+      "status": "completed",
+      "conclusion": "success",
+      "receipt_sha256": "02b73d6226a5ac2499ed2b487706748c46ffa82799837ba48c692b80b47a9682",
+      "stdout_sha256": "a58e3ee39c43083f91510e1ab5e0c3c06f4ddd624e96b6ad1c0121e5103a3873",
+      "scope": "Published parent only; not a unit235 local result or successor hosted result."
+    },
+    "success_not_inherited": true
+  },
+  "candidate": {
+    "base_files": 706,
+    "prospective_source_files": 708,
+    "replacements": 0,
+    "additions": 2,
+    "canonical_files": 14,
+    "installed_shared_files": 343,
+    "later_reporting_files": 2,
+    "prospective_publication_files": 710,
+    "later_reporting_outside_tested_snapshot": true,
+    "final_snapshot_sha256": "c8a5980fed8688f979016e2152e3d488d85e8142616ec35938a2b8edd2fc3f28",
+    "files": {
+      "scripts/adhoc/finalize_m5_calibration_v4_20261201.py": {
+        "sha256": "763c062d9a32bd06cf6d39ffd2d538b9605b5a51b0407f38e8fdd87a14a1724e",
+        "bytes": 31564,
+        "operation": "addition"
+      },
+      "tests/test_m5_calibration_finalization_v4.py": {
+        "sha256": "31b6f7167575b223045f149f565b92d642ba46eb3198b7d88d777a6f118525a0",
+        "bytes": 26720,
+        "operation": "addition"
+      }
+    },
+    "observed_source_files": 708,
+    "current_state_observed_at_utc": "2026-12-01T23:48:50.323343+00:00"
+  },
+  "lineage": {
+    "preliminary_source_review_sha256": "715e551b8781a9eb240f9c89ff0fdd1cb82eb339d405a066a315c775463866dc",
+    "adoption_producer_sha256": "efc93faeb0d881ffe07f2e527a3dc355f5e6e2925fbfe2e79ebe9cde4acecad3",
+    "adoption_readback_sha256": "2406fec7a95e572949de86c3131d2c13794c352a9515a2317f233ed565fc9bfb",
+    "adoption_staging_independent_readback_sha256": "022343404ff60903406445eb850014aa5d73e9d181e8d9bff083fa06bf5397e2",
+    "retained_reporting_predecessor_sha256": "ca122d8fd079f1ef44150be4724170051e45cff51c2792788ecd4fe01f1f1d5d",
+    "focused_source_review_sha256": "52389279a33238d009278788ed7a792e53dff0cb013f8dc9a2b61b3d9a21ed9d",
+    "freeze_producer_sha256": "eb4ae60a29b92e78de26678ff63438efd22e2ba1e0522a53bf54eab7f7b39b08",
+    "freeze_inputs_sha256": "a9b968a6cab0e989e002b1c292a0c8f7703c7f13d4abd8676b94e15ab7cc1854",
+    "final_handoff_sha256": "9650c37357673350c100e439f030c04f4fc70bd31ad10f67833455cdb5d322f8",
+    "final_plan_sha256": "db40d29d461018303952b2e1386da9405299f4125eccd875d648b7c4f49fbabb",
+    "short_guard_sha256": "9beb881b0a000998684ca65877d055bd0df5c14ae53fd8991a856054b6ab95e2",
+    "final_archive_reader_sha256": "6fe682237bd1f0b3307e30aeff5fba9e40e9f7df018356bc57f2db41bec8144d",
+    "full_binding_review_sha256": "49d83c211100ca3f113bb0a27d791e8ec4ad657a9dc11d7daa141b2a85485f40",
+    "final_source_review_sha256": "ef4854edc479f271c6117b397833fa94e4aa3e3c229bb0c2ae5bc4858b08aa6a",
+    "final_finite_capture_manifests": [
+      {
+        "sha256": "811497fa855ccd510d6a0358a87d5a54b0e095298d8ad168de6fd70937ec3ae7",
+        "bytes": 42333
+      },
+      {
+        "sha256": "08030aab3b08af73210396e4ee1a8246f06b7c29c24d17be616f3f76f22a81a4",
+        "bytes": 32434
+      },
+      {
+        "sha256": "5b8fdc2d003c4856dd116aedec913b00f2af613f6a97c4da8a88a202b6307ae1",
+        "bytes": 4260
+      },
+      {
+        "sha256": "4fe85713982f42d158529166a828f34cf4091f3ebccdb56f9dcd075c2d84ddab",
+        "bytes": 21831
+      },
+      {
+        "sha256": "99d8546469227d875bd255811ae89f1dfcdb80ef843421cf0577d404efe09787",
+        "bytes": 15087
+      },
+      {
+        "sha256": "bdb5efdf6ca58c5733aa8eb79fb810d1c2065770bb70be5b5e94f726502cef5c",
+        "bytes": 1095
+      },
+      {
+        "sha256": "6caf6c06e9df0e6262b033804137f80922ebdda19581aa448cd0ab963abb6128",
+        "bytes": 1097
+      },
+      {
+        "sha256": "b7d6ab01df58d858c236aff02c793deac4f8c579066245f6e6b8a174c383068f",
+        "bytes": 1095
+      }
+    ],
+    "reporting_template01_narrative_sha256": "62b23c3c921f1bc8189eb5367331b8c58a25d83659ba5f5386f8cd4d54c8b2a4",
+    "reporting_template01_companion_sha256": "172fee1c1db2fdc5202506597f17ca9664423eb2d63b0a5caa2ae5df53579f69",
+    "reporting_template02_narrative_sha256": "8d9d8dc03ca8e6c90b02009e06d13c88e4865a67dd090f2d2b5b79c4ee557681",
+    "reporting_template02_companion_sha256": "da0c22915d338e67a0397d4dd9352cb4cfa61ef69dff8095a93c2f3b799d3355",
+    "disabled_reporting_source02_sha256": "53eb0f6ddd729cc05743b77d7894dc84babcefb7ee90d54138e8388b992a4e62",
+    "disabled_reporting_source02_review_sha256": "7edbaed23796626c5ecfc80070e72ff96b1e3db07b49ec5aa0963c626d5102cd",
+    "disabled_reporting_source_sha256": "deeb2ea460c455d615a3fedc7d3f832757c13acdc127c616cf08d55e9c9bd012",
+    "disabled_reporting_review_sha256": "32fffdcd7ca03ea77426f785b5c71c5b2c9f6ae81bfe0bda99514c8f63bd68f6",
+    "historical_test_sha256": "a18a3935ee8ad15e8b0902d553c6202ab1db8eaa6eecca748eeb386863a271fc",
+    "initial_adoption_scope": "Historical helper763c/testa18a adoption and staging; not rewritten as the corrected test adoption.",
+    "corrected_test_source_review_sha256": "3a0b4a92107ad4a39fc5cb66b676090cce4a9359d1925b9300f68719347a59cd",
+    "actual_corrected_test_adoption_readback_sha256": "52389279a33238d009278788ed7a792e53dff0cb013f8dc9a2b61b3d9a21ed9d",
+    "corrected_test_stage_receipt_sha256": "13065c76d64a2d14ff6dc74f79d4fcbe9122141b4dbb9b7da51d868cce946560",
+    "historical_focused_and_scalar_readback_sha256": "4f59c9f87120a7af695177afcade353fca4569e842593baaead977f368b70ed2",
+    "reporting_producer_sha256": "e11f589517903f3516111ee7909d2115a7e6ba168176a9ae29672f74627a552c",
+    "actual_reporting_inputs_sha256": "9d08b3e6a5e9a1edf6a65866b3fed57ce688a0bf8604a5d1e00f621b3fd238a6",
+    "reporting_template03_narrative_sha256": "92a82003cdf3b6d45c507bd310d6204cb34be7dcd8f20d3ff61215e05c11fddf",
+    "reporting_template04_companion_sha256": "0d9e8d3a3eb7511a3bd58e2a41784360ac23bdff15ccaee442ec15a7c222d6d0",
+    "reporting_reader_predecessor_sha256": "41726fffcd540e79c825bd6f6a7f9f2577fd337a2c0a2d4d2d5d7f2e7e5580d4",
+    "bounded_io_predecessor_sha256": "ffda68c9582739ea89437290cba156137e2c376ddf8fe4cf78d58ef4e6449a22"
+  },
+  "canary": {
+    "status": "PASS_SINGLE_SYNTHETIC_CANARY_HISTORICAL_TEST",
+    "source_sha256": "763c062d9a32bd06cf6d39ffd2d538b9605b5a51b0407f38e8fdd87a14a1724e",
+    "test_sha256": "a18a3935ee8ad15e8b0902d553c6202ab1db8eaa6eecca748eeb386863a271fc",
+    "passed": 1,
+    "pytest_seconds": 110.66,
+    "child_exit": 0,
+    "outer_exit": 0,
+    "receipt_sha256": "8fe492a5f8f447e57a99bec83fbdfcd3ef117daa298195987d421e491352d8ba",
+    "report_sha256": "c1c86589fe49f16684afa7aa8b98af80b47b924849730f249e390276fae457cc",
+    "terminal_sha256": "9fda1902d5f5de0c331071dabee5540051419c2e3ef640e8b9296f300dcc73f3",
+    "postguard_sha256": "7e47ed7f86dbcbffa3dc527b4e2e6fad49b7f923ebf55364e725826dda07144d",
+    "independent_readback_sha256": "93b6395615b902ebc5a87a76d909f0d9a57d9bdc8b9ab3a9f4632dc26f3fe074",
+    "finalizer_return": "Asserted in memory by the passing test; not serialized as a saved finalizer result.",
+    "persisted_artifacts": "Synthetic original-pair, seal and citation fixture receipts.",
+    "asserted_finalizer_calls": 1,
+    "asserted_new_original_pair_cli_invocations": 0,
+    "asserted_fresh_complete_citation_replays": 1,
+    "call_scope": "Counters apply to the finalizer invocation. Synthetic setup separately created and checked its fixtures.",
+    "not_restamped_to_current_test": true
+  },
+  "focused": {
+    "status": "FAILED_ORIGINAL_FOCUSED_RETAINED",
+    "source_sha256": "763c062d9a32bd06cf6d39ffd2d538b9605b5a51b0407f38e8fdd87a14a1724e",
+    "test_sha256": "a18a3935ee8ad15e8b0902d553c6202ab1db8eaa6eecca748eeb386863a271fc",
+    "failed": 1,
+    "passed": 100,
+    "pytest_seconds": 646.39,
+    "child_exit": 1,
+    "outer_exit": 1,
+    "receipt_sha256": "96fd10c4ee231d6c4d2b64a9e103006499f56902668cccfe23b3d61664da8047",
+    "terminal_sha256": "7d943797ca13cc6843535c420d092c31f36bab3c6dc54702ccdb20c3360619e9",
+    "postguard_sha256": "7e47ed7f86dbcbffa3dc527b4e2e6fad49b7f923ebf55364e725826dda07144d",
+    "stdout_sha256": "7379a697b826479a8690cbe5dd3bd17d0955f82565184fd51b2e4fc14b2e8aff",
+    "outer_stderr_bytes": 1122,
+    "outer_stderr_sha256": "9cb8317d1e46d119f419e4a1bb378e3ee88683c1ecb516dd13aaa3838e4209d2",
+    "report_emitted": false,
+    "finding_sha256": "a4d0b56e673fe1c01f6edf3c291c66aa295a1d2af88aba9ff51cbaa6fb49c671",
+    "failure_scope": "Third test assumed a nonempty critical-audit fixture; actual initial/final lists were empty. Its own assertion failed before the intended audit refusal.",
+    "remaining_100_tests": "Passed as an aggregate; no invented per-file breakdown.",
+    "successor_whole_focused_pass": false
+  },
+  "contrasts": {
+    "scope": "Synthetic scalar boundary controls on the historical a18a test; the separate valid control overlaps the earlier canary.",
+    "scalar_before": {
+      "source_sha256": "5fbddfeff5226a7e3229d2f23233226ec4df056c60756a5a2f792ee8874a7807",
+      "test_sha256": "a18a3935ee8ad15e8b0902d553c6202ab1db8eaa6eecca748eeb386863a271fc",
+      "status": "EXPECTED_GUARD_NEGATIVE_AND_VALID_CONTROL",
+      "failed": 1,
+      "passed": 1,
+      "pytest_seconds": 236.83,
+      "child_exit": 1,
+      "outer_exit": 0,
+      "receipt_sha256": "9349ee89b0a5a36a2189acee3380864ca46c29512453df8ac72ee7b21c4e404e",
+      "report_sha256": "b356618ff0492fb3dca421de82b429b65669b232ffc43e01a98777f14a7681a4",
+      "terminal_sha256": "d2b4248fd21455434a5936a6a68f511e10776ea7404269b9183546b8fa3bfe75",
+      "stdout_sha256": "c1ea744765dfeb2442df313e0bff8a97562b61da862ded1eb7163bfd2ad9de1b",
+      "negative": "DID NOT RAISE at the intended strict scalar boundary; valid control passed. Later before-test mutations are not claimed reached."
+    },
+    "scalar_after": {
+      "source_sha256": "763c062d9a32bd06cf6d39ffd2d538b9605b5a51b0407f38e8fdd87a14a1724e",
+      "test_sha256": "a18a3935ee8ad15e8b0902d553c6202ab1db8eaa6eecca748eeb386863a271fc",
+      "status": "PASS_SYNTHETIC_TESTS",
+      "passed": 2,
+      "pytest_seconds": 236.89,
+      "child_exit": 0,
+      "outer_exit": 0,
+      "receipt_sha256": "56873c01333e7bd31f227912c20c8d9a66a96465db76967e1fe557822340ea7c",
+      "report_sha256": "d679aab5e27315a132b5cc5879669af7ecb1779032ceab69fa28d7c0a35a99b1",
+      "terminal_sha256": "83b27c3bf9908cca13cc26841526e6d7f78e4c1961fc002dcd2fc69a83363a6f",
+      "stdout_sha256": "2d4c369bc0d7031a0b5982bfae7c5a2c98b1a278f55c5001356c2ce814493bc2"
+    },
+    "shared_postguard_sha256": "7e47ed7f86dbcbffa3dc527b4e2e6fad49b7f923ebf55364e725826dda07144d"
+  },
+  "retained_attempts": {
+    "original_focused_failure_receipt_sha256": "96fd10c4ee231d6c4d2b64a9e103006499f56902668cccfe23b3d61664da8047",
+    "fixture_finding_sha256": "a4d0b56e673fe1c01f6edf3c291c66aa295a1d2af88aba9ff51cbaa6fb49c671",
+    "original_test_sha256": "a18a3935ee8ad15e8b0902d553c6202ab1db8eaa6eecca748eeb386863a271fc",
+    "private_test_delta_sha256": "e71a82852826e157cdcd23aa507d49b45a27a79c48ea3e1d0e1aae280334b94f",
+    "private_test_handoff_sha256": "ed078a53a2c854a6c1fe0535df438891145933c6b502bdfc4aaf7bd2f95827d0",
+    "independent_retained_results_sha256": "4f59c9f87120a7af695177afcade353fca4569e842593baaead977f368b70ed2",
+    "reviewer_category_assumption_finding_sha256": "12eef0956a9dc307b66029ef9e4ca25caa77027d945fca2d6e8527e7009d0809",
+    "failures_preserved_not_converted_to_pass": true
+  },
+  "active_full_attempt": {
+    "status": "COMPLETED_SUCCESSFULLY",
+    "child_deadline_seconds": 5400,
+    "outer_watchdog_deadline_seconds": null,
+    "started_at_utc": "2026-12-01T23:58:45.026322+00:00",
+    "start_observation_scope": "Immutable full-stage intent timestamp; no current liveness or terminal inference.",
+    "runner_sha256": "be611ac501c8a12744ba38b2ec741ab8634ac694c18c520ee9623a6d72da4180",
+    "launch_source_sha256": "2aba832bdf13f14dd159db0ed608c5d5147d4f967b95e4b7cc6b69cdbbc881eb",
+    "intent_sha256": "df46dadc7a54e4e5398b9d761230bebfedf9156f3c0a0907d2a9f455f0f6d6df",
+    "command_sha256": "081d70ee829e2aad40c7fa8c3863e7c385726da89fb3ce73c42709492546a39a",
+    "execution_binding_sha256": "c6f89d9928e57da6ac362cbbce8a6b5e813b2bfae0937c055d2ecb12435252fa",
+    "terminal_sha256": "a1e0d26356cc4b65c5953136dfee8e1acc4ac7d5cbe06f60cf55649c8ebc6e0d",
+    "postguard_sha256": "cccd143044f464de0d2bc8b039d1b565fa6f51f419b564abc42a3edb7e487dae",
+    "child_exit": 0,
+    "outer_exit": 0,
+    "passed": 3537,
+    "skipped": 1,
+    "pytest_seconds": 4201.2,
+    "full_suite_acceptance": true,
+    "timed_out": false,
+    "pytest_summary_line": "3537 passed, 1 skipped in 4201.20s (1:10:01)",
+    "finished_at_utc": "2026-12-02T01:08:46.827387+00:00",
+    "stdout": {
+      "sha256": "7bf304057d356e7101b96ff18c97d1fd6295e1df1a7f407ebaf407fb0db3f025",
+      "bytes": 6785
+    },
+    "stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "outer_evidence": {
+      "sha256": "034f2d65f64b55e1083f59dc751eca6b1bbb037f0cbf9ee786372b9f9d10e2a4",
+      "bytes": 71854
+    },
+    "cleanup_status": "UNCHANGED_LEGACY_CLEANUP_RETURNED",
+    "legacy_cleanup_returned": true,
+    "cleanup_scope_limit": "Anchored same observed process view and cooperative group membership; no universal visibility claim."
+  },
+  "final_validation": {
+    "status": "PASS_ENGINEERING_VALIDATION_NOT_ADMITTED",
+    "full": {
+      "status": "COMPLETED_SUCCESSFULLY",
+      "child_deadline_seconds": 5400,
+      "outer_watchdog_deadline_seconds": null,
+      "started_at_utc": "2026-12-01T23:58:45.026322+00:00",
+      "start_observation_scope": "Immutable full-stage intent timestamp; no current liveness or terminal inference.",
+      "runner_sha256": "be611ac501c8a12744ba38b2ec741ab8634ac694c18c520ee9623a6d72da4180",
+      "launch_source_sha256": "2aba832bdf13f14dd159db0ed608c5d5147d4f967b95e4b7cc6b69cdbbc881eb",
+      "intent_sha256": "df46dadc7a54e4e5398b9d761230bebfedf9156f3c0a0907d2a9f455f0f6d6df",
+      "command_sha256": "081d70ee829e2aad40c7fa8c3863e7c385726da89fb3ce73c42709492546a39a",
+      "execution_binding_sha256": "c6f89d9928e57da6ac362cbbce8a6b5e813b2bfae0937c055d2ecb12435252fa",
+      "terminal_sha256": "a1e0d26356cc4b65c5953136dfee8e1acc4ac7d5cbe06f60cf55649c8ebc6e0d",
+      "postguard_sha256": "cccd143044f464de0d2bc8b039d1b565fa6f51f419b564abc42a3edb7e487dae",
+      "child_exit": 0,
+      "outer_exit": 0,
+      "passed": 3537,
+      "skipped": 1,
+      "pytest_seconds": 4201.2,
+      "full_suite_acceptance": true,
+      "timed_out": false,
+      "pytest_summary_line": "3537 passed, 1 skipped in 4201.20s (1:10:01)",
+      "finished_at_utc": "2026-12-02T01:08:46.827387+00:00",
+      "stdout": {
+        "sha256": "7bf304057d356e7101b96ff18c97d1fd6295e1df1a7f407ebaf407fb0db3f025",
+        "bytes": 6785
+      },
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "outer_evidence": {
+        "sha256": "034f2d65f64b55e1083f59dc751eca6b1bbb037f0cbf9ee786372b9f9d10e2a4",
+        "bytes": 71854
+      },
+      "cleanup_status": "UNCHANGED_LEGACY_CLEANUP_RETURNED",
+      "legacy_cleanup_returned": true,
+      "cleanup_scope_limit": "Anchored same observed process view and cooperative group membership; no universal visibility claim."
+    },
+    "contracts": {
+      "receipt_sha256": "b8c8dc3e12f03abba7d063a353c7a50cae25928c4fc6e4b6de23d4fffd1b08d2",
+      "verified": true,
+      "files": 16,
+      "exit_code": 0,
+      "postguards": "MATCH",
+      "postguard_sha256": "4389f6127e96943bd4e749ff6f37f3bb5839b0a6e91289160d6f314130c0ed21",
+      "contract_label_claw_commit": "4fad8df5b2367da68faca6379ce32eb9b8f4ba9b",
+      "installed_shared_commit": "d1d3ac010da3998a3914b97aa6bbdfccab496674"
+    },
+    "lint": {
+      "receipt_sha256": "bf6fd92a82ca9df9867983170f3db8f5ed0700184605eec991e758f145a29214",
+      "exit_code": 0,
+      "postguards": "MATCH",
+      "postguard_sha256": "4389f6127e96943bd4e749ff6f37f3bb5839b0a6e91289160d6f314130c0ed21"
+    },
+    "build": {
+      "receipt": {
+        "sha256": "891d493f7f0e44d6cf76ae35612846bfe6420b1b09a84116c5f261755a9f74e9",
+        "bytes": 1632
+      },
+      "exit_code": 0,
+      "streams": {
+        "stdout": {
+          "sha256": "8c0c84135b336c824a4276252d769899a4dfbf640633608234a5b8560c0cb98d",
+          "bytes": 1449
+        },
+        "stderr": {
+          "sha256": "0d87c2d20c8f4575809040477b5c2f7827f83819018f1bfe2f42ac0a5d38d807",
+          "bytes": 39023
+        }
+      }
+    },
+    "archive_readback": {
+      "audit": {
+        "receipt": {
+          "sha256": "17f93a510434f0d223ff1e27f39f540852e0588830baa22e245c1f14191f07ba",
+          "bytes": 1631
+        },
+        "exit_code": 0,
+        "streams": {
+          "stdout": {
+            "sha256": "cd94ddd7066ad0972e15b4fe007ba9fa022f28a5f849c52f2dd0683cda9d6fb4",
+            "bytes": 3407
+          },
+          "stderr": {
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          }
+        }
+      },
+      "report": {
+        "sha256": "87b1ad7b89c4103a22491b989b990e5b903966aec1cfcf05962f14a42c184e81",
+        "bytes": 3705
+      },
+      "artifacts": [
+        {
+          "kind": "wheel",
+          "sha256": "a6f9e1529e641a9e3367d9a7b35e4951186a8bbf6ea757555360e7bde71b0864",
+          "bytes": 154363
+        },
+        {
+          "kind": "sdist",
+          "sha256": "e6ee835c441c97ab902c09db40cb5315916b6970ba4a701481187d2e650d14aa",
+          "bytes": 1014558
+        }
+      ],
+      "wheel_members": 41,
+      "sdist_members": 343,
+      "wheel_equal_package_files": 36,
+      "sdist_equal_source_files": 320
+    },
+    "independent_readback_sha256": "ef4854edc479f271c6117b397833fa94e4aa3e3c229bb0c2ae5bc4858b08aa6a",
+    "snapshot_sha256": "c8a5980fed8688f979016e2152e3d488d85e8142616ec35938a2b8edd2fc3f28",
+    "actual_source_files": 708,
+    "prospective_source_files": 708,
+    "canonical_files": 14,
+    "installed_shared_files": 343,
+    "publication_head": null,
+    "publication_pr": null,
+    "published_readback_sha256": null,
+    "hosted_ci": null
+  },
+  "limits": {
+    "template_only": false,
+    "public_paths_written": false,
+    "tests_or_target_calls_by_template_author": 0,
+    "source_acquisition": false,
+    "new_literal_selection": false,
+    "source_wide_allocation_reset": false,
+    "initial_canonical_pairs_required": 20,
+    "final_sealed_drafts_required": 10,
+    "final_authored_axes_required": 60,
+    "new_original_pair_cli_invocations_by_finalizer": 0,
+    "prior_twenty_checks_reread_not_reissued": true,
+    "fresh_complete_citation_replays_per_finalizer_call": 1,
+    "new_canonical_save_required_by_this_slice": 0,
+    "context_proof_credit": 0,
+    "context_quote_credit": 0,
+    "context_capability_credit": 0,
+    "native_admission": false,
+    "scientific_approval": false,
+    "scientific_calibration_passed": false,
+    "calibration_credit": 0,
+    "production_credit": 0,
+    "process_or_blind_independence_attested": false,
+    "finalizer_integration": "EXPLICIT_TYPED_BRANCH_ADOPTED_NOT_EXECUTED_BY_REPORT_AUTHOR",
+    "scientific_dispatch": "not_enabled",
+    "later_reporting_outside_tested_snapshot": true,
+    "requirement": "Review these two private reporting files before any public copy, staging or publication."
+  },
+  "corrected_private_test": {
+    "status": "PASS_PRIVATE_CORRECTED_THIRD_TEST_THEN_ADOPTED",
+    "source_sha256": "763c062d9a32bd06cf6d39ffd2d538b9605b5a51b0407f38e8fdd87a14a1724e",
+    "test_sha256": "31b6f7167575b223045f149f565b92d642ba46eb3198b7d88d777a6f118525a0",
+    "passed": 1,
+    "pytest_seconds": 96.81,
+    "child_exit": 0,
+    "outer_exit": 0,
+    "receipt_sha256": "6fbc160116d0766e1600de6377aa760a72242f874455bfa0520d2253ef84faa3",
+    "report_sha256": "1e700ceb17dda306dc9867b0d5d14b5861eff6f6a88ea5739471ec72086d9186",
+    "terminal_sha256": "2e8f1b755d3577d1a5018a5008c477cb3a3fa3d0596c0fcedcabb4da4392b811",
+    "postguard_sha256": "c86026299aaf7bcb41015e48cc4c7f762eb7c9dd7076aea1c78fee395b3cb669",
+    "stdout_sha256": "8f4094cd8a730e96799278a99b1c825b42bba25ddf920fc9260a9e071aeb0835",
+    "source_review_sha256": "3a0b4a92107ad4a39fc5cb66b676090cce4a9359d1925b9300f68719347a59cd",
+    "actual_adoption_readback_sha256": "52389279a33238d009278788ed7a792e53dff0cb013f8dc9a2b61b3d9a21ed9d",
+    "stage_receipt_sha256": "13065c76d64a2d14ff6dc74f79d4fcbe9122141b4dbb9b7da51d868cce946560",
+    "ast_outside_third_test_equal": true,
+    "private_public_index_test_bytes_equal": true,
+    "test_scope": "Only deep-copied pure accounting fixtures change; existing sealed data and original audit/matrices/comparison remain unchanged.",
+    "whole_focused_rerun_claimed": false
+  },
+  "synthetic_evidence_scope": {
+    "reported_counts_overlap": true,
+    "aggregate_pass_count": null,
+    "reason": "Canary and valid controls overlap. Original focused failure, scalar controls and selected corrected test are distinct executions.",
+    "historical_runs_not_restamped_to_corrected_test": true,
+    "source708_canonical14_installed343_index_preserved_at_retained_observations": true,
+    "finalizer_result_saved": false,
+    "scientific_review_or_live_campaign": false
+  }
+}
