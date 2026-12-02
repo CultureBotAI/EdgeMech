@@ -1,0 +1,130 @@
+{
+  "actual_audit_receipts": {
+    "corrected_candidate": {
+      "actual_exit": 1,
+      "receipt_sha256": "0f2411461317e50a736887f77be7334a0fdfe2a06a432a8dd0b665cb21650031",
+      "stderr_sha256": "e86b3728a427c36445aba125d09da3e019da84c99a29584905e13c74e73a7e3d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final_lint_only": {
+      "actual_exit": 0,
+      "receipt_sha256": "5f4f14b03ee27b69e60f27fc5cb62681921a49d27ca905c94836f19eedf3a4ba",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "be03bf2eb5318aa8bc47fbd005243e7abd32626da45c2047eb1b9f2d99d98430"
+    },
+    "old_and_first_candidate": {
+      "actual_exit": 1,
+      "receipt_sha256": "1f4f5f3e56bd67510321576858fadfdb9d9da99031433bf70485b3b807b4ba5e",
+      "stderr_sha256": "d9877617b27860412ce13de98dfd3ab8ec53231fb6ba6f9514d6394009af7b50",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "safe_import_style": {
+      "actual_exit": 0,
+      "receipt_sha256": "f4291ffa637bebb2f0dcaf4db5cdb8e1681e0fb167c1ce15240175d97ba4f673",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "9d0059f173d948e462d2edb00afa2a2ff96d42b91c04444c9db1566700cfc0c5"
+    },
+    "source_preparation": {
+      "actual_exit": 0,
+      "receipt_sha256": "ece4d5e4308fbd01fa456209b0c95c5052fdd92f1e4d34fc611d3738b8b5ed60",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "c9e177dcb0a4e73a73970f036ded66b1b52b0c6c3ba5bb1bbd5f14b02db8a451"
+    },
+    "test_origin_successor": {
+      "actual_exit": 0,
+      "receipt_sha256": "2ffb0da8e632afe4ca60e761d084952ff4162ad27be5d6e266a987fb10da9df1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "bf7fdcc8253b45f4add67113de75b33a08dabc430f8b20f0c699664c4c419cd9"
+    }
+  },
+  "date": "2026-12-02",
+  "executed_private_source_hashes": {
+    "finalize_focused_result_03.py": {
+      "bytes": 5029,
+      "sha256": "547e582a3f560acb5fa7f8e41cbef6cbc6c9b64a0a8459dece095d7299b8e9b9"
+    },
+    "fix_test_import_order_01.py": {
+      "bytes": 2570,
+      "sha256": "9fa6e113ce5d3bc0c22159d2313452473b41c2e4545ee67404f4e47ed06c0333"
+    },
+    "prepare_modifier_successor_01.py": {
+      "bytes": 3654,
+      "sha256": "8597310af30d8ee9a4d93696511c30a21bd9f85b1bf21a823cd6d8740c0af6e4"
+    },
+    "prepare_test_origin_successor_02.py": {
+      "bytes": 3215,
+      "sha256": "59ab5d685e99515a3b5c295fd2d004c4f12262164334a1ef53478878bba5688d"
+    },
+    "run_candidate_contrast_02.py": {
+      "bytes": 5738,
+      "sha256": "56add869ae07af9f0536a04b14361f43e6677c21cc5949bfd74033e3a1be13dc"
+    },
+    "run_synthetic_contrast_01.py": {
+      "bytes": 5402,
+      "sha256": "6a1ad0f80876528ccf32c902ed7964fd78d357cbe9f04e6bc0676be3f38faecc"
+    }
+  },
+  "finding_sha256": "9abf8f72bf65c2dd25edefad7ad70a00531e76604d9fae041ae838eb3526ad1a",
+  "focused_result_sha256": "50373639ebecf32c5afac75b8ae2ba93cd87b2a6e2a2d79754d00ca005768cf8",
+  "format_guidance": {
+    "OBO_1_2": "https://owlcollab.github.io/oboformat/doc/GO.format.obo-1_2.html",
+    "OBO_1_4_working_draft": "https://owlcollab.github.io/oboformat/doc/obo-syntax.html",
+    "scope": "List syntax only; not blanket semantic validity or authority to ignore metadata"
+  },
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "native_admitted": false,
+  "prior_actual_diagnostic": {
+    "actual_calls": {
+      "definition": 1,
+      "fact": 1
+    },
+    "definition_returned": false,
+    "error_message_sha256": "3984243482b31645dd0461833e057a82c822fd14aab30420df338274f5265f6b",
+    "fact_returned": true,
+    "independent_readback_sha256": "d7793bf4b114489eb4ed2924980df27e1de959707e25cb7bbd7ed33fed51b597",
+    "postguards": "MATCH",
+    "result": "retained definition modifier-uniqueness refusal"
+  },
+  "profile": "edgemech-private-engineering-provenance-summary/v1",
+  "purpose": "Preserve ordered OBO trailing-modifier multiplicity without changing scientific qualification",
+  "qualification_issued": false,
+  "raw_source_sha256": "951019bb3917cd48105e4b3e1cc745af697e0d60a50d5292925310d615108b32",
+  "retained_harness_limits": [
+    "Initial new-test I001 preceded safe import-only correction",
+    "First candidate process loaded old source through pytest configuration; origin check refused",
+    "Corrected candidate passed22; helper-cwd lint I001 then refused supervisor",
+    "Same-source lint from private candidate root passed under unchanged rules; no test rerun"
+  ],
+  "scientific_approval": false,
+  "source_change": {
+    "added_statements": 0,
+    "after_sha256": "536816d175147a150d315ecd0a8e9f92367c3421527c8fc45481fdd603581746",
+    "before_sha256": "896ae9b06ece130cd458c7c4695a8fc5e06eab26e204ed50136596923ff23745",
+    "removed_statements": 1,
+    "repository_path": "src/edgemech/authority_definition_candidate.py"
+  },
+  "synthetic_results": {
+    "behavior_test_ASTs": "IDENTICAL",
+    "distinct_key_full_result_bytes": "IDENTICAL",
+    "final_candidate": {
+      "passed": 22
+    },
+    "final_lint_exit": 0,
+    "full_suite": null,
+    "old_source": {
+      "expected_failures": 3,
+      "passed": 19
+    },
+    "origin_test_change": "Portable own-src default; explicit focused pins preserved",
+    "retained_source_candidate_replay": null
+  },
+  "test": {
+    "repository_path": "tests/test_authority_definition_modifier_multiplicity.py",
+    "sha256": "ede35470e3621601e18bbeb5513e3c098f8b84777a78e90a10ad6cffce1cff1f"
+  },
+  "verified_quote_credit": 0
+}
