@@ -1,0 +1,222 @@
+{
+  "candidate_supervisor_operations": 0,
+  "control_count": 40,
+  "controls": [
+    {
+      "external_operations": 0,
+      "label": "valid exact path/hash/types",
+      "outcome": "ACCEPT"
+    },
+    {
+      "external_operations": 0,
+      "label": "missing explicit binding",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "wrong input hash",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "unissued status",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "execution not selected",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "null future root",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "relative root",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "traversal root",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "ephemeral root",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "symlink root",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "nonstring path",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "noncanonical digest",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "integer is not boolean",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "boolean is not group integer",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "invalid group zero",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "unexpected module field",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "unknown helper",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "unexpected record field",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "wrong selected helper source",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "wrong input boundary source",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "wrong source size",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "nested metadata path symlink",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "duplicate JSON key",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "half inherited input binding",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "conflicting explicit and inherited binding",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "guard_shared_union_01 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "validate_shared_union_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "snapshot_shared_union_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "readback_wheel_shared_union_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "shared_overlay_guard missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "run_core_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "read_group_state_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "guard_combined_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "run_short_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "run_full_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "build_snapshot_bound_02 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "observe_runtime_bound_03 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "combined_applied_source_guard missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "owned_cleanup_inventory_01 missing binding blocks entry",
+      "outcome": "ValueError"
+    },
+    {
+      "external_operations": 0,
+      "label": "owned_cleanup_primitives missing binding blocks entry",
+      "outcome": "ValueError"
+    }
+  ],
+  "finished_at_utc": "2026-12-02T13:58:04.795610+00:00",
+  "input_boundary": {
+    "bytes": 6133,
+    "sha256": "1aaed3ec56453c344a4bfd32aba599a6f9e41d64569f3d4d3c7de1a7fba89135"
+  },
+  "limit": "Tests exercise the explicit input boundary and refusal before execution. No positive live validation/recovery equivalence or historical re-execution is claimed.",
+  "native_calls": 0,
+  "process_queries": 0,
+  "project_imports": 0,
+  "signals": 0,
+  "source": {
+    "bytes": 8232,
+    "sha256": "47a92b81dd4dcb899627f95300817ef0205997fd5edb0b2b9c79b76df8f5aadd"
+  },
+  "status": "PASS_FOCUSED_EXPLICIT_INPUT_BOUNDARY_CONTROLS",
+  "testsuite_reruns": 0
+}

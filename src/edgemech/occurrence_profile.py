@@ -22,6 +22,9 @@ from . import occurrence_review_v4 as adapter
 PROFILE = "edgemech-occurrence-local-actions/v0-candidate"
 REGISTRATION_PROFILE = "edgemech-occurrence-local-action-binding/v0-candidate"
 RUNTIME_PROFILE = "edgemech-occurrence-local-action-runtime/v0-candidate"
+UNION_PROFILE = "edgemech-occurrence-local-role-union-actions/v1-candidate"
+UNION_REGISTRATION_PROFILE = "edgemech-occurrence-local-role-union-action-binding/v1-candidate"
+UNION_RUNTIME_PROFILE = "edgemech-occurrence-local-role-union-action-runtime/v1-candidate"
 ACTIONS = {"validate", "save", "check"}
 REGISTRATION_FIELDS = {
     "profile", "registration_id", "review_profile", "root", "git_head", "repository",
@@ -37,24 +40,31 @@ _require, _closed = adapter._require, adapter._closed
 _canonical, _digest, _hash = adapter._canonical, adapter._digest, adapter._hash
 
 
-def runtime_manifest():
+def _profiles(review_profile):
+    adapter.base_profile(review_profile)
+    if review_profile == adapter.UNION_PROFILE:
+        return UNION_PROFILE, UNION_REGISTRATION_PROFILE, UNION_RUNTIME_PROFILE
+    return PROFILE, REGISTRATION_PROFILE, RUNTIME_PROFILE
+
+
+def runtime_manifest(*, review_profile=adapter.PROFILE):
     """Separate wrapper disk pin plus the unchanged adapter/base observation."""
     return {
-        "profile": RUNTIME_PROFILE,
+        "profile": _profiles(review_profile)[2],
         "wrapper_sha256": _digest(adapter.prior.composition._implementation_bytes(Path(__file__))),
-        "adapter_runtime": adapter.runtime_manifest(),
+        "adapter_runtime": adapter.runtime_manifest(review_profile=review_profile),
     }
 
 
 def _authorize(action, root, review, anchors, registration, expected_registration_sha256,
-               expected_anchors_sha256, expected_runtime_sha256):
+               expected_anchors_sha256, expected_runtime_sha256, *, review_profile=adapter.PROFILE):
     for value in (expected_registration_sha256, expected_anchors_sha256, expected_runtime_sha256):
         _hash(value)
     _require(_digest(_canonical(registration)) == expected_registration_sha256,
              "External registration digest differs")
     _closed(registration, REGISTRATION_FIELDS, "local action binding")
-    _require(registration["profile"] == REGISTRATION_PROFILE
-             and registration["review_profile"] == adapter.PROFILE, "Wrong local action profile")
+    _require(registration["profile"] == _profiles(review_profile)[1]
+             and registration["review_profile"] == review_profile, "Wrong local action profile")
     _require(type(registration["registration_id"]) is str
              and registration["registration_id"].strip(), "Missing local binding identity")
     actions = registration["actions"]
@@ -71,7 +81,7 @@ def _authorize(action, root, review, anchors, registration, expected_registratio
     _require(registration["anchors_sha256"] == expected_anchors_sha256
              == _digest(_canonical(anchors)), "Whole caller anchors differ")
     _require(registration["runtime_sha256"] == expected_runtime_sha256
-             == _digest(_canonical(runtime_manifest())), "Local runtime differs")
+             == _digest(_canonical(runtime_manifest(review_profile=review_profile))), "Local runtime differs")
     _require(registration["protocol"] == anchors["protocol"]
              and registration["protocol_id"] == anchors["protocol_id"], "Protocol binding differs")
     head = registration["git_head"]
@@ -101,8 +111,9 @@ def _authorize(action, root, review, anchors, registration, expected_registratio
         shared.assert_current_source(root, review)
 
 
-def _result_limits(result):
-    _require(result["profile"] == adapter.PROFILE, "Unexpected nested review profile")
+def _result_limits(result, *, review_profile=adapter.PROFILE):
+    _profiles(review_profile)
+    _require(result["profile"] == review_profile, "Unexpected nested review profile")
     _require(result["status"] == "OFFLINE_V4_INSPECTION_CANDIDATE_VALIDATED_NOT_ADMITTED",
              "Unexpected nested validation status")
     _require(all(result[key] is False for key in FALSE_FIELDS), "Nested admission flag changed")
@@ -129,13 +140,14 @@ def _now():
 
 def execute(action, root, review, packet_path, proofs_path, *, anchors,
             expected_anchors_sha256, registration, expected_registration_sha256,
-            expected_runtime_sha256, attempt_dir, canonical_review=None):
+            expected_runtime_sha256, attempt_dir, canonical_review=None, review_profile=adapter.PROFILE):
     """One explicit local action; SAVE prevalidates and replays the persisted pair.
 
     The external attempt directory must be new and outside the input root. It is
     retained on failure, including when the shared writer removes its unpublished
     temporary bundle. This function never cleans or overwrites canonical files.
     """
+    selected_profile = _profiles(review_profile)[0]
     root, attempt_dir = Path(root).absolute(), Path(attempt_dir).absolute()
     _require(".." not in root.parts and ".." not in attempt_dir.parts,
              "Parent traversal is forbidden")
@@ -149,7 +161,7 @@ def execute(action, root, review, packet_path, proofs_path, *, anchors,
         os.fsync(parent)
         with shared._directory(attempt_dir) as directory:
             _write(directory, "INTENT.json", {
-                "profile": PROFILE, "action": action, "started_at_utc": _now(),
+                "profile": selected_profile, "action": action, "started_at_utc": _now(),
                 "root": str(root), "canonical_review": canonical_review,
                 "review_sha256": _digest(_canonical(review)),
                 "expected_registration_sha256": expected_registration_sha256,
@@ -161,7 +173,7 @@ def execute(action, root, review, packet_path, proofs_path, *, anchors,
             saved = None
             stage = "authorization"
             try:
-                _authorize(*binding)
+                _authorize(*binding, review_profile=review_profile)
                 _require((action == "check") == (canonical_review is not None),
                          "Canonical review path is required only for check")
                 if action == "check":
@@ -171,9 +183,9 @@ def execute(action, root, review, packet_path, proofs_path, *, anchors,
                 validations += 1
                 result = adapter.validate_occurrence_review(
                     root, review, packet_path, proofs_path, anchors=anchors,
-                    expected_anchors_sha256=expected_anchors_sha256)
+                    expected_anchors_sha256=expected_anchors_sha256, review_profile=review_profile)
                 result_pin = _write(directory, "VALIDATION-RESULT.json", result)
-                _result_limits(result)
+                _result_limits(result, review_profile=review_profile)
                 if action == "save":
                     stage = "shared_save"
                     saves += 1
@@ -191,14 +203,14 @@ def execute(action, root, review, packet_path, proofs_path, *, anchors,
                     validations += 1
                     replay = adapter.check_occurrence_review(
                         root, relative, packet_path, proofs_path, anchors=anchors,
-                        expected_anchors_sha256=expected_anchors_sha256)
+                        expected_anchors_sha256=expected_anchors_sha256, review_profile=review_profile)
                     _write(directory, "PERSISTED-VALIDATION-RESULT.json", replay)
-                    _result_limits(replay)
+                    _result_limits(replay, review_profile=review_profile)
                     _require(replay == result, "Persisted validation return differs")
                 stage = "postchecks"
-                _authorize(*binding)
+                _authorize(*binding, review_profile=review_profile)
                 summary = {
-                    "profile": PROFILE, "status": "LOCAL_ACTION_COMPLETED_NOT_ADMITTED",
+                    "profile": selected_profile, "status": "LOCAL_ACTION_COMPLETED_NOT_ADMITTED",
                     "action": action, "finished_at_utc": _now(), "validation_result": result_pin,
                     "review": str(saved.relative_to(root)) if saved else canonical_review,
                     "v4_validation_calls_attempted": validations,
@@ -210,7 +222,7 @@ def execute(action, root, review, packet_path, proofs_path, *, anchors,
                 return summary
             except BaseException as error:
                 _write(directory, "FAILURE.json", {
-                    "profile": PROFILE, "status": "LOCAL_ACTION_FAILED_NOT_ADMITTED",
+                    "profile": selected_profile, "status": "LOCAL_ACTION_FAILED_NOT_ADMITTED",
                     "action": action, "stage": stage, "finished_at_utc": _now(),
                     "error_type": type(error).__name__, "error": str(error),
                     "v4_validation_calls_attempted": validations,
@@ -239,6 +251,7 @@ def _json(raw):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=sorted(ACTIONS))
+    parser.add_argument("--review-profile", choices=(adapter.PROFILE, adapter.UNION_PROFILE), default=adapter.PROFILE)
     for name in ("root", "review", "packet", "proofs", "anchors", "registration", "attempt-dir",
                  "expected-anchors-sha256", "expected-registration-sha256", "expected-runtime-sha256"):
         parser.add_argument("--" + name, required=True)
@@ -252,6 +265,7 @@ def main(argv=None):
         expected_registration_sha256=args.expected_registration_sha256,
         expected_runtime_sha256=args.expected_runtime_sha256, attempt_dir=Path(args.attempt_dir),
         canonical_review=args.review if args.action == "check" else None,
+        review_profile=args.review_profile,
     )
     print(json.dumps(result, sort_keys=True))
     return 0

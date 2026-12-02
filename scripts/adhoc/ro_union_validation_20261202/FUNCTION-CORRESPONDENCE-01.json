@@ -1,0 +1,214 @@
+{
+  "bootstrap_is_new_not_historical": true,
+  "method": "AST equality after replacing only declared input-path/hash/group expressions and removing the two forwarded binding environment keys. No execution.",
+  "modules": [
+    {
+      "candidate_executed": false,
+      "function_count": 9,
+      "functions_equal_after_only_declared_input_normalization": [
+        "checked",
+        "git",
+        "index",
+        "need",
+        "pin",
+        "raw",
+        "sha",
+        "tree",
+        "working"
+      ],
+      "module": "guard_shared_union_01"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 9,
+      "functions_equal_after_only_declared_input_normalization": [
+        "group",
+        "load",
+        "main",
+        "need",
+        "now",
+        "pin",
+        "save",
+        "sha",
+        "snapshot"
+      ],
+      "module": "validate_shared_union_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 0,
+      "functions_equal_after_only_declared_input_normalization": [],
+      "module": "snapshot_shared_union_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 2,
+      "functions_equal_after_only_declared_input_normalization": [
+        "need",
+        "sha"
+      ],
+      "module": "readback_wheel_shared_union_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 1,
+      "functions_equal_after_only_declared_input_normalization": [
+        "checked_overlays"
+      ],
+      "module": "shared_overlay_guard"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 10,
+      "functions_equal_after_only_declared_input_normalization": [
+        "core_addendum",
+        "group",
+        "load",
+        "main",
+        "need",
+        "now",
+        "pin",
+        "save",
+        "sha",
+        "snapshot"
+      ],
+      "module": "run_core_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 8,
+      "functions_equal_after_only_declared_input_normalization": [
+        "checked_completed",
+        "load",
+        "main",
+        "need",
+        "now",
+        "pin",
+        "read",
+        "save"
+      ],
+      "module": "read_group_state_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 9,
+      "functions_equal_after_only_declared_input_normalization": [
+        "checked",
+        "load_apply",
+        "now",
+        "pin",
+        "read",
+        "require",
+        "save",
+        "selection",
+        "sha"
+      ],
+      "module": "guard_combined_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 8,
+      "functions_equal_after_only_declared_input_normalization": [
+        "group",
+        "load",
+        "main",
+        "need",
+        "now",
+        "pin",
+        "save",
+        "sha"
+      ],
+      "module": "run_short_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 7,
+      "functions_equal_after_only_declared_input_normalization": [
+        "child_with_scope",
+        "load_guard_library",
+        "main",
+        "pin",
+        "read",
+        "require",
+        "sha"
+      ],
+      "module": "run_full_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 9,
+      "functions_equal_after_only_declared_input_normalization": [
+        "checked",
+        "git",
+        "main",
+        "now",
+        "put",
+        "read",
+        "relative",
+        "sha",
+        "stop"
+      ],
+      "module": "build_snapshot_bound_02"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 1,
+      "functions_equal_after_only_declared_input_normalization": [
+        "main"
+      ],
+      "module": "observe_runtime_bound_03"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 11,
+      "functions_equal_after_only_declared_input_normalization": [
+        "after_state",
+        "blob",
+        "canonical",
+        "git",
+        "identity",
+        "index",
+        "inputs",
+        "owner_identity",
+        "read",
+        "require",
+        "sha"
+      ],
+      "module": "combined_applied_source_guard"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 10,
+      "functions_equal_after_only_declared_input_normalization": [
+        "analyse_inventory",
+        "capture_inventory",
+        "establish_scope",
+        "owner",
+        "pin",
+        "read_inventory",
+        "read_pin",
+        "stop_owned_group",
+        "unique",
+        "validate_absence"
+      ],
+      "module": "owned_cleanup_inventory_01"
+    },
+    {
+      "candidate_executed": false,
+      "function_count": 9,
+      "functions_equal_after_only_declared_input_normalization": [
+        "checked_bytes",
+        "digest",
+        "exact_path",
+        "group_present",
+        "raw_file",
+        "require",
+        "sha",
+        "stop_owned_group",
+        "write_record"
+      ],
+      "module": "owned_cleanup_primitives"
+    }
+  ],
+  "target_calls": 0
+}

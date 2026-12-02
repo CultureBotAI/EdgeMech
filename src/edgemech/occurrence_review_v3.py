@@ -40,6 +40,33 @@ ANCHOR_FIELDS = {"profile", "review_sha256", "packet", "proofs", "source_inputs"
                  "category_composition_runtime_sha256"}
 
 
+UNION_PROFILE = "edgemech-occurrence-review/v3-category-role-union-candidate/v1"
+UNION_ANCHOR_PROFILE = "edgemech-occurrence-v3-category-role-union-caller-anchors/v1-candidate"
+UNION_RUNTIME_PROFILE = "edgemech-occurrence-v3-category-role-union-implementation/v1-candidate"
+UNION_ROLE_STRUCTURED = "authority_role_union_definition"
+UNION_ANCHORS = {"role_union_qualification_policy", "role_union_composition_runtime",
+                 "role_union_composition_runtime_sha256"}
+
+
+def _profile(review_profile):
+    _require(review_profile in (PROFILE, UNION_PROFILE), "Unknown fixed v3 review profile")
+    return review_profile == UNION_PROFILE
+
+
+def _union_composition():
+    # Fixed opt-in import only. Missing candidate resources never fall back to v0.
+    try:
+        from . import authority_role_union_witness_composition
+    except ImportError as error:
+        raise ReviewError("Selected union implementation/resources unavailable") from error
+    return authority_role_union_witness_composition
+
+
+def role_kinds(review_profile=PROFILE):
+    union = _profile(review_profile)
+    return {ROLE_STRUCTURED, UNION_ROLE_STRUCTURED} if union else {ROLE_STRUCTURED}
+
+
 def _require(condition, message):
     if not condition:
         raise ReviewError(message)
@@ -74,13 +101,14 @@ def _pin(value):
     return value
 
 
-def runtime_manifest():
+def runtime_manifest(*, review_profile=PROFILE):
     """Disk source/resource pins and direct dependency versions, not attestation.
 
     Observation never supplies its own authority. Loaded code, binary dependencies
     and complete environment qualification still need a separately reviewed
     invocation and applicable actual canary; no installation occurs here.
     """
+    union = _profile(review_profile)
     replay = composition.runtime_manifest()
     components = dict(replay["components"])
     role_runtime = role_composition.runtime_manifest()
@@ -95,6 +123,15 @@ def runtime_manifest():
         components[name] = expected
     _require(category_runtime["dependencies"] == replay["dependencies"]
              and category_runtime["interpreter"] == replay["interpreter"], "Conflicting category environment")
+    if union:
+        union_runtime = _union_composition().runtime_manifest()
+        _require(union_runtime["dependencies"] == replay["dependencies"]
+                 and union_runtime["interpreter"] == replay["interpreter"],
+                 "Conflicting union replay environment")
+        for name, expected in union_runtime["components"].items():
+            qualified = "role_union/" + name
+            _require(qualified not in components, "Conflicting namespaced union component")
+            components[qualified] = expected
     modules = {"occurrence_v3": Path(__file__), "literal_v1": Path(literal.__file__),
                "literal_text": Path(literature_cache.__file__), "contract_checker": Path(pins.__file__),
                "packet_path_reader": Path(parquet.__file__)}
@@ -110,27 +147,30 @@ def runtime_manifest():
     versions = dict(replay["dependencies"])
     for name in ("linkml", "linkml-runtime", "duckdb", "pyarrow"):
         versions[name] = metadata.version(name)
-    return {"profile": RUNTIME_PROFILE, "components": components,
+    return {"profile": UNION_RUNTIME_PROFILE if union else RUNTIME_PROFILE, "components": components,
             "dependencies": versions, "interpreter": deepcopy(replay["interpreter"])}
 
 
-def _runtime(expected, expected_sha256):
+def _runtime(expected, expected_sha256, *, review_profile=PROFILE):
     _hash(expected_sha256)
     _require(_digest(_canonical(expected)) == expected_sha256, "Runtime anchor digest differs")
-    _require(_canonical(runtime_manifest()) == _canonical(expected),
+    _require(_canonical(runtime_manifest(review_profile=review_profile)) == _canonical(expected),
              "Actual v3 implementation differs from caller runtime")
 
 
-def _anchors(review, packet_path, proofs_path, anchors, expected_anchors_sha256):
+def _anchors(review, packet_path, proofs_path, anchors, expected_anchors_sha256, *, review_profile=PROFILE):
+    union = _profile(review_profile)
     _hash(expected_anchors_sha256)
     _require(_digest(_canonical(anchors)) == expected_anchors_sha256,
              "Caller anchor digest differs; submitted pins are not authority")
-    anchors = json.loads(_canonical(_closed(anchors, ANCHOR_FIELDS, "caller anchors")))
-    _require(anchors["profile"] == ANCHOR_PROFILE, "Caller anchor profile differs")
+    anchors = json.loads(_canonical(_closed(anchors, ANCHOR_FIELDS | (UNION_ANCHORS if union else set()), "caller anchors")))
+    _require(anchors["profile"] == (UNION_ANCHOR_PROFILE if union else ANCHOR_PROFILE), "Caller anchor profile differs")
     _require(_hash(anchors["review_sha256"]) == _digest(_canonical(review)),
              "Authored review differs from caller anchor")
     for name, path in (("packet", packet_path), ("proofs", proofs_path)):
         _require(_pin(anchors[name])["path"] == path, "Caller input path differs")
+    if union:
+        _pin(anchors["role_union_qualification_policy"])
     _pin(anchors["policy"])
     _pin(anchors["role_qualification_policy"])
     _pin(anchors["category_qualification_policy"])
@@ -138,13 +178,16 @@ def _anchors(review, packet_path, proofs_path, anchors, expected_anchors_sha256)
     literal._text(anchors["protocol_id"], "caller protocol identity")
     _require(type(anchors["source_inputs"]) is dict and type(anchors["evidence"]) is dict,
              "Expected closed caller input and evidence maps")
-    _runtime(anchors["runtime"], anchors["runtime_sha256"])
+    _runtime(anchors["runtime"], anchors["runtime_sha256"], review_profile=review_profile)
     composition.check_runtime_binding(anchors["composition_runtime"],
                                       anchors["composition_runtime_sha256"])
     role_composition.check_runtime_binding(anchors["role_composition_runtime"],
                                            anchors["role_composition_runtime_sha256"])
     category_composition.check_runtime_binding(anchors["category_composition_runtime"],
                                                anchors["category_composition_runtime_sha256"])
+    if union:
+        _union_composition().check_runtime_binding(
+            anchors["role_union_composition_runtime"], anchors["role_union_composition_runtime_sha256"])
     return anchors
 
 
@@ -205,6 +248,36 @@ def _role_replay(root, proof, anchored, evidence, packet_path, packet_raw, origi
              "Canonical role evidence differs from actual bound replay")
     return {**use, "kind": ROLE_STRUCTURED, "input": proof["input"]}, result
 
+
+
+def _union_role_replay(root, proof, anchored, evidence, packet_path, packet_raw, original_inputs, inputs, anchors, policy_raw):
+    fields = {"kind", "input", "bridge", "binding", "role_policy", "use", "qualification"}
+    _closed(proof, fields | {"evidence_id", "explanation"}, "role-definition proof")
+    _closed(anchored, fields, "role-definition evidence anchor")
+    _require(_canonical(anchored) == _canonical({name: proof[name] for name in fields}),
+             "Role source/bridge/registration differs from caller anchor")
+    raw = _read(root, proof["input"], inputs)
+    result = _union_composition().compose_role_witness(
+        packet_raw=packet_raw, packet_path=packet_path, packet_sha256=_digest(packet_raw), input_bytes=original_inputs,
+        definition_source_raw=raw, bridge_raw=_read(root, proof["bridge"], inputs),
+        role_binding_raw=_read(root, proof["binding"], inputs), role_binding_sha256=anchored["binding"]["sha256"],
+        role_policy_raw=_read(root, proof["role_policy"], inputs), role_policy_sha256=anchored["role_policy"]["sha256"],
+        explanation=proof["explanation"], evidence_use_raw=_read(root, proof["use"], inputs),
+        evidence_use_sha256=anchored["use"]["sha256"], expected_runtime=anchors["role_union_composition_runtime"],
+        expected_runtime_sha256=anchors["role_union_composition_runtime_sha256"],
+        qualification_registration_raw=_read(root, proof["qualification"], inputs),
+        qualification_registration_sha256=anchored["qualification"]["sha256"],
+        policy_raw=policy_raw, expected_policy_sha256=anchors["role_union_qualification_policy"]["sha256"])
+    use, replay = result["evidence_use"], result["candidate_replay"]
+    _require(result["qualification"]["protocol_id"] == anchors["protocol_id"],
+             "Role qualification protocol differs from caller anchor")
+    _require(replay["evidence_id"] == proof["evidence_id"] and evidence["kind"] == "authority" and "quote" not in evidence,
+             "Role authority must match exact evidence ID and cannot claim a literal quote")
+    _require(evidence["summary"] == replay["declared_explanation"]["text"]
+             and evidence["locator"] == use["locator"] and evidence["reference"] == use["reference"]
+             and evidence["support"] == use["support"] and evidence["snapshot_sha256"] == _digest(raw),
+             "Canonical role evidence differs from actual bound replay")
+    return {**use, "kind": UNION_ROLE_STRUCTURED, "input": proof["input"]}, result
 
 
 def _category_replay(root, proof, anchored, evidence, packet_path, packet_raw,
@@ -276,9 +349,10 @@ def _category_replay(root, proof, anchored, evidence, packet_path, packet_raw,
     return {**use, "kind": CATEGORY_STRUCTURED, "input": proof["input"]}, result
 
 
-def _replay(root, review, packet_path, packet_raw, packet, sidecar, inputs, anchors):
+def _replay(root, review, packet_path, packet_raw, packet, sidecar, inputs, anchors, *, review_profile=PROFILE):
+    union = _profile(review_profile)
     _closed(sidecar, {"profile", "occurrence_id", "proofs"}, "v3 proof envelope")
-    _require(sidecar["profile"] == PROFILE and sidecar["occurrence_id"] == packet["occurrence_id"],
+    _require(sidecar["profile"] == review_profile and sidecar["occurrence_id"] == packet["occurrence_id"],
              "Wrong v3 proof profile or occurrence")
     _require(type(sidecar["proofs"]) is list, "Proofs must be an explicit list")
     evidence = {item["evidence_id"]: item for item in review["evidence"]}
@@ -301,10 +375,23 @@ def _replay(root, review, packet_path, packet_raw, packet, sidecar, inputs, anch
     category_policy = category_composition.qualification.validate_category_policy(
         category_policy_raw, anchors["category_qualification_policy"]["sha256"])
     _require(category_policy["protocol_id"] == anchors["protocol_id"], "Category policy protocol differs")
+    union_policy_raw = None
+    if union:
+        union_policy_raw = _read(root, anchors["role_union_qualification_policy"], inputs)
+        union_policy = _union_composition().qualification.validate_role_policy(
+            union_policy_raw, anchors["role_union_qualification_policy"]["sha256"])
+        _require(union_policy["protocol_id"] == anchors["protocol_id"],
+                 "Union role policy protocol differs")
     normalized, witnesses, literals = {}, {}, []
     for proof in sidecar["proofs"]:
         eid = proof["evidence_id"]
         anchored = anchors["evidence"][eid]
+        if proof.get("kind") == UNION_ROLE_STRUCTURED:
+            _require(union, "Union role proof requires explicit union review profile")
+            normalized[eid], witnesses[eid] = _union_role_replay(
+                root, proof, anchored, evidence[eid], packet_path, packet_raw, original_inputs,
+                inputs, anchors, union_policy_raw)
+            continue
         if proof.get("kind") == CATEGORY_STRUCTURED:
             normalized[eid], witnesses[eid] = _category_replay(
                 root, proof, anchored, evidence[eid], packet_path, packet_raw, original_inputs,
@@ -376,11 +463,11 @@ def _matches(item, purpose, axis, dimension, field, scope):
             and item["original_field"] == field and item["assertion_scope"] == scope)
 
 
-def _report_roles(assessment, dims, proofs, witnesses):
+def _report_roles(assessment, dims, proofs, witnesses, *, review_profile=PROFILE):
     roles = assessment["report_witnesses"]
     scope = dims["assertion_scope"]["value"]
     _require(roles["scope"] == scope, "Source-report scope differs from original assertion scope")
-    authorities = {eid for eid in assessment["evidence_ids"] if proofs[eid]["kind"] in {"authority", STRUCTURED, ROLE_STRUCTURED, CATEGORY_STRUCTURED}}
+    authorities = {eid for eid in assessment["evidence_ids"] if proofs[eid]["kind"] in ({"authority", STRUCTURED, CATEGORY_STRUCTURED} | role_kinds(review_profile))}
     _require(authorities == set(roles["identity_evidence_ids"]) | set(roles["definition_evidence_ids"]),
              "Every claim authority requires an explicit source-report role")
     resolved = assessment["outcome"] in {"supported", "concern"}
@@ -433,7 +520,7 @@ def _model(assessment, dims, axis, category, proofs, witnesses):
                      "INCORRECT modeling lacks an exact refuting field/dimension capability")
 
 
-def _categorical(review, proofs, witnesses, oid):
+def _categorical(review, proofs, witnesses, oid, *, review_profile=PROFILE):
     axes = {}
     for assessment in review["assessments"]:
         dims = {item["name"]: item for item in assessment.get("dimensions", [])}
@@ -458,7 +545,7 @@ def _categorical(review, proofs, witnesses, oid):
                  "Assessment omits applicable evidence")
         if axis == "claim":
             if assessment.get("assertion_basis", "independent") == "source_report":
-                roles = _report_roles(assessment, dims, proofs, witnesses)
+                roles = _report_roles(assessment, dims, proofs, witnesses, review_profile=review_profile)
             else:
                 _require(all(p["kind"] != "packet" for p in linked), "Original packet is not independent claim evidence")
                 # The shared qualification contract has no independent biological
@@ -498,13 +585,13 @@ def _categorical(review, proofs, witnesses, oid):
     return axes
 
 
-def validate_occurrence_review(root, review, packet_path, proofs_path, *, anchors, expected_anchors_sha256):
+def validate_occurrence_review(root, review, packet_path, proofs_path, *, anchors, expected_anchors_sha256, review_profile=PROFILE):
     """Offline v3 capability check; anchors come from a separate trusted caller."""
     try:
-        trusted = _anchors(review, packet_path, proofs_path, anchors, expected_anchors_sha256)
+        trusted = _anchors(review, packet_path, proofs_path, anchors, expected_anchors_sha256, review_profile=review_profile)
         pins.check_contracts()
         validate_review(review)
-        _require(review["skill"] == PROFILE and review["repository"] == "CultureBotAI/EdgeMech",
+        _require(review["skill"] == review_profile and review["repository"] == "CultureBotAI/EdgeMech",
                  "Wrong prospective occurrence profile/repository")
         inputs = {item["path"]: item["sha256"] for item in review["source"]["inputs"]}
         _require(inputs == trusted["source_inputs"], "Review source inputs differ from caller anchors")
@@ -522,20 +609,20 @@ def validate_occurrence_review(root, review, packet_path, proofs_path, *, anchor
         target = review["targets"][0]
         _require(target["target_id"] == oid and target["path"] == packet_path
                  and target.get("selector") == "occurrence_id=" + oid, "Target differs from original occurrence")
-        proofs, witnesses, packet_binding = _replay(root, review, packet_path, packet_raw, packet, sidecar, inputs, trusted)
-        axes = _categorical(review, proofs, witnesses, oid)
+        proofs, witnesses, packet_binding = _replay(root, review, packet_path, packet_raw, packet, sidecar, inputs, trusted, review_profile=review_profile)
+        axes = _categorical(review, proofs, witnesses, oid, review_profile=review_profile)
         for path, digest in inputs.items():
             _read(root, {"path": path, "sha256": digest}, inputs)
-        _anchors(review, packet_path, proofs_path, trusted, expected_anchors_sha256)
-        return {"profile": PROFILE, "status": "OFFLINE_V3_CATEGORY_CANDIDATE_VALIDATED_NOT_ADMITTED",
+        _anchors(review, packet_path, proofs_path, trusted, expected_anchors_sha256, review_profile=review_profile)
+        return {"profile": review_profile, "status": "OFFLINE_V3_CATEGORY_CANDIDATE_VALIDATED_NOT_ADMITTED",
                 "occurrence_id": oid, "assessments": axes, "packet_binding": packet_binding,
                 "verified_evidence": len(proofs),
                 "verified_quotes": sum(p["kind"] in literal.PAPER_KINDS | {"authority"} for p in proofs.values()),
                 "verified_structural_facts": sum(len(w["candidate_replay"]["facts"]) for eid, w in witnesses.items()
                                                   if proofs[eid]["kind"] == STRUCTURED),
                 "verified_definition_replays": sum("definition_replay" in w["candidate_replay"] for w in witnesses.values()),
-                "verified_role_definition_replays": sum(proofs[eid]["kind"] == ROLE_STRUCTURED for eid in witnesses),
-                "verified_identifier_bridges": sum(proofs[eid]["kind"] == ROLE_STRUCTURED for eid in witnesses),
+                "verified_role_definition_replays": sum(proofs[eid]["kind"] in role_kinds(review_profile) for eid in witnesses),
+                "verified_identifier_bridges": sum(proofs[eid]["kind"] in role_kinds(review_profile) for eid in witnesses),
                 "verified_category_definition_replays": sum(proofs[eid]["kind"] == CATEGORY_STRUCTURED for eid in witnesses),
                 "verified_category_fact_replays": sum(proofs[eid]["kind"] == CATEGORY_STRUCTURED for eid in witnesses),
                 "authority_candidates": witnesses, "trusted_anchors_sha256": expected_anchors_sha256,
@@ -550,18 +637,18 @@ def validate_occurrence_review(root, review, packet_path, proofs_path, *, anchor
         raise ReviewError(str(error)) from error
 
 
-def check_occurrence_review(root, relative, packet_path, proofs_path, *, anchors, expected_anchors_sha256):
+def check_occurrence_review(root, relative, packet_path, proofs_path, *, anchors, expected_anchors_sha256, review_profile=PROFILE):
     persisted = read_review(root, relative)
     return validate_occurrence_review(root, persisted, packet_path, proofs_path,
-                                      anchors=anchors, expected_anchors_sha256=expected_anchors_sha256)
+                                      anchors=anchors, expected_anchors_sha256=expected_anchors_sha256, review_profile=review_profile)
 
 
-def save_occurrence_review(root, review, packet_path, proofs_path, *, anchors, expected_anchors_sha256):
+def save_occurrence_review(root, review, packet_path, proofs_path, *, anchors, expected_anchors_sha256, review_profile=PROFILE):
     """Prospective API exercised only in synthetic roots; shared append-only writer."""
     validate_occurrence_review(root, review, packet_path, proofs_path,
-                               anchors=anchors, expected_anchors_sha256=expected_anchors_sha256)
+                               anchors=anchors, expected_anchors_sha256=expected_anchors_sha256, review_profile=review_profile)
     path = save_review(root, review)
     relative = path.relative_to(root.absolute()).as_posix()
     result = check_occurrence_review(root, relative, packet_path, proofs_path,
-                                     anchors=anchors, expected_anchors_sha256=expected_anchors_sha256)
+                                     anchors=anchors, expected_anchors_sha256=expected_anchors_sha256, review_profile=review_profile)
     return {**result, "review": relative, "review_sha256": _digest(record_review.read_bytes(root, relative))}

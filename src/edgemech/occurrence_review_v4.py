@@ -19,6 +19,9 @@ PROFILE = "edgemech-occurrence-review/v4-inspection-candidate"
 ANCHOR_PROFILE = "edgemech-occurrence-v4-inspection-caller-anchors/v0"
 CATALOG_PROFILE = "edgemech-inspection-context/v0-candidate"
 RUNTIME_PROFILE = "edgemech-occurrence-v4-inspection-extension/v0"
+UNION_PROFILE = "edgemech-occurrence-review/v4-inspection-role-union-candidate/v1"
+UNION_ANCHOR_PROFILE = "edgemech-occurrence-v4-inspection-role-union-caller-anchors/v1-candidate"
+UNION_RUNTIME_PROFILE = "edgemech-occurrence-v4-inspection-role-union-extension/v1-candidate"
 CONTEXT = "nonpaper_inspection_context"
 EXTRA_ANCHORS = {"inspection", "adapter_runtime", "adapter_runtime_sha256"}
 SOURCE_KINDS = {
@@ -56,35 +59,41 @@ _require, _closed, _canonical = prior._require, prior._closed, prior._canonical
 _digest, _hash, _pin = prior._digest, prior._hash, prior._pin
 
 
-def runtime_manifest():
+def base_profile(review_profile):
+    _require(review_profile in (PROFILE, UNION_PROFILE), "Unknown fixed v4 review profile")
+    return prior.UNION_PROFILE if review_profile == UNION_PROFILE else prior.PROFILE
+
+
+def runtime_manifest(*, review_profile=PROFILE):
     """Adapter disk observation tied to the actual v3 observation, not attestation."""
     return {
-        "profile": RUNTIME_PROFILE,
-        "base_runtime_sha256": _digest(_canonical(prior.runtime_manifest())),
+        "profile": UNION_RUNTIME_PROFILE if base_profile(review_profile) == prior.UNION_PROFILE else RUNTIME_PROFILE,
+        "base_runtime_sha256": _digest(_canonical(prior.runtime_manifest(review_profile=base_profile(review_profile)))),
         "components": {
             "inspection_adapter": _digest(prior.composition._implementation_bytes(Path(__file__)))
         },
     }
 
 
-def _anchors(review, packet_path, proofs_path, anchors, expected_sha256):
+def _anchors(review, packet_path, proofs_path, anchors, expected_sha256, *, review_profile=PROFILE):
+    union = base_profile(review_profile) == prior.UNION_PROFILE
     _hash(expected_sha256)
     _require(_digest(_canonical(anchors)) == expected_sha256, "Caller anchor digest differs")
-    anchors = deepcopy(_closed(anchors, prior.ANCHOR_FIELDS | EXTRA_ANCHORS, "v4 anchors"))
-    _require(anchors["profile"] == ANCHOR_PROFILE, "Wrong inspection caller profile")
+    anchors = deepcopy(_closed(anchors, prior.ANCHOR_FIELDS | EXTRA_ANCHORS | (prior.UNION_ANCHORS if union else set()), "v4 anchors"))
+    _require(anchors["profile"] == (UNION_ANCHOR_PROFILE if union else ANCHOR_PROFILE), "Wrong inspection caller profile")
     # Full original review/source/runtime bindings are checked before constructing
     # any proof-only replay view. The derived v3 anchor digest is not a new trust
     # source: all its fields are contained in the externally pinned v4 anchors.
     base = {key: value for key, value in anchors.items() if key not in EXTRA_ANCHORS}
-    base["profile"] = prior.ANCHOR_PROFILE
-    prior._anchors(review, packet_path, proofs_path, base, _digest(_canonical(base)))
+    base["profile"] = prior.UNION_ANCHOR_PROFILE if union else prior.ANCHOR_PROFILE
+    prior._anchors(review, packet_path, proofs_path, base, _digest(_canonical(base)), review_profile=base_profile(review_profile))
     _hash(anchors["adapter_runtime_sha256"])
     _require(
         _digest(_canonical(anchors["adapter_runtime"])) == anchors["adapter_runtime_sha256"],
         "Adapter runtime digest differs",
     )
     _require(
-        _canonical(runtime_manifest()) == _canonical(anchors["adapter_runtime"]),
+        _canonical(runtime_manifest(review_profile=review_profile)) == _canonical(anchors["adapter_runtime"]),
         "Actual inspection adapter runtime differs",
     )
     _require(
@@ -143,12 +152,13 @@ def _links(review, eid):
     return sorted(axes), dimensions, findings
 
 
-def _inspection_context(root, review, sidecar, inputs, trusted, oid):
+def _inspection_context(root, review, sidecar, inputs, trusted, oid, *, review_profile=PROFILE):
+    base_profile(review_profile)
     _closed(
         sidecar, {"profile", "occurrence_id", "proofs", "inspection_catalog"}, "v4 proof envelope"
     )
     _require(
-        sidecar["profile"] == PROFILE and sidecar["occurrence_id"] == oid,
+        sidecar["profile"] == review_profile and sidecar["occurrence_id"] == oid,
         "Wrong v4 profile or occurrence",
     )
     _require(type(sidecar["proofs"]) is list, "Proofs must be an explicit list")
@@ -290,7 +300,7 @@ def _inspection_context(root, review, sidecar, inputs, trusted, oid):
     return result
 
 
-def _categorical(review, proofs, contexts, witnesses, oid):
+def _categorical(review, proofs, contexts, witnesses, oid, *, review_profile=PROFILE):
     """Small v3 reducer successor: context applicability is not proof eligibility."""
     records, axes = {**proofs, **contexts}, {}
     for assessment in review["assessments"]:
@@ -347,7 +357,7 @@ def _categorical(review, proofs, contexts, witnesses, oid):
                     not ids & contexts.keys(),
                     "Inspection context cannot supply source-report roles",
                 )
-                roles = prior._report_roles(assessment, dims, records, witnesses)
+                roles = prior._report_roles(assessment, dims, records, witnesses, review_profile=base_profile(review_profile))
             else:
                 _require(
                     all(p["kind"] != "packet" for p in eligible),
@@ -431,15 +441,15 @@ def _categorical(review, proofs, contexts, witnesses, oid):
 
 
 def validate_occurrence_review(
-    root, review, packet_path, proofs_path, *, anchors, expected_anchors_sha256
+    root, review, packet_path, proofs_path, *, anchors, expected_anchors_sha256, review_profile=PROFILE
 ):
     """Offline candidate only; context classification comes from trusted caller pins."""
     try:
-        trusted = _anchors(review, packet_path, proofs_path, anchors, expected_anchors_sha256)
+        trusted = _anchors(review, packet_path, proofs_path, anchors, expected_anchors_sha256, review_profile=review_profile)
         prior.pins.check_contracts()
         prior.validate_review(review)
         _require(
-            review["skill"] == PROFILE and review["repository"] == "CultureBotAI/EdgeMech",
+            review["skill"] == review_profile and review["repository"] == "CultureBotAI/EdgeMech",
             "Wrong inspection profile/repository",
         )
         inputs = {i["path"]: i["sha256"] for i in review["source"]["inputs"]}
@@ -464,25 +474,26 @@ def validate_occurrence_review(
             and target.get("selector") == "occurrence_id=" + oid,
             "Target differs from original occurrence",
         )
-        contexts = _inspection_context(root, review, sidecar, inputs, trusted, oid)
+        contexts = _inspection_context(root, review, sidecar, inputs, trusted, oid, review_profile=review_profile)
         proof_review = {
             **review,
             "evidence": [e for e in review["evidence"] if e["evidence_id"] not in contexts],
         }
         proof_sidecar = {
-            "profile": prior.PROFILE,
+            "profile": base_profile(review_profile),
             "occurrence_id": oid,
             "proofs": sidecar["proofs"],
         }
         proofs, witnesses, binding = prior._replay(
-            root, proof_review, packet_path, packet_raw, packet, proof_sidecar, inputs, trusted
+            root, proof_review, packet_path, packet_raw, packet, proof_sidecar, inputs, trusted,
+            review_profile=base_profile(review_profile)
         )
-        axes = _categorical(review, proofs, contexts, witnesses, oid)
+        axes = _categorical(review, proofs, contexts, witnesses, oid, review_profile=review_profile)
         for path, digest in inputs.items():
             prior._read(root, {"path": path, "sha256": digest}, inputs)
-        _anchors(review, packet_path, proofs_path, trusted, expected_anchors_sha256)
+        _anchors(review, packet_path, proofs_path, trusted, expected_anchors_sha256, review_profile=review_profile)
         return {
-            "profile": PROFILE,
+            "profile": review_profile,
             "status": "OFFLINE_V4_INSPECTION_CANDIDATE_VALIDATED_NOT_ADMITTED",
             "occurrence_id": oid,
             "assessments": axes,
@@ -503,10 +514,10 @@ def validate_occurrence_review(
                 "definition_replay" in w["candidate_replay"] for w in witnesses.values()
             ),
             "verified_role_definition_replays": sum(
-                proofs[eid]["kind"] == prior.ROLE_STRUCTURED for eid in witnesses
+                proofs[eid]["kind"] in prior.role_kinds(base_profile(review_profile)) for eid in witnesses
             ),
             "verified_identifier_bridges": sum(
-                proofs[eid]["kind"] == prior.ROLE_STRUCTURED for eid in witnesses
+                proofs[eid]["kind"] in prior.role_kinds(base_profile(review_profile)) for eid in witnesses
             ),
             "verified_category_definition_replays": sum(
                 proofs[eid]["kind"] == prior.CATEGORY_STRUCTURED for eid in witnesses
@@ -538,7 +549,7 @@ def validate_occurrence_review(
 
 
 def check_occurrence_review(
-    root, relative, packet_path, proofs_path, *, anchors, expected_anchors_sha256
+    root, relative, packet_path, proofs_path, *, anchors, expected_anchors_sha256, review_profile=PROFILE
 ):
     return validate_occurrence_review(
         root,
@@ -547,4 +558,5 @@ def check_occurrence_review(
         proofs_path,
         anchors=anchors,
         expected_anchors_sha256=expected_anchors_sha256,
+        review_profile=review_profile,
     )

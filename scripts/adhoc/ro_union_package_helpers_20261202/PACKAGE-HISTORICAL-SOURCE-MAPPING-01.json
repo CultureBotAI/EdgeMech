@@ -1,0 +1,325 @@
+{
+  "boundary_functions_unchanged": true,
+  "boundary_predecessor_sha256": "1aaed3ec56453c344a4bfd32aba599a6f9e41d64569f3d4d3c7de1a7fba89135",
+  "coverage": "Exactly the six selected direct producers from the finite prior mapping comparison; not all current campaign producers.",
+  "external_dependencies": "Existing maintained primitive473, source/intake metadata, original caller/templates and presentation helpers remain explicit hash-bound inputs. They are not silently bundled or falsely claimed public by this packet.",
+  "historical_execution_claim": false,
+  "input_boundary_source": {
+    "bytes": 5891,
+    "sha256": "fa81376efff242f7d4a47eb5f5a729cbb98c4c724c234987fadb6f117c973c1d"
+  },
+  "input_fields": {
+    "apply_canary_twelve_bound_02": {
+      "ATTEMPT": "path",
+      "CLAW": "path",
+      "CREATION": "path",
+      "CREATION_SHA": "digest",
+      "CREATOR_SHA": "digest",
+      "FILES": "json",
+      "HERE": "path",
+      "MANIFEST": "path",
+      "MANIFEST_SHA": "digest",
+      "OWNER": "path",
+      "PATCH": "path",
+      "PATCH_SHA": "digest",
+      "PRIMITIVE": "path",
+      "PRIMITIVE_SHA": "digest",
+      "PYTHON": "path",
+      "READY": "bool",
+      "ROOT": "path",
+      "SOURCE_REVIEW": "json"
+    },
+    "freeze_final_package_bound_03": {
+      "ATTEMPT": "path",
+      "BINDINGS": "path",
+      "BINDINGS_SHA": "digest",
+      "CLAW": "path",
+      "DATA_REVIEW": "json",
+      "GUARDS": "path",
+      "GUARDS_SHA": "digest",
+      "HERE": "path",
+      "IR": "path",
+      "MAPPING": "path",
+      "MAPPING_SHA": "digest",
+      "OWNER": "path",
+      "PRIMITIVE": "path",
+      "PRIMITIVE_SHA": "digest",
+      "PYTHON": "path",
+      "READY": "bool",
+      "ROOT": "path",
+      "SOURCE_REVIEW": "json",
+      "TARGET": "path"
+    },
+    "guard_canary_runtime_bound_02": {
+      "APPLY_GUARD": "path",
+      "AR": "path",
+      "CONTRACT": "path",
+      "CONTRACT_SHA": "digest",
+      "FINAL_MANIFEST_SHA": "digest",
+      "FIXED": "json",
+      "FUTURE": "path",
+      "FUTURE_SHA": "digest",
+      "INSTALLED": "path",
+      "IR": "path",
+      "P": "path",
+      "ROOT": "path",
+      "V": "path"
+    },
+    "observe_canary_runtime_bound_03": {
+      "GUARD": "path",
+      "GUARD_SHA": "digest",
+      "READY": "bool",
+      "S": "path"
+    },
+    "place_canary_package_bound_03": {
+      "ATTEMPT": "path",
+      "BINDINGS": "path",
+      "BINDINGS_SHA": "digest",
+      "CLAW": "path",
+      "CREATION": "path",
+      "CREATION_SHA": "digest",
+      "CREATOR_SHA": "digest",
+      "DATA": "path",
+      "DONOR_GUARD": "path",
+      "DONOR_GUARD_SHA": "digest",
+      "FUTURE": "path",
+      "FUTURE_SHA": "digest",
+      "GUARDS": "path",
+      "GUARDS_SHA": "digest",
+      "HERE": "path",
+      "MANIFEST": "path",
+      "MANIFEST_SHA": "digest",
+      "OVERLAY": "path",
+      "OVERLAY_SHA": "digest",
+      "OWNER": "path",
+      "PATCH": "path",
+      "PATCH_SHA": "digest",
+      "PRIMITIVE": "path",
+      "PRIMITIVE_SHA": "digest",
+      "PYTHON": "path",
+      "READY": "bool",
+      "ROOT": "path",
+      "SOURCE_REVIEW": "json"
+    },
+    "select_canary_launch03": {
+      "CALLER_SHA": "digest",
+      "HERE": "path",
+      "OPS": "path",
+      "OPS_SHA": "digest",
+      "PYTHON": "path",
+      "PYTHON_SHA": "digest",
+      "REFS": "json",
+      "REQUEST_TEMPLATE_SHA": "digest",
+      "REVIEW": "path",
+      "REVIEW_SHA": "digest",
+      "SELECTION_TEMPLATE_SHA": "digest",
+      "SOURCE_SHA": "digest"
+    }
+  },
+  "issue": 228,
+  "modules": [
+    {
+      "change_details": [],
+      "functions_ast_unchanged": [
+        "canonical",
+        "data_inventory",
+        "enc",
+        "git",
+        "identity",
+        "index",
+        "input_metadata",
+        "load_presentations",
+        "main",
+        "now",
+        "origins",
+        "owner_identity",
+        "read",
+        "require",
+        "runtime_guard",
+        "sha",
+        "six_donors"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 24953,
+          "sha256": "07f92020ae7baf4b07e97121ac248a5cbf8c6a126f0dcff4b582bdbb96665786"
+        }
+      ],
+      "historically_executed": false,
+      "module": "freeze_final_package_bound_03",
+      "operation_invoked_during_preparation": false,
+      "prospective_bytes": 23965,
+      "prospective_file": "freeze_final_package_bound_03.py",
+      "prospective_sha256": "bd97a8124e635d9e3c57532be9f59059838bf67e700b9186f2bf227feb6d2426"
+    },
+    {
+      "change_details": [],
+      "functions_ast_unchanged": [
+        "after_state",
+        "before_state",
+        "blob",
+        "canonical",
+        "git",
+        "identity",
+        "index",
+        "inputs",
+        "main",
+        "now",
+        "owner_identity",
+        "physical_state",
+        "read",
+        "require",
+        "sha",
+        "write"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 33657,
+          "sha256": "f5ee125d5d897bccdb1217166e392f208dee4fbf4996cc3387019341ace76018"
+        }
+      ],
+      "historically_executed": false,
+      "module": "apply_canary_twelve_bound_02",
+      "operation_invoked_during_preparation": false,
+      "prospective_bytes": 17160,
+      "prospective_file": "apply_canary_twelve_bound_02.py",
+      "prospective_sha256": "219b6abfad16a875ae9b544d70d0e0fe607199bfd692c470a0ee4e7a5f77bf18"
+    },
+    {
+      "change_details": [],
+      "functions_ast_unchanged": [
+        "canonical",
+        "git",
+        "identity",
+        "index",
+        "load_guard",
+        "main",
+        "metadata",
+        "now",
+        "owner_identity",
+        "read",
+        "require",
+        "sha",
+        "target_state",
+        "write"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 18149,
+          "sha256": "7944b8cbd0ffdf103ff83d74e3549ecfbe083c44e64fb54937c62800863a5bfd"
+        }
+      ],
+      "historically_executed": false,
+      "module": "place_canary_package_bound_03",
+      "operation_invoked_during_preparation": false,
+      "prospective_bytes": 16405,
+      "prospective_file": "place_canary_package_bound_03.py",
+      "prospective_sha256": "82da8bedab2210045c3b74418ab842495b433390b58baf56f37d1f7db271c280"
+    },
+    {
+      "change_details": [
+        "load_apply: select explicit hash-authenticated apply guard path; other statements unchanged."
+      ],
+      "functions_ast_unchanged": [
+        "checked",
+        "now",
+        "pin",
+        "read",
+        "require",
+        "save",
+        "sha"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "load_apply"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 15595,
+          "sha256": "d124bea3f4d26107f02006a0ae6dd26d67a650d30d896d4a5c60df51a0949486"
+        }
+      ],
+      "historically_executed": false,
+      "module": "guard_canary_runtime_bound_02",
+      "operation_invoked_during_preparation": false,
+      "prospective_bytes": 10180,
+      "prospective_file": "guard_canary_runtime_bound_02.py",
+      "prospective_sha256": "bba0b7a6b46ab69d621aa242566657d3b7487c5dd6824975156822f7a7380378"
+    },
+    {
+      "change_details": [],
+      "functions_ast_unchanged": [
+        "main"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 7417,
+          "sha256": "93f153087b5bf62b27736cebf4b86a58ecc79a86919a83f5d2644fbc67b04c11"
+        }
+      ],
+      "historically_executed": false,
+      "module": "observe_canary_runtime_bound_03",
+      "operation_invoked_during_preparation": false,
+      "prospective_bytes": 8243,
+      "prospective_file": "observe_canary_runtime_bound_03.py",
+      "prospective_sha256": "be794a1a68740364bafbd9f9222d43409dfcd9624e856b3f98aea19c9349a873"
+    },
+    {
+      "change_details": [
+        "main: only explicit interpreter path and two template hash inputs replace historical literals."
+      ],
+      "functions_ast_unchanged": [
+        "render"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "main"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 7363,
+          "sha256": "fb1dd6fac4a65ee30c92d80d918687e62da305a8b31558491c033d3c838b8d63"
+        }
+      ],
+      "historically_executed": false,
+      "module": "select_canary_launch03",
+      "operation_invoked_during_preparation": false,
+      "prospective_bytes": 5542,
+      "prospective_file": "select_canary_launch03.py",
+      "prospective_sha256": "a015fdb0f44a7ba8aba361500db71a77a9ccb42de4a5a52df42eb94f52da8729"
+    }
+  ],
+  "native_calls": 0,
+  "pending_additional_source_coverage": [
+    {
+      "historical_sha256": "82f1ef9fc0da3856bf92d96e3aa79670aaa2484dfbe3c7f230e95faa5dc887fd",
+      "producer": "select_checkpoint43_02.py",
+      "successor": null
+    },
+    {
+      "historical_sha256": "8442e5bd66b3044e767213b3e8cc8572d42ff2c16b3a9a6a4ecae82e0acd2715",
+      "producer": "write_receipt43_bound02.py",
+      "successor": null
+    },
+    {
+      "historical_sha256": null,
+      "producer": "select_canary_observer03.py",
+      "successor": null
+    },
+    {
+      "historical_sha256": null,
+      "producer": "current release publisher and exact callers/selection outcome companion",
+      "successor": null
+    }
+  ],
+  "publication": false,
+  "schema": "ro-union-six-package-helper-source-mapping/v1",
+  "selected_launch_selector": "Exact select_canary_launch03.py hashfb1dd6 is covered here; this does not cover other later selectors.",
+  "source_date": "2026-12-02",
+  "template": {
+    "bytes": 3746,
+    "sha256": "7043e1ef2f2a7a1681729f13d91b7b8c093c42bf2742f39e1f9fa8c8adeebb5d"
+  }
+}

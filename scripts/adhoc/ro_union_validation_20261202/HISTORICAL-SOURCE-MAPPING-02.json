@@ -1,0 +1,523 @@
+{
+  "input_boundary_source": {
+    "bytes": 6133,
+    "sha256": "1aaed3ec56453c344a4bfd32aba599a6f9e41d64569f3d4d3c7de1a7fba89135"
+  },
+  "input_fields": {
+    "build_snapshot_bound_02": {
+      "GUARD": "path",
+      "GUARD_SHA": "digest",
+      "OUT": "path",
+      "P": "path",
+      "PATTERN": "path",
+      "READY": "bool",
+      "ROOT": "path",
+      "UV": "path"
+    },
+    "combined_applied_source_guard": {
+      "ATTEMPT": "path",
+      "CLAW": "path",
+      "CREATION": "path",
+      "CREATION_SHA": "digest",
+      "FILES": "json",
+      "HERE": "path",
+      "MANIFEST": "path",
+      "MANIFEST_SHA": "digest",
+      "OWNER": "path",
+      "PATCH": "path",
+      "PATCH_SHA": "digest",
+      "PRIMITIVE": "path",
+      "PYTHON": "path",
+      "READY": "bool",
+      "ROOT": "path"
+    },
+    "guard_combined_02": {
+      "APPLY_GUARD": "path",
+      "AR": "path",
+      "FIXED": "json",
+      "INSTALLED": "path",
+      "IR": "path",
+      "P": "path",
+      "ROOT": "path",
+      "SELECTION": "path",
+      "V": "path"
+    },
+    "guard_shared_union_01": {
+      "BUILD": "path",
+      "COMMIT_COMPLETION": "path",
+      "OWNER": "path",
+      "ROOT": "path",
+      "V": "path"
+    },
+    "observe_runtime_bound_03": {
+      "GUARD": "path",
+      "GUARD_SHA": "digest",
+      "READY": "bool"
+    },
+    "owned_cleanup_inventory_01": {
+      "RETAINED": "path",
+      "RETAINED_SHA": "digest"
+    },
+    "owned_cleanup_primitives": {},
+    "read_group_state_bound_02": {
+      "CP": "path",
+      "EXPECTED_GROUP": "positive_int",
+      "EXPECTED_ROW": "json",
+      "FIXED": "json",
+      "OLD": "path",
+      "OUTPUT": "path",
+      "READY": "bool",
+      "SOURCE_REVIEW_PATH": "path",
+      "SOURCE_REVIEW_SHA": "digest",
+      "V": "path"
+    },
+    "readback_wheel_shared_union_bound_02": {
+      "BUILD": "path",
+      "READY": "bool",
+      "ROOT": "path"
+    },
+    "run_core_bound_02": {
+      "ADDENDUM_REVIEW_PATH": "path",
+      "ADDENDUM_REVIEW_SHA": "digest",
+      "ADDENDUM_ROOT": "path",
+      "ADDENDUM_SHA": "digest",
+      "CP": "path",
+      "EXPECTED_GROUP": "positive_int",
+      "EXPECTED_ROW": "json",
+      "FULL_RECEIPT_SHA": "digest",
+      "GUARD": "path",
+      "GUARD_SHA": "digest",
+      "OLD_OVERLAY_GUARD": "path",
+      "OLD_OVERLAY_SHA": "digest",
+      "OLD_PLAN": "path",
+      "OLD_PLAN_SHA": "digest",
+      "P": "path",
+      "PLAN": "path",
+      "READY": "bool",
+      "UV": "path"
+    },
+    "run_full_bound_02": {
+      "CLEANUP": "path",
+      "CLEANUP_SHA": "digest",
+      "GUARDS": "path",
+      "GUARDS_SHA": "digest",
+      "LONG": "path",
+      "LONG_SHA": "digest",
+      "OUTPUT": "path",
+      "P": "path",
+      "READY": "bool",
+      "ROOT": "path"
+    },
+    "run_short_bound_02": {
+      "GUARD": "path",
+      "GUARD_SHA": "digest",
+      "P": "path",
+      "READY": "bool"
+    },
+    "shared_overlay_guard": {
+      "OVERLAYS": "json"
+    },
+    "snapshot_shared_union_bound_02": {
+      "G": "path",
+      "GUARD_SHA": "digest",
+      "READY": "bool"
+    },
+    "validate_shared_union_bound_02": {
+      "CP": "path",
+      "GUARD": "path",
+      "GUARD_SHA": "digest",
+      "OLD_OVERLAY_GUARD": "path",
+      "OLD_OVERLAY_SHA": "digest",
+      "OLD_PLAN": "path",
+      "OLD_PLAN_SHA": "digest",
+      "P": "path",
+      "PLAN": "path",
+      "READY": "bool",
+      "UV": "path"
+    }
+  },
+  "issue": 228,
+  "mapping_revision": "Only new guards() bootstrap attribution clarified; no candidate source changed.",
+  "modules": [
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "checked",
+        "git",
+        "index",
+        "need",
+        "pin",
+        "raw",
+        "sha",
+        "tree",
+        "working"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 8241,
+          "sha256": "08da01a8c1721223b5830e0a9a53570852c941430839ce97552c18856a09e154"
+        }
+      ],
+      "historically_executed": false,
+      "module": "guard_shared_union_01",
+      "prospective_bytes": 8872,
+      "prospective_file": "guard_shared_union_01.py",
+      "prospective_sha256": "3d2722497a10d5a0bc5040b487324739e255be9e6cb6be5f8873d1e4d154f394"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "group",
+        "load",
+        "need",
+        "now",
+        "pin",
+        "save",
+        "sha",
+        "snapshot"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "main"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 15108,
+          "sha256": "60c993a68ff7683faac4168f531b4bd174e9f1e79e46ae5e058db1552d530ba4"
+        }
+      ],
+      "historically_executed": false,
+      "module": "validate_shared_union_bound_02",
+      "prospective_bytes": 15682,
+      "prospective_file": "validate_shared_union_bound_02.py",
+      "prospective_sha256": "e6a27712e5d2e53f11a482471161485615ac27e686a278e746787be89ede3e5b"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 3537,
+          "sha256": "8b58a157962e081811fb6392eb987b15c0c595674880154142f7aa819a31ee8e"
+        }
+      ],
+      "historically_executed": false,
+      "module": "snapshot_shared_union_bound_02",
+      "prospective_bytes": 4362,
+      "prospective_file": "snapshot_shared_union_bound_02.py",
+      "prospective_sha256": "7b82da4eb0c8a109c8f584d7c47c5abd2cb75e26c31a0b468892a77d300ff6b1"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "need",
+        "sha"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 6558,
+          "sha256": "b33c72c96f1d11eac12ca20af7fdd714347257a1bfd62c48660a38dd3b1f73a9"
+        }
+      ],
+      "historically_executed": false,
+      "module": "readback_wheel_shared_union_bound_02",
+      "prospective_bytes": 7281,
+      "prospective_file": "readback_wheel_shared_union_bound_02.py",
+      "prospective_sha256": "e8b07a79a631a8f151d5243f79801792a81e17f0bc7b801b705026a902b48a49"
+    },
+    {
+      "extraction": true,
+      "functions_ast_unchanged": [
+        "checked_overlays"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 4548,
+          "sha256": "5910f1c763a2c90e27f9b660b8ca72dbbb15477ef4d7b5f8cd6469a5e3840531"
+        }
+      ],
+      "historically_executed": false,
+      "module": "shared_overlay_guard",
+      "prospective_bytes": 2047,
+      "prospective_file": "shared_overlay_guard.py",
+      "prospective_sha256": "329df194e88007f3e3b54a753a04510161a05dbf470c837c4799f019ede8e9fa"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "group",
+        "load",
+        "need",
+        "now",
+        "pin",
+        "save",
+        "sha",
+        "snapshot"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "core_addendum",
+        "main"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 17833,
+          "sha256": "dea44b4d6474c28eafaa330c0288eaf1411544b2f3f36ba2248d80905cb10717"
+        }
+      ],
+      "historically_executed": false,
+      "module": "run_core_bound_02",
+      "prospective_bytes": 18019,
+      "prospective_file": "run_core_bound_02.py",
+      "prospective_sha256": "1a5214826ccbef0aee537b825709a3b02e937ac700e7f4c539dd14fd858ff4f3"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "load",
+        "need",
+        "now",
+        "pin",
+        "read",
+        "save"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "checked_completed",
+        "main"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 9138,
+          "sha256": "7dba6cf3cc7e94a8bddaef57da5f81d138a5028cc34cab4efa07cd6e9f783f6e"
+        }
+      ],
+      "historically_executed": false,
+      "module": "read_group_state_bound_02",
+      "prospective_bytes": 7786,
+      "prospective_file": "read_group_state_bound_02.py",
+      "prospective_sha256": "fa7fb0498ab20b21ec27a8a71883dc990f68151c6a18ddd06d19ac81f5130b5d"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "checked",
+        "now",
+        "pin",
+        "read",
+        "require",
+        "save",
+        "sha"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "load_apply",
+        "selection"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 10892,
+          "sha256": "dd8f4046bac3d6ff688dced9f076ec13b921881220cd6c82162bb75c613b0621"
+        }
+      ],
+      "historically_executed": false,
+      "module": "guard_combined_02",
+      "prospective_bytes": 7653,
+      "prospective_file": "guard_combined_02.py",
+      "prospective_sha256": "f0bb06fdd473cccab928dc86c029c4bfedaecd762100825ece95c4fdd4965040"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "group",
+        "load",
+        "need",
+        "now",
+        "pin",
+        "save",
+        "sha"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "main"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 9636,
+          "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+        }
+      ],
+      "historically_executed": false,
+      "module": "run_short_bound_02",
+      "prospective_bytes": 10423,
+      "prospective_file": "run_short_bound_02.py",
+      "prospective_sha256": "08a8bd67ecd2d56a91bf9c9bc4a12902afa76ee56827f84562707affd8111e07"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "child_with_scope",
+        "load_guard_library",
+        "pin",
+        "read",
+        "require",
+        "sha"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "main"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 12881,
+          "sha256": "6bffc6c64fdb97e0d1137baf6862ddf402889b18b3ea26eb6e2f87b69171aff5"
+        }
+      ],
+      "historically_executed": false,
+      "module": "run_full_bound_02",
+      "prospective_bytes": 13154,
+      "prospective_file": "run_full_bound_02.py",
+      "prospective_sha256": "655537f82959f8d2fdb7b18bb160a8f566f491ab9d2d7fd965002263a18fa0ad"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "checked",
+        "git",
+        "now",
+        "put",
+        "read",
+        "relative",
+        "sha",
+        "stop"
+      ],
+      "functions_with_explicit_input_boundary_changes": [
+        "main"
+      ],
+      "historical_sources": [
+        {
+          "bytes": 9252,
+          "sha256": "d6945f2c5bccd20a9e189dcf386108e944c72abac51b90a0ae63571dd9563698"
+        }
+      ],
+      "historically_executed": false,
+      "module": "build_snapshot_bound_02",
+      "prospective_bytes": 9720,
+      "prospective_file": "build_snapshot_bound_02.py",
+      "prospective_sha256": "acea6ee6e967b76bc067ad2a1fd67c7194e411033bdceb52b1ab09abffe7cfff"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "main"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 7288,
+          "sha256": "6d1e9be142003475a7d048de820dd00d9ab64bac1d25ae253a6a777f5c525772"
+        }
+      ],
+      "historically_executed": false,
+      "module": "observe_runtime_bound_03",
+      "prospective_bytes": 8119,
+      "prospective_file": "observe_runtime_bound_03.py",
+      "prospective_sha256": "cc30d63e7cd5e6ea6973e29c4180afdc338eb89cff57901d59a3cd0f72a249cb"
+    },
+    {
+      "extraction": true,
+      "functions_ast_unchanged": [
+        "after_state",
+        "blob",
+        "canonical",
+        "git",
+        "identity",
+        "index",
+        "inputs",
+        "owner_identity",
+        "read",
+        "require",
+        "sha"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 32194,
+          "sha256": "b205001c5c6dd1e2b5ea511baaae046341695d9f50be8d7a644d96b6c4730a9e"
+        }
+      ],
+      "historically_executed": false,
+      "module": "combined_applied_source_guard",
+      "prospective_bytes": 8726,
+      "prospective_file": "combined_applied_source_guard.py",
+      "prospective_sha256": "61483b19c7510742d884dac09d560b94584bf20351f4e8d02f84da3ef0886854"
+    },
+    {
+      "extraction": false,
+      "functions_ast_unchanged": [
+        "analyse_inventory",
+        "capture_inventory",
+        "establish_scope",
+        "owner",
+        "pin",
+        "read_inventory",
+        "read_pin",
+        "stop_owned_group",
+        "unique",
+        "validate_absence"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 11453,
+          "sha256": "f93dbf5c072a65743cd30f5fd232ce864b267a495444db8e3ab347b6b39437d3"
+        }
+      ],
+      "historically_executed": false,
+      "module": "owned_cleanup_inventory_01",
+      "prospective_bytes": 12067,
+      "prospective_file": "owned_cleanup_inventory_01.py",
+      "prospective_sha256": "fbae57c41055e3c0b438c2ab13f74ed01eeb6ecc390ffa94518c1c87566769a3"
+    },
+    {
+      "bootstrap_note": "The new guards() is a no-op only after the common selected-source bootstrap authenticates these extracted bytes; it is not attributed to either historical source.",
+      "extraction": true,
+      "functions_ast_unchanged": [
+        "checked_bytes",
+        "digest",
+        "exact_path",
+        "group_present",
+        "raw_file",
+        "require",
+        "sha",
+        "stop_owned_group",
+        "write_record"
+      ],
+      "functions_with_explicit_input_boundary_changes": [],
+      "historical_sources": [
+        {
+          "bytes": 15393,
+          "sha256": "21b348239231607d34e9d2bf04aafb8aa3fcf037fe725b599d8a1d53ba267690"
+        },
+        {
+          "bytes": 19317,
+          "sha256": "6ff8e0368b8ec384ca86c589cc2b93cecaa0eef40710ecc052b7b6337b5a444c"
+        }
+      ],
+      "historically_executed": false,
+      "module": "owned_cleanup_primitives",
+      "new_nonhistorical_bootstrap_functions": [
+        "guards"
+      ],
+      "prospective_bytes": 4943,
+      "prospective_file": "owned_cleanup_primitives.py",
+      "prospective_sha256": "e6fec659554fd056c301e29d02f7ebf3d36892aa375e5133d4d889504e343b10"
+    }
+  ],
+  "prior_mapping_sha256": "50cb382db08d527053bde25206427bf9db67fe6069f90cbc3ce9b0ee4c91f419",
+  "semantic_limit": "Preserves the retained fixed candidate checks, commands, thresholds, deadlines and cleanup bodies. Only explicit operational input/dependency bindings and bootstrap change. No validation or recovery is run by preparation.",
+  "source_date": "2026-12-02",
+  "status": "PROSPECTIVE_SOURCES_NOT_HISTORICAL_EXECUTIONS",
+  "template": {
+    "bytes": 5504,
+    "sha256": "395c1186816659c3b5ce7c7f624cd0bde094f59823c8c7db5f4d7247f10a62d9"
+  }
+}
