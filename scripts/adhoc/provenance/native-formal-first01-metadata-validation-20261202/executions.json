@@ -1,0 +1,523 @@
+{
+  "audited_operational_executions": {
+    "binding_issuance": {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T07:52:01.036307+00:00",
+      "receipt": {
+        "bytes": 2151,
+        "sha256": "710f0b6b2d03de21489c51b1cdc06333aa4f64b13c92279ba73206a29a9a87f9"
+      },
+      "started_at_utc": "2026-12-02T07:52:00.948233+00:00",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1376,
+        "sha256": "21231bd807e7126512baa638662b55d0a764234063bb096fac7c1fbacca3030d"
+      }
+    },
+    "control_placement": {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T07:55:01.527118+00:00",
+      "receipt": {
+        "bytes": 1392,
+        "sha256": "b8f8fd0c5bf6dd069c15d4dfd211fa4aa02ba0ed321be228f28e063ff3533519"
+      },
+      "started_at_utc": "2026-12-02T07:55:01.023926+00:00",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 287,
+        "sha256": "f5eb5a8231d33ef73a3d2578803f8d38c5d6a9e30998c28e85626f1a5e3c39b7"
+      }
+    },
+    "coordinator_checkpoint_22": {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T07:49:39.912789+00:00",
+      "receipt": {
+        "bytes": 1453,
+        "sha256": "27590ff23f763d34e6c6401e85e2bef6f4d83db8ac1cf517fe420f8db41ab78e"
+      },
+      "started_at_utc": "2026-12-02T07:49:39.832908+00:00",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 444,
+        "sha256": "1c3c1203b8c98a8ac9d10d23e0a3b9e080cb5c27fa3a2294e4f47ace5d6183e8"
+      }
+    },
+    "coordinator_checkpoint_23": {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T08:01:10.202399+00:00",
+      "receipt": {
+        "bytes": 1453,
+        "sha256": "695b74f86ea2cff0ef5b74a377ab9e8149f1bcd00154d6d129f12b36f95026b5"
+      },
+      "started_at_utc": "2026-12-02T08:01:10.112963+00:00",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 444,
+        "sha256": "a030fec4330e6dad4781429ccbd78dac945f3a062552ebd4caf3dbb174eee9be"
+      }
+    },
+    "derivative_validation": {
+      "exit_code": 1,
+      "finished_at_utc": "2026-12-02T07:55:15.368888+00:00",
+      "receipt": {
+        "bytes": 1366,
+        "sha256": "de307c06b6947501d9af155dfbfab6bb394a05f875deb6d12d1ffef70d2ceb57"
+      },
+      "started_at_utc": "2026-12-02T07:55:14.012594+00:00",
+      "stderr": {
+        "bytes": 2076,
+        "sha256": "c4d2f3835309f6bcf836f8e51775d2af1cdf8ee89b52404bbeaa4ea66ed3fe56"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "maintained_author": {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T07:47:38.611146+00:00",
+      "receipt": {
+        "bytes": 1372,
+        "sha256": "4d835acd5528dfbabba806f2910fff065fae311e1c04cfaf8d18a72c5c24be8c"
+      },
+      "started_at_utc": "2026-12-02T07:47:36.947168+00:00",
+      "stderr": {
+        "bytes": 318,
+        "sha256": "125030645991b8400bc7c4a88b02a6371a135a536ddecd227451cd63f36cc555"
+      },
+      "stdout": {
+        "bytes": 11154,
+        "sha256": "ba1627995c92891bed8643080427758853b92288c2d98f66ac2a3b050caa4bd8"
+      }
+    },
+    "original_validation": {
+      "exit_code": 1,
+      "finished_at_utc": "2026-12-02T07:37:46.112904+00:00",
+      "receipt": {
+        "bytes": 1334,
+        "sha256": "9eeed1375a8362ec7fd6b2c6c7e43f47f7119ec22f7ecf7dcc04e57ec811ff9b"
+      },
+      "started_at_utc": "2026-12-02T07:37:44.030190+00:00",
+      "stderr": {
+        "bytes": 2473,
+        "sha256": "422ec21ab0747cd0e870ed3fe621ee4727a339af41121165dab35cd51213902e"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "owner_note_preparation": {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T07:46:10.235950+00:00",
+      "receipt": {
+        "bytes": 1371,
+        "sha256": "1cb45f3fdc1c1d7a5704bbd5e72476af33095901b60b640a7aa8f18bb95998c6"
+      },
+      "started_at_utc": "2026-12-02T07:46:09.789678+00:00",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 730,
+        "sha256": "34312d8a3091e7aa4bfe98b340af00b53cd736a86d1821cf069f705fae713210"
+      }
+    },
+    "private_binding": {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T07:52:15.257596+00:00",
+      "receipt": {
+        "bytes": 1940,
+        "sha256": "140b21c2346ebe9414253bcf9ffa0b7a698f11f0fd8ea76c586c896879e24078"
+      },
+      "started_at_utc": "2026-12-02T07:52:15.112548+00:00",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 295,
+        "sha256": "03981422a2228df35636d09de72b93575f39a68287a306d2c1dbe739fd2f9fa0"
+      }
+    }
+  },
+  "calibration_credit": 0,
+  "capture_limit": "Exactly two named finite windows: (07:28:33,07:45:10] and (07:45:10,07:56:55] UTC. No all-history certification or capture of later continuation task/source preparation.",
+  "coordinator_checkpoints_are_metadata_not_scientific_outcomes": true,
+  "date": "2026-12-02",
+  "finite_captures": {
+    "window_1_author": {
+      "end_inclusive_utc": "2026-12-02T07:45:10Z",
+      "manifest": {
+        "bytes": 44456,
+        "sha256": "06a75d0b0d7f269637fac3a45e1db9f72833f4b38bbc706e52fc38b3b18e574f"
+      },
+      "producer_entry_count": 70,
+      "raw_records": {
+        "bytes": 528002,
+        "sha256": "e8cec749a9c5bb46c57b1d576f6ef8287e42c6b053254d52645fab94cf7cc89e"
+      },
+      "start_exclusive_utc": "2026-12-02T07:28:33Z"
+    },
+    "window_1_readback": {
+      "end_inclusive_utc": "2026-12-02T07:45:10Z",
+      "manifest": {
+        "bytes": 13589,
+        "sha256": "368f1f7e15d5d9ec7d9b84b8e26d6cca3fcee8a8ec1e501fa9c177beed07318f"
+      },
+      "producer_entry_count": 20,
+      "raw_records": {
+        "bytes": 98838,
+        "sha256": "44ebf5187ddd6b237bf5b7fa11e957d99f9818963b3e141d69fab709aa2717f8"
+      },
+      "start_exclusive_utc": "2026-12-02T07:28:33Z"
+    },
+    "window_1_review": {
+      "end_inclusive_utc": "2026-12-02T07:45:10Z",
+      "manifest": {
+        "bytes": 34036,
+        "sha256": "060481bdf1db032c81460703ff1cefd28a6d7277622891e07d90e01d167c66e9"
+      },
+      "producer_entry_count": 53,
+      "raw_records": {
+        "bytes": 503937,
+        "sha256": "801d431ba18df0c6c7a2896b741d689eef56d589013f4e5b0fba885d771610e1"
+      },
+      "start_exclusive_utc": "2026-12-02T07:28:33Z"
+    },
+    "window_1_root": {
+      "end_inclusive_utc": "2026-12-02T07:45:10Z",
+      "manifest": {
+        "bytes": 42673,
+        "sha256": "533e3605c6c17161f8e95d7569236c73e099615864cb6b6abe66bf20fa76a910"
+      },
+      "producer_entry_count": 67,
+      "raw_records": {
+        "bytes": 369433,
+        "sha256": "cf861ec55443c05898e1cbe24241f0fd776009b9ad3300059d337b3d3307a60e"
+      },
+      "start_exclusive_utc": "2026-12-02T07:28:33Z"
+    },
+    "window_2_author": {
+      "end_inclusive_utc": "2026-12-02T07:56:55Z",
+      "manifest": {
+        "bytes": 26658,
+        "sha256": "7d2b8e5b4a5e3886f2f0ec89459cbfc7a50f38e268b3a77e07d437e9c5e83b45"
+      },
+      "producer_entry_count": 41,
+      "raw_records": {
+        "bytes": 295670,
+        "sha256": "1fe3ea7e86878db17db3389fa910670d19a7ad23ad98fd9da1c8bcdebabb54da"
+      },
+      "start_exclusive_utc": "2026-12-02T07:45:10Z"
+    },
+    "window_2_readback": {
+      "end_inclusive_utc": "2026-12-02T07:56:55Z",
+      "manifest": {
+        "bytes": 24921,
+        "sha256": "db5e361cc0518a4070f52429141536e3d81720e6c6369765ddc28284a068cf1c"
+      },
+      "producer_entry_count": 38,
+      "raw_records": {
+        "bytes": 216057,
+        "sha256": "0fe6df34d9cbf057ee0a2fe9900ad57aa58d975f2752a0445bf3f7c00106f6b6"
+      },
+      "start_exclusive_utc": "2026-12-02T07:45:10Z"
+    },
+    "window_2_review": {
+      "end_inclusive_utc": "2026-12-02T07:56:55Z",
+      "manifest": {
+        "bytes": 32994,
+        "sha256": "79f50fca5026a4ab340b8e8b41db489eda1200e5bdf27013c4e844b171d1735c"
+      },
+      "producer_entry_count": 51,
+      "raw_records": {
+        "bytes": 255011,
+        "sha256": "7b20852ee14bb107beaee8e7b69d3172b4d81ad4ad5eaaac83fe3a4f900dc2ee"
+      },
+      "start_exclusive_utc": "2026-12-02T07:45:10Z"
+    },
+    "window_2_root": {
+      "end_inclusive_utc": "2026-12-02T07:56:55Z",
+      "manifest": {
+        "bytes": 52195,
+        "sha256": "60cf8450260c03da4b312325d554b18a62920f8485ac16f1fb67dc81d3982db4"
+      },
+      "producer_entry_count": 82,
+      "raw_records": {
+        "bytes": 386073,
+        "sha256": "80777d16766e17a88aeb92b8947d1c0806dcda658275f57202af2b938658d151"
+      },
+      "start_exclusive_utc": "2026-12-02T07:45:10Z"
+    }
+  },
+  "future_hosted_check_result": null,
+  "future_publication_head": null,
+  "inputs": {
+    "common_manifest_sha256": "93b560865183b23b5caa0b1dcd17355e6574b7e8f2eb3426faf1964b61df28d6",
+    "initial_selector_sha256": "4f96970c6d02c0f4cfda1f1c3cfe1c14d80eb1d2ed9a270d4d5e51ce35f7af20",
+    "manifest_members": 416,
+    "original_cases": 10,
+    "runtime_members": 194
+  },
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "limits": [
+    "No scientific categories, selected witnesses, quotes, private operational identities or paths are published.",
+    "Placement, construction and artifact-comparison success do not convert either failed native attempt into a pass.",
+    "The later refusal no longer reports the earlier missing note; this does not establish full native success.",
+    "Proposed action metadata remains original-author work; this provenance supplies no scientific answer or completed-check claim.",
+    "No later author task, startup, release or result is certified by this finite batch.",
+    "No suite, source acquisition, native validation, SAVE, ledger change or worker operation is performed by this documentation producer.",
+    "No old-head hosted-check success is transferred to a future publication."
+  ],
+  "mechanical_derivative": {
+    "all_assessments_evidence_proofs_identity_and_original_scientific_times": "IDENTICAL",
+    "artifact_checks_are_not_scientific_cases_or_test_suite": true,
+    "generated_source_paths_rebound": 3,
+    "independent_artifact_comparison": "PASS",
+    "inspection_catalog_bytes": "IDENTICAL",
+    "maintained_author_exit_code": 0,
+    "new_scientific_endorsement": false,
+    "pending_construction_is_not_native_validation": true,
+    "recorded_artifact_checks": 441,
+    "scientific_assessments_preserved": 6,
+    "source_closure_entries_after": 41,
+    "source_closure_entries_before": 41,
+    "spec_change": "Existing top-level ownership note copied into the existing finding."
+  },
+  "native_scientific_admission": false,
+  "outputs": {
+    "native_validation_successes": 0,
+    "new_canonical_pairs": 0,
+    "new_quotation_allocations": 0,
+    "new_save_attempts": 0,
+    "new_scientific_read_grants": 0,
+    "validate_only_attempts_in_this_case": 2
+  },
+  "parallel_source_metadata_preparation": "Hash-only provenance is retained. The source-access result issues no grant or quota and establishes neither zero usage nor available capacity.",
+  "prepared_at_utc": "2026-12-02T08:06:38.658245+00:00",
+  "preservation": {
+    "canonical_baseline": "16 files/eight pairs, including the original14 files/seven pairs; no new pair in this batch.",
+    "mechanical_and_placement_guard_results": "MATCH",
+    "native_failed_attempt_postchecks": "NOT_COMPLETED",
+    "no_runtime_or_source_patch_in_this_candidate": true,
+    "old_failures_and_artifacts": "retained",
+    "source_runtime_package_and_scientific_selections": "unchanged"
+  },
+  "production_credit": 0,
+  "publication_candidate_only": true,
+  "purpose": "Hash-only provenance for two actual validate-only metadata refusals, the intervening single-field mechanical derivative, exact artifact comparison, and separately bound coordinator checkpoints.",
+  "raw_hash_groups": {
+    "executed_private_sources": {
+      "artifact_comparison": {
+        "bytes": 18639,
+        "sha256": "213c7fb4854a39abd827a0808c0d1c6e02b9ae2b32c0b815cd666b4612c224be"
+      },
+      "binding_issuer": {
+        "bytes": 8892,
+        "sha256": "3f74f3ae2a202d93bc0254ad85928fac5e7db1799eaca9a4d07623a851267651"
+      },
+      "control_placement": {
+        "bytes": 14826,
+        "sha256": "06d4fb6b8021da225ccdc85c82a240bddcc0f272a3d1bd1463e862c014fa61b0"
+      },
+      "control_placement_caller": {
+        "bytes": 1503,
+        "sha256": "2cffb75e3ee30ae137043baaad419a0a7a56e670354274626e87e411d12d553b"
+      },
+      "coordinator_checkpoint_22_producer": {
+        "bytes": 11934,
+        "sha256": "4f4d97f4bedc259d8d9d84ae09b181d2c1780b0cf0c4abd390321186ec427930"
+      },
+      "coordinator_checkpoint_23_producer": {
+        "bytes": 14413,
+        "sha256": "aa3f2258e34326d8a8320d2aacf86dbcda30c2731f46639c4fccf52257e50669"
+      },
+      "derivative_proposal_reader": {
+        "bytes": 10461,
+        "sha256": "3ecfdb8984413a231f5e93c3cbd018199542db01ba81aa757c691dc8ac175834"
+      },
+      "derivative_reader": {
+        "bytes": 9142,
+        "sha256": "b2cd1d0d90d777763af97e57b43549b03df95b59c93abe47dc51524437e37fc8"
+      },
+      "derivative_validation_caller": {
+        "bytes": 2616,
+        "sha256": "511ed16d5b949d2ad272e0e3d0d98a9bb5a334ccec10194d896723dcb4f846a2"
+      },
+      "maintained_author_caller": {
+        "bytes": 2236,
+        "sha256": "3f63d9009341c4406b3c7bae9aad0974899cbee6358f2dabe9378cedb24d90d7"
+      },
+      "original_refusal_reader": {
+        "bytes": 8715,
+        "sha256": "d7fbfe12c1615bf932315b22e99a7e176260b90b8aa05bc79a58a04dd100d137"
+      },
+      "original_validation_caller": {
+        "bytes": 2567,
+        "sha256": "4fcd2c009e1d722286ea89da5f19c73872d8e96b4ca26456dc02858271e3ed1c"
+      },
+      "owner_note_preparation_caller": {
+        "bytes": 1485,
+        "sha256": "d21278465615748cece034e6da843efb96674c729ca951d786e80910ce68601f"
+      },
+      "owner_note_preparer": {
+        "bytes": 12149,
+        "sha256": "88bb67e7c51b7493e7d64d9cc616460cfe0693ccb5d4310784d3ccc951ad8f1c"
+      },
+      "parallel_source_access_metadata_preparer": {
+        "bytes": 17068,
+        "sha256": "bd0c2a47331f8bfa60440a712002a72f68baf26b9307f111caf85ffc2b08ee90"
+      },
+      "pending_binding_preparer": {
+        "bytes": 20154,
+        "sha256": "acf8254f809b57f75a8261b871eb4a521bdddf169cd7a1e3337824ba50e07ccd"
+      },
+      "second_refusal_reader": {
+        "bytes": 9751,
+        "sha256": "5fcb568e2fc5b539280711dde0bbbfd894cdc56a307f8fd0a8886ab09bc8e7a5"
+      }
+    },
+    "independent_records": {
+      "artifact_correspondence": {
+        "bytes": 6646,
+        "sha256": "95cbdc4f874f8e9f90555c567122821f1b0375faba9d17f821d643ccbcd926d0"
+      },
+      "bound_proposal_review": {
+        "bytes": 5717,
+        "sha256": "ea4f25d9782f5d6db5583a6b136d56f0aa623b8123c4d4e6621d606a83f43754"
+      },
+      "mechanical_spec_readback": {
+        "bytes": 4738,
+        "sha256": "53e5d874f4c9351ff1914436dafbb7ea0a58b9141d0cd1705ae47920540d7c5d"
+      },
+      "original_contract_addendum": {
+        "bytes": 6983,
+        "sha256": "827e2e3cd973a75958b5a43d4b46f870f5450db1f1996c382ca29a927a52e1ef"
+      },
+      "original_refusal_finding": {
+        "bytes": 3851,
+        "sha256": "ff7dc72b34c93c556818e1b72f22437b9b8d2ea1c74032ccc63fc3fd6b5f209f"
+      },
+      "second_refusal_finding": {
+        "bytes": 8953,
+        "sha256": "111c730aa06733a92fcd47f3f8e83342025e1d057cef1cbf6b4cd7a31ffd8c6d"
+      }
+    },
+    "prior_public": {
+      "hash_companion": {
+        "bytes": 13247,
+        "sha256": "d79fdd0ffcef56dbe361e36127676d65bfe0eaed45b78ab84e77a514f5f7f399"
+      },
+      "narrative": {
+        "bytes": 2652,
+        "sha256": "7c7d580bed4d1c77a737577f2477ef6c26989f5e23f2d7c11b5e5b91db7950dd"
+      }
+    },
+    "retained_operational_records": {
+      "artifact_comparison_result": {
+        "bytes": 150207,
+        "sha256": "cc659fe794c0440b992c0700182886ee5bc24baa72291dfcb674aa6ffed7110f"
+      },
+      "coordinator_checkpoint_22": {
+        "bytes": 6552,
+        "sha256": "092290155c6a3a5168b68c3f3901928d2ae75432a029d33459d387d8b8063e59"
+      },
+      "coordinator_checkpoint_23": {
+        "bytes": 8917,
+        "sha256": "aa095cda3bce9209e31cb81a40447f67842119497038883f8fb9a7d3338d706b"
+      },
+      "derivative_native_failure": {
+        "bytes": 516,
+        "sha256": "4f32dab33f31008d836d2e141bb33df7ca10c052a421fdc94cc8bfd8f68625c8"
+      },
+      "mechanical_spec_completion": {
+        "bytes": 1486,
+        "sha256": "74b49c812fcaea7d3a0723f071d960c3a5ea11c8faaa27c617f027ef2a6021a6"
+      },
+      "original_native_failure": {
+        "bytes": 549,
+        "sha256": "ad606b67dd577e44dcf6a15a56e47d41b466e230c9a19aa1c3a6fa505f738c31"
+      },
+      "parallel_source_access_metadata_result": {
+        "bytes": 24253,
+        "sha256": "3cfce683a630df504e6ab56501d7990ae132413e9dac1f9582aee7b18a3d216c"
+      },
+      "placement_completion": {
+        "bytes": 1228,
+        "sha256": "5767fe484bf70cf9713e62ec3f0c3ae3f334f8566d444a8c53703c28af506369"
+      },
+      "second_refusal_readback": {
+        "bytes": 11368,
+        "sha256": "3cb3f602cd49890cc12430161ac4adc590058736d316ce08883a8636c28a841c"
+      }
+    },
+    "retained_unexecuted_predecessors": {
+      "artifact_comparison_draft": {
+        "bytes": 18640,
+        "sha256": "cd3c9adf1ca4a8991a989314f6ae926e52e83b78f041b40c5f7800973f73223c"
+      },
+      "owner_note_preparer_draft": {
+        "bytes": 12150,
+        "sha256": "72cb55fe263f9ba30120a33448addc290cd70fe412fa188488ecdc4e2645080e"
+      }
+    },
+    "unchanged_dependencies": {
+      "maintained_pending_author": {
+        "bytes": 25224,
+        "sha256": "cd61c30a5f362b30ae9976de7aadf91530cfeb2da7ad7f0b523119f9cd1c3bf9"
+      },
+      "shared_record_schema": {
+        "bytes": 14583,
+        "sha256": "6fd8191b6c039b822b23245a0ab312697df9c2ff1c6c27989ce7b1f62d00e6d3"
+      },
+      "shared_record_validator": {
+        "bytes": 45216,
+        "sha256": "292ab82fecd0b01ef2760d0b251f30ae27263aa0e65a789dfd25e4530bed0da0"
+      }
+    }
+  },
+  "scientific_approval": false,
+  "separately_bound_checkpoint_and_review_records": [
+    "coordinator checkpoint22 producer/publication",
+    "coordinator checkpoint23 producer/publication",
+    "independent second-refusal finding"
+  ],
+  "source_relationship": "Executed private specialization bytes, retained unexecuted predecessors and unchanged maintained dependencies are distinguished. Private sources and operational records are preserved separately; these two public files do not redistribute those bodies or claim a parameterized source reproduced the historical execution.",
+  "status": "DATED_METADATA_VALIDATION_REFUSALS_AND_PRESERVED_DERIVATIVE_NOT_ADMITTED",
+  "validation_attempts": {
+    "original": {
+      "audit_exit_code": 1,
+      "postchecks": "NOT_COMPLETED",
+      "refusal": "Required finding ownership metadata absent.",
+      "save_attempts": 0,
+      "stage": "prevalidation",
+      "status": "LOCAL_ACTION_FAILED_NOT_ADMITTED"
+    },
+    "owner_note_derivative": {
+      "audit_exit_code": 1,
+      "postchecks": "NOT_COMPLETED",
+      "refusal": "Open finding lacks proposed action and acceptance-check metadata.",
+      "save_attempts": 0,
+      "stage": "prevalidation",
+      "status": "LOCAL_ACTION_FAILED_NOT_ADMITTED"
+    }
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "audited_operational_executions": {
+    "context_observation_a": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 2519,
+        "sha256": "6b63eff2ab74f63c375aa6ecc73275bd0ee96a2ca41216964cd34411fe783860"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3240,
+        "sha256": "0f1c260e99b51aa2d0739197e7ce4c5e4c15f94acf05d05624d379e1a5894cd8"
+      }
+    },
+    "context_observation_b": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 2518,
+        "sha256": "2a059e0fd86adbb51f6baad4dc7935e66d3e4ebdfbf1ae81186357fbe6e32427"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3240,
+        "sha256": "b62f71f7852cdfd0f206a9e8e78b113ad12affae07a5e04dbcfd47808fead865"
+      }
+    },
+    "coordinator_receipt_publication": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 1453,
+        "sha256": "e531a2cb39ebb57e7fbbb59f85d7db814d7c5007c7e1ec77233e1678cf2b775d"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 443,
+        "sha256": "fe6a3b3e66aab3ae5465bcf3434b076993b6632528302d15cb6bae347fd822e0"
+      }
+    },
+    "release_publication_a": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 1360,
+        "sha256": "af5d236128617477bddbcace52f65ccf6542fc84222a75456ba7167947216776"
+      },
+      "stderr": {
+        "bytes": 2968,
+        "sha256": "72903e2cfc2d33a52690c96a5cc5e6ebfe1b0fc220d3da72b0b04dc1ee3b5749"
+      },
+      "stdout": {
+        "bytes": 411,
+        "sha256": "680acfd7c9c759d2d33ddcb91b05e7e7dd3817255cdd304180b1f776d348df93"
+      }
+    },
+    "release_publication_b": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 1360,
+        "sha256": "9d399b30b1647bca60202de69867dad7f32776bf81bc0cc6c222abe977d6afc4"
+      },
+      "stderr": {
+        "bytes": 2968,
+        "sha256": "72903e2cfc2d33a52690c96a5cc5e6ebfe1b0fc220d3da72b0b04dc1ee3b5749"
+      },
+      "stdout": {
+        "bytes": 411,
+        "sha256": "66ab6b48fab2c3ce77a8955c6a831b7111ad7c5a6d4ba1f4b627967ec1153607"
+      }
+    }
+  },
+  "calibration_credit": 0,
+  "capture_limit": "Named finite source/control captures only; no all-history or growing worker-stream completeness claim.",
+  "date": "2026-12-02",
+  "finite_capture_window": {
+    "end_inclusive_utc": "2026-12-02T07:03:58Z",
+    "later_release_records_bound_separately": true,
+    "start_exclusive_utc": "2026-12-02T06:47:32Z"
+  },
+  "inputs": {
+    "common_manifest_sha256": "93b560865183b23b5caa0b1dcd17355e6574b7e8f2eb3426faf1964b61df28d6",
+    "manifest_members": 416,
+    "original_cases": 10,
+    "runtime_members": 194
+  },
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "limits": [
+    "Contract clarification selects no scientific category, witness, quotation or verdict.",
+    "Pending construction remains distinct from full native validation and canonical persistence.",
+    "Process, context and preservation success is not scientific acceptance.",
+    "No worker scientific output is read or reported by this documentation preparation.",
+    "No new test suite, qualification, package freeze, source acquisition, validation or SAVE is performed by this documentation preparation.",
+    "No hosted-check result is inherited by a future publication head."
+  ],
+  "native_scientific_admission": false,
+  "operational_evidence_cutoff_at_utc": "2026-12-02T07:07:22.928417+00:00",
+  "outputs": {
+    "context_observations": 2,
+    "new_quotation_allocations": 0,
+    "new_scientific_read_grants": 0,
+    "release_control_files": 4,
+    "same_session_starts": 2
+  },
+  "phase_order": [
+    "all ten actual independent pending drafts and external validation bindings",
+    "complete-ten seal and check",
+    "separately authorized original SAVEs and distinct canonical CHECKs",
+    "both frozen initial matrices before comparison and separate adjudication"
+  ],
+  "prepared_at_utc": "2026-12-02T07:09:48.852995Z",
+  "preservation": {
+    "canonical_file_baselines": "role A:16 files/eight pairs; role B:14 files/seven pairs, including the original14 files/seven pairs in each",
+    "common_package_runtime_and_assertion_basis": "unchanged",
+    "generic_operational_paths_per_role": 16,
+    "prior_own_artifacts_controls_and_quotation_charges": "preserved",
+    "scientific_read_paths_per_role": 26
+  },
+  "prior_public_companion": {
+    "prior_public_companion": {
+      "bytes": 18819,
+      "sha256": "2425eae766694041c1b18c0f3bba4c600a23956638284c404a0d299e2b09d978"
+    },
+    "prior_public_note": {
+      "bytes": 3070,
+      "sha256": "4497e8c4e5f8ffda9068fb0911e522c51eba9401765d125461bd8f2e656a6f88"
+    }
+  },
+  "production_credit": 0,
+  "publication_candidate_only": true,
+  "purpose": "Hash-only provenance for an unchanged-contract clarification and the second same-session formal-authoring continuation startup, observation and release batch.",
+  "qualification": "Existing excluded operational qualification reused; no repeated canary or formal vote added.",
+  "raw_hash_groups": {
+    "executed_private_sources": {
+      "context_observer_a": {
+        "bytes": 14116,
+        "sha256": "84b1f143157858853e9f9193a9c70a9beedbd5d1e89513b309c8996752c8270e"
+      },
+      "context_observer_b": {
+        "bytes": 14116,
+        "sha256": "68d41e441ec037827e96618cf2d9b60cf6a9689382474a6c3f683be454ba7c6d"
+      },
+      "continuation02_native_caller": {
+        "bytes": 18010,
+        "sha256": "ec75247d2c94376c333e980e5c483738b26b252e5bf834606902b01e370c3d15"
+      },
+      "continuation02_release_publisher": {
+        "bytes": 14240,
+        "sha256": "f38e859d69eb93421a89bd75f025107e544ce7bb536a65045cb4c98274a47d39"
+      },
+      "native_shell_a": {
+        "bytes": 1118,
+        "sha256": "c6d321e7b93db9741b90e211f6aa7aa4c9ca0d6b4c99ca539d16970b358d5879"
+      },
+      "native_shell_b": {
+        "bytes": 1118,
+        "sha256": "bd8c239d4d26c8f7fc9b3cf6b021cd593b9a4a7449f82755dac2115a82634ad7"
+      },
+      "release_shell_a": {
+        "bytes": 1671,
+        "sha256": "210929a771a527aeecb3112101d2c087e2264d61d66dac43f9a5663822e2b2b9"
+      },
+      "release_shell_b": {
+        "bytes": 1671,
+        "sha256": "3fd1d28b1767e6d62334fe533adac23f30e18e610f79acbf084fb27319567922"
+      }
+    },
+    "finite_captures": {
+      "finite_capture_author": {
+        "bytes": 42125,
+        "sha256": "f65eac1a25cdc6159c1402c591fe98b9ec6ef3f6e600190c0f1b2491726959ea"
+      },
+      "finite_capture_readback": {
+        "bytes": 34255,
+        "sha256": "dac1e4f3b9fe4165eeb4bd86de1e54a51c39f66238de557cf80c2e3ea6eeb527"
+      },
+      "finite_capture_review": {
+        "bytes": 32931,
+        "sha256": "a5565ff19bc733918be6f575ccf5e2c2f45e086b52f89d058787674fda97c2e6"
+      },
+      "finite_capture_root": {
+        "bytes": 46281,
+        "sha256": "46a6c7c9e8ce7b01d4b654ba8cb648518378701e3ef82ca97aeb7dab6f5c2ada"
+      }
+    },
+    "independent_reviews": {
+      "actual_release02_independent_readback": {
+        "bytes": 5916,
+        "sha256": "e25af5fa6a0d5caefa2de56a81c33cd235d9cc63518fbfac3e20436ab688b5e9"
+      },
+      "actual_startup_and_release_binding_review": {
+        "bytes": 7722,
+        "sha256": "f1c1bff480ac35b3c3752aad6ec03456b441f23d0cc72a11e8f117362c091337"
+      },
+      "existing_excluded_qualification_review": {
+        "bytes": 7248,
+        "sha256": "455c685f4ef121bd652e07efcac728d65ceb391c45b634043f524706e708964b"
+      },
+      "final_task_observer_and_release_source_review": {
+        "bytes": 9615,
+        "sha256": "ff4341fab08aac75efb8a04636cb97d49643de848540f22706db80a9a2b112f1"
+      },
+      "neutral_contract_and_disabled_source_review": {
+        "bytes": 8367,
+        "sha256": "67d4137b1318a1a734686de13dc384b742a86d656df82b337ecceeb2e4f96968"
+      }
+    },
+    "preparation_sources": {
+      "continuation02_source_preparer": {
+        "bytes": 11230,
+        "sha256": "24f7872395e12a2f278b25b8c9e470642643cd30ea394a49ae44a5d9acd24369"
+      },
+      "continuation02_task_binder": {
+        "bytes": 7413,
+        "sha256": "963f881a910e9b2a80d577b29a79b9ef3f3bd6b770fdfd4d782fffd73a40800d"
+      },
+      "continuation02_task_preparer": {
+        "bytes": 6481,
+        "sha256": "7c830d0ef980fbb65dfe8d72952863f6d41e45d1bed30a77abb8124333a347f5"
+      },
+      "coordinator_receipt_preparer": {
+        "bytes": 15440,
+        "sha256": "b77d542310603412e94d1434f9686d60786bb28ff692a7026190f3ec3aaa2b80"
+      },
+      "release02_actual_binder": {
+        "bytes": 7501,
+        "sha256": "539fa47d545365c14167f21e1851708271ba9fb80c22bb221a6c91e38bfdc414"
+      },
+      "release02_source_preparer": {
+        "bytes": 6637,
+        "sha256": "b4736e306d05d92125561b408893453234a618d3c268e9fa194fca77eca2a0db"
+      }
+    },
+    "retained_predecessors": {
+      "disabled_continuation02_source": {
+        "bytes": 18011,
+        "sha256": "b8f3daee1f273745e04063f841a14aa6a81f68e0c3556a5db0683fd835fdf05d"
+      },
+      "disabled_release02_source": {
+        "bytes": 14117,
+        "sha256": "2851a5e3f710c0372b67e57be4c4d69c4125ba3bd1cef166bd2ca490508b814b"
+      },
+      "prior_continuation01_source": {
+        "bytes": 13756,
+        "sha256": "5d54aa5812bab5ac9ca1426326e98dd2e71fe16ad61f5367805bda7c017df331"
+      }
+    },
+    "selected_data": {
+      "continuation02_binding_record": {
+        "bytes": 7339,
+        "sha256": "dabd0141cc1c0093580b487c8212303dfee34866261e7b3b680ed6b8fbca19fa"
+      },
+      "coordinator_receipt19": {
+        "bytes": 11101,
+        "sha256": "ca1995030dd4f4cda3aa7bd795bae35e48c9d8bb8354637ccf9c9ea01db554fc"
+      },
+      "neutral_contract_clarification": {
+        "bytes": 10121,
+        "sha256": "28e151c125914d83bde52704a14eb4af33d5f3c8a3916ad9e693b7ab6388b860"
+      },
+      "release02_binding_record": {
+        "bytes": 9388,
+        "sha256": "b785e8e34a632d0dabc692e55f260a526fcf4ddaae481c528c592d9054978cac"
+      },
+      "selected_release_request_a": {
+        "bytes": 1495,
+        "sha256": "823ee570c150d2f511770ba853e05911caa8e6ecbb2636d7ed84058f1e9e78a1"
+      },
+      "selected_release_request_b": {
+        "bytes": 1495,
+        "sha256": "c155e097be6445a7276ccdd57caa6d91b8b4c9713660575206f71925cfe940ce"
+      },
+      "selected_resume_request_a": {
+        "bytes": 8392,
+        "sha256": "f4b47b0243cc2753601cd058ff2bd0c81ddab46eab60dfb36c5bcf112ae1cc9a"
+      },
+      "selected_resume_request_b": {
+        "bytes": 8754,
+        "sha256": "67fc2ce6c49dd4c14e89991371fa71e86aa57ee48e44b878be830e3a34d17f39"
+      },
+      "selected_task_a": {
+        "bytes": 18673,
+        "sha256": "a8d5e5b1d79e56a044e05384cafe238b6e7bf097c9ce212e26dfe4ef8e29911f"
+      },
+      "selected_task_b": {
+        "bytes": 18714,
+        "sha256": "f3ab59275f4dcc5a779af834a794f682945049332aba186eb9c12f91343b0253"
+      }
+    },
+    "unchanged_dependencies": {
+      "formal_repository_guard_a": {
+        "bytes": 21806,
+        "sha256": "d3b14b67af9c61396fd3e66ecce8f6df694a3cce475edd972cb53d0f45e10c5a"
+      },
+      "formal_repository_guard_b": {
+        "bytes": 21282,
+        "sha256": "e17536b8126cbe063d815a94cc7f0bd50711154ce8677bf5b833df9d5892cd47"
+      },
+      "maintained_loader": {
+        "bytes": 19894,
+        "sha256": "79dddc4f6d827a60420d89f1f660d22f22f5b1cb40186ce50461e3b786cd7629"
+      },
+      "regular_publication_primitive": {
+        "bytes": 30983,
+        "sha256": "473779993ab114e1279699fccaa9102c7fb1c203826f110b5de0cc37bff5ffa0"
+      }
+    }
+  },
+  "retained_predecessor_status": {
+    "disabled_continuation02_source": "unexecuted_disabled_draft",
+    "disabled_release02_source": "unexecuted_disabled_draft",
+    "prior_continuation01_source": "historically_executed"
+  },
+  "roles": {
+    "a": {
+      "completion": {
+        "bytes": 594,
+        "sha256": "007f4393439cdbc4c64f82966ad893e51a36e3b44b786a0d1e6d0c470a0afb1a"
+      },
+      "control_files_published": 2,
+      "observed_control_fields_matched": 7,
+      "old_controls_and_inputs": "MATCH",
+      "release_marker_last": true,
+      "release_sha256_reported_by_publisher": "6a13bc259398c21a43bde60a7f8c774009f8d644c571ea53b37de529f3f895eb",
+      "same_session_starts": 1,
+      "scientific_result": null
+    },
+    "b": {
+      "completion": {
+        "bytes": 594,
+        "sha256": "c41cfd8d06fcdc51cee20b3092150774a6073cd566009d42f3a64be8f4e64983"
+      },
+      "control_files_published": 2,
+      "observed_control_fields_matched": 7,
+      "old_controls_and_inputs": "MATCH",
+      "release_marker_last": true,
+      "release_sha256_reported_by_publisher": "5c494d1de51d028fd47b75e92b463379d0c832dd5ebfefdf9f48432f990c814f",
+      "same_session_starts": 1,
+      "scientific_result": null
+    }
+  },
+  "scientific_approval": false,
+  "source_relationship": "Exact executed private specialization hashes are separate from unchanged maintained dependencies and retained historical predecessors.",
+  "status": "DATED_OPERATIONAL_BATCH_RECORDED_SCIENTIFIC_OUTCOMES_UNASSERTED"
+}
