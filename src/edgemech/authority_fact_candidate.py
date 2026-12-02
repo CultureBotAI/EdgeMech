@@ -79,9 +79,37 @@ def _identifier(value, pattern=CURIE):
     return value
 
 
+
+TAXASET_DOCTYPE = (
+    '<!DOCTYPE TaxaSet PUBLIC "-//NLM//DTD Taxon, 14th January 2002//EN" '
+    '"https://www.ncbi.nlm.nih.gov/entrez/query/DTD/taxon.dtd">'
+)
+
+
+def _taxonomy_xml(text):
+    """Accept one exact external TaxaSet declaration without resolving its DTD.
+
+    Only the taxonomy path uses this exception. Internal subsets, entities and
+    alternate declarations remain refused; ElementTree receives unchanged text.
+    Its default parser has no external-entity resolver.
+    """
+    declarations = list(re.finditer(r"<!\s*(?:DOCTYPE|ENTITY)", text, re.I))
+    if not declarations:
+        return _xml(text)
+    require(len(declarations) == 1,
+            "DTD/entity declarations outside the exact TaxaSet boundary")
+    prefix = re.match(r"\A(?:<\?xml\s+[^?]*\?>\s*)?\s*" + re.escape(TAXASET_DOCTYPE), text)
+    require(prefix is not None
+            and declarations[0].start() == prefix.end() - len(TAXASET_DOCTYPE),
+            "DTD/entity declaration is not the exact external TaxaSet prolog")
+    return ET.fromstring(text)
+
+
+
+
 def _taxonomy(text, entity):
     require(re.fullmatch(r"NCBITaxon:[1-9][0-9]*", entity), "Expected original NCBI taxon ID")
-    tree = _xml(text)
+    tree = _taxonomy_xml(text)
     require(tree.tag == "TaxaSet", "Not an NCBI TaxaSet")
     taxid = entity.split(":")[1]
     def scalar(record, tag):
