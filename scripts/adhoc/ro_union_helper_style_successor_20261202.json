@@ -1,0 +1,986 @@
+{
+  "finding": {
+    "actual_ci_log_sha256": "1365cca089716ff365b7549ea6c542c185c3e38e31d67d1ec9dab7d823a933e7",
+    "errors": 772,
+    "files": 26,
+    "id": "PUBLICATION-HELPER-LINT-001",
+    "sha256": "859db5c5df863d0722c680424a90c31db5957992ca02df3f5e28adf508582a58"
+  },
+  "issues": [
+    228,
+    267
+  ],
+  "metadata_reference_successor": {
+    "actual_tested_sources_templates_controls_unchanged": true,
+    "finding_sha256": "463b746529af11fb8e7b7cdef715d74fa48269c2b4ef1cc4ebab7055e9ab587f",
+    "map_changes": [
+      {
+        "actual_controls_sha256": "8e784027b9dfee29397e12e8e0f600e551e6af16ea813e2c2217b7793100f2d8",
+        "current_mapping_sha256": "25799e0e805de7b25b54d2c1d269de2704f09e9913f01bc7d6645e4c6c224843",
+        "current_template": {
+          "bytes": 5507,
+          "sha256": "1cf3d4a4b8f90bb3120fd793932eaaadb0008634ef1bd3d64dbf5b9badcbf570"
+        },
+        "path": "scripts/adhoc/ro_union_validation_20261202/HISTORICAL-SOURCE-MAPPING-02.json",
+        "previous_mapping_sha256": "ca451aceda961d72677cca5b75455434628c4787ed2b90e7b982972615c76e4b",
+        "previous_template": {
+          "bytes": 5504,
+          "sha256": "395c1186816659c3b5ce7c7f624cd0bde094f59823c8c7db5f4d7247f10a62d9"
+        }
+      },
+      {
+        "actual_controls_sha256": "755615993effadd6f88668a50c11afe717792f3a2b29393deec3e18afcb74d9f",
+        "current_mapping_sha256": "32cb7c97c3ebc046e14408a6c3ddcec459932c33a31dc4119d0f53fa79e6bf56",
+        "current_template": {
+          "bytes": 3746,
+          "sha256": "ada43b839b87bbd58e173ca712c116b5cc4ea7b28f57a190b626ad2401feb343"
+        },
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/PACKAGE-HISTORICAL-SOURCE-MAPPING-01.json",
+        "previous_mapping_sha256": "cf866d8a43b70612d003a87f2e7f4687a3d37a880a32b0323fab144c1ea813f5",
+        "previous_template": {
+          "bytes": 3746,
+          "sha256": "7043e1ef2f2a7a1681729f13d91b7b8c093c42bf2742f39e1f9fa8c8adeebb5d"
+        }
+      }
+    ],
+    "producer_sha256": "000b5fb9651edeb2f2424ad340a95c2b5c667f711b090197dd8b6268998d4605",
+    "tests_rerun": false
+  },
+  "published_beforeimage": "a1c7ef74f5f0251c0348326eef3fb50445c887f7",
+  "retained_private_preparation_sources": {
+    "apply_private_style_01.py": {
+      "bytes": 4298,
+      "sha256": "e74d3f867005d203ab1d8de9fca47b927738598085e809dbdd2e22f086584bf6"
+    },
+    "bind_public_style_hashes_03.py": {
+      "bytes": 6729,
+      "sha256": "5b764abb5a5ddec2b89da9acd46b97edbfdf931b33ff413dbb5c3538f247a4a4"
+    },
+    "bind_public_style_hashes_05.py": {
+      "bytes": 7567,
+      "sha256": "5feafe47ed892bd7981ac7745f872ea492c89168285392a2ec9cf67a445abd70"
+    },
+    "correct_private_style_02.py": {
+      "bytes": 1636,
+      "sha256": "a0b1da3f09d99fc4b169589646c19b2c723ea459452c94f144a44bf90e0312f9"
+    },
+    "freeze_style_successor_06.py": {
+      "bytes": 8828,
+      "sha256": "40565be66e81094dfe8da5d748dbd7ad1eab0c8d07820923b22ceefe72cdac8d"
+    },
+    "prepare_hash_binder05.py": {
+      "bytes": 1963,
+      "sha256": "816f541faf7ab97f4d120c28e8ba83eba136ea5e930c04bf8e74f356310506dd"
+    },
+    "prepare_lint_repair_01.py": {
+      "bytes": 6741,
+      "sha256": "a858ade1057462030018beb0bae6213c4f3da1b96030418c7e984247eb8b9e5c"
+    },
+    "preserve_observer_imports_04.py": {
+      "bytes": 2622,
+      "sha256": "46a7e141e35b59ebdbd1bb7b3ebb58038383f739bbf3dc727f263b394a84f78b"
+    },
+    "seal_style_successor_07.py": {
+      "bytes": 5111,
+      "sha256": "f8b951667149ee33ec94ca3d3af0f50aa5acbb15956817c5ee2640b55a57134c"
+    },
+    "validate_style_successor_05.py": {
+      "bytes": 2132,
+      "sha256": "01b2bb297fd4d523f772008b9268500e7d6514b5df1168028c60f1fc37f59c34"
+    }
+  },
+  "retained_refusals": [
+    {
+      "reason": "Incorrect local rename selected a used pin() binding; private lint refused with F821 plus original unused load binding. Candidate and source retained.",
+      "stage": "style01"
+    },
+    {
+      "reason": "AST guard refused Ruff import sorting/removal in observers; successor preserves exact original eight module-load order including kg_microbe_skills via explicit importlib calls.",
+      "stage": "correspondence03"
+    },
+    {
+      "reason": "Publication privacy guard rejected an unchanged generic /Users/ detection string in a public helper. No actual personal pathname was disclosed; exact beforeimage guard literal retained. Final source guards actual private root prefixes, with all prior candidate bytes preserved.",
+      "stage": "freeze06"
+    }
+  ],
+  "schema": "ro-union-public-helper-style-successor/v1",
+  "scope_limits": {
+    "calibration_credit": 0,
+    "core_twelve_unchanged": true,
+    "historical_executed_pins_preserved": true,
+    "new_runtime_or_native_author_validation_save_calls": 0,
+    "production_credit": 0,
+    "public_operation_helpers_packet_selected": false,
+    "scientific_approval": false,
+    "shared_default_dependency_prerequisite_still_separate": true
+  },
+  "source_correspondence": {
+    "function_ast_assertions": 188,
+    "late_wheel_imports": "Six importlib imports remain immediately after the unchanged wheel sys.path insertion; they are not hoisted across bootstrap or source verification.",
+    "normalizations": [
+      "Unused local raw -> _raw only in read_group_state.load",
+      "Unused local tree -> _tree only in boundary test main",
+      "Eight observer module loads expressed with importlib in exact original order, retaining kg_microbe_skills side effect",
+      "Module constant O -> ORCHESTRATION in two supervisors",
+      "Standard-library imports hoisted/sorted and safe unused/duplicate imports removed; candidate operations still after input boundary"
+    ],
+    "rows": [
+      {
+        "current_public": {
+          "bytes": 7390,
+          "sha256": "b61da771f34de2a0f5f380619d709763e60e2aea024dca72bd667aeea8a14419"
+        },
+        "functions": [
+          "check_public",
+          "main",
+          "read_file",
+          "render",
+          "require"
+        ],
+        "functions_ast_identical": [
+          "check_public",
+          "main",
+          "read_file",
+          "render",
+          "require"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/render_ro_union_validation_completed_20261202.py",
+        "previous_public": {
+          "bytes": 6300,
+          "git_mode": "100644",
+          "sha256": "60741ecf7a5d4a8f76a8a43282e3ff3979dca15b71b80c7b17311008328d8b30"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 21322,
+          "sha256": "8d09055c47415787dbaa34ec93537f53ab9442ee6decdfc0a0355e00242bbf80"
+        },
+        "functions": [
+          "after_state",
+          "before_state",
+          "blob",
+          "canonical",
+          "git",
+          "identity",
+          "index",
+          "inputs",
+          "main",
+          "now",
+          "owner_identity",
+          "physical_state",
+          "read",
+          "require",
+          "sha",
+          "write"
+        ],
+        "functions_ast_identical": [
+          "after_state",
+          "before_state",
+          "blob",
+          "canonical",
+          "git",
+          "identity",
+          "index",
+          "inputs",
+          "main",
+          "now",
+          "owner_identity",
+          "physical_state",
+          "read",
+          "require",
+          "sha",
+          "write"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/apply_canary_twelve_bound_02.py",
+        "previous_public": {
+          "bytes": 17160,
+          "git_mode": "100644",
+          "sha256": "219b6abfad16a875ae9b544d70d0e0fe607199bfd692c470a0ee4e7a5f77bf18"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 30044,
+          "sha256": "cce02641343ea7f0b5bb284ffc4e36b9f7fd0979bded494b430e189f683b6655"
+        },
+        "functions": [
+          "canonical",
+          "data_inventory",
+          "enc",
+          "git",
+          "identity",
+          "index",
+          "input_metadata",
+          "load_presentations",
+          "main",
+          "now",
+          "origins",
+          "owner_identity",
+          "read",
+          "require",
+          "runtime_guard",
+          "sha",
+          "six_donors"
+        ],
+        "functions_ast_identical": [
+          "canonical",
+          "data_inventory",
+          "enc",
+          "git",
+          "identity",
+          "index",
+          "input_metadata",
+          "load_presentations",
+          "main",
+          "now",
+          "origins",
+          "owner_identity",
+          "read",
+          "require",
+          "runtime_guard",
+          "sha",
+          "six_donors"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/freeze_final_package_bound_03.py",
+        "previous_public": {
+          "bytes": 23965,
+          "git_mode": "100644",
+          "sha256": "bd97a8124e635d9e3c57532be9f59059838bf67e700b9186f2bf227feb6d2426"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 11748,
+          "sha256": "73d3e90276d6eb839475551a65e85add1b05564ea6868fb54fb3fdebf6b6053c"
+        },
+        "functions": [
+          "checked",
+          "load_apply",
+          "now",
+          "pin",
+          "read",
+          "require",
+          "save",
+          "sha"
+        ],
+        "functions_ast_identical": [
+          "checked",
+          "load_apply",
+          "now",
+          "pin",
+          "read",
+          "require",
+          "save",
+          "sha"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/guard_canary_runtime_bound_02.py",
+        "previous_public": {
+          "bytes": 10180,
+          "git_mode": "100644",
+          "sha256": "bba0b7a6b46ab69d621aa242566657d3b7487c5dd6824975156822f7a7380378"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 9462,
+          "sha256": "6088feb6a677dfaeb3563026ce94adb33086472f11520c1faca117bb51a6b2b2"
+        },
+        "functions": [
+          "main"
+        ],
+        "functions_ast_identical": [],
+        "functions_equal_after_explicit_style_normalization": [
+          "main"
+        ],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/observe_canary_runtime_bound_03.py",
+        "previous_public": {
+          "bytes": 8243,
+          "git_mode": "100644",
+          "sha256": "be794a1a68740364bafbd9f9222d43409dfcd9624e856b3f98aea19c9349a873"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 20104,
+          "sha256": "9560105ace176d5adc50a82ebcefbc2a06e9fabff047a433c54fa87422348504"
+        },
+        "functions": [
+          "canonical",
+          "git",
+          "identity",
+          "index",
+          "load_guard",
+          "main",
+          "metadata",
+          "now",
+          "owner_identity",
+          "read",
+          "require",
+          "sha",
+          "target_state",
+          "write"
+        ],
+        "functions_ast_identical": [
+          "canonical",
+          "git",
+          "identity",
+          "index",
+          "load_guard",
+          "main",
+          "metadata",
+          "now",
+          "owner_identity",
+          "read",
+          "require",
+          "sha",
+          "target_state",
+          "write"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/place_canary_package_bound_03.py",
+        "previous_public": {
+          "bytes": 16405,
+          "git_mode": "100644",
+          "sha256": "82da8bedab2210045c3b74418ab842495b433390b58baf56f37d1f7db271c280"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 6173,
+          "sha256": "3da52ef1e506534ad4eeca131c6e8d0822d75952bee3831bf77709da043ee146"
+        },
+        "functions": [
+          "bind",
+          "digest",
+          "exact_path",
+          "read",
+          "require",
+          "unique",
+          "value"
+        ],
+        "functions_ast_identical": [
+          "bind",
+          "digest",
+          "exact_path",
+          "read",
+          "require",
+          "unique",
+          "value"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/ro_union_package_inputs_20261202.py",
+        "previous_public": {
+          "bytes": 5891,
+          "git_mode": "100644",
+          "sha256": "fa81376efff242f7d4a47eb5f5a729cbb98c4c724c234987fadb6f117c973c1d"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 6437,
+          "sha256": "ad8564690ed913ebcb646505f7bbc88eb26b3cdac78d4ba516d9ae9d565db740"
+        },
+        "functions": [
+          "main",
+          "render"
+        ],
+        "functions_ast_identical": [
+          "main",
+          "render"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/select_canary_launch03.py",
+        "previous_public": {
+          "bytes": 5542,
+          "git_mode": "100644",
+          "sha256": "a015fdb0f44a7ba8aba361500db71a77a9ccb42de4a5a52df42eb94f52da8729"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 7330,
+          "sha256": "9df909b25703e9f63acf9b9ed09bafc54192cbfce2c19d5a31588c8dddc1c318"
+        },
+        "functions": [
+          "digest",
+          "main",
+          "need",
+          "write"
+        ],
+        "functions_ast_identical": [
+          "digest",
+          "main",
+          "need",
+          "write"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_package_helpers_20261202/test_ro_union_package_inputs_20261202.py",
+        "previous_public": {
+          "bytes": 5661,
+          "git_mode": "100644",
+          "sha256": "8cd56ca5380c2f3e72a59e8672f71bbd7177922a4b41813518c0ce19205283f4"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 12924,
+          "sha256": "7d8d273b7c1ddc0e52c46c6c464e13d9dc11e9dec90e18b3d851ad702a75f1e7"
+        },
+        "functions": [
+          "checked",
+          "git",
+          "main",
+          "now",
+          "put",
+          "read",
+          "relative",
+          "sha",
+          "stop"
+        ],
+        "functions_ast_identical": [
+          "checked",
+          "git",
+          "main",
+          "now",
+          "put",
+          "read",
+          "relative",
+          "sha",
+          "stop"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/build_snapshot_bound_02.py",
+        "previous_public": {
+          "bytes": 9720,
+          "git_mode": "100644",
+          "sha256": "acea6ee6e967b76bc067ad2a1fd67c7194e411033bdceb52b1ab09abffe7cfff"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 10054,
+          "sha256": "9a064229bd88523322faff7bdf9a75020378cf1c6ab7fb7969220b1a422f0232"
+        },
+        "functions": [
+          "after_state",
+          "blob",
+          "canonical",
+          "git",
+          "identity",
+          "index",
+          "inputs",
+          "owner_identity",
+          "read",
+          "require",
+          "sha"
+        ],
+        "functions_ast_identical": [
+          "after_state",
+          "blob",
+          "canonical",
+          "git",
+          "identity",
+          "index",
+          "inputs",
+          "owner_identity",
+          "read",
+          "require",
+          "sha"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/combined_applied_source_guard.py",
+        "previous_public": {
+          "bytes": 8726,
+          "git_mode": "100644",
+          "sha256": "61483b19c7510742d884dac09d560b94584bf20351f4e8d02f84da3ef0886854"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 8693,
+          "sha256": "3aed10b20b47f9f00fae29b1f675620243c0912a75ca645e29e6c60ab47852d8"
+        },
+        "functions": [
+          "checked",
+          "load_apply",
+          "now",
+          "pin",
+          "read",
+          "require",
+          "save",
+          "selection",
+          "sha"
+        ],
+        "functions_ast_identical": [
+          "checked",
+          "load_apply",
+          "now",
+          "pin",
+          "read",
+          "require",
+          "save",
+          "selection",
+          "sha"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/guard_combined_02.py",
+        "previous_public": {
+          "bytes": 7653,
+          "git_mode": "100644",
+          "sha256": "f0bb06fdd473cccab928dc86c029c4bfedaecd762100825ece95c4fdd4965040"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 10125,
+          "sha256": "49c49232db247a451fb4605bd13145fdfcae17ef80a96a98cb1de27269ca731e"
+        },
+        "functions": [
+          "checked",
+          "git",
+          "index",
+          "need",
+          "pin",
+          "raw",
+          "sha",
+          "tree",
+          "working"
+        ],
+        "functions_ast_identical": [
+          "checked",
+          "git",
+          "index",
+          "need",
+          "pin",
+          "raw",
+          "sha",
+          "tree",
+          "working"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/guard_shared_union_01.py",
+        "previous_public": {
+          "bytes": 8872,
+          "git_mode": "100644",
+          "sha256": "3d2722497a10d5a0bc5040b487324739e255be9e6cb6be5f8873d1e4d154f394"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 9327,
+          "sha256": "e210eb3085496f0065e50d1bc938edc7c748a4d86d2efe6225261c939a95ad64"
+        },
+        "functions": [
+          "main"
+        ],
+        "functions_ast_identical": [],
+        "functions_equal_after_explicit_style_normalization": [
+          "main"
+        ],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/observe_runtime_bound_03.py",
+        "previous_public": {
+          "bytes": 8119,
+          "git_mode": "100644",
+          "sha256": "cc30d63e7cd5e6ea6973e29c4180afdc338eb89cff57901d59a3cd0f72a249cb"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 12856,
+          "sha256": "6fcb9ea727fd2d308e9154fbcd626853bdd189dfa15edacafe64dc04a3e01720"
+        },
+        "functions": [
+          "analyse_inventory",
+          "capture_inventory",
+          "establish_scope",
+          "owner",
+          "pin",
+          "read_inventory",
+          "read_pin",
+          "stop_owned_group",
+          "unique",
+          "validate_absence"
+        ],
+        "functions_ast_identical": [
+          "analyse_inventory",
+          "capture_inventory",
+          "establish_scope",
+          "owner",
+          "pin",
+          "read_inventory",
+          "read_pin",
+          "stop_owned_group",
+          "unique",
+          "validate_absence"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/owned_cleanup_inventory_01.py",
+        "previous_public": {
+          "bytes": 12067,
+          "git_mode": "100644",
+          "sha256": "fbae57c41055e3c0b438c2ab13f74ed01eeb6ecc390ffa94518c1c87566769a3"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 4740,
+          "sha256": "156618de5787525fe47f5be263b0a23b8c359d6200611cbe8d9c0e705cabc0ff"
+        },
+        "functions": [
+          "checked_bytes",
+          "digest",
+          "exact_path",
+          "group_present",
+          "guards",
+          "raw_file",
+          "require",
+          "sha",
+          "stop_owned_group",
+          "write_record"
+        ],
+        "functions_ast_identical": [
+          "checked_bytes",
+          "digest",
+          "exact_path",
+          "group_present",
+          "guards",
+          "raw_file",
+          "require",
+          "sha",
+          "stop_owned_group",
+          "write_record"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/owned_cleanup_primitives.py",
+        "previous_public": {
+          "bytes": 4943,
+          "git_mode": "100644",
+          "sha256": "e6fec659554fd056c301e29d02f7ebf3d36892aa375e5133d4d889504e343b10"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 9210,
+          "sha256": "78506e36b79afe4da7be85f6a84dcc73c54619ed740cf7a69e8f6cea398cd4f6"
+        },
+        "functions": [
+          "checked_completed",
+          "load",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "read",
+          "save"
+        ],
+        "functions_ast_identical": [
+          "checked_completed",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "read",
+          "save"
+        ],
+        "functions_equal_after_explicit_style_normalization": [
+          "load"
+        ],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/read_group_state_bound_02.py",
+        "previous_public": {
+          "bytes": 7786,
+          "git_mode": "100644",
+          "sha256": "fa7fb0498ab20b21ec27a8a71883dc990f68151c6a18ddd06d19ac81f5130b5d"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 8324,
+          "sha256": "0b71dc1ff9d3fa705bd542c799b0063f098b032c71137833b78b3dc63b948430"
+        },
+        "functions": [
+          "need",
+          "sha"
+        ],
+        "functions_ast_identical": [
+          "need",
+          "sha"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/readback_wheel_shared_union_bound_02.py",
+        "previous_public": {
+          "bytes": 7281,
+          "git_mode": "100644",
+          "sha256": "e8b07a79a631a8f151d5243f79801792a81e17f0bc7b801b705026a902b48a49"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 6456,
+          "sha256": "a3090f1698d10e8638667ad2fc986227995e51620b403d443a117d42bc8db3c7"
+        },
+        "functions": [
+          "bind",
+          "digest",
+          "exact_path",
+          "read",
+          "require",
+          "unique",
+          "value"
+        ],
+        "functions_ast_identical": [
+          "bind",
+          "digest",
+          "exact_path",
+          "read",
+          "require",
+          "unique",
+          "value"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/ro_union_validation_inputs_20261202.py",
+        "previous_public": {
+          "bytes": 6133,
+          "git_mode": "100644",
+          "sha256": "1aaed3ec56453c344a4bfd32aba599a6f9e41d64569f3d4d3c7de1a7fba89135"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 22877,
+          "sha256": "2c53ee22df57fbef3341893952c8ade7526e538ab2d6e0c1430368632206dba9"
+        },
+        "functions": [
+          "core_addendum",
+          "group",
+          "load",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "save",
+          "sha",
+          "snapshot"
+        ],
+        "functions_ast_identical": [
+          "core_addendum",
+          "group",
+          "load",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "save",
+          "sha",
+          "snapshot"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/run_core_bound_02.py",
+        "previous_public": {
+          "bytes": 18019,
+          "git_mode": "100644",
+          "sha256": "1a5214826ccbef0aee537b825709a3b02e937ac700e7f4c539dd14fd858ff4f3"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 15578,
+          "sha256": "4b2c7afffe96e2eb691369f1e2262bee39b0082a2b901c2ab535027f30d9551a"
+        },
+        "functions": [
+          "child_with_scope",
+          "load_guard_library",
+          "main",
+          "pin",
+          "read",
+          "require",
+          "sha"
+        ],
+        "functions_ast_identical": [
+          "child_with_scope",
+          "load_guard_library",
+          "main",
+          "pin",
+          "read",
+          "require",
+          "sha"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/run_full_bound_02.py",
+        "previous_public": {
+          "bytes": 13154,
+          "git_mode": "100644",
+          "sha256": "655537f82959f8d2fdb7b18bb160a8f566f491ab9d2d7fd965002263a18fa0ad"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 13260,
+          "sha256": "f2bc388984609b99e5e6987afc0bc16f98bcf36ff90f80b485557c0a033f4096"
+        },
+        "functions": [
+          "group",
+          "load",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "save",
+          "sha"
+        ],
+        "functions_ast_identical": [
+          "group",
+          "load",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "save",
+          "sha"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/run_short_bound_02.py",
+        "previous_public": {
+          "bytes": 10423,
+          "git_mode": "100644",
+          "sha256": "08a8bd67ecd2d56a91bf9c9bc4a12902afa76ee56827f84562707affd8111e07"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 2058,
+          "sha256": "64e0a33cc14b41c9530ec4b934821c3f59eccabf33d4e9ea788b6f0ef718ddaa"
+        },
+        "functions": [
+          "checked_overlays"
+        ],
+        "functions_ast_identical": [
+          "checked_overlays"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/shared_overlay_guard.py",
+        "previous_public": {
+          "bytes": 2047,
+          "git_mode": "100644",
+          "sha256": "329df194e88007f3e3b54a753a04510161a05dbf470c837c4799f019ede8e9fa"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 4930,
+          "sha256": "f16389bbacfe68e26433c46d9f6981ccd10993b909c70191dc12bb63e7eab948"
+        },
+        "functions": [],
+        "functions_ast_identical": [],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/snapshot_shared_union_bound_02.py",
+        "previous_public": {
+          "bytes": 4362,
+          "git_mode": "100644",
+          "sha256": "7b82da4eb0c8a109c8f584d7c47c5abd2cb75e26c31a0b468892a77d300ff6b1"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 10235,
+          "sha256": "ec2a5b8b3fd115b21742edd4e22f95b53c982df206a3fdb866744b4891f4c7f6"
+        },
+        "functions": [
+          "main",
+          "sha",
+          "write"
+        ],
+        "functions_ast_identical": [
+          "sha",
+          "write"
+        ],
+        "functions_equal_after_explicit_style_normalization": [
+          "main"
+        ],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/test_ro_union_validation_inputs_20261202.py",
+        "previous_public": {
+          "bytes": 8232,
+          "git_mode": "100644",
+          "sha256": "9a5bdfb39185eb5867628006133a3b2659f8556386b5e32caac56d4094a6d73a"
+        }
+      },
+      {
+        "current_public": {
+          "bytes": 20523,
+          "sha256": "670ce75de8abfd58f222d213a5aab2f1cda3de6293ce73417af5b631827f9b13"
+        },
+        "functions": [
+          "group",
+          "load",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "save",
+          "sha",
+          "snapshot"
+        ],
+        "functions_ast_identical": [
+          "group",
+          "load",
+          "main",
+          "need",
+          "now",
+          "pin",
+          "save",
+          "sha",
+          "snapshot"
+        ],
+        "functions_equal_after_explicit_style_normalization": [],
+        "module_statement_order_equal_after_stdlib_import_hoist_and_explicit_style_normalization": true,
+        "path": "scripts/adhoc/ro_union_validation_20261202/validate_shared_union_bound_02.py",
+        "previous_public": {
+          "bytes": 15682,
+          "git_mode": "100644",
+          "sha256": "e6a27712e5d2e53f11a482471161485615ac27e686a278e746787be89ede3e5b"
+        }
+      }
+    ],
+    "target_operations": 0
+  },
+  "status": "VALIDATED_PROSPECTIVE_PUBLIC_SOURCE_NOT_HISTORICAL_OPERATION",
+  "validation": {
+    "full_scientific_suite_repeated": false,
+    "package_boundary_controls": 14,
+    "python_sources_byte_identical_to_final_linted_tree": true,
+    "source_test_operations": 0,
+    "validation_boundary_controls": 40,
+    "whole_tree_lint_record_sha256": "d51a04190f56434718158e1ddc219a668542a2e98bb8e0f5b430989350fed935",
+    "whole_tree_ruff_exit": 0,
+    "whole_tree_ruff_version": "0.16.3"
+  }
+}

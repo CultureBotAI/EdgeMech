@@ -397,3 +397,201 @@ def bind_role_definition_candidate(
             "original_generating_version": "NOT_ESTABLISHED", "complete_definition_coverage": False,
             "registered_protocol": False, "runtime_admitted": False, "native_capability_enabled": False, "native_admission": False,
             "scientific_approval": False, "calibration_credit": 0, "production_credit": 0, "literal_quote_credit": 0}
+
+
+# Prospective union representation only. Existing bind/compose dispatch above
+# deliberately remains on the v0 replay. Issues220/228/267; 2026-12-02.
+UNION_CONTEXT_PROFILE = "edgemech-role-definition-union-context-candidate/v1"
+UNION_CONTEXT_EXTENT = (
+    "full_selected_property_direct_named_parent_domain_range_and_ordered_"
+    "anonymous_union_member_nodes_selected_axioms/v1"
+)
+
+
+def _anonymous_union_members(wrapper):
+    """Recognize only a direct selected domain/range anonymous union."""
+    require(wrapper.tag in {tag(RDFS, "domain"), tag(RDFS, "range")}
+            and not wrapper.attrib and not (wrapper.text or "").strip()
+            and not (wrapper.tail or "").strip()
+            and len(wrapper) == 1, "Expected closed anonymous domain/range")
+    anonymous = wrapper[0]
+    require(anonymous.tag == tag(OWL, "Class") and not anonymous.attrib
+            and not (anonymous.text or "").strip()
+            and not (anonymous.tail or "").strip() and len(anonymous) == 1,
+            "Expected one anonymous class")
+    union = anonymous[0]
+    require(union.tag == tag(OWL, "unionOf")
+            and union.attrib == {tag(RDF, "parseType"): "Collection"}
+            and not (union.text or "").strip() and not (union.tail or "").strip()
+            and 2 <= len(union) <= 128, "Expected bounded explicit union Collection")
+    members = []
+    for child in union:
+        require(child.tag == tag(RDF, "Description")
+                and set(child.attrib) == {tag(RDF, "about")}
+                and not list(child) and not (child.text or "").strip()
+                and not (child.tail or "").strip(), "Expected bare named union member")
+        members.append(identifier(child.attrib[tag(RDF, "about")]))
+    require(len(set(members)) == len(members), "Duplicate union member")
+    return union, members
+
+
+def _union_context_node_value(node, licensed_unions, depth=0):
+    """Fingerprint original XML, admitting only prevalidated union node objects.
+
+    No global collection whitelist expansion: a union in any other captured
+    location refuses, even when its children have an otherwise familiar shape.
+    """
+    require(depth <= 32, "XML context nesting exceeds bound")
+    if node.tag is ET.Comment:
+        return {"kind": "comment", "text": fingerprint(node.text or ""),
+                "tail": fingerprint(node.tail or "")}
+    require(type(node.tag) is str and node.tag.startswith("{"),
+            "Unsupported XML context node")
+    if node.tag == tag(OWL, "unionOf"):
+        require(node in licensed_unions, "Union outside selected direct domain/range")
+    allowed = {tag(RDF, name) for name in ("about", "resource", "datatype", "nodeID")} | {tag(XML, "lang")}
+    if tag(RDF, "parseType") in node.attrib:
+        if node in licensed_unions:
+            require(node.tag == tag(OWL, "unionOf"), "Licensed union node changed")
+        else:
+            collection_shape(node)
+        allowed.add(tag(RDF, "parseType"))
+    require(set(node.attrib) <= allowed, "Unsupported XML context attribute")
+    for name, value in node.attrib.items():
+        if name in {tag(RDF, name) for name in ("about", "resource", "datatype")}:
+            identifier(value)
+        else:
+            require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", value) is not None,
+                    "Invalid controlled XML attribute")
+    return {"kind": node.tag, "attributes": dict(sorted(node.attrib.items())),
+            "text": fingerprint(node.text or ""), "tail": fingerprint(node.tail or ""),
+            "children": [_union_context_node_value(child, licensed_unions, depth + 1)
+                         for child in node]}
+
+
+def replay_definition_context_union_candidate(raw: bytes, source_entity: str) -> dict:
+    """Pure prospective replay; no qualification, bind or compose integration.
+
+    Named-only inputs return the exact v0 result. Union-bearing inputs have a
+    distinct profile, extent and expression field; they never masquerade as
+    conjunctive direct named links or as the old shared-schema representation.
+    """
+    bounded(raw)
+    identifier(source_entity)
+    try:
+        source = raw.decode("utf-8-sig")
+        require("\x00" not in source and not re.search(r"<!\s*(?:DOCTYPE|ENTITY)", source, re.I),
+                "DTD/entity/non-UTF8 source refused")
+        require(not re.search(r"<\?(?!xml\s)", source), "XML processing instruction refused")
+        encoding = re.search(r"<\?xml[^>]*encoding\s*=\s*['\"]([^'\"]+)", source, re.I)
+        require(encoding is None or encoding[1].lower() == "utf-8", "Only UTF-8 XML is supported")
+        tree = ET.fromstring(source, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True)))
+        require(tree.tag == tag(RDF, "RDF"), "Expected RDF/XML root")
+        require(sum(1 for _ in tree.iter()) <= 100000, "XML context count exceeds bound")
+        require(all(node.tag is not ET.ProcessingInstruction for node in tree.iter()),
+                "XML processing instruction refused")
+        ontology = one(tree.findall(tag(OWL, "Ontology")), "direct ontology")
+        require(set(ontology.attrib) == {tag(RDF, "about")}, "Expected exact ontology identity")
+        ontology_id = identifier(ontology.attrib[tag(RDF, "about")])
+        version_node = one(list(ontology.iter(tag(OWL, "versionIRI"))), "ontology version")
+        require(version_node in list(ontology), "Ontology version must be direct")
+        version = resource(version_node, "ontology version")
+        named = {}
+        for node in tree:
+            if tag(RDF, "about") in node.attrib:
+                entity = named_identity(node)
+                require(entity not in named, "Duplicate named RDF entity")
+                named[entity] = node
+        require(source_entity in named and named[source_entity].tag == tag(OWL, "ObjectProperty"),
+                "Selected entity must be the exact direct ObjectProperty")
+        selected = named[source_entity]
+        # Preserve exact old-shape success and rejection behavior via v0 dispatch.
+        anonymous = [node for name in ("domain", "range")
+                     for node in selected.findall(tag(RDFS, name)) if list(node)]
+        if not anonymous:
+            return replay_definition_context(raw, source_entity)
+        definitions = list(selected.iter("{" + DEFINITION.rsplit("/", 1)[0] + "/}" + DEFINITION.rsplit("/", 1)[1]))
+        definition = one(definitions, "selected definition")
+        require(definition in list(selected), "Selected definition must be direct")
+        field_value = scalar(definition, "selected definition")
+        expressions, licensed_unions = {}, set()
+        for name in ("subPropertyOf", "domain", "range"):
+            nodes = selected.findall(tag(RDFS, name))
+            items = []
+            for node in nodes:
+                if list(node):
+                    require(name in {"domain", "range"} and len(nodes) == 1,
+                            "Anonymous expression mixed with other restrictive assertions")
+                    union, members = _anonymous_union_members(node)
+                    licensed_unions.add(union)
+                    items.append({"kind": "anonymous_union", "members": members})
+                else:
+                    items.append({"kind": "named", "entity": resource(node, name)})
+            require(len({canonical(item) for item in items}) == len(items),
+                    "Duplicate restrictive RDF assertion")
+            expressions[name] = items
+        def value(node):
+            return _union_context_node_value(node, licensed_unions)
+        context = [{"role": "selected", "entity": source_entity, "node": value(selected)}]
+        context_nodes = [selected]
+        for name, items in expressions.items():
+            for expression_index, item in enumerate(items):
+                entities = item["members"] if item["kind"] == "anonymous_union" else [item["entity"]]
+                for member_index, entity in enumerate(entities):
+                    require(entity in named and entity != source_entity,
+                            "Missing or cyclic named restrictive context")
+                    expected_kind = tag(OWL, "ObjectProperty") if name == "subPropertyOf" else tag(OWL, "Class")
+                    require(named[entity].tag == expected_kind, "Restrictive context entity kind differs")
+                    record = {"role": name if item["kind"] == "named" else name + "_union_member",
+                              "entity": entity, "node": value(named[entity])}
+                    if item["kind"] == "anonymous_union":
+                        record.update(expression_index=expression_index, member_index=member_index)
+                    context.append(record)
+                    context_nodes.append(named[entity])
+        for node in selected:
+            if node.tag in {tag(RDFS, "label"), tag(RDFS, "comment")}:
+                scalar(node, "selected annotation")
+        for node in tree.iter(tag(OWL, "Axiom")):
+            sources = node.findall(tag(OWL, "annotatedSource"))
+            if sources:
+                target = resource(one(sources, "axiom annotated source"), "axiom annotated source")
+                if target == source_entity:
+                    require(node in list(tree), "Unsupported out-of-extent selected axiom")
+                    context.append({"role": "selected_axiom", "entity": source_entity, "node": value(node)})
+                    context_nodes.append(node)
+        captured = {item["entity"]: named[item["entity"]]
+                    for item in context if item["role"] != "selected_axiom"}
+        captured[ontology_id] = ontology
+        reject_hidden_named_context(tree, captured)
+        resources = {identifier(node.attrib[tag(RDF, "resource")])
+                     for context_node in context_nodes for node in context_node.iter()
+                     if tag(RDF, "resource") in node.attrib}
+        collection_members = {
+            identifier(child.attrib[tag(RDF, "about")])
+            for context_node in context_nodes for node in context_node.iter()
+            if node.tag == tag(OWL, "propertyChainAxiom") or node in licensed_unions
+            if node.get(tag(RDF, "parseType")) == "Collection" for child in node
+        }
+        external = sorted((resources | collection_members) - {item["entity"] for item in context})
+        return {"profile": UNION_CONTEXT_PROFILE, "status": "PROSPECTIVE_UNREGISTERED",
+                "source_sha256": digest(raw), "source_entity": source_entity,
+                "ontology_iri": ontology_id, "version_iri": version,
+                "definition": {"property_iri": source_entity, "field_iri": DEFINITION,
+                               "value": field_value, "attributes": dict(sorted(definition.attrib.items()))},
+                "direct_restrictive_expressions": expressions, "context": context,
+                "context_sha256": digest(canonical(context)), "ontology_context": value(ontology),
+                "external_references": [{"iri": item, "inspected": False} for item in external],
+                "extent": UNION_CONTEXT_EXTENT,
+                "shared_schema_compatibility": "NOT_ESTABLISHED",
+                "qualification_issued": False, "native_admission": False}
+    except (UnicodeError, ET.ParseError, RecursionError) as error:
+        raise RoleDefinitionError("Malformed or unsupported RDF/XML") from error
+
+
+def verify_definition_context_union_candidate(raw, source_entity, expected_replay):
+    """Compare complete caller-retained prospective replay; confer no authority."""
+    replay = replay_definition_context_union_candidate(raw, source_entity)
+    require(canonical(replay) == canonical(expected_replay),
+            "Reviewed prospective union context differs")
+    return replay
+

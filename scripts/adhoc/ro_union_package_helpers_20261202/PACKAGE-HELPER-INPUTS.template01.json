@@ -1,0 +1,143 @@
+{
+  "execution_authorized": false,
+  "helper_sources": {
+    "apply_canary_twelve_bound_02.py": {
+      "bytes": 21322,
+      "sha256": "8d09055c47415787dbaa34ec93537f53ab9442ee6decdfc0a0355e00242bbf80"
+    },
+    "freeze_final_package_bound_03.py": {
+      "bytes": 30044,
+      "sha256": "cce02641343ea7f0b5bb284ffc4e36b9f7fd0979bded494b430e189f683b6655"
+    },
+    "guard_canary_runtime_bound_02.py": {
+      "bytes": 11748,
+      "sha256": "73d3e90276d6eb839475551a65e85add1b05564ea6868fb54fb3fdebf6b6053c"
+    },
+    "observe_canary_runtime_bound_03.py": {
+      "bytes": 9462,
+      "sha256": "6088feb6a677dfaeb3563026ce94adb33086472f11520c1faca117bb51a6b2b2"
+    },
+    "place_canary_package_bound_03.py": {
+      "bytes": 20104,
+      "sha256": "9560105ace176d5adc50a82ebcefbc2a06e9fabff047a433c54fa87422348504"
+    },
+    "ro_union_package_inputs_20261202.py": {
+      "bytes": 6173,
+      "sha256": "3da52ef1e506534ad4eeca131c6e8d0822d75952bee3831bf77709da043ee146"
+    },
+    "select_canary_launch03.py": {
+      "bytes": 6437,
+      "sha256": "ad8564690ed913ebcb646505f7bbc88eb26b3cdac78d4ba516d9ae9d565db740"
+    }
+  },
+  "modules": {
+    "apply_canary_twelve_bound_02": {
+      "ATTEMPT": null,
+      "CLAW": null,
+      "CREATION": null,
+      "CREATION_SHA": null,
+      "CREATOR_SHA": null,
+      "FILES": null,
+      "HERE": null,
+      "MANIFEST": null,
+      "MANIFEST_SHA": null,
+      "OWNER": null,
+      "PATCH": null,
+      "PATCH_SHA": null,
+      "PRIMITIVE": null,
+      "PRIMITIVE_SHA": null,
+      "PYTHON": null,
+      "READY": false,
+      "ROOT": null,
+      "SOURCE_REVIEW": null
+    },
+    "freeze_final_package_bound_03": {
+      "ATTEMPT": null,
+      "BINDINGS": null,
+      "BINDINGS_SHA": null,
+      "CLAW": null,
+      "DATA_REVIEW": null,
+      "GUARDS": null,
+      "GUARDS_SHA": null,
+      "HERE": null,
+      "IR": null,
+      "MAPPING": null,
+      "MAPPING_SHA": null,
+      "OWNER": null,
+      "PRIMITIVE": null,
+      "PRIMITIVE_SHA": null,
+      "PYTHON": null,
+      "READY": false,
+      "ROOT": null,
+      "SOURCE_REVIEW": null,
+      "TARGET": null
+    },
+    "guard_canary_runtime_bound_02": {
+      "APPLY_GUARD": null,
+      "AR": null,
+      "CONTRACT": null,
+      "CONTRACT_SHA": null,
+      "FINAL_MANIFEST_SHA": null,
+      "FIXED": null,
+      "FUTURE": null,
+      "FUTURE_SHA": null,
+      "INSTALLED": null,
+      "IR": null,
+      "P": null,
+      "ROOT": null,
+      "V": null
+    },
+    "observe_canary_runtime_bound_03": {
+      "GUARD": null,
+      "GUARD_SHA": null,
+      "READY": false,
+      "S": null
+    },
+    "place_canary_package_bound_03": {
+      "ATTEMPT": null,
+      "BINDINGS": null,
+      "BINDINGS_SHA": null,
+      "CLAW": null,
+      "CREATION": null,
+      "CREATION_SHA": null,
+      "CREATOR_SHA": null,
+      "DATA": null,
+      "DONOR_GUARD": null,
+      "DONOR_GUARD_SHA": null,
+      "FUTURE": null,
+      "FUTURE_SHA": null,
+      "GUARDS": null,
+      "GUARDS_SHA": null,
+      "HERE": null,
+      "MANIFEST": null,
+      "MANIFEST_SHA": null,
+      "OVERLAY": null,
+      "OVERLAY_SHA": null,
+      "OWNER": null,
+      "PATCH": null,
+      "PATCH_SHA": null,
+      "PRIMITIVE": null,
+      "PRIMITIVE_SHA": null,
+      "PYTHON": null,
+      "READY": false,
+      "ROOT": null,
+      "SOURCE_REVIEW": null
+    },
+    "select_canary_launch03": {
+      "CALLER_SHA": null,
+      "HERE": null,
+      "OPS": null,
+      "OPS_SHA": null,
+      "PYTHON": null,
+      "PYTHON_SHA": null,
+      "REFS": null,
+      "REQUEST_TEMPLATE_SHA": null,
+      "REVIEW": null,
+      "REVIEW_SHA": null,
+      "SELECTION_TEMPLATE_SHA": null,
+      "SOURCE_SHA": null
+    }
+  },
+  "schema": "ro-union-package-helper-inputs/v1",
+  "status": "UNISSUED_TEMPLATE"
+}

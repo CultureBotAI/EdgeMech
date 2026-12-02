@@ -1,0 +1,74 @@
+{
+  "boundary_sha256": "fa81376efff242f7d4a47eb5f5a729cbb98c4c724c234987fadb6f117c973c1d",
+  "candidate_operations": 0,
+  "control_count": 14,
+  "controls": [
+    {
+      "case": "freeze_final_package_bound_03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "freeze_final_package_bound_03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "apply_canary_twelve_bound_02 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "apply_canary_twelve_bound_02 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "place_canary_package_bound_03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "place_canary_package_bound_03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "guard_canary_runtime_bound_02 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "guard_canary_runtime_bound_02 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "observe_canary_runtime_bound_03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "observe_canary_runtime_bound_03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "select_canary_launch03 refuses absent inputs before retained code",
+      "passed": true
+    },
+    {
+      "case": "select_canary_launch03 accepts exact synthetic input boundary only",
+      "passed": true
+    },
+    {
+      "case": "unissued record refuses",
+      "passed": true
+    },
+    {
+      "case": "execution authorization false refuses",
+      "passed": true
+    }
+  ],
+  "historical_operations_reexecuted": 0,
+  "mapping_sha256": "40717f89b715fb0569c4839086f7b092dd162ccf46248beb7b1253bcb7b3da0d",
+  "native_calls": 0,
+  "observed_at_utc": "2026-12-02T14:42:55.909843+00:00",
+  "process_network_signal_calls": 0,
+  "runtime_calls": 0,
+  "scientific_approval": false,
+  "status": "PASS_FIXED_SIX_INPUT_BOUNDARY_CONTROLS",
+  "synthetic_metadata_only": true,
+  "template_sha256": "7043e1ef2f2a7a1681729f13d91b7b8c093c42bf2742f39e1f9fa8c8adeebb5d",
+  "test_source_sha256": "8cd56ca5380c2f3e72a59e8672f71bbd7177922a4b41813518c0ce19205283f4"
+}

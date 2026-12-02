@@ -1,0 +1,484 @@
+{
+  "base_commit": "3082a6694617f42d71adf8b4aab7c3be44588f50",
+  "base_tree": "f56439b1a0b9c26d3a459e0397d77ecc90746f20",
+  "basis_manifest": {
+    "bytes": 25190,
+    "sha256": "98d810041e20d586208e3ebcf4aa4637d5c172601380039a2dfc8acdf1371a5c"
+  },
+  "build": {
+    "claim_scope": "Exact retained offline build/readback; the complete suite is separately bound to its own terminal records.",
+    "completed": true,
+    "readback": {
+      "bytes": 47206,
+      "sha256": "57440f574ffa6085523e356609d5c7ae687cc613e73c462f305bcab2ce2820b9"
+    }
+  },
+  "calibration_credit": 0,
+  "candidate": "combined_edge",
+  "evidence_access": "Hashes identify private retained evidence; no public availability is asserted.",
+  "execution_helper_packet": {
+    "changed_by_this_successor": false,
+    "historically_executed_validation_successors": false,
+    "independent_closure_review": {
+      "bytes": 2517,
+      "sha256": "835edeb010dc0c5a8fe1c33279c41f41f36e6561735eb4bb22b67e8f06e6b455"
+    },
+    "manifest": {
+      "bytes": 6301,
+      "sha256": "174bf58ee043c63d206a7b45aaab3cc093e732e699bb079ad881feb56431aae2"
+    },
+    "published": false,
+    "source_count": 22
+  },
+  "focused": {
+    "contract_verified_count": 16,
+    "passed": 73,
+    "pytest_seconds": 4.42,
+    "subtests_passed": 52
+  },
+  "full_suite": {
+    "immutable_started_intent": {
+      "bytes": 322661,
+      "sha256": "8dc5f2dc9bd83267ff1a2cb8578411c36c5ac9be6f48517b82822ecf52238b7c"
+    },
+    "status": "COMPLETED_RETAINED_TERMINAL_BOUND",
+    "terminal": {
+      "actual_finished_at_utc": "2026-12-02T14:23:23.051588+00:00",
+      "before_after": "MATCH",
+      "calibration_credit": 0,
+      "canonical_files": 14,
+      "child_exit": 0,
+      "child_terminal": {
+        "bytes": 1586,
+        "sha256": "bb99bc21ffc8b4d9d718a9e8a0646c6bf85a54bd7f0c2dc6f7529d6267ba0eb9"
+      },
+      "cleanup": {
+        "alternate_signaling": false,
+        "denial": null,
+        "retries": 0,
+        "returned": true,
+        "scope_limit": "same observed process view; cooperative group membership; no universal namespace claim",
+        "universal_visibility_claim": false
+      },
+      "independent_readback": {
+        "bytes": 6318,
+        "sha256": "0019691d2956f68fc7a8871dcd2eba0bb74cd93f7b189d4b42a0b163218ad362"
+      },
+      "independent_report": {
+        "bytes": 1529,
+        "sha256": "eaf160d996bc82a701b03ecaa3151e4007bda81550ce66325562a08ec0cc44e0"
+      },
+      "installed_files": 345,
+      "native_calls": 0,
+      "outer_exit": {
+        "basis": "Separate coordinator observation; not inferred from parent exit.",
+        "exit": 0,
+        "observed_at_utc": "2026-12-02T14:24:46Z"
+      },
+      "parent_exit": 0,
+      "parent_terminal": {
+        "bytes": 1796,
+        "sha256": "b2b2ebd553423c1cf5d8b8894cce1611897660ffa1abd7808145b8c1e39368e7"
+      },
+      "post_guard": {
+        "bytes": 319703,
+        "sha256": "b3e456528bf5cc1ced71b99ad2b864843d69a6be2fb1439e5fa48352c92feb1b"
+      },
+      "production_credit": 0,
+      "reported_exit": 0,
+      "result": {
+        "bytes": 504,
+        "sha256": "64463d6bd53cdaa3209e8420264cc7704a847f0e0d043810f8b19e3561ce075b"
+      },
+      "scientific_approval": false,
+      "source_files": 716,
+      "tests": {
+        "passed": 3610,
+        "pytest_seconds": 4205.09,
+        "skipped": 1,
+        "subtests_passed": 52
+      }
+    }
+  },
+  "helper_successor": {
+    "bytes": 6300,
+    "historical_execution": false,
+    "repository_path": "scripts/adhoc/render_ro_union_validation_completed_20261202.py",
+    "scope": "Publication rendering only; not used to execute historical validation.",
+    "sha256": "60741ecf7a5d4a8f76a8a43282e3ff3979dca15b71b80c7b17311008328d8b30"
+  },
+  "historical_producer_mapping": [
+    {
+      "operation": "build",
+      "producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "receipt_sha256": "a4836db1a75f93433e0a3bc8ab76e634e04d14f4e8d8707f4f44a75a30f95406"
+    },
+    {
+      "operation": "contracts",
+      "producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "receipt_sha256": "d8c322e9a8f065a82dc1c24ee72a2cad9dea468be51d22ff6a80640e65afcd44"
+    },
+    {
+      "operation": "focused",
+      "producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "receipt_sha256": "fb028ea086b9c0d9c8ddcb6dd78510b450105259202da3b2c80b21fd7ceee6b7"
+    },
+    {
+      "operation": "lint",
+      "producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "receipt_sha256": "d7dd679dd1a389f14c6159c33514e1a37a5996924dbf5ff7c2aaa23ee4d6dbe7"
+    },
+    {
+      "operation": "observe",
+      "producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "receipt_sha256": "2fb2004f9451cadf15aaa921cf76e00cd8175fe8b5a12f269c353c1c0136c2f1"
+    },
+    {
+      "dependent_sources": [
+        {
+          "bytes": 19890,
+          "sha256": "be611ac501c8a12744ba38b2ec741ab8634ac694c18c520ee9623a6d72da4180"
+        },
+        {
+          "bytes": 11453,
+          "sha256": "f93dbf5c072a65743cd30f5fd232ce864b267a495444db8e3ab347b6b39437d3"
+        }
+      ],
+      "operation": "combined full suite",
+      "producer": {
+        "bytes": 12881,
+        "sha256": "6bffc6c64fdb97e0d1137baf6862ddf402889b18b3ea26eb6e2f87b69171aff5"
+      },
+      "record_kind": "DIRECT_SUPERVISOR_RESULT_NO_OUTER_AUDIT_WRAPPER",
+      "result_sha256": "64463d6bd53cdaa3209e8420264cc7704a847f0e0d043810f8b19e3561ce075b"
+    }
+  ],
+  "historical_source_scope": "Direct recorded producers of these completed operations. Their raw bytes and dependent-source provenance remain in private captures; this companion is not a claim of exhaustive public source publication.",
+  "issued_checkpoint_readback": {
+    "bytes": 34976,
+    "sha256": "ed06b649561c554a86583daebe78c9a79289718a6efbcc3f46a14f5252a22039"
+  },
+  "narrative_paragraphs": [
+    "The combined Edge candidate consists of exactly 12 paths: six modifications and six additions. It combines the opt-in union parser, shared-contract integration and explicit native profile dispatch. The original default and legacy contracts remain separate from the opt-in representation.",
+    "The guarded runtime observation recorded 46 module origins with 716 source files, 345 isolated installed files and 14 canonical files matching their pins. Lint, 16 contract checks and 73 focused tests plus 52 subtests passed. The focused pytest run took 4.42 seconds. The offline build and its readback completed successfully.",
+    "The complete combined suite passed 3,610 tests, one skip and 52 subtests in 4,205.09 seconds. Child, supervisor and parent exits were 0; the coordinator separately observed outer exit 0. The terminal records preserve matching 716 source, 345 installed and 14 canonical files. Standard error was empty. The retained cleanup returned without denial, alternate signaling or retry; its absence observation is limited to the same observed process view.",
+    "Separate parser-only lineage passed 3,552 tests, one skip and 52 subtests in 4,551.92 seconds with child, supervisor and parent exits 0. Its retained cleanup EPERM was followed by dated scoped absence; no alternate signal or retry was made. The earlier incomplete attempt remains preserved. This predecessor result is separate from the completed combined-candidate run.",
+    "The reviewed 22-file execution-helper successor packet remains unchanged and unissued. Its parameterized source is distinct from the exact privately retained historical producers; no historical re-execution is claimed. The direct full-suite table row identifies its supervisor result, not an outer audit receipt. This validation proposal supplies no scientific approval, native admission or credit; exact canary actions and publication remain separately controlled."
+  ],
+  "native_admission": false,
+  "operations": [
+    {
+      "child_exit": 0,
+      "finished_at_utc": "2026-12-02T13:12:47.741859+00:00",
+      "historical_producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "label": "build",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 2182,
+        "sha256": "a4836db1a75f93433e0a3bc8ab76e634e04d14f4e8d8707f4f44a75a30f95406"
+      },
+      "reported_exit": 0,
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 252,
+          "sha256": "484b9914cb36ca0d40a8076814c913a7f719da5c3957626813144de073ddcc89"
+        }
+      },
+      "timed_out": false
+    },
+    {
+      "child_exit": 0,
+      "finished_at_utc": "2026-12-02T13:12:39.047095+00:00",
+      "historical_producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "label": "contracts",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 1831,
+        "sha256": "d8c322e9a8f065a82dc1c24ee72a2cad9dea468be51d22ff6a80640e65afcd44"
+      },
+      "reported_exit": 0,
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 91,
+          "sha256": "a80e6516af4e7e300d6fc9083cb590092f2773bb9498f29a0f20077323af7c13"
+        }
+      },
+      "timed_out": false
+    },
+    {
+      "child_exit": 0,
+      "finished_at_utc": "2026-12-02T13:12:46.295116+00:00",
+      "historical_producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "label": "focused",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 2190,
+        "sha256": "fb028ea086b9c0d9c8ddcb6dd78510b450105259202da3b2c80b21fd7ceee6b7"
+      },
+      "reported_exit": 0,
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 147,
+          "sha256": "730eb15e8a470116028752481f6ac9d4ba41660b2f9151bbf122f19062a70ea5"
+        }
+      },
+      "timed_out": false
+    },
+    {
+      "child_exit": 0,
+      "finished_at_utc": "2026-12-02T13:12:34.597926+00:00",
+      "historical_producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "label": "lint",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 1865,
+        "sha256": "d7dd679dd1a389f14c6159c33514e1a37a5996924dbf5ff7c2aaa23ee4d6dbe7"
+      },
+      "reported_exit": 0,
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 19,
+          "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+        }
+      },
+      "timed_out": false
+    },
+    {
+      "child_exit": 0,
+      "finished_at_utc": "2026-12-02T13:12:13.200231+00:00",
+      "historical_producer": {
+        "bytes": 9636,
+        "sha256": "600a9ddd08a94feec60729aabdc44ad04f53843c44a64bb99d2e470300b69afb"
+      },
+      "label": "observe",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 2097,
+        "sha256": "2fb2004f9451cadf15aaa921cf76e00cd8175fe8b5a12f269c353c1c0136c2f1"
+      },
+      "reported_exit": 0,
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 48269,
+          "sha256": "f1fdfcd0b2afe3ac794a4ce420bc86db45f0d4f42232917ea847e6867280269e"
+        }
+      },
+      "timed_out": false
+    },
+    {
+      "child_exit": 0,
+      "finished_at_utc": "2026-12-02T14:23:23.051588+00:00",
+      "historical_producer": {
+        "bytes": 12881,
+        "sha256": "6bffc6c64fdb97e0d1137baf6862ddf402889b18b3ea26eb6e2f87b69171aff5"
+      },
+      "label": "combined full suite",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 504,
+        "sha256": "64463d6bd53cdaa3209e8420264cc7704a847f0e0d043810f8b19e3561ce075b"
+      },
+      "record_kind": "DIRECT_SUPERVISOR_RESULT_NO_OUTER_AUDIT_WRAPPER",
+      "reported_exit": 0,
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 6598,
+          "sha256": "8e72da9bc34857444eba9e51c5a4c9bd8e6f0f8979689feef24777e36e67aa5a"
+        }
+      },
+      "timed_out": false
+    }
+  ],
+  "parser_only_lineage": {
+    "candidate_scope": "Parser-only predecessor, not the combined twelve-file candidate.",
+    "child_exit": 0,
+    "cleanup_limit": "One retained EPERM followed by dated scoped absence; no alternate signal or retry, no universal visibility claim.",
+    "independent_readback": {
+      "bytes": 4463,
+      "sha256": "5b28e610c91666119c623ab39d819c9e89fd5a402fe1bde5ba0179b3a93a91f0"
+    },
+    "original_incomplete_attempt_preserved": true,
+    "parent_exit": 0,
+    "passed": 3552,
+    "pytest_seconds": 4551.92,
+    "reported_exit": 0,
+    "skipped": 1,
+    "subtests_passed": 52
+  },
+  "predecessor_public_proposal": {
+    "earlier_terminal_state": {
+      "immutable_started_intent": {
+        "bytes": 322661,
+        "sha256": "8dc5f2dc9bd83267ff1a2cb8578411c36c5ac9be6f48517b82822ecf52238b7c"
+      },
+      "last_parent_supplied_pending_observation": "2026-12-02T13:43:00Z",
+      "observation_precision": "Minute supplied by coordinator; no new process or stream observation by this preparation.",
+      "status": "STARTED_TERMINAL_NOT_BOUND",
+      "terminal": null
+    },
+    "executions": {
+      "bytes": 13133,
+      "sha256": "b3a7055d91da02fc097bba13312562d4944a6df1440b6d854f02023b7cde5a38"
+    },
+    "narrative": {
+      "bytes": 4567,
+      "sha256": "1c5fe8f9810ae57822c0e27942f679c5125c95adb751f7f648e8f0cfd287e608"
+    },
+    "old_bytes_preserved": true
+  },
+  "prepared_at_utc": "2026-12-02T14:30:51.488168+00:00",
+  "production_credit": 0,
+  "publication": {
+    "ci": null,
+    "final_commit": null,
+    "published": false,
+    "remote_head": null
+  },
+  "runtime": {
+    "actual_apply": {
+      "bytes": 4401,
+      "sha256": "4f1d97d6486fe29c7f957b084eb367b9f456142bffd7ab0768d3cca7862a99c0"
+    },
+    "canonical_files": 14,
+    "guard": "MATCH",
+    "install_completion": {
+      "bytes": 2731,
+      "sha256": "02d5d1a12d495c71bef11ba3174ac97ac34d31a74eb494a3d9e5dd7041c05d72"
+    },
+    "installed_files": 345,
+    "installed_inventory": {
+      "bytes": 157430,
+      "sha256": "15f72f0dfd8c51fd09bd5871f09bb1a80569ff4c849ef696202eddf5552e67de"
+    },
+    "observed_module_origins": 46,
+    "source_files": 716
+  },
+  "schema": "ro-union-validation-public-proposal/v1",
+  "scientific_approval": false,
+  "source_files": [
+    {
+      "bytes": 34173,
+      "operation": "modify",
+      "repository_path": "src/edgemech/authority_role_definition_candidate.py",
+      "sha256": "420c77f6e97d400f70afeebaabc718ee7f4b1b126a4741f51e66515952f80b5c"
+    },
+    {
+      "bytes": 17031,
+      "operation": "add",
+      "repository_path": "tests/test_authority_role_union_context_candidate.py",
+      "sha256": "3c108e3fa3862c09a26e8d74edfba4edcdefa204d293aa3578df9447465a3165"
+    },
+    {
+      "bytes": 7335,
+      "operation": "add",
+      "repository_path": "src/edgemech/authority_role_union_definition_candidate.py",
+      "sha256": "05204b414b5869434f7124291381a28a9c4bc576513b5ffeb237a106c232886a"
+    },
+    {
+      "bytes": 12261,
+      "operation": "add",
+      "repository_path": "src/edgemech/authority_role_union_witness_composition.py",
+      "sha256": "295d4954017e5e1e18b8810cf61ed3622eb0ce67b046e59d1f4f51342692e7d5"
+    },
+    {
+      "bytes": 13448,
+      "operation": "add",
+      "repository_path": "tests/test_authority_role_union_contract_candidate.py",
+      "sha256": "7cfb3d84c1f57b8035548876b384a0e3ee0a6c20470b5d27a459465ab9bf11c1"
+    },
+    {
+      "bytes": 42049,
+      "operation": "modify",
+      "repository_path": "src/edgemech/occurrence_review_v3.py",
+      "sha256": "14cd56a450f161cddddab1b27450ee50322a79c0e47551d063e5a06502fcf26f"
+    },
+    {
+      "bytes": 25671,
+      "operation": "modify",
+      "repository_path": "src/edgemech/occurrence_review_v4.py",
+      "sha256": "de20475b5a74bcc92f8e0901f61a8e2cddd5c2d623989dd476819001778e4777"
+    },
+    {
+      "bytes": 14573,
+      "operation": "modify",
+      "repository_path": "src/edgemech/occurrence_profile.py",
+      "sha256": "9901cf66200036bd52eee9bc197c42c88c3285fa6d420bb3f56009e96408b20b"
+    },
+    {
+      "bytes": 21582,
+      "operation": "modify",
+      "repository_path": "scripts/adhoc/scientific_review_binding_20261201.py",
+      "sha256": "b089b435ff7748779d7c740b1ae61058cc1395122d14203e9a6c3a04b5bb3132"
+    },
+    {
+      "bytes": 25836,
+      "operation": "modify",
+      "repository_path": "scripts/adhoc/author_m5_review_data_20261116.py",
+      "sha256": "cd90011f6e473f7df80d45fc52111a4e470586d648ade96766abe32ebdf0c9b5"
+    },
+    {
+      "bytes": 16937,
+      "operation": "add",
+      "repository_path": "tests/test_occurrence_role_union_profile_candidate.py",
+      "sha256": "42f0fc77b828d81f3800e841afb437b7c0388bd15cfab52d08bdcc45df849e7d"
+    },
+    {
+      "bytes": 1999,
+      "operation": "add",
+      "repository_path": "tests/test_occurrence_role_union_profile_compatibility.py",
+      "sha256": "3aaadc02667aa528425f760ca3d32514a7d40181d84f00bb38ac376542a4ec0d"
+    }
+  ],
+  "status": "PREPARED_NOT_PUBLISHED"
+}

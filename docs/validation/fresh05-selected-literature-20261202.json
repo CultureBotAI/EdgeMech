@@ -1,0 +1,570 @@
+{
+  "applicability": {
+    "eligible_motility_witness": false,
+    "eligible_non_motility_witness": false,
+    "original_judgments_revised": false,
+    "scope": "Exposed abstract and primary metadata only",
+    "supplement_sha256": "2203d8c320aef2bd93fae68880f0fc928a78a2f0a7d799dac8886270ee18ec1d"
+  },
+  "calibration_credit": 0,
+  "execution_source_publication_gaps": [
+    {
+      "item": "bounded EuropePMC capture and strict identity/interpreter binding",
+      "required_successor": "A narrowly parameterized source/selection manifest must replace private paths and exact local interpreter data while preserving one-call limits, exclusive output and strict identity checks."
+    },
+    {
+      "item": "selected maintained-library trace and Root selectors",
+      "required_successor": "A parameterized wrapper must preserve unchanged maintained workflow checks, hash-only streams, bounded most-recent256 trace and exact source-pin manifest; no new transport or guard bypass."
+    },
+    {
+      "item": "private preparation, inspection and exposed applicability producers",
+      "required_successor": "Their exact private bytes remain linked by hash. Any public companion must accept sanitized inputs and disclose new-source status; no historical source inspection or scientific re-execution may be inferred."
+    }
+  ],
+  "historical_sources": [
+    {
+      "bytes": 17286,
+      "historically_reexecuted": false,
+      "label": "acquire_europepmc18503197_bound_03.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "3f78c3c6d772098231213c84c312c083ec1e630c64a5b7724351ec67669e8145"
+    },
+    {
+      "bytes": 20673,
+      "historically_reexecuted": false,
+      "label": "acquire_europepmc18503197_bound_05.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "7c182e3ccc7f7b7c2e998636db4ea28b8a4abdc752b03b2bb4456a131a78054a"
+    },
+    {
+      "bytes": 21798,
+      "historically_reexecuted": false,
+      "label": "acquire_europepmc_doi2008128_bound_07.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "291907409196e3ba8489f09caa58b336c02591fea511ea57972325ee356e53c1"
+    },
+    {
+      "bytes": 21796,
+      "historically_reexecuted": false,
+      "label": "acquire_europepmc_doi200828_bound_09.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "032d6b8f0cc39845994921ca559d8afdbd4d1881e88bdd74f2d655d82fb7c849"
+    },
+    {
+      "bytes": 3783,
+      "historically_reexecuted": false,
+      "label": "select_acquisition_03.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "63dbce16355437bc88a3935796685027172ab75bd26dba106e86f5e4dc71b491"
+    },
+    {
+      "bytes": 4835,
+      "historically_reexecuted": false,
+      "label": "select_acquisition_05.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "8c477fb8c3e7226f341c81c0f739c1a2c11b8761d3487e84cd7280020d57f6de"
+    },
+    {
+      "bytes": 4831,
+      "historically_reexecuted": false,
+      "label": "select_acquisition_07.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "96405e7f88834ab3264774a3cc52bd53072baf07c36ba670b0ccba9f53b0eb9e"
+    },
+    {
+      "bytes": 4721,
+      "historically_reexecuted": false,
+      "label": "select_acquisition_09.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "254342947a6f4221bfbf9b02863998111340337bd4be6bbcb650c310305b78f5"
+    },
+    {
+      "bytes": 4747,
+      "historically_reexecuted": false,
+      "label": "diagnose_interpreter_pin01.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "0dcfaa38b305ea85c32b96a3c85394b58696b38e80bad888c6df7cfd2f6c8609"
+    },
+    {
+      "bytes": 6120,
+      "historically_reexecuted": false,
+      "label": "prepare_interpreter_successor04.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "4d2cfa143cd98a8afcf601bc88bb64b5f959fd0ddecdff5bbf9ed03324fa7e33"
+    },
+    {
+      "bytes": 5332,
+      "historically_reexecuted": false,
+      "label": "test_interpreter_controls04.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "4a0e5a33908431e0ae392bbb4b85fe42047e68cf20ae781233c361cd19002df0"
+    },
+    {
+      "bytes": 4661,
+      "historically_reexecuted": false,
+      "label": "diagnose_identifier_selection01.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "d42aa878b26dce61999684d0685f57d24edfe50b347c85c98f0ec12a870cfd50"
+    },
+    {
+      "bytes": 5520,
+      "historically_reexecuted": false,
+      "label": "prepare_doi_successor06.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "60d4252f2e6e9a40a6105ea46bf9aef3395c7605594d16c87838bedac375c97a"
+    },
+    {
+      "bytes": 4893,
+      "historically_reexecuted": false,
+      "label": "test_doi_controls06.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "8690fcd7b51da695403ec28746f20d485f6543ec664c6fafab7f1d1bc09903e8"
+    },
+    {
+      "bytes": 7427,
+      "historically_reexecuted": false,
+      "label": "prepare_doi28_acquisition08.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "fbc0e6bc037504a5204cabdbe73b2e52f51aeb5f449172f979b5130de36827fe"
+    },
+    {
+      "bytes": 12569,
+      "historically_reexecuted": false,
+      "label": "trace_selected_get_bound_09.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "2657b18b7c994e0e7d05ee7d5c184acae08f1c1c9a6b0942fe821b54729cd64c"
+    },
+    {
+      "bytes": 12564,
+      "historically_reexecuted": false,
+      "label": "trace_selected_doi28_bound_11.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "0fb144b7f5e513650707f24b4306e9aa8416110f19f510f4d00df47c32c6ce72"
+    },
+    {
+      "bytes": 4642,
+      "historically_reexecuted": false,
+      "label": "select_trace_11.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "ac551512f11aceca909d2e9cac69b04faea9710cd3ff912ff59c299acff695f5"
+    },
+    {
+      "bytes": 4196,
+      "historically_reexecuted": false,
+      "label": "file_doi28_selection01.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "82f370285e04de5a523af63fb2b885a579bdd836395df1c837cd80fac18bf0dd"
+    },
+    {
+      "bytes": 5202,
+      "historically_reexecuted": false,
+      "label": "prepare_doi28_trace10.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "59b72e79d366d9cbcb866faa82448de50129932bc77221b07b1a34797a7c8eeb"
+    },
+    {
+      "bytes": 4166,
+      "historically_reexecuted": false,
+      "label": "register_applicability01.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "c23dd1e20c0b5e0b1543835c711e7979a5cd3fff18b88f44206022e2a770dac9"
+    },
+    {
+      "bytes": 3028,
+      "historically_reexecuted": false,
+      "label": "inspect_applicability_sources01.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "0811afbb71cc3c48e8f2a139e4f488f8016be6418ea45aeebb9262aa134aa971"
+    },
+    {
+      "bytes": 10752,
+      "historically_reexecuted": false,
+      "label": "author_applicability_supplement01.py",
+      "public_execution_successor": null,
+      "retention": "PRIVATE_HISTORICAL_SOURCE",
+      "sha256": "f697e7a18c5b0ab853b033d5980995058c6c347cfd9396c5dcb42a99c7388181"
+    }
+  ],
+  "independent_reviews": [
+    {
+      "bytes": 3848,
+      "label": "native-fresh05-europepmc-acquisition-independent-source-review-02.md",
+      "sha256": "01d2300df2dd899917b398bfec2625ab58d364abead7de951a073a38cfdb40b1"
+    },
+    {
+      "bytes": 4057,
+      "label": "native-fresh05-europepmc-interpreter04-independent-source-review-01.md",
+      "sha256": "5211e72a34764f0e833f920b9c9b8f596d88fb128184f6052a3d0c19e6dfd843"
+    },
+    {
+      "bytes": 3286,
+      "label": "native-fresh05-europepmc-actual-capture02-independent-readback-01.md",
+      "sha256": "a49a73a80d6b45170f2806270c5c21e6cf2dfb55d7d03c16e2ab4d72f18edd0d"
+    },
+    {
+      "bytes": 3576,
+      "label": "native-fresh05-europepmc-doi06-independent-source-review-01.md",
+      "sha256": "554c2d2fc3c1bf166da2d70262b82d4530bb94843bdf733a5b533104a07868db"
+    },
+    {
+      "bytes": 3059,
+      "label": "native-fresh05-europepmc-doi-actual-independent-readback-01.md",
+      "sha256": "8547d1bf948bd35dcb731a5e4b50c76338b0498a350ade198231ef18c51107d9"
+    },
+    {
+      "bytes": 2976,
+      "label": "native-literature-doi28-trace10-independent-source-review-01.md",
+      "sha256": "509621522d45e0ebf95a6c3c25a5ba40977408526bae5fe990dc8cd617cdd5dd"
+    },
+    {
+      "bytes": 3957,
+      "label": "native-fresh05-europepmc-doi28-source08-independent-review-01.md",
+      "sha256": "7377a19d18319b70762d3b90b96b0412c2b51432cc2f2c936b415eb08de19cb1"
+    },
+    {
+      "bytes": 3956,
+      "label": "native-fresh05-europepmc-doi28-actual-independent-readback-01.md",
+      "sha256": "b1a40d3b7823727e98a23998513fda0c1a0410137eb2dc987a2931a842b50a0e"
+    },
+    {
+      "bytes": 4448,
+      "label": "native-fresh05-doi28-exposed-applicability-independent-review-01.md",
+      "sha256": "f3ec133f5cf9f28e7225449742d8d8c097145b7b34e0a0426b90031f88855e9b"
+    },
+    {
+      "bytes": 3187,
+      "label": "native-fresh05-europepmc-doi28-ingest-independent-readback-01.md",
+      "sha256": "6a511aebcb41f83c1df092a366f8f2f58d1f6e7b173a57b5cab82736be01ec5f"
+    }
+  ],
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "library_publication": {
+    "DOI_abstract_alias_assumed": false,
+    "artifact_identifier": "source:europepmc:PMID18503197-core-json",
+    "counter_is_new_import_count": false,
+    "independent_readback_sha256": "43b9e6dc98168bc8e1873c4850803a5d6e7f9b8b2db7c1359b715d717e2735a1",
+    "object_sha256": "e5f80d9c56875036ed005e740a51ade7f90b98038ce39eed670bfab643818b05",
+    "published_record_counter": 86,
+    "reason": "verified",
+    "record_sha256": "708ade8c24fcfc0441fbcc7a9b6cc524c0f316704b090666bde31c1042e5988a",
+    "status": "shared",
+    "uploaded_objects": 1
+  },
+  "narrative_paragraphs": [
+    "This finite companion records a retained input-binding refusal, DOI-variant selection correction, actual provider responses, shared-library publication and an exposed abstract-applicability assessment. It changes no original scientific judgment or canonical record.",
+    "The first acquisition invocation refused a symlinked interpreter input before any provider request. A separately reviewed successor bound the exact existing invocation/link/canonical target while preserving strict no-symlink evidence readers. Fifteen isolated controls passed; earlier49 identity controls and later24 DOI controls remain attributed to their actual source versions. No earlier full-suite result covers these new helpers.",
+    "Both selected .128 queries returned complete HTTP200 zero-hit responses. They remain true historical results and do not prove a wrong PMID or global absence. Primary-web metadata reported by the coordinator identified DOI10.1038/ja.2008.28; that web attribution was not treated as raw native proof.",
+    "The corrected DOI first received its own maintained configured-catalog miss. One subsequent bounded anonymous EuropePMC request independently verified the single MED18503197 record and DOI10.1038/ja.2008.28. The unchanged private core JSON is5287 bytes; its abstract has553 characters. No full text was acquired.",
+    "A subsequent maintained single-record publication reported one uploaded object and a shared/verified local receipt. The86 published-record counter is catalog metadata, not86 new imports. Only the source artifact identifier was registered; DOI/abstract aliases are not inferred.",
+    "The exposed scientific supplement found species-level biochemical context but no strain identifier, motility statement or relevant assay in the inspected abstract. It provides no directionally sufficient witness for the original non-motility claim. This is source-local absence, not a whole-paper conclusion or reversal of the original positive judgments.",
+    "Rights and source-wide quotation capacity remain unknown. No source quotation, literal proof, reservation, native authoring, validation, qualification or SAVE occurred in this unit. Library publication grants no scientific admission or credit."
+  ],
+  "native_calls": 0,
+  "operations": [
+    {
+      "exit_code": 1,
+      "finished_at_utc": "2026-12-02T16:53:44.520409+00:00",
+      "label": "preflight-interpreter-refusal",
+      "outcome": "Input symlink refusal before capture",
+      "record_sha256": "56fb1d83e0a280a1ff6771fa144eee6e0155a56ac00edb6208310035dec4303e",
+      "started_at_utc": "2026-12-02T16:53:44.435820+00:00",
+      "streams": {
+        "stderr": {
+          "bytes": 1479,
+          "sha256": "56d07f3c1195a3f97c89ff5aa3ce379ca47b83b6c81758837fe027a9d96d543c"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "exit_code": 1,
+      "finished_at_utc": "2026-12-02T16:58:35.414072+00:00",
+      "label": "historical-tuple-zero-hit",
+      "outcome": "HTTP200; complete tuple response with zero hits",
+      "record_sha256": "a9bc60e35204320517b4d630e869cfa58a94d68a529389759dac7d3500aef770",
+      "started_at_utc": "2026-12-02T16:58:27.789658+00:00",
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 368,
+          "sha256": "09f50d0a0bf6a8803c8386b9f350f4876cadaf48c4e75e5696e0dc467faeab9a"
+        }
+      }
+    },
+    {
+      "exit_code": 1,
+      "finished_at_utc": "2026-12-02T17:03:02.639480+00:00",
+      "label": "historical-doi128-zero-hit",
+      "outcome": "HTTP200; complete .128 DOI response with zero hits",
+      "record_sha256": "12bb9586f1acd5f8c16859cdbb8ed68bb88b60a1991fc00dcd82cf7e6058e7cc",
+      "started_at_utc": "2026-12-02T17:02:50.357430+00:00",
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 372,
+          "sha256": "e20991183d49bbc4b11001104e2b931d647ae053c440955c269c6acfc10eb03f"
+        }
+      }
+    },
+    {
+      "exit_code": 1,
+      "finished_at_utc": "2026-12-02T17:07:02.234001+00:00",
+      "label": "selected-doi28-catalog-miss",
+      "outcome": "Examined configured catalog miss; no global absence claim",
+      "record_sha256": "c4fc7b404683c2db6a58a67663e95c4a2daaccfbf2726720c0c0c98ee51b1ae4",
+      "started_at_utc": "2026-12-02T17:06:19.896978+00:00",
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T17:12:51.034646+00:00",
+      "label": "selected-doi28-capture",
+      "outcome": "HTTP200; exact .28 DOI and MED18503197 verified",
+      "record_sha256": "41ccbb7872eb669de6ca1caceba7d813ee52406c2e0843625ad63894ef244682",
+      "started_at_utc": "2026-12-02T17:12:23.704993+00:00",
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 426,
+          "sha256": "39f37ddb0a9084525d84e5e793c5c417b720ed21e72f85578f798c6cd11c2799"
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T17:17:06.428384+00:00",
+      "label": "selected-doi28-library-publication",
+      "outcome": "One object published; retained shared/verified receipt",
+      "record_sha256": "03192ef1c6d28d71a9751d38f7d66106fed7f18dfad1b56dbb65909b45b103e9",
+      "started_at_utc": "2026-12-02T17:13:27.108189+00:00",
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 923,
+          "sha256": "ccee4d26b6879935a10255c0af8d3687e4b88082d5c28d48708fb5cc5d07dc5c"
+        }
+      }
+    },
+    {
+      "execution_evidence": "Retained direct tool86402e exit0; no outer audit invented",
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T17:15:41.011524+00:00",
+      "label": "exposed-abstract-applicability",
+      "outcome": "No relevant strain or motility witness in inspected abstract",
+      "record_sha256": "2203d8c320aef2bd93fae68880f0fc928a78a2f0a7d799dac8886270ee18ec1d",
+      "started_at_utc": "2026-12-02T17:15:41.010658+00:00"
+    }
+  ],
+  "prepared_at_utc": "2026-12-02T17:26:17.388863+00:00",
+  "private_archive_manifests": [
+    {
+      "after_exclusive": "2026-12-02T16:44:25Z",
+      "captured_at_utc": "2026-12-02T16:59:29.693727+00:00",
+      "label": "calibration-source51-root-01",
+      "manifest_bytes": 38744,
+      "manifest_sha256": "d1f201d24c1fa6ecb41b101ffe98d020620508f70de5e94bd72c66d067c52bcd",
+      "private_record_stream_sha256": "5a89ea4abd93ae99def8298cf77885541ba1ace0568793eb2e796e279fd3b91a",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 63,
+      "until_inclusive": "2026-12-02T16:59:22Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T16:44:25Z",
+      "captured_at_utc": "2026-12-02T16:59:28.918571+00:00",
+      "label": "calibration-source51-review-01",
+      "manifest_bytes": 42404,
+      "manifest_sha256": "16b802834309bbeade84879b7a1fb71b469d457463ba564b8e135ad9033c8dd9",
+      "private_record_stream_sha256": "0e4cc56b0506a6a5912cc7082895ad250aededa7348e39b76bb0849bfe8651fa",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 69,
+      "until_inclusive": "2026-12-02T16:59:22Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T16:44:25Z",
+      "captured_at_utc": "2026-12-02T16:59:28.856616+00:00",
+      "label": "calibration-source51-field-01",
+      "manifest_bytes": 22034,
+      "manifest_sha256": "3c4aa9d85c922f16fea30ec4f93da528797b9c8cf3566029edc7fd8e4f8d937b",
+      "private_record_stream_sha256": "57419fb22f69e65da148572785e00662237742173e95271d936826d40d820f6b",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 35,
+      "until_inclusive": "2026-12-02T16:59:22Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T16:44:25Z",
+      "captured_at_utc": "2026-12-02T16:59:28.827769+00:00",
+      "label": "calibration-source51-author-01",
+      "manifest_bytes": 21422,
+      "manifest_sha256": "e06caeab557fcf6b8507c55a2488c857be8790afae3b1e468c9ceea50d027bd5",
+      "private_record_stream_sha256": "98fadb7eb494a5c2f5579f7248b16522a394cddb3cdee48b7c08119b6a1bfe2e",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 34,
+      "until_inclusive": "2026-12-02T16:59:22Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T16:59:22Z",
+      "captured_at_utc": "2026-12-02T17:10:11.124597+00:00",
+      "label": "calibration-source52-root-01",
+      "manifest_bytes": 35733,
+      "manifest_sha256": "8459798b423bc8956c2ed3d8805925d1425d338b0d71ff4ddddfe8dc6a9b8702",
+      "private_record_stream_sha256": "a3317bfccdf151f8ecf1146668d1279b15fc80a9ea0bccbd7d2db27d5123401a",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 58,
+      "until_inclusive": "2026-12-02T17:09:43Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T16:59:22Z",
+      "captured_at_utc": "2026-12-02T17:10:10.345928+00:00",
+      "label": "calibration-source52-review-01",
+      "manifest_bytes": 23239,
+      "manifest_sha256": "3e58a9363e4017b2b59da371e20576ea43d725913df2ddd1fb9d2164a1a1b699",
+      "private_record_stream_sha256": "38152264d60af3af1d463101237e36933392abb525b0da8c2a2cfbd486ac1dde",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 37,
+      "until_inclusive": "2026-12-02T17:09:43Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T16:59:22Z",
+      "captured_at_utc": "2026-12-02T17:10:10.297729+00:00",
+      "label": "calibration-source52-field-01",
+      "manifest_bytes": 11877,
+      "manifest_sha256": "4028735b3c19d4f8e3e90ec7593bd420a5099baad1dbd695371547e119d49101",
+      "private_record_stream_sha256": "5ebbdb3db3a6dec96b72e5f36387ac26308ed055bc5ef38d5ca23bcf486ce7ee",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 18,
+      "until_inclusive": "2026-12-02T17:09:43Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T16:59:22Z",
+      "captured_at_utc": "2026-12-02T17:10:10.303768+00:00",
+      "label": "calibration-source52-author-01",
+      "manifest_bytes": 24402,
+      "manifest_sha256": "da9c996378f7b517cb154e78dbd58e116b15c353fe7046daa38f17e3354049cc",
+      "private_record_stream_sha256": "adf4b57cb097d756074ba49530464f2d1f4e6ea6c78978baff4b7117b5f09835",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 39,
+      "until_inclusive": "2026-12-02T17:09:43Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T17:09:43Z",
+      "captured_at_utc": "2026-12-02T17:19:37.961133+00:00",
+      "label": "calibration-source52-terminal-root-01",
+      "manifest_bytes": 18692,
+      "manifest_sha256": "427dacb7888320c0e84e5983c9a1e4c5f0dd600fd91a68e9a29cf3ebb83967e3",
+      "private_record_stream_sha256": "8bcdaec48d7d81c91b8d3132b9c8e42e1cbeb2e5257172d0781e1ebcc428585f",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 29,
+      "until_inclusive": "2026-12-02T17:19:30Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T17:09:43Z",
+      "captured_at_utc": "2026-12-02T17:19:37.200479+00:00",
+      "label": "calibration-source52-terminal-review-01",
+      "manifest_bytes": 26627,
+      "manifest_sha256": "dda0abc062d8d9e30f398a734ce10cc4e9a4e5a87cc5a13e85e918866a62a3f0",
+      "private_record_stream_sha256": "c853ebdc57726264f2839b3540410320c426c552cb03dd61c9e0a53448657dbb",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 42,
+      "until_inclusive": "2026-12-02T17:19:30Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T17:09:43Z",
+      "captured_at_utc": "2026-12-02T17:19:37.141188+00:00",
+      "label": "calibration-source52-terminal-field-01",
+      "manifest_bytes": 5356,
+      "manifest_sha256": "e2ed23e3c43223f5c863825ad55d667da917563b4fc7c83bcc97b01916efcbc1",
+      "private_record_stream_sha256": "f388d8ec0519a4584492ec6fa9bc4c49279dce39bd4a08f7aac11cd4c8c854d9",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 7,
+      "until_inclusive": "2026-12-02T17:19:30Z"
+    },
+    {
+      "after_exclusive": "2026-12-02T17:09:43Z",
+      "captured_at_utc": "2026-12-02T17:19:37.127333+00:00",
+      "label": "calibration-source52-terminal-author-01",
+      "manifest_bytes": 7774,
+      "manifest_sha256": "c56f6092a19b8ceaf570f8c5f8da4d86e66f906bc9ea6d14496c27298537186a",
+      "private_record_stream_sha256": "2ba3ff7809559cd5e9586139f6f07770ee2637253eefd7784e23563f19532dca",
+      "raw_records_opened_by_this_preparation": false,
+      "recorded_calls": 11,
+      "until_inclusive": "2026-12-02T17:19:30Z"
+    }
+  ],
+  "production_credit": 0,
+  "proposed_base_commit": "9a59de472693d55ad8af907a580169222d865231",
+  "publication": {
+    "published": false,
+    "status": "PRIVATE_CANDIDATE_ONLY"
+  },
+  "purpose": "Finite interpreter/DOI selection and paper-input provenance",
+  "raw_source_body_included": false,
+  "renderer": {
+    "historically_executed_for_recorded_operations": false,
+    "inherited_boundary_sha256": "b61da771f34de2a0f5f380619d709763e60e2aea024dca72bd667aeea8a14419",
+    "repository_path": "scripts/adhoc/render_fresh05_literature_provenance_20261202.py",
+    "sha256": "15d4398a4c8d41af0bf01dd57b84d8757a40f7731cacac8c13a229f229b4c0f1"
+  },
+  "repository": "CultureBotAI/EdgeMech",
+  "schema": "fresh05-selected-literature-public-companion/v1",
+  "selected_source": {
+    "doi": "10.1038/ja.2008.28",
+    "pmid": "18503197",
+    "provenance_sha256": "1e7830b3c913f36295b88e1c38b7ecbc260f996df68ea8b8e57f0ce72386eddc",
+    "quotation_capacity": "UNKNOWN",
+    "raw_bytes": 5287,
+    "raw_sha256": "e5f80d9c56875036ed005e740a51ade7f90b98038ce39eed670bfab643818b05",
+    "representation": "EuropePMC MED core JSON; abstract available, full text uninspected",
+    "rights": "UNKNOWN",
+    "validation_sha256": "0dae1382dba1e082447989d0e941ad15ec0054c5dd92e39a1e1a83de6dbde8e8"
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "execution_authorized": false,
+  "helper_sources": {
+    "build_snapshot_bound_02.py": {
+      "bytes": 12924,
+      "sha256": "7d8d273b7c1ddc0e52c46c6c464e13d9dc11e9dec90e18b3d851ad702a75f1e7"
+    },
+    "combined_applied_source_guard.py": {
+      "bytes": 10054,
+      "sha256": "9a064229bd88523322faff7bdf9a75020378cf1c6ab7fb7969220b1a422f0232"
+    },
+    "guard_combined_02.py": {
+      "bytes": 8693,
+      "sha256": "3aed10b20b47f9f00fae29b1f675620243c0912a75ca645e29e6c60ab47852d8"
+    },
+    "guard_shared_union_01.py": {
+      "bytes": 10125,
+      "sha256": "49c49232db247a451fb4605bd13145fdfcae17ef80a96a98cb1de27269ca731e"
+    },
+    "observe_runtime_bound_03.py": {
+      "bytes": 9327,
+      "sha256": "e210eb3085496f0065e50d1bc938edc7c748a4d86d2efe6225261c939a95ad64"
+    },
+    "owned_cleanup_inventory_01.py": {
+      "bytes": 12856,
+      "sha256": "6fcb9ea727fd2d308e9154fbcd626853bdd189dfa15edacafe64dc04a3e01720"
+    },
+    "owned_cleanup_primitives.py": {
+      "bytes": 4740,
+      "sha256": "156618de5787525fe47f5be263b0a23b8c359d6200611cbe8d9c0e705cabc0ff"
+    },
+    "read_group_state_bound_02.py": {
+      "bytes": 9210,
+      "sha256": "78506e36b79afe4da7be85f6a84dcc73c54619ed740cf7a69e8f6cea398cd4f6"
+    },
+    "readback_wheel_shared_union_bound_02.py": {
+      "bytes": 8324,
+      "sha256": "0b71dc1ff9d3fa705bd542c799b0063f098b032c71137833b78b3dc63b948430"
+    },
+    "ro_union_validation_inputs_20261202.py": {
+      "bytes": 6456,
+      "sha256": "a3090f1698d10e8638667ad2fc986227995e51620b403d443a117d42bc8db3c7"
+    },
+    "run_core_bound_02.py": {
+      "bytes": 22877,
+      "sha256": "2c53ee22df57fbef3341893952c8ade7526e538ab2d6e0c1430368632206dba9"
+    },
+    "run_full_bound_02.py": {
+      "bytes": 15578,
+      "sha256": "4b2c7afffe96e2eb691369f1e2262bee39b0082a2b901c2ab535027f30d9551a"
+    },
+    "run_short_bound_02.py": {
+      "bytes": 13260,
+      "sha256": "f2bc388984609b99e5e6987afc0bc16f98bcf36ff90f80b485557c0a033f4096"
+    },
+    "shared_overlay_guard.py": {
+      "bytes": 2058,
+      "sha256": "64e0a33cc14b41c9530ec4b934821c3f59eccabf33d4e9ea788b6f0ef718ddaa"
+    },
+    "snapshot_shared_union_bound_02.py": {
+      "bytes": 4930,
+      "sha256": "f16389bbacfe68e26433c46d9f6981ccd10993b909c70191dc12bb63e7eab948"
+    },
+    "validate_shared_union_bound_02.py": {
+      "bytes": 20523,
+      "sha256": "670ce75de8abfd58f222d213a5aab2f1cda3de6293ce73417af5b631827f9b13"
+    }
+  },
+  "modules": {
+    "build_snapshot_bound_02": {
+      "GUARD": null,
+      "GUARD_SHA": null,
+      "OUT": null,
+      "P": null,
+      "PATTERN": null,
+      "READY": false,
+      "ROOT": null,
+      "UV": null
+    },
+    "combined_applied_source_guard": {
+      "ATTEMPT": null,
+      "CLAW": null,
+      "CREATION": null,
+      "CREATION_SHA": null,
+      "FILES": null,
+      "HERE": null,
+      "MANIFEST": null,
+      "MANIFEST_SHA": null,
+      "OWNER": null,
+      "PATCH": null,
+      "PATCH_SHA": null,
+      "PRIMITIVE": null,
+      "PYTHON": null,
+      "READY": false,
+      "ROOT": null
+    },
+    "guard_combined_02": {
+      "APPLY_GUARD": null,
+      "AR": null,
+      "FIXED": null,
+      "INSTALLED": null,
+      "IR": null,
+      "P": null,
+      "ROOT": null,
+      "SELECTION": null,
+      "V": null
+    },
+    "guard_shared_union_01": {
+      "BUILD": null,
+      "COMMIT_COMPLETION": null,
+      "OWNER": null,
+      "ROOT": null,
+      "V": null
+    },
+    "observe_runtime_bound_03": {
+      "GUARD": null,
+      "GUARD_SHA": null,
+      "READY": false
+    },
+    "owned_cleanup_inventory_01": {
+      "RETAINED": null,
+      "RETAINED_SHA": null
+    },
+    "owned_cleanup_primitives": {},
+    "read_group_state_bound_02": {
+      "CP": null,
+      "EXPECTED_GROUP": null,
+      "EXPECTED_ROW": null,
+      "FIXED": null,
+      "OLD": null,
+      "OUTPUT": null,
+      "READY": false,
+      "SOURCE_REVIEW_PATH": null,
+      "SOURCE_REVIEW_SHA": null,
+      "V": null
+    },
+    "readback_wheel_shared_union_bound_02": {
+      "BUILD": null,
+      "READY": false,
+      "ROOT": null
+    },
+    "run_core_bound_02": {
+      "ADDENDUM_REVIEW_PATH": null,
+      "ADDENDUM_REVIEW_SHA": null,
+      "ADDENDUM_ROOT": null,
+      "ADDENDUM_SHA": null,
+      "CP": null,
+      "EXPECTED_GROUP": null,
+      "EXPECTED_ROW": null,
+      "FULL_RECEIPT_SHA": null,
+      "GUARD": null,
+      "GUARD_SHA": null,
+      "OLD_OVERLAY_GUARD": null,
+      "OLD_OVERLAY_SHA": null,
+      "OLD_PLAN": null,
+      "OLD_PLAN_SHA": null,
+      "P": null,
+      "PLAN": null,
+      "READY": false,
+      "UV": null
+    },
+    "run_full_bound_02": {
+      "CLEANUP": null,
+      "CLEANUP_SHA": null,
+      "GUARDS": null,
+      "GUARDS_SHA": null,
+      "LONG": null,
+      "LONG_SHA": null,
+      "OUTPUT": null,
+      "P": null,
+      "READY": false,
+      "ROOT": null
+    },
+    "run_short_bound_02": {
+      "GUARD": null,
+      "GUARD_SHA": null,
+      "P": null,
+      "READY": false
+    },
+    "shared_overlay_guard": {
+      "OVERLAYS": null
+    },
+    "snapshot_shared_union_bound_02": {
+      "G": null,
+      "GUARD_SHA": null,
+      "READY": false
+    },
+    "validate_shared_union_bound_02": {
+      "CP": null,
+      "GUARD": null,
+      "GUARD_SHA": null,
+      "OLD_OVERLAY_GUARD": null,
+      "OLD_OVERLAY_SHA": null,
+      "OLD_PLAN": null,
+      "OLD_PLAN_SHA": null,
+      "P": null,
+      "PLAN": null,
+      "READY": false,
+      "UV": null
+    }
+  },
+  "schema": "ro-union-validation-helper-inputs/v1",
+  "status": "UNISSUED_TEMPLATE"
+}

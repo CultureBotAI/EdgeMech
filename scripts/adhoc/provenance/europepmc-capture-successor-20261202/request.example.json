@@ -1,0 +1,43 @@
+{
+  "capture_source_sha256": null,
+  "doi": "10.1038/ja.2008.28",
+  "fixed_inputs": {
+    "actual_library_intent": {
+      "path": null,
+      "sha256": null
+    },
+    "actual_library_miss": {
+      "path": null,
+      "sha256": null
+    },
+    "capture_predecessor": {
+      "path": null,
+      "sha256": null
+    },
+    "native_consumer": {
+      "path": null,
+      "sha256": null
+    },
+    "native_text_extractor": {
+      "path": null,
+      "sha256": null
+    },
+    "prior_tuple_response": {
+      "path": null,
+      "sha256": null
+    },
+    "prior_tuple_result": {
+      "path": null,
+      "sha256": null
+    },
+    "python": {
+      "path": null,
+      "sha256": null
+    }
+  },
+  "interpreter_binding": null,
+  "output_directory": null,
+  "ready": false,
+  "root_selection": null,
+  "source_review": null
+}

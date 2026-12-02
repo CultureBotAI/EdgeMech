@@ -20,6 +20,8 @@ from edgemech import occurrence_profile as local
 
 SCHEMA = "edgemech-scientific-review-execution/v1"
 CASE_SCHEMA = "edgemech-scientific-review-case-binding/v1"
+UNION_SCHEMA = "edgemech-scientific-review-execution/role-union-v1-candidate"
+UNION_CASE_SCHEMA = "edgemech-scientific-review-case-binding/role-union-v1-candidate"
 HELPER = "scripts/adhoc/scientific_review_binding_20261201.py"
 STATIC_FIELDS = {
     "protocol", "protocol_id", "policy", "role_qualification_policy",
@@ -73,11 +75,22 @@ def input_map(value):
     return value
 
 
-def runtime_manifest():
+def profile_fields(review_profile):
+    local.adapter.base_profile(review_profile)
+    union = review_profile == local.adapter.UNION_PROFILE
+    return (
+        UNION_SCHEMA if union else SCHEMA,
+        UNION_CASE_SCHEMA if union else CASE_SCHEMA,
+        STATIC_FIELDS | (local.adapter.prior.UNION_ANCHORS if union else set()),
+        POLICY_FIELDS | ({"role_union_qualification_policy"} if union else set()),
+    )
+
+
+def runtime_manifest(*, review_profile=local.adapter.PROFILE):
     return {
         "helper_sha256": local._digest(local.adapter.prior.composition._implementation_bytes(
             Path(__file__))),
-        "local_actions": local.runtime_manifest(),
+        "local_actions": local.runtime_manifest(review_profile=review_profile),
     }
 
 
@@ -109,25 +122,26 @@ class Reader:
             self.raw({"path": path, "sha256": sha})
 
 
-def _selector(reader, selector_pin, manifest_pin):
+def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapter.PROFILE):
+    schema, _, static_fields, policy_fields = profile_fields(review_profile)
     selector = closed(reader.json(selector_pin), SELECTOR_FIELDS, "execution selector")
     manifest = reader.json(manifest_pin)
     rounds.verify(reader.root, manifest_pin["path"])
     rounds.require(manifest.get("package_purpose") == "scientific_calibration_candidate",
                    "A scientific-purpose frozen package is required")
-    rounds.require(selector["schema"] == SCHEMA
-                   and selector["review_profile"] == local.adapter.PROFILE,
+    rounds.require(selector["schema"] == schema
+                   and selector["review_profile"] == review_profile,
                    "Unknown fixed scientific profile")
     files = {}
     for item in manifest["files"]:
         rounds.require(item["path"] not in files, "Duplicate frozen path")
         files[item["path"]] = item
-    for item in (selector_pin, {"path": HELPER, "sha256": runtime_manifest()["helper_sha256"]}):
+    for item in (selector_pin, {"path": HELPER, "sha256": runtime_manifest(review_profile=review_profile)["helper_sha256"]}):
         rounds.require(item["path"] in files and files[item["path"]]["sha256"] == item["sha256"],
                        "Selector/consumer is not in the frozen runtime")
     local._hash(selector["runtime_sha256"])
     rounds.require(digest(selector["runtime"]) == selector["runtime_sha256"]
-                   and selector["runtime"] == runtime_manifest(), "Execution runtime differs")
+                   and selector["runtime"] == runtime_manifest(review_profile=review_profile), "Execution runtime differs")
     reviewers = closed(selector["reviewers"], {"reviewer-a", "reviewer-b"}, "reviewer namespaces")
     for value in reviewers.values():
         closed(value, {"workdir", "namespace"}, "reviewer declaration")
@@ -169,9 +183,9 @@ def _selector(reader, selector_pin, manifest_pin):
                            or path not in {c["packet_path"] for c in original.values()},
                            "Primary input contains another case packet")
             reader.raw({"path": path, "sha256": sha})
-        static = closed(case["static_anchors"], STATIC_FIELDS, "static anchors")
+        static = closed(case["static_anchors"], static_fields, "static anchors")
         rounds.text(static["protocol_id"], "validation protocol ID")
-        for item in [case["packet"], *(static[key] for key in POLICY_FIELDS)]:
+        for item in [case["packet"], *(static[key] for key in policy_fields)]:
             pin(item)
             rounds.require(primary.get(item["path"]) == item["sha256"],
                            "Packet/policy is outside frozen primary inputs")
@@ -241,12 +255,15 @@ def _mapping(review, sidecar, result, manifest, case):
     return output
 
 
-def _primary_sources(packet, sidecar, primary):
+def _primary_sources(packet, sidecar, primary, *, review_profile=local.adapter.PROFILE):
     """Raw evidence and interpretation sources cannot arrive through late artifacts."""
     required = list(packet["inputs"].values())
     for proof in sidecar["proofs"]:
         required.append(proof["input"])
-        if proof["kind"] == local.adapter.prior.ROLE_STRUCTURED:
+        if proof["kind"] == local.adapter.prior.UNION_ROLE_STRUCTURED:
+            rounds.require(review_profile == local.adapter.UNION_PROFILE,
+                           "Union role requires explicit selector profile")
+        if proof["kind"] in local.adapter.prior.role_kinds(local.adapter.base_profile(review_profile)):
             required.extend([proof["bridge"], proof["role_policy"]])
         elif proof["kind"] == local.adapter.prior.CATEGORY_STRUCTURED:
             required.append(proof["prefix_context"])
@@ -259,7 +276,7 @@ def _primary_sources(packet, sidecar, primary):
                        "Raw or interpretation source is outside frozen primary inputs")
 
 
-def validate(root, *, selector_pin, manifest_pin, case_binding_pin):
+def validate(root, *, selector_pin, manifest_pin, case_binding_pin, review_profile=local.adapter.PROFILE):
     """Require independently supplied expected pins; never create or approve them.
 
     The late binding must have been reviewed outside the author. This function
@@ -267,9 +284,9 @@ def validate(root, *, selector_pin, manifest_pin, case_binding_pin):
     that its issuer is independent. Existing lifecycle consumers are unchanged.
     """
     reader = Reader(root)
-    selector, manifest, _ = _selector(reader, selector_pin, manifest_pin)
+    selector, manifest, _ = _selector(reader, selector_pin, manifest_pin, review_profile=review_profile)
     binding = closed(reader.json(case_binding_pin), BINDING_FIELDS, "late case binding")
-    rounds.require(binding["schema"] == CASE_SCHEMA and binding["selector"] == selector_pin
+    rounds.require(binding["schema"] == profile_fields(review_profile)[1] and binding["selector"] == selector_pin
                    and binding["manifest"] == manifest_pin, "Late binding selects another package")
     selected = [c for c in selector["cases"] if c["case_id"] == binding["case_id"]]
     rounds.require(len(selected) == 1, "Late binding case is not in original cohort")
@@ -286,11 +303,11 @@ def validate(root, *, selector_pin, manifest_pin, case_binding_pin):
                    and reviewer["model"] not in {"unknown", "configured_default"},
                    "Reviewer namespace/model differs")
     return _replay_case(reader, selector["runtime"], selector_pin, manifest_pin,
-                        case_binding_pin, binding, case, manifest)
+                        case_binding_pin, binding, case, manifest, review_profile=review_profile)
 
 
 def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
-                 case_binding_pin, binding, case, manifest):
+                 case_binding_pin, binding, case, manifest, *, review_profile=local.adapter.PROFILE):
     """Shared replay after a fixed stage has checked its own closed identity.
 
     The initial entrypoint above still admits exactly A/B. The separate
@@ -352,24 +369,24 @@ def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
         rounds.require(expected is not None
                        and item["inspection"]["source_review"] == expected["source_review"],
                        "Late context provenance differs")
-    _primary_sources(reader.json(case["packet"]), sidecar, primary)
+    _primary_sources(reader.json(case["packet"]), sidecar, primary, review_profile=review_profile)
     rounds.require(registration["actions"] == ["validate"]
                    and registration["storage_authorization"] is None
                    and registration["git_head"] is not None,
                    "Foundation permits validation only")
     runtime_sha = digest(expected_runtime["local_actions"])
     local._authorize("validate", reader.root, review, anchors, registration,
-                     binding["registration_sha256"], binding["anchors_sha256"], runtime_sha)
+                     binding["registration_sha256"], binding["anchors_sha256"], runtime_sha, review_profile=review_profile)
     result = local.adapter.validate_occurrence_review(
         reader.root, review, case["packet"]["path"], binding["proofs"]["path"],
-        anchors=anchors, expected_anchors_sha256=binding["anchors_sha256"])
-    local._result_limits(result)
+        anchors=anchors, expected_anchors_sha256=binding["anchors_sha256"], review_profile=review_profile)
+    local._result_limits(result, review_profile=review_profile)
     mapping = _mapping(review, sidecar, result, manifest, case)
     rounds.verify(reader.root, manifest_pin["path"])
     reader.recheck()
-    rounds.require(expected_runtime == runtime_manifest(), "Runtime changed during validation")
+    rounds.require(expected_runtime == runtime_manifest(review_profile=review_profile), "Runtime changed during validation")
     local._authorize("validate", reader.root, review, anchors, registration,
-                     binding["registration_sha256"], binding["anchors_sha256"], runtime_sha)
+                     binding["registration_sha256"], binding["anchors_sha256"], runtime_sha, review_profile=review_profile)
     return {"status": "TRUSTED_BINDING_REPLAYED_NOT_ADMITTED", "case_id": case["case_id"],
             "selector": deepcopy(selector_pin), "manifest": deepcopy(manifest_pin),
             "case_binding": deepcopy(case_binding_pin), "validation": result,

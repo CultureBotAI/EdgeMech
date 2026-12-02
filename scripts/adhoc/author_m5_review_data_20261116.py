@@ -184,7 +184,8 @@ V4_SPEC_FIELDS = {
 AUTHOR_HELPER = "scripts/adhoc/author_m5_review_data_20261116.py"
 
 
-def assemble_v4(root, *, selector_pin, manifest_pin, spec_pin, output):
+def assemble_v4(root, *, selector_pin, manifest_pin, spec_pin, output,
+                review_profile="edgemech-occurrence-review/v4-inspection-candidate"):
     """Write a pending v4 draft; an external caller must bind and validate it.
 
     Prospective integration, 2026-12-01, issues220/228/267. Complete canonical
@@ -195,28 +196,30 @@ def assemble_v4(root, *, selector_pin, manifest_pin, spec_pin, output):
     import scientific_review_binding_20261201 as binding
 
     reader = binding.Reader(root)
-    selector, manifest, files = binding._selector(reader, selector_pin, manifest_pin)
+    selector, manifest, files = binding._selector(reader, selector_pin, manifest_pin, review_profile=review_profile)
     authored = binding.closed(reader.json(spec_pin), V4_SPEC_FIELDS, "v4 authored spec")
     slot = authored["reviewer_slot"]
     rounds.require(slot in selector["reviewers"], "Unknown reviewer slot")
     return _assemble_v4(reader, selector_pin=selector_pin, manifest_pin=manifest_pin,
                         spec_pin=spec_pin, output=output, selector=selector,
                         manifest=manifest, files=files, authored=authored,
-                        declaration=selector["reviewers"][slot])
+                        declaration=selector["reviewers"][slot], review_profile=review_profile)
 
 
 def _assemble_v4(reader, *, selector_pin, manifest_pin, spec_pin, output, selector,
-                 manifest, files, authored, declaration, stage_context_pin=None):
+                 manifest, files, authored, declaration, stage_context_pin=None,
+                 review_profile="edgemech-occurrence-review/v4-inspection-candidate"):
     """Shared canonical construction after fixed-stage selection; no trust issuance."""
     import scientific_review_binding_20261201 as binding
 
     adapter = binding.local.adapter
+    adapter.base_profile(review_profile)
     actual_helper = rounds.digest(Path(__file__).read_bytes())
     rounds.require(AUTHOR_HELPER in files
                    and files[AUTHOR_HELPER]["sha256"] == actual_helper,
                    "V4 author must be in the frozen runtime")
     reader.raw({"path": AUTHOR_HELPER, "sha256": actual_helper})
-    rounds.require(authored["review_profile"] == adapter.PROFILE
+    rounds.require(authored["review_profile"] == review_profile
                    and authored["assessment_representation"] == "canonical",
                    "Explicit v4 canonical assessment representation required")
     selected = [c for c in selector["cases"] if c["case_id"] == authored["case_id"]]
@@ -302,8 +305,8 @@ def _assemble_v4(reader, *, selector_pin, manifest_pin, spec_pin, output, select
     for pair in authored["structured_proofs"]:
         binding.closed(pair, {"proof", "canonical_evidence"}, "structured authored pair")
         proof, item = copy.deepcopy(pair["proof"]), copy.deepcopy(pair["canonical_evidence"])
-        rounds.require(proof["kind"] in {adapter.prior.STRUCTURED, adapter.prior.ROLE_STRUCTURED,
-                                         adapter.prior.CATEGORY_STRUCTURED},
+        rounds.require(proof["kind"] in ({adapter.prior.STRUCTURED, adapter.prior.CATEGORY_STRUCTURED}
+                    | adapter.prior.role_kinds(adapter.base_profile(review_profile))),
                        "Unsupported structured proof kind")
         binding.pin(proof["input"])
         rounds.require(primary.get(proof["input"]["path"]) == proof["input"]["sha256"]
@@ -345,16 +348,16 @@ def _assemble_v4(reader, *, selector_pin, manifest_pin, spec_pin, output, select
                    & (primary.keys() | additional.keys()), "Cyclic generated source input")
     catalog_pin = {"path": catalog_path, "sha256": rounds.write(reader.root, catalog_path, catalog)}
     reader.raw(catalog_pin)
-    sidecar = {"profile": adapter.PROFILE, "occurrence_id": case["occurrence_id"],
+    sidecar = {"profile": review_profile, "occurrence_id": case["occurrence_id"],
                "proofs": proofs, "inspection_catalog": catalog_pin}
-    binding._primary_sources(packet, sidecar, primary)
+    binding._primary_sources(packet, sidecar, primary, review_profile=review_profile)
     proof_pin = {"path": proof_path, "sha256": rounds.write(reader.root, proof_path, sidecar)}
     reader.raw(proof_pin)
     additional.update({p["path"]: p["sha256"] for p in (catalog_pin, proof_pin)})
     closure = primary | additional
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=reader.root, text=True).strip()
     review = {**metadata, "kind": "record", "repository": "CultureBotAI/EdgeMech",
-              "skill": adapter.PROFILE,
+              "skill": review_profile,
               "source": {"git_revision": head, "state": "working_tree", "inputs": [
                   {"path": path, "sha256": sha, "role": "authored v4 review input"}
                   for path, sha in sorted(closure.items())]},
@@ -374,16 +377,16 @@ def _assemble_v4(reader, *, selector_pin, manifest_pin, spec_pin, output, select
                                     "inspection_sha256": binding.digest(e["inspection"])}
                                 for e in entries}}}
     adapter._inspection_context(reader.root, review, sidecar, closure, proposed_context,
-                                case["occurrence_id"])
+                                case["occurrence_id"], review_profile=review_profile)
     for path, sha in closure.items():
         reader.raw({"path": path, "sha256": sha})
     reader.recheck()
     rounds.verify(reader.root, manifest_pin["path"])
-    rounds.require(selector["runtime"] == binding.runtime_manifest()
+    rounds.require(selector["runtime"] == binding.runtime_manifest(review_profile=review_profile)
                    and subprocess.check_output(["git", "rev-parse", "HEAD"],
                        cwd=reader.root, text=True).strip() == head,
                    "Author runtime or Git identity changed")
-    receipt = {"status": "draft_pending_external_binding", "review_profile": adapter.PROFILE,
+    receipt = {"status": "draft_pending_external_binding", "review_profile": review_profile,
                "case_id": case["case_id"], "selector": copy.deepcopy(selector_pin),
                "manifest": copy.deepcopy(manifest_pin), "authored_spec": copy.deepcopy(spec_pin),
                "declared_reviewer": copy.deepcopy(identity), "reviewer_slot": slot,
@@ -414,16 +417,18 @@ def main():
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--spec", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--review-profile", choices=("legacy", "v4-pending"), default="legacy")
+    parser.add_argument("--review-profile", choices=("legacy", "v4-pending", "v4-union-pending"), default="legacy")
     parser.add_argument("--selector")
     parser.add_argument("--selector-sha256")
     parser.add_argument("--manifest-sha256")
     parser.add_argument("--spec-sha256")
     args = parser.parse_args()
-    if args.review_profile == "v4-pending":
+    if args.review_profile in ("v4-pending", "v4-union-pending"):
+        from edgemech import occurrence_review_v4 as adapter
         result = assemble_v4(args.root, selector_pin={"path": args.selector, "sha256": args.selector_sha256},
                              manifest_pin={"path": args.manifest, "sha256": args.manifest_sha256},
-                             spec_pin={"path": args.spec, "sha256": args.spec_sha256}, output=args.output)
+                             spec_pin={"path": args.spec, "sha256": args.spec_sha256}, output=args.output,
+                             review_profile=adapter.UNION_PROFILE if args.review_profile == "v4-union-pending" else adapter.PROFILE)
     else:
         rounds.require(not any((args.selector, args.selector_sha256, args.manifest_sha256,
                                 args.spec_sha256)), "V4 pins require explicit v4 profile")

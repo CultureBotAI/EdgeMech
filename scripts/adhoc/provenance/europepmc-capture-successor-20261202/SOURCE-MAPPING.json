@@ -1,0 +1,126 @@
+{
+  "fixture_lineage": {
+    "interpreter15_original_result_sha256": "9c8436ed7987e09302b614dddc56a46b9f5497fb0ba080af75603f76bf173af9",
+    "interpreter15_source_sha256": "4a0e5a33908431e0ae392bbb4b85fe42047e68cf20ae781233c361cd19002df0",
+    "returned_identity24_original_result_sha256": "083a1bdc609dc5b6c6d61b9b84a53e217698c6ce9e22c5e6dbc93ed332e59e63",
+    "returned_identity24_source_sha256": "8690fcd7b51da695403ec28746f20d485f6543ec664c6fafab7f1d1bc09903e8"
+  },
+  "historical_operations": [
+    {
+      "actual_private_receipt_sha256": "56fb1d83e0a280a1ff6771fa144eee6e0155a56ac00edb6208310035dec4303e",
+      "historical_executed_source_sha256": "3f78c3c6d772098231213c84c312c083ec1e630c64a5b7724351ec67669e8145",
+      "operation": "interpreter-preflight-refusal",
+      "public_successor_executed_for_this_operation": false,
+      "receipt_scalar_metadata": {
+        "exit_code": 1,
+        "finished_at_utc": "2026-12-02T16:53:44.520409+00:00",
+        "started_at_utc": "2026-12-02T16:53:44.435820+00:00"
+      }
+    },
+    {
+      "actual_private_receipt_sha256": "a9bc60e35204320517b4d630e869cfa58a94d68a529389759dac7d3500aef770",
+      "historical_executed_source_sha256": "7c182e3ccc7f7b7c2e998636db4ea28b8a4abdc752b03b2bb4456a131a78054a",
+      "operation": "conjunctive-doi128-zero-hit",
+      "public_successor_executed_for_this_operation": false,
+      "receipt_scalar_metadata": {
+        "exit_code": 1,
+        "finished_at_utc": "2026-12-02T16:58:35.414072+00:00",
+        "started_at_utc": "2026-12-02T16:58:27.789658+00:00"
+      }
+    },
+    {
+      "actual_private_receipt_sha256": "12bb9586f1acd5f8c16859cdbb8ed68bb88b60a1991fc00dcd82cf7e6058e7cc",
+      "historical_executed_source_sha256": "291907409196e3ba8489f09caa58b336c02591fea511ea57972325ee356e53c1",
+      "operation": "doi128-only-zero-hit",
+      "public_successor_executed_for_this_operation": false,
+      "receipt_scalar_metadata": {
+        "exit_code": 1,
+        "finished_at_utc": "2026-12-02T17:03:02.639480+00:00",
+        "started_at_utc": "2026-12-02T17:02:50.357430+00:00"
+      }
+    },
+    {
+      "actual_private_receipt_sha256": "41ccbb7872eb669de6ca1caceba7d813ee52406c2e0843625ad63894ef244682",
+      "historical_executed_source_sha256": "032d6b8f0cc39845994921ca559d8afdbd4d1881e88bdd74f2d655d82fb7c849",
+      "operation": "doi28-capture-and-identity",
+      "public_successor_executed_for_this_operation": false,
+      "receipt_scalar_metadata": {
+        "exit_code": 0,
+        "finished_at_utc": "2026-12-02T17:12:51.034646+00:00",
+        "started_at_utc": "2026-12-02T17:12:23.704993+00:00"
+      }
+    }
+  ],
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "limits": {
+    "all_campaign_source_publication_complete": false,
+    "calibration_credit": 0,
+    "full_suite_coverage": false,
+    "library_registration_implemented": false,
+    "native_calls": 0,
+    "production_credit": 0,
+    "quotation_capacity": "unknown",
+    "remaining_unmapped_families": [
+      "selected library trace and Root selectors",
+      "preparation, inspection and scientific supplement producers"
+    ],
+    "rights": "unknown",
+    "scientific_approval": false,
+    "scope": "Only bounded Europe PMC capture-family successor; separate three-file historical narrative unchanged."
+  },
+  "prepared_at_utc": "2026-12-02T17:39:51.172417+00:00",
+  "preservation": {
+    "candidate02_style_refusal": {
+      "private_failure_receipt_sha256": "f00b6734f4a6b950a596ad05b68bd4fb8eb63b15ad79d8d1442961dc58b5c84b",
+      "scope": "New synthetic tests used ambiguous argument l; capture source passed lint.",
+      "successor": "candidate03 alpha-renames the argument; normalized AST unchanged."
+    },
+    "capture_and_validator": "Argument-only AST changes; transport, bounds and exact identity predicates retained.",
+    "old_failed_sources_and_receipts": "Immutable private beforeimages; neither corrected nor claimed re-executed.",
+    "private_invocation": "Operational paths, source review, selection, measured interpreter link-chain and evidence pins are supplied only in a separately reviewed private request.",
+    "unchanged_function_or_class_AST": [
+      "NoRedirect",
+      "TextExtractor",
+      "abstract_text",
+      "deadline",
+      "encoded",
+      "invalid_constant",
+      "load",
+      "now",
+      "read_pin",
+      "save",
+      "sha",
+      "unique"
+    ]
+  },
+  "public_offline_controls": {
+    "actual_private_command_receipt_sha256": "a2eb9b8ae355b88e5b6f18572d8f09f3f02f985c66c88eecbe64fbfb40faee4d",
+    "actual_private_result_sha256": "bb0f3fd647164e9d7e4b9e7c8c6c78ed7015f4659dd4084764931036737cc379",
+    "direct_tool": "74c49c",
+    "fixture_type": "synthetic only",
+    "groups": {
+      "identity": 24,
+      "interpreter": 15,
+      "parameters": 20
+    },
+    "main_or_capture_executed": false,
+    "outer_audit": null,
+    "passed": 59,
+    "path": "scripts/adhoc/tests/europepmc_capture_offline_controls_20261202.py",
+    "sha256": "0cfb604f1f4ebdae59f7eed2f791343aa7a582dfad438ec6efd9a035809eaf04"
+  },
+  "public_successor": {
+    "bytes": 24819,
+    "historical_execution": false,
+    "path": "scripts/adhoc/capture_selected_europepmc_core_20261202.py",
+    "provider_requests_in_this_preparation": 0,
+    "ready": false,
+    "sha256": "241fd504f74d637e6b07f591d9210ffe5a37068f199a51cb905d3b40b6ee0fbd"
+  },
+  "purpose": "Prospective parameterized successor for one bounded Europe PMC core-JSON capture family, retaining exact historical private source hashes.",
+  "schema": "edgemech-public-helper-source-companion/v1"
+}
