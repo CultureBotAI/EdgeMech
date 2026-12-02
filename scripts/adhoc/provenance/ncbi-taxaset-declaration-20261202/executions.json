@@ -1,0 +1,346 @@
+{
+  "actual_short_validation": {
+    "contracts": {
+      "child_exit": 0,
+      "finished_at": "2026-12-02T19:44:29.270625+00:00",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 2507,
+        "sha256": "b0c322770bee5f5442797b7170a27ea4ebbb024b93239a8ce18fd8010224ed5e"
+      },
+      "reported_exit": 0,
+      "started_at": "2026-12-02T19:44:27.728218+00:00"
+    },
+    "focused": {
+      "child_exit": 0,
+      "finished_at": "2026-12-02T19:45:20.238002+00:00",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 2879,
+        "sha256": "07d512f5273e17208d414d4da2fb81f037e182bf575da9d1c6d7c7af744779d7"
+      },
+      "reported_exit": 0,
+      "started_at": "2026-12-02T19:45:19.354247+00:00"
+    },
+    "focused_pytest_seconds": 0.12,
+    "focused_test_count": 223,
+    "independent_readback_sha256": "5f006ca149a98f496c30553893012b8d532b2db74c77980ee775845832218d4b",
+    "lint": {
+      "child_exit": 0,
+      "finished_at": "2026-12-02T19:44:00.447305+00:00",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 2541,
+        "sha256": "c11384cb4bcd40ae5e4047d000ebbfcfbcbb956bb1cdfa007e38fd38a8b81e9a"
+      },
+      "reported_exit": 0,
+      "started_at": "2026-12-02T19:44:00.080161+00:00"
+    },
+    "observe": {
+      "child_exit": 0,
+      "finished_at": "2026-12-02T19:43:15.258780+00:00",
+      "post_guard": "MATCH",
+      "receipt": {
+        "bytes": 2775,
+        "sha256": "85abe0438611c04165ac07e420dc7bcf6f85dc61171faca0512f4d710116f808"
+      },
+      "reported_exit": 0,
+      "started_at": "2026-12-02T19:43:13.131667+00:00"
+    },
+    "observed_module_origins": 47,
+    "observed_schema_resources": 4,
+    "verified_contracts": 16
+  },
+  "attempts": [
+    {
+      "exit": 1,
+      "name": "synthetic01",
+      "receipt_sha256": "6bbf6b817bfc9272010e73e242029a8381f133a7c6e508cb365c62ea355cb213",
+      "result_sha256": "5445b943f5fc6ac216a273ab4be1a1e54efda5a37292124bfa481b30151f7f9a",
+      "status": "harness_refusal_before_tests_and_test_import_lint_failure"
+    },
+    {
+      "exit": 0,
+      "frozen_predecessor_expected_failures": 3,
+      "lint_exit": 0,
+      "name": "synthetic02",
+      "new_cases": 41,
+      "passed": 53,
+      "receipt_sha256": "72f3e36ad7dba488342756b53ec588b9ccb1867e8976f9c5fe28a3339e7796d1",
+      "result_sha256": "d5aa1af10561843911cd023d476c96ce0605ae96da2c580ed492f1bf1994f0ae",
+      "retained_controls": 12,
+      "source_postguards": "MATCH",
+      "status": "focused_pass"
+    },
+    {
+      "exit": 1,
+      "full_suite_result": null,
+      "name": "actual_repository_lint02",
+      "parser_changed": false,
+      "post_guard": "MATCH",
+      "receipt_sha256": "0015e8910a70efc5035ee091ce53ff4534c50c4c35eb756da2e0ee1100f04e41",
+      "status": "I001_repository_first_party_import_grouping_refusal",
+      "stdout_sha256": "93f59b1590a77a489f44d653104100485d0f972ab19a18ab13514cbbf2d61968"
+    },
+    {
+      "child_exit": null,
+      "later_ownership_observation": "EXACT_OWNED_OBSERVER_OBSERVED_ABSENT_IN_SINGLE_SCAN",
+      "later_ownership_observation_at": "2026-12-02T19:25:54.765552+00:00",
+      "name": "actual_observer_supervisor01",
+      "ownership_review_sha256": "7042c02dd50c542242da1e3f58c2ce74d6a5dd280002a2d448ae9fb25ead913f",
+      "reason": "Supervisor process-inspection permission errors; later scoped absence does not establish the missing child exit.",
+      "receipt": {
+        "bytes": 2983,
+        "sha256": "2f9780e9fb430c2bfd1f5af96a9813b1616b872a33feeadfe4503398f9c5ee08"
+      },
+      "reported_exit": 1,
+      "status": "PRIOR_SUPERVISOR_FAILED_CHILD_EXIT_UNKNOWN"
+    }
+  ],
+  "candidate": {
+    "predecessor_source_sha256": "03045d9e9873244a3b0628ae5e8f2ec778ac82a2759a5737264edc5bb698c5b4",
+    "source": {
+      "repository_path": "src/edgemech/authority_fact_candidate.py",
+      "sha256": "eed2934564776459c738d2af7e6bb3d8dbf89585257e86ef47fd039ab4ae2e8b"
+    },
+    "test": {
+      "repository_path": "tests/test_authority_taxaset_doctype.py",
+      "sha256": "86072b3703cdafd21dc5a18fb714ba9a61ef1d358f91128784f287d5eeb87ea8"
+    }
+  },
+  "date": "2026-12-02",
+  "executed_private_producers": [
+    {
+      "bytes": 5921,
+      "name": "inspect_declaration_and_preserve_01.py",
+      "sha256": "c0cd1621440d96df14791d0f97640ac95b9d8bf7a76af66ad452c02d2267ff22",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 4221,
+      "name": "prepare_source_candidate_01.py",
+      "sha256": "95f740b7e8c304d6e7434879920f1ed716af2abe56cec3480774ec3518bd8281",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 5221,
+      "name": "run_synthetic_controls_01.py",
+      "sha256": "89ba2376baca3d892816b960ad0fce053f578275f660b1c84898928fae274369",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 3808,
+      "name": "prepare_harness_successor_02.py",
+      "sha256": "decd8ddf4ac58ebd256adc15ed12e1a71cb740a2237740ed5d9cd7362bbb2d25",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 5225,
+      "name": "run_synthetic_controls_02.py",
+      "sha256": "11500076ec8769f615a02bd0dcea0b683928bdda60adeb9646fcf1cfc8420162",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 9724,
+      "name": "seal_candidate_01.py",
+      "sha256": "09025f735f8b362c97556052f726fc98dbcdacd62e3989ef840767c608f53ad0",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 12091,
+      "name": "prepare_grouping_successor_02.py",
+      "sha256": "58b5167d0492e5749aed47839c80c97087c53e974bd8b0e42e2086db89304b2e",
+      "source_status": "executed_private_candidate_preparation_not_target_application"
+    },
+    {
+      "bytes": 15287,
+      "name": "run_full_taxaset_bound_06.py",
+      "purpose": "full",
+      "sha256": "c94228dc7c8b6cf83c2a17d437d6582d86cd14422f05dfe2fef2f6f4fc893711",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 11279,
+      "name": "guard_taxaset_bound_06.py",
+      "purpose": "guard",
+      "sha256": "9d353c9fb500114dbe99c164d8941cd7eb9aa74bcf5dd44d9fd8c4b4e1215b50",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 7457,
+      "name": "observe_taxaset_bound_06.py",
+      "purpose": "observer",
+      "sha256": "ab622795d21fcb531944f468674c18fcdb74375f0d696f493067a6db5788ae4b",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 11944,
+      "name": "run_short_taxaset_bound_06.py",
+      "purpose": "short",
+      "sha256": "76b5a1c7ddfff374573ef50df33afce64f906834b55d7a24a29938111ca49de5",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    },
+    {
+      "bytes": 12227,
+      "name": "build_taxaset_bound_06.py",
+      "purpose": "build",
+      "sha256": "c3932d412bf754f6c053dd4d6c927984d328ec3e84a07a90193f5fdd1b864bce",
+      "source_status": "executed_private_source_retained_not_public_parameterized"
+    }
+  ],
+  "finding": {
+    "id": "NCBI-TAXASET-DOCTYPE-001",
+    "preceded_patch": true,
+    "sha256": "06463ead7590e03b0439121b23d0e88131383ed2b72d07b08c5ebd486e272cf0"
+  },
+  "full_final_candidate_validation": {
+    "before_after": "MATCH",
+    "child_exit": 0,
+    "child_finished_at_utc": "2026-12-02T21:05:25.940231+00:00",
+    "child_terminal": {
+      "bytes": 1935,
+      "sha256": "e4c6e4458d5a04174539231979a0c55a7a921fd920f1bcf59269575094ca9361"
+    },
+    "counts": {
+      "failed": 0,
+      "passed": 3651,
+      "skipped": 1,
+      "subtests_passed": 52
+    },
+    "finished_at_utc": "2026-12-02T21:05:26.302820+00:00",
+    "parent_exit": 0,
+    "parent_terminal": {
+      "bytes": 2500,
+      "sha256": "51dcdd6e489c53c9050683972ed711503ecf29bc2821ec349f50adc440dd9b01"
+    },
+    "post_result_publication_docs_were_in_tested_snapshot": false,
+    "pytest_seconds": 4702.53,
+    "reported_exit": 0,
+    "result": {
+      "bytes": 504,
+      "sha256": "03ca0d6a91e997cb1b155c5c5f1ca5a5c7a23725f4bd8af0855f78955dd68e01"
+    },
+    "result_readback": {
+      "scope": "actual-result correspondence, not independent code acceptance",
+      "sha256": "8b3ffcdefa58faf8c857bfd8e1c87deccf6b705a5fcee33b21a605280116b806"
+    },
+    "started_at_utc": "2026-12-02T19:47:02.554523+00:00",
+    "status": "completed_pass_for_unchanged_implementation_and_test",
+    "streams": {
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 7208,
+        "sha256": "8204d0bed13c5542d5a1f0672bb44d92cd38af288dd5ed3f882b118800572892"
+      }
+    },
+    "tested_snapshot": {
+      "canonical_files": 14,
+      "ignored_files_included": true,
+      "index_entries": 756,
+      "installed_files": 345,
+      "source_files": 759
+    },
+    "timed_out": false
+  },
+  "global_provenance_closure": false,
+  "historical_candidate_before_repository_lint_correction": {
+    "predecessor_source_sha256": "03045d9e9873244a3b0628ae5e8f2ec778ac82a2759a5737264edc5bb698c5b4",
+    "source": {
+      "repository_path": "src/edgemech/authority_fact_candidate.py",
+      "sha256": "eed2934564776459c738d2af7e6bb3d8dbf89585257e86ef47fd039ab4ae2e8b"
+    },
+    "test": {
+      "repository_path": "tests/test_authority_taxaset_doctype.py",
+      "sha256": "8161a8bc6c3eac9029b0a6701751aaf3c8571bfbabca12286de7ab7a9be1cc39"
+    }
+  },
+  "import_grouping_successor": {
+    "change": "One blank between third-party pytest and first-party edgemech imports",
+    "corrected_validation": "completed_short_build_and_full03_pass",
+    "finding_id": "NCBI-TAXASET-REPOSITORY-IMPORT-GROUPING-001",
+    "finding_sha256": "eb9f657693d5afdbcbdd8e043c5fe281c6eb57b167b13319731c43c1e069d5d7",
+    "new_test_sha256": "86072b3703cdafd21dc5a18fb714ba9a61ef1d358f91128784f287d5eeb87ea8",
+    "old_test_sha256": "8161a8bc6c3eac9029b0a6701751aaf3c8571bfbabca12286de7ab7a9be1cc39",
+    "test_AST_exact": true
+  },
+  "issues": [
+    220,
+    267,
+    228
+  ],
+  "native_admission": false,
+  "offline_build": {
+    "actual_child_exit": 0,
+    "artifacts": {
+      "sdist": {
+        "bytes": 1103763,
+        "retained_source_members": 356,
+        "sha256": "104b12bac2c8a9c58d602d896731a698c544d4166788a286a940912b29972099"
+      },
+      "wheel": {
+        "bytes": 163470,
+        "retained_source_members": 38,
+        "sha256": "1ee66405c8ab099f021210beca4beb3772af8684d72ebbcc2d4fabb22711897f"
+      }
+    },
+    "downloads": false,
+    "finished_at_utc": "2026-12-02T19:46:28.946207+00:00",
+    "installation": false,
+    "readback_finished_at_utc": "2026-12-02T19:46:29.564684+00:00",
+    "reported_exit": 0,
+    "started_at_utc": "2026-12-02T19:46:27.744441+00:00",
+    "stderr": {
+      "bytes": 44261,
+      "sha256": "55fef6cfdb6c1cc512ef8ceada41ec3980f1369a8b0316c34a7332a5c940fac4"
+    },
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "pre_final_documentation": {
+    "execution_record": {
+      "bytes": 5016,
+      "sha256": "d25490f02a1d7ca382c6ce4d4231e2d351ed8d5e05ae6d8dcb18efecebb272f7"
+    },
+    "narrative": {
+      "bytes": 2750,
+      "sha256": "aebf5b5148716d2691a2df6721bdc7f9b12826ddbf5dfdff20f303509d783d1e"
+    },
+    "status": "immutable_tested_beforeimages_preserved"
+  },
+  "preparation": {
+    "source_name": "prepare_publication01.py",
+    "source_sha256": "eb3a112f7fbb15379ba6ab7034c207d57f03ce40e696b74cc7a7353b5ed16e4d",
+    "status": "private_publication_candidate_producer_not_historical_validation_execution"
+  },
+  "preserved_pre_use_findings": [
+    {
+      "handoff_sha256": "fb13a4b252d3e8cdb76bb6bb930b785d9e15a6ffc63fe748dd9c86d7f20c04d4",
+      "name": "transplant_sandbox_refusal",
+      "scope": "Historical initial invocation, separate from successful transplant; no test failure inferred.",
+      "status": "preserved_as_documented"
+    },
+    {
+      "actual_build02_failure_claimed": false,
+      "finding_prefix": "8d5cf783",
+      "handoff_sha256": "b99461144b4aa26d2e5f0e197b99716110c9141a86c9124210fe2904c7b52838",
+      "name": "closed_build_template_extra_key",
+      "source_review_sha256": "58ccdbf0f975e88f4680fa5bdf99dad2d4649e9beb03fd9ec70feaccd601c9cb",
+      "status": "corrected_before_build02_execution"
+    }
+  ],
+  "provenance_limit": "Hash mappings preserve exact private executed sources and receipts. They do not publish those private helper bytes or establish all issue228 source-publication closure.",
+  "publication": {
+    "hosted_checks": null,
+    "new_commit": null,
+    "status": "prospective_not_staged_committed_or_pushed"
+  },
+  "real_source_replay": false,
+  "record_scope": "Engineering source validation and prospective public narrative; no retained scientific replay disposition is issued by this record.",
+  "schema": "bounded-source-validation-provenance/v1",
+  "scientific_approval": false
+}
