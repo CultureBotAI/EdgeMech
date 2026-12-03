@@ -1,0 +1,49 @@
+{
+  "closure_limit": "This finite companion does not close all issue228 historical preparation/provenance.",
+  "date": "2026-12-02",
+  "historical_sources": {
+    "binding": "b089b435ff7748779d7c740b1ae61058cc1395122d14203e9a6c3a04b5bb3132",
+    "canonical_author": "cd90011f6e473f7df80d45fc52111a4e470586d648ade96766abe32ebdf0c9b5"
+  },
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "new_sources": {
+    "scripts/adhoc/author_science_context_review_20261202.py": {
+      "bytes": 16256,
+      "sha256": "40289d7504e5873a670b3ef6e6fb94de874a3eca9e13762e0d4c83eecfadd0fa"
+    },
+    "scripts/adhoc/scientific_review_context_binding_20261202.py": {
+      "bytes": 27749,
+      "sha256": "12c7119b5dae86b7c42d395ea796295a3866789dc13709408d001f166af97f6a"
+    },
+    "tests/test_scientific_context_binding_20261202.py": {
+      "bytes": 16454,
+      "sha256": "471aea2ba046599ae2b169833fb12cb9bd75c29a1ec83cc6efe67073c9a9987f"
+    }
+  },
+  "operation_status": "Uninstalled private candidate; no real source replay, author/validator/qualification/SAVE, release or scientific approval.",
+  "producer_lineage": {
+    "prepare_candidate01.py": "1ab0223fcfaefa54cb56da0d1de44c97120741b5d3da29a2273c08621b715fe2",
+    "prepare_lint_context01.py": "ef26ac1b77ca110856c2fc0edced27c626ce48f0e7e2877c50b1bb23e5e11b51",
+    "prepare_version_successor02.py": "a52a25464732e63401788c5d59755d50e54121c016ef958355411a75b5c335f9",
+    "run_lint01.py": "15d9cca2b9c53812201f16c07acab69e84c3e78ca615c8113c9657acb31653bf",
+    "run_lint02.py": "5490b3ba4f509d73e4af356525fc225db535a326680c10518e2b4b9674960161",
+    "run_lint03.py": "f8307cda051b6bcde407989817d230b75bc430257da282961cf235991e38bc97",
+    "run_synthetic01.py": "5912e9fd794af921e0e5a6aa7abc83665b9cb8e95787196d3bc2fbb9f4281b99",
+    "run_synthetic02.py": "a9100fe3af973d6e83f064dede152200cc560aa625eb36b94b425506573aa6d4"
+  },
+  "schema": "edgemech-supplemental-context-source-provenance/v1-candidate",
+  "validation": {
+    "complete_suite": "pending exact isolated final candidate",
+    "focused_lint_exit": 0,
+    "focused_lint_result_sha256": "5f99967d2907f1aa65983d12167ea09c4c681fe2e5b986e5bab628fa2b1e9393",
+    "initial_private_lint_context_failure_sha256": "20c659c662a47aef6ab107233d98aa424bcebcc8394aa97baf2242e32b3c4f78",
+    "manifest_version_finding_sha256": "d76858153824bbd04d80610e092b34b82673dad606668e7407c283ee45949515",
+    "synthetic_result_sha256": "323526eb137d3e9d979bcdd7f7d812c00c4e5f5917bc6cba25ec376572a1e094",
+    "synthetic_scope": "Extracted saved pure guard/mapping functions and canonical-author source correspondence; no end-to-end author/validator execution.",
+    "synthetic_test_methods": 17
+  }
+}
