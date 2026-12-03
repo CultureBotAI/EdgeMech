@@ -1,0 +1,408 @@
+{
+  "base_commit": "96c9bae9e8c364649ca3e2c232afb370f4f032d9",
+  "component02_independent_review_sha256": "7ffe37dfccda02dd84b8ffc34b57f91504603cabec0761432f33168e88d0c1fb",
+  "component02_source_manifest_sha256": "87e843e3ad7ea46d0cc09beb2448a0720f91899b3f3e2f20c06f7c105483b5dd",
+  "contract_boundary": {
+    "local_additions": "Explicit Edge execution selectors/configs/receipts and derived matrix/citation context-link projections; new local schema identifiers distinguish those outputs only.",
+    "private_correspondence_sha256": "0cc7200c73d6fd7489adbdc97ff2c8d582fe4a9d226eea07c9786113ef1deda3",
+    "shared_schema_delta": null,
+    "supplemental_identity": "Selector-scoped supplemental_context_id associates a nonproof inspection source; it is never an original evidence ID,authority ID,qualified proof ID or shared reviewer identity.",
+    "unchanged_semantics": [
+      "canonical review/inspection artifact schemas",
+      "category vocabulary",
+      "native evidence validation",
+      "role/proof qualification and eligibility",
+      "original evidence/proof ID equality",
+      "legacy presentation source-ID set and case associations",
+      "ten cases and sixty axes",
+      "original matrix resolved/partial evidence minima",
+      "comparison arithmetic",
+      "source-wide quotation aliases/charges/holds/capacity",
+      "old default consumers"
+    ],
+    "unchanged_source_pins": [
+      {
+        "bytes": 25651,
+        "repository_path": "src/edgemech/occurrence_review.py",
+        "sha256": "c977e3170b470292a1715efba3e737d704929af7b4319635bdb262f44fe029d4"
+      },
+      {
+        "bytes": 42049,
+        "repository_path": "src/edgemech/occurrence_review_v3.py",
+        "sha256": "14cd56a450f161cddddab1b27450ee50322a79c0e47551d063e5a06502fcf26f"
+      },
+      {
+        "bytes": 25671,
+        "repository_path": "src/edgemech/occurrence_review_v4.py",
+        "sha256": "de20475b5a74bcc92f8e0901f61a8e2cddd5c2d623989dd476819001778e4777"
+      },
+      {
+        "bytes": 14573,
+        "repository_path": "src/edgemech/occurrence_profile.py",
+        "sha256": "9901cf66200036bd52eee9bc197c42c88c3285fa6d420bb3f56009e96408b20b"
+      },
+      {
+        "bytes": 31203,
+        "repository_path": "scripts/adhoc/calibration_round_20261116.py",
+        "sha256": "91c2df534960c3f7d5b2131eee5b8766ee7a442aa168cf6c4d3c957970e3b700"
+      },
+      {
+        "bytes": 16182,
+        "repository_path": "scripts/adhoc/science_evidence_presentations_20261128.py",
+        "sha256": "d3f42db95b277c7f579ea342b219e26ff474a7a2dbff119dbe980afc7503adfc"
+      },
+      {
+        "bytes": 14583,
+        "repository_path": "schema/record_review.yaml",
+        "sha256": "6fd8191b6c039b822b23245a0ab312697df9c2ff1c6c27989ce7b1f62d00e6d3"
+      },
+      {
+        "bytes": 1833,
+        "repository_path": "src/edgemech/contract-pins.json",
+        "sha256": "e15d37c98777e6eeac5c2d24389d22f26fc3b601ba1b1873855f19d93e77bcbd"
+      },
+      {
+        "bytes": 921,
+        "repository_path": "pyproject.toml",
+        "sha256": "7f469e212b13973bf41c0a2bb0469fffeb8331093ef28f0ea2d54c6c10650ceb"
+      },
+      {
+        "bytes": 630692,
+        "repository_path": "uv.lock",
+        "sha256": "e2851603e23c939a35cc3dc95d4ec551c21a3d98ae65a297d20d914d70733f43"
+      },
+      {
+        "bytes": 21582,
+        "repository_path": "scripts/adhoc/scientific_review_binding_20261201.py",
+        "sha256": "b089b435ff7748779d7c740b1ae61058cc1395122d14203e9a6c3a04b5bb3132"
+      },
+      {
+        "bytes": 30387,
+        "repository_path": "scripts/adhoc/seal_m5_round03_initial_20261116.py",
+        "sha256": "84de2b635d8b530431f290f4f428ac6f44ba0bbc25cb39771ba47cdc33cef29d"
+      },
+      {
+        "bytes": 22546,
+        "repository_path": "scripts/adhoc/scientific_adjudication_v4_20261201.py",
+        "sha256": "9206832c89b084599078025342a0c2f59aa1d6d41f211bb28a40589318cff1d3"
+      },
+      {
+        "bytes": 16747,
+        "repository_path": "scripts/adhoc/replay_m5_final_citations_v4_20261201.py",
+        "sha256": "35f45e2142e540784fa83eb3e96b9239dfe71916c8ca31695bfd7dd3c75a169c"
+      }
+    ]
+  },
+  "date": "2026-12-02",
+  "issue228_all_campaign_helper_closure_claimed": false,
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "limits": [
+    "Original defaults/proof identities/presentation equality/ten-case60-axis thresholds unchanged.",
+    "Supplemental inspection remains none/false and cannot satisfy report proof groups or original evidence minima.",
+    "Source-wide quotation aliases/charges/holds/capacity unchanged; no quote allocation or literature claim.",
+    "Focused runner selected retained P/installed-shared345; this is not an independently observed complete origin inventory.",
+    "Synthetic engineering validation does not establish scientific categories,live reviewer identity,independence or source-generation version.",
+    "No actual case author/validation/SAVE,formal A/B,production admission,canonical persistence or public-head mutation."
+  ],
+  "private_preparation_source_bytes_retained": true,
+  "private_preparation_sources": [
+    {
+      "basename": "prepare_sources03.py",
+      "public_counterpart": null,
+      "sha256": "eb147e92a1f9615091250eb733e4be7f4e7aed445931de2cec900af39b7df2c7"
+    },
+    {
+      "basename": "prepare_profile_bindings03.py",
+      "public_counterpart": null,
+      "sha256": "e55037b39ee01fada2c89602da49044f8740d088313781c024497f1a29fb3a1c"
+    },
+    {
+      "basename": "integrate_downstream03.py",
+      "public_counterpart": null,
+      "sha256": "47cf5b1c243f9048bb32319a8ca08b1e21664bf9ffc659b9350360eded8bcd08"
+    },
+    {
+      "basename": "prepare_real_boundary_tests03.py",
+      "public_counterpart": null,
+      "sha256": "30dfa1c441d0781020986ff9f90354957848eab1d73d6b12cdd20c99ab4eb6ab"
+    },
+    {
+      "basename": "run_target_synthetic05.py",
+      "public_counterpart": null,
+      "sha256": "a026232bd60e0f1422fa2d533383fb59d261152b219c942fc7a59b704423fdf0"
+    },
+    {
+      "basename": "run_lint_target03.py",
+      "public_counterpart": null,
+      "sha256": "7f1d768f7bbae932a78cc4a70972376b6b18b301f6973116d0f4b40c09093701"
+    },
+    {
+      "basename": "run_lint_target04.py",
+      "public_counterpart": null,
+      "sha256": "355853c07f00e87ec8857357f92d7db67118d50eb8b80e17e54eae72d3a9cba7"
+    },
+    {
+      "basename": "correct_minimum_test04.py",
+      "public_counterpart": null,
+      "sha256": "e16ebc603efe4c550f604530c1fa4b95b322b203fcc152a6fbacffa708c99ce3"
+    },
+    {
+      "basename": "record_contract_boundary03.py",
+      "public_counterpart": null,
+      "sha256": "8425ceeb2d28b175a051f8ad8212088f2bfd36d8f326493bb1a5364806992fc5"
+    },
+    {
+      "basename": "seal_source04.py",
+      "public_counterpart": null,
+      "sha256": "153f346f8c97da1f8b6daf2bdb9ca1ae0fd35c4a3f44d320e74a8077cd3229a0"
+    },
+    {
+      "basename": "prepare_union_tests01.py",
+      "public_counterpart": null,
+      "sha256": "83b0d5e9ada83d7f53099f945e20c473a8efc5fedd6b7534043650c3fdfcb9c6"
+    },
+    {
+      "basename": "prepare_union_runners01.py",
+      "public_counterpart": null,
+      "sha256": "6e29752816ab3ad1ccf02110114ff73933dcb3985a55d42fcb8764296c834035"
+    },
+    {
+      "basename": "fix_union_recheck01.py",
+      "public_counterpart": null,
+      "sha256": "af52e7d73289e60992c1c34f74f758f8eca35da1d681a050c22c996920bb6420"
+    },
+    {
+      "basename": "fix_union_citation02.py",
+      "public_counterpart": null,
+      "sha256": "faac0ea49cf87c4a84a3792bb44b677f706caf2386a5aee5ae9a3e1d90d7b248"
+    },
+    {
+      "basename": "fix_union_test_shape03.py",
+      "public_counterpart": null,
+      "sha256": "7868fab92e8f03d68aa01113524899fd6d17970e79230c3a3c1ad4e78eb46af6"
+    },
+    {
+      "basename": "run_union_synthetic01.py",
+      "public_counterpart": null,
+      "sha256": "a54ef28a5180515889bd6c7fc7eff84351917ddd50c9a3d085d50d770170019a"
+    },
+    {
+      "basename": "run_union_lint01.py",
+      "public_counterpart": null,
+      "sha256": "6520090ce7b1d3f22dfe3a0b191aa0ebddd347d2b43d8ccab05f7e4239b484c6"
+    },
+    {
+      "basename": "seal_union_successor06.py",
+      "public_counterpart": null,
+      "sha256": "4bdd459f0f98408919b976258e09fa4fb0c5bb9b0ca5bb4960c8f2366688b170"
+    }
+  ],
+  "retained_failures": [
+    {
+      "correction": "Synthetic literature category is explicitly PARTIAL while its supplemental links remain; implementation unchanged.",
+      "failed": 1,
+      "finding_sha256": "71c9a63d75f8154ce8a797896a14ee6e6bf4103fc7dd32bd9d9c374e3127455c",
+      "kind": "negative_test_unresolved_category_fixture",
+      "passed": 12,
+      "result_sha256": "44d4d11746615c8089092512087a436ba94420c97ebc870d60290005f32a3b0a",
+      "seconds": 161.5
+    },
+    {
+      "kind": "private_pytest_configuration_collection_refusal",
+      "result_sha256": "2091f5316f3d5a454e7f667f9f2083b8152a42d10c068b753b47da6b1c64a65c",
+      "tests_executed": 0
+    },
+    {
+      "correction": "Import ordering only; function/class AST unchanged",
+      "fixed_lint_result_sha256": "663fe8db02f26b50bbcbf42bbc85abcabfc637faaf5dcd24400279cf3d306238",
+      "kind": "new_adjudication_import_order_I001",
+      "result_sha256": "42cb6cb119b75217539ad19880c7493aca231f18c67a6d979869572b041bf6a5"
+    },
+    {
+      "correction": "Pass the selected profile in new initial and final rechecks; same omission in final was established statically.",
+      "kind": "union_initial_recheck_defaulted_to_standard_profile",
+      "pytest_errors": 1,
+      "result_sha256": "cd631f72d9ede255cbe8c7d3e5f48649e745d1b5dd97c88a26b3c2e33a11b0fa",
+      "seconds": 5.11
+    },
+    {
+      "correction": "Pass the checked final document review_profile to maintained result-limit validation.",
+      "kind": "union_citation_result_limits_defaulted_to_standard_profile",
+      "pytest_failures": 1,
+      "result_sha256": "d3f2fe96159e86cf6a3c8e61e25b60ad3d5a9607d9282d173c6720a766b3e25c",
+      "seconds": 63.14
+    },
+    {
+      "correction": "Test checks actual author receipt profile and keeps nested validation.profile assertion; no production field added.",
+      "failed": 1,
+      "kind": "union_test_top_level_profile_field_assumption",
+      "passed": 3,
+      "result_sha256": "34bce117f62a66cafc67896df6e030963077c569a221a580eb813293c6d14575",
+      "seconds": 112.16
+    }
+  ],
+  "schema": "supplemental-context-downstream-source-provenance/v1-candidate",
+  "source_lineage": [
+    {
+      "successor": {
+        "bytes": 20715,
+        "path": "scripts/adhoc/seal_scientific_context_initial_20261202.py",
+        "sha256": "67dba994a7a9dad93ef2d6abe517158b367dfcea95a9c4c828976a2e5a108740"
+      },
+      "unchanged_predecessor": {
+        "bytes": 30387,
+        "path": "scripts/adhoc/seal_m5_round03_initial_20261116.py",
+        "sha256": "84de2b635d8b530431f290f4f428ac6f44ba0bbc25cb39771ba47cdc33cef29d"
+      }
+    },
+    {
+      "successor": {
+        "bytes": 5922,
+        "path": "scripts/adhoc/compare_scientific_context_20261202.py",
+        "sha256": "52f69c062085b4801ea9c18caca3abf6d88854ff076d2f7025da4ddcf81077e0"
+      },
+      "unchanged_predecessor": {
+        "bytes": 31203,
+        "path": "scripts/adhoc/calibration_round_20261116.py",
+        "sha256": "91c2df534960c3f7d5b2131eee5b8766ee7a442aa168cf6c4d3c957970e3b700"
+      }
+    },
+    {
+      "successor": {
+        "bytes": 23274,
+        "path": "scripts/adhoc/scientific_context_adjudication_20261202.py",
+        "sha256": "116dd2b43125667dc31825e28a184fc00645e7cbd0e993f7ae6db511a0993e22"
+      },
+      "unchanged_predecessor": {
+        "bytes": 22546,
+        "path": "scripts/adhoc/scientific_adjudication_v4_20261201.py",
+        "sha256": "9206832c89b084599078025342a0c2f59aa1d6d41f211bb28a40589318cff1d3"
+      }
+    },
+    {
+      "successor": {
+        "bytes": 19165,
+        "path": "scripts/adhoc/replay_scientific_context_final_citations_20261202.py",
+        "sha256": "40d3b10821f8d381340061b870155086a756654d2aa50796e37ed4168df3b0d7"
+      },
+      "unchanged_predecessor": {
+        "bytes": 16747,
+        "path": "scripts/adhoc/replay_m5_final_citations_v4_20261201.py",
+        "sha256": "35f45e2142e540784fa83eb3e96b9239dfe71916c8ca31695bfd7dd3c75a169c"
+      }
+    }
+  ],
+  "source_successor": {
+    "code_delta": [
+      {
+        "after_sha256": "67dba994a7a9dad93ef2d6abe517158b367dfcea95a9c4c828976a2e5a108740",
+        "before_sha256": "e76ff09f7f694945d861a5bd467281bcc1435b499559e0ab05abab8508222a8b",
+        "change": "Explicit selected review_profile keyword in existing local._authorize or local._result_limits call.",
+        "only_changed_function": "_v4_recheck",
+        "repository_path": "scripts/adhoc/seal_scientific_context_initial_20261202.py"
+      },
+      {
+        "after_sha256": "116dd2b43125667dc31825e28a184fc00645e7cbd0e993f7ae6db511a0993e22",
+        "before_sha256": "e2aa8954c7726646bf6089bf05f56a8731601f88eefaf091ca81e961635886e2",
+        "change": "Explicit selected review_profile keyword in existing local._authorize or local._result_limits call.",
+        "only_changed_function": "_authorize_case",
+        "repository_path": "scripts/adhoc/scientific_context_adjudication_20261202.py"
+      },
+      {
+        "after_sha256": "40d3b10821f8d381340061b870155086a756654d2aa50796e37ed4168df3b0d7",
+        "before_sha256": "d3c6fa4feb5a16c541b6de055004786a0ae289fc43eb6c9e7be42e0b4b71bf2c",
+        "change": "Explicit selected review_profile keyword in existing local._authorize or local._result_limits call.",
+        "only_changed_function": "_project",
+        "repository_path": "scripts/adhoc/replay_scientific_context_final_citations_20261202.py"
+      }
+    ],
+    "coverage_finding_sha256": "fec2315fb652c7415df2f9299f32bef305ca74bc170e1de017136b9e64182210",
+    "maintained_or_shared_source_changed": false,
+    "new_test": {
+      "bytes": 15247,
+      "path": "tests/test_supplemental_context_union_full_chain.py",
+      "sha256": "51490a314893bfb42c5c1460bf2db221ac552aac37fdce6946508b4cb4fa58aa"
+    },
+    "prior_candidate03_manifest_sha256": "cf93bde3f0fb6ea6a6e54d38fc416495d6f0948935037f71b222f508ebf8a376",
+    "prior_public_provenance_sha256": "11f848f423b2edf9ce2aff36784430400bec6e04d452fcf795f162734d4bcc4b",
+    "recheck_finding_sha256": "8d1fabc4ac2862f1e8485a88e7c91c14f069aecd2c5a332a20b328ebe45666c8"
+  },
+  "sources": [
+    {
+      "bytes": 20715,
+      "path": "scripts/adhoc/seal_scientific_context_initial_20261202.py",
+      "sha256": "67dba994a7a9dad93ef2d6abe517158b367dfcea95a9c4c828976a2e5a108740"
+    },
+    {
+      "bytes": 5922,
+      "path": "scripts/adhoc/compare_scientific_context_20261202.py",
+      "sha256": "52f69c062085b4801ea9c18caca3abf6d88854ff076d2f7025da4ddcf81077e0"
+    },
+    {
+      "bytes": 23274,
+      "path": "scripts/adhoc/scientific_context_adjudication_20261202.py",
+      "sha256": "116dd2b43125667dc31825e28a184fc00645e7cbd0e993f7ae6db511a0993e22"
+    },
+    {
+      "bytes": 19165,
+      "path": "scripts/adhoc/replay_scientific_context_final_citations_20261202.py",
+      "sha256": "40d3b10821f8d381340061b870155086a756654d2aa50796e37ed4168df3b0d7"
+    },
+    {
+      "bytes": 14524,
+      "path": "tests/test_supplemental_context_full_chain.py",
+      "sha256": "045e346a4cb513016a55cd6c0dde4f200e7b318a81905f6086dda6946e40824b"
+    },
+    {
+      "bytes": 15247,
+      "path": "tests/test_supplemental_context_union_full_chain.py",
+      "sha256": "51490a314893bfb42c5c1460bf2db221ac552aac37fdce6946508b4cb4fa58aa"
+    }
+  ],
+  "status": "synthetic_engineering_candidate_not_scientific_admission",
+  "validation": {
+    "actual_standard_successor_positive": {
+      "passed": 1,
+      "result_sha256": "2e18389712ed2a89fd4725aae04cf3023f25afae704f26b4192176d54dbc76c9",
+      "seconds": 73.09,
+      "source_after_match": true,
+      "stdout_sha256": "9d9a4decf5679b380d357bfc254375990228962a6feef293bdc040e1457cbe2d"
+    },
+    "actual_union_successor": {
+      "passed": 4,
+      "result_sha256": "3fd159d229e5bbc5f9568ead49be95be93731fb1d31ef02f96441d48bc34ade5",
+      "scope": "Actual imported UNION complete ten,comparison,adjudication,citation canary+batch,pending author plus external single-case validation,missing union policy and mismatched runtime refusals.",
+      "seconds": 100.3,
+      "source_after_match": true,
+      "stdout_sha256": "e38fc0e16fabdac94fba08049c0d24f650541d265b5280384d9fa36e1ae81eaa"
+    },
+    "final_complete_suite": "PENDING_SEPARATE_FINAL_CANDIDATE_SELECTION",
+    "historical_candidate03_focused": {
+      "candidate_after_match": true,
+      "candidate_manifest_sha256": "cf93bde3f0fb6ea6a6e54d38fc416495d6f0948935037f71b222f508ebf8a376",
+      "not_transferred_to_three_changed_checks": true,
+      "pytest_cases_passed": 23,
+      "result_sha256": "6b43ecd9c6447150a2838984b3b3239e325da31a9bdd4ba28a08c616839d9ce4",
+      "scope": "Real imported synthetic author,ten-case seals,comparison,adjudication,final-citation canary/batch and refusal controls.",
+      "seconds": 161.52,
+      "stdout_sha256": "3d16f2a492ac3c12f8a234c8ec9a075ba141dfd3012a14849cc91a579a56f8a7"
+    },
+    "new_public_narrative_in_focused_snapshot": false,
+    "offline_build": "PENDING",
+    "private_initial_full_chain_positive": {
+      "deselected": 12,
+      "pytest_cases_passed": 1,
+      "result_sha256": "0b51cf30da5aa91393fca61d3b8afb8c821dc296bba1d1d2b83f522096185587",
+      "seconds": 78.71
+    },
+    "whole_tree_lint": {
+      "exit_code": 0,
+      "result_sha256": "69056e754793c2efe85b19b7e7545cb069a3918924c0165ad552d21429851aa5",
+      "stdout_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    }
+  }
+}
