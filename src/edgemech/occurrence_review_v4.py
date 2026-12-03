@@ -409,7 +409,23 @@ def _categorical(review, proofs, contexts, witnesses, oid, *, review_profile=PRO
                     ),
                     "NO_MATCH permits only nondirectional context-scope literal papers",
                 )
-            if category in {"UNAVAILABLE", "NOT_APPLICABLE", "UNASSESSED"}:
+            if category == "UNAVAILABLE" and review_profile == UNION_PROFILE:
+                # Only the already replayed nonpaper partition can explain an
+                # assessed publication-text coverage limit. An inspected paper,
+                # even nondirectional or context-scope, cannot be concealed here.
+                _require(
+                    all(
+                        eid in contexts
+                        and eid not in proofs
+                        and contexts[eid].get("kind") == CONTEXT
+                        and contexts[eid].get("scope") == "context"
+                        and contexts[eid].get("eligibility") == "none"
+                        and contexts[eid].get("proof_verified") is False
+                        for eid in assessment["evidence_ids"]
+                    ),
+                    "Unavailable literature permits only replayed nonpaper context",
+                )
+            elif category in {"UNAVAILABLE", "NOT_APPLICABLE", "UNASSESSED"}:
                 _require(
                     not linked, "Paper absence/inapplicability cannot conceal inspected evidence"
                 )
