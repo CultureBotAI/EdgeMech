@@ -1,0 +1,50 @@
+{
+  "author_attribution_sha256": null,
+  "conclusion": {
+    "scope": "INSPECTED_EXTENT_ONLY",
+    "summary": null,
+    "supports_opposite_claim": null,
+    "supports_retained_positive_claim": null
+  },
+  "dimensions": [
+    {
+      "availability": null,
+      "dimension": "organism",
+      "rationale": null
+    },
+    {
+      "availability": null,
+      "dimension": "strain",
+      "rationale": null
+    },
+    {
+      "availability": null,
+      "dimension": "phenotype",
+      "rationale": null
+    },
+    {
+      "availability": null,
+      "dimension": "measurement",
+      "rationale": null
+    },
+    {
+      "availability": null,
+      "dimension": "provenance",
+      "rationale": null
+    },
+    {
+      "availability": null,
+      "dimension": "modeling",
+      "rationale": null
+    }
+  ],
+  "exposure": {
+    "blind": false,
+    "prior_exposure_disclosed": true
+  },
+  "native_admission": false,
+  "original_judgments_revised": false,
+  "profile": "author-supplied-exposed-applicability/v1",
+  "source_prose_included": false,
+  "source_sha256": null
+}

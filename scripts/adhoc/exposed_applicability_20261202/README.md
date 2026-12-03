@@ -1,0 +1,15 @@
+# Exposed applicability metadata companion
+
+Prepared 2026-12-02 for issues 220, 228 and 267. This prospective disabled source records two explicitly supplied inputs: inspection metadata and an attributable author's six-dimension interpretation. It checks closed shapes, metadata-file hashes, declared extent bounds, source-hash correspondence, exposure, and output exclusivity. It does not inspect the underlying abstract, verify declared scientific facts, generate a verdict, or reproduce a historical inspection.
+
+The historical DOI 10.1038/ja.2008.28 abstract unit used three private producers. Their exact hashes, output hashes, direct-tool attribution and dated outcomes are retained in SOURCE-MAPPING.json; the original bytes and operational paths remain private. The new recorder is not byte-equivalent to those producers and was never used to produce their outputs. The historical author's no-motility-witness conclusion is attributed to that inspected abstract only; no whole-paper or original-case judgment is changed.
+
+The two example JSON files are deliberately incomplete and refuse validation. The disabled entry point requires separate exact metadata and interpretation paths/hashes plus a fresh owned private output directory; actual invocation paths and selected values are not shipped. Enabling a future invocation requires a separately reviewed source/pin selection. This packet authorizes no source read, publication, grant, reservation, or native operation.
+
+Only source-extracted synthetic controls and selected lint were run. The controls show that the recorder faithfully carries different supplied conclusions without hardcoding the historical one, rejects incompatible metadata and private-path/native-ID literals, and preserves exclusive outputs. Generic path-rejection strings and the all-zero synthetic UUID are intentional test data. Structural checks cannot detect every secret or determine whether text is a quotation; supplied prose and attestations still require human review.
+
+The declared source, inspection-receipt and prior-artifact hashes are metadata; their underlying files are not opened by this program. It cannot independently authenticate source identity, verify the character extent, or establish scientific evidence, independence, source rights, quotation capacity, or admission. Rights and capacity remain UNKNOWN; full text is UNINSPECTED. Original assessment and subject supplement are unchanged. No native authoring, validation, SAVE, calibration or production credit follows.
+
+For offline reproduction of the synthetic controls, run the selected test file with --source pointing to the selected recorder and --output pointing to a fresh durable private directory. This executes extracted pure/file-boundary functions with synthetic inputs, not the disabled main or historical data. No provider or library workflow is imported.
+
+This is a finite source/provenance companion, not a claim that every campaign helper is now published or that these new files have final-candidate full-suite coverage. Root owns integration and any later publication.

@@ -1,0 +1,37 @@
+{
+  "attempt": null,
+  "identifier": null,
+  "kind": "abstract",
+  "profile": "maintained-literature-selected-trace/v1",
+  "ready": false,
+  "root_issued_at_utc": null,
+  "source_review": null,
+  "sources": {
+    "drive": {
+      "bytes": null,
+      "path": null,
+      "sha256": "4d4bd71536871c6681c8b0e5d727dbe8a01938659a28d19e709a73f8a108ce95"
+    },
+    "launcher": {
+      "bytes": null,
+      "path": null,
+      "sha256": "8f22c0f4cedaacef3e81a7193385ebe9e20750e667cea56cf22af4b9bde7eeb2"
+    },
+    "python": {
+      "bytes": null,
+      "path": null,
+      "sha256": "ed6f5284033aa2aae6a58427c25ba3ab119947b40365627b24e5d51a4b70a1cd"
+    },
+    "store": {
+      "bytes": null,
+      "path": null,
+      "sha256": "b3933584607edbbd84bf331c75a4f616d6948a550fb6cf241fb99dddef54017a"
+    },
+    "workflow": {
+      "bytes": null,
+      "path": null,
+      "sha256": "60132393cdf8c264ee0a96eb177398570d4bf8b36a248143c9c80d761277ab25"
+    }
+  },
+  "workflow_binding_path": null
+}

@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-02",
+  "explicit_changes": [
+    "Private paths replaced by explicit pinned roots/paths.",
+    "Full prior ratings/supplement/applicability are excluded; a closed neutral projection is required.",
+    "Evidence IDs and historical method limits require explicit input.",
+    "Ambiguous contract declarations and malformed JSON/path/type refuse.",
+    "Private original source-delta/handoff/answer-derivation outputs are not regenerated."
+  ],
+  "historical_private_family": {
+    "executed_source": {
+      "audit_receipt": {
+        "bytes": 1470,
+        "sha256": "fd542201e95d94b766b2a0af8fa6382250e55a64532a4ce8425e6ba305a3b852"
+      },
+      "basename": "prepare_context_records_03.py",
+      "bytes": 19393,
+      "executed": true,
+      "exit_code": 0,
+      "finished_at_utc": "2026-12-02T17:26:52.881489+00:00",
+      "independent_review": {
+        "bytes": 3690,
+        "sha256": "c10ec92e02d12ac58249b383ec9015b172f7bd56dcf303eedd9bf22becaae3ba"
+      },
+      "sha256": "563d93c70d3f2407db358700a1f02015c228d24be19a4483d36e3582dc206603",
+      "started_at_utc": "2026-12-02T17:26:52.790483+00:00"
+    },
+    "initial_source": {
+      "basename": "prepare_context_records_01.py",
+      "bytes": 21858,
+      "executed": false,
+      "sha256": "cb9269b9225ed52f08a9ba055263a8d116f7e1d2e18cde0f41583ad959c26b35"
+    },
+    "refused_source": {
+      "audit_sha256": "7392eee1fc2441419d5b2265caa9de2e9dc0512bb238efaf09de7321cd55ff4e",
+      "basename": "prepare_context_records_02.py",
+      "bytes": 18749,
+      "executed": true,
+      "exit_code": 1,
+      "scope": "Erroneous12 versus exact11 inspection fields; refused before outputs.",
+      "sha256": "97bf9d19a47c3ecd168465cf62399f343fafc00c12b5df41fb38a844caf8fc4c"
+    },
+    "regenerated_by_this_publication": false,
+    "retained_output_pins": {
+      "CONTEXT-PAYLOADS.neutral01.json": {
+        "bytes": 11383,
+        "sha256": "8e06878a93e0f852984caa76c3ade1e9cd3c33f9f760dfcc0a6ea2726eb7d744"
+      },
+      "PACKAGE-FRAGMENT-01.json": {
+        "bytes": 120649,
+        "sha256": "3bce85bc99843b920ede01b4e8dcb69a38034edfac8e442ba642369f99ddd7a5"
+      },
+      "SELECTOR.successor01.json": {
+        "bytes": 221918,
+        "sha256": "2477e1c3e330d4837bfff0f66195867b5bc50c41b0a3410076978de1ea7ec13f"
+      },
+      "subject-biolink-4.4.0.source-review01.json": {
+        "bytes": 2721,
+        "sha256": "f2551074423bb1c4237601e3828787e6f451908c2b24e91a3163d2f201d45e8f"
+      },
+      "subject-biolink-4.4.2.source-review01.json": {
+        "bytes": 2721,
+        "sha256": "4f79093c4e25ab7ecf7c8c8a2ffab1e32aebd1ec7a1d21adb74f8f3c2c71787f"
+      },
+      "subject-ncbi.source-review01.json": {
+        "bytes": 2928,
+        "sha256": "72d7bc68a794cf67c0c03a2370fe19f3b02c1ed65e000f5f96352984094a020e"
+      }
+    }
+  },
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "native_admission": false,
+  "not_closed_by_this_packet": [
+    "Prior subject exposed-supplement/applicability producer family",
+    "Original successor-author proposal and source011 owner/reservation preparation",
+    "DOI28 exposed applicability producer family",
+    "Actual package freeze/intake, task/grant/release and native callers",
+    "Private development/fixture/public-metadata assembly producers; their provenance is not a claim that exact code is published here."
+  ],
+  "preserved_checks": [
+    "Original case/occurrence and source/member/primary hash equality",
+    "Source versions, identifiers, locators, exposure and metadata provenance",
+    "Three contexts and all427 original member rows",
+    "Exact11 inspection fields and recognized source kinds",
+    "Removing only three primary/classification additions restores full selector and other9/runtime",
+    "Eligibility none and unknown original generating version",
+    "Actual author links remain null",
+    "Exclusive writes; partial outcomes retained; no raw source reads"
+  ],
+  "profile": "edgemech-neutral-context-source-correspondence/v1",
+  "public_successor": {
+    "bytes": 22689,
+    "executed_on_campaign_inputs": false,
+    "input_boundary": "Six explicit pinned private inputs; closed neutral metadata replaces full prior supplement/answer ingestion. Independent factual review remains required.",
+    "output_boundary": "Seven private files; no actual grant/freeze/author/validation.",
+    "repository_path": "scripts/adhoc/prepare_neutral_subject_contexts_20261202.py",
+    "same_bytes_as_historical_executed_source": false,
+    "sha256": "012e6df18cd328326da91d6160b41e1fecf1aee7891194b35fbce75fddb7b2b4",
+    "synthetic_tests_only": true
+  },
+  "quota_or_access_mutation": false,
+  "quote_credit": 0,
+  "retained_development": {
+    "candidate01_controls": 37,
+    "candidate02_controls": 39,
+    "candidate03_controls": 41,
+    "candidate04": "Preparation SyntaxError before output; dependent checks found missing files. No tests ran or pass claimed.",
+    "candidate04_missing_lint_audit_sha256": "6d2fa24329b31f45e16bddd1521c7480cb62b82b7f29c316e2c6ebb80d440a28",
+    "candidate04_missing_test_audit_sha256": "f50bd895923f26175a63fa7c00fa47bc91d61080e34fd498f02ba07d28839668",
+    "candidate04_preparation_audit_sha256": "f4926501be8a00cbf06a043f0af1b597639127d76145fc1b12b042bfac7c5d17",
+    "candidate05": "Intended strict type/path change with preparation syntax repaired;44 controls and lint pass."
+  },
+  "scientific_approval": false,
+  "selected_offline_validation": {
+    "audit": {
+      "bytes": 1787,
+      "sha256": "c976d12f993742947da0e9dc60a6a35a4b5921114f9184786c0bc4c5a2bcbf3c"
+    },
+    "complete_repository_suite": null,
+    "control_count": 44,
+    "controls": {
+      "bytes": 1712,
+      "sha256": "2783a6253e641d5d9a4b29ee1e14c0f0014f8f882df62bbf0216f303a5696b7b"
+    },
+    "lint_audit": {
+      "bytes": 2047,
+      "sha256": "0900de8488f6c938f4a8a4ee59bc7f333e473c1cd2d6654269761d73f8f0162e"
+    },
+    "lint_exit": 0,
+    "network_or_actual_source_replay": false,
+    "test": {
+      "bytes": 17837,
+      "repository_path": "scripts/adhoc/tests/neutral_subject_contexts_offline_controls_20261202.py",
+      "sha256": "64e3df5a19840e3eb56b6f7bfb9d116dcdd547db6df8da2d4f0a46b9c408920f"
+    },
+    "test_methods": 5
+  },
+  "templates": {
+    "neutral-metadata.template.json": {
+      "bytes": 2870,
+      "repository_path": "scripts/adhoc/provenance/neutral-subject-contexts-20261202/neutral-metadata.template.json",
+      "sha256": "3e9bc3084c64392ba8c61a6ca1273a7bcc07adb00a31fd710b0b36f055c611ce"
+    },
+    "request.example.json": {
+      "bytes": 698,
+      "repository_path": "scripts/adhoc/provenance/neutral-subject-contexts-20261202/request.example.json",
+      "sha256": "ffac81e5eaebd82295f72ee4e4d47a63ed728572561220bf19c34487751513a0"
+    }
+  }
+}

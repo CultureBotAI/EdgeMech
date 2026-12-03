@@ -1,0 +1,31 @@
+{
+  "fulltext": "UNINSPECTED",
+  "inspected_at_utc": null,
+  "inspection_extent": {
+    "characters": null,
+    "fingerprint": null,
+    "kind": "ABSTRACT_PRIMARY_METADATA_ONLY",
+    "locator": "/resultList/result/0/abstractText"
+  },
+  "inspection_receipt": {
+    "bytes": null,
+    "sha256": null
+  },
+  "primary_identity": {
+    "doi": null,
+    "pmid": null
+  },
+  "prior_artifacts": {
+    "neutral_assertion": null,
+    "original_assessment": null,
+    "subject_supplement": null
+  },
+  "profile": "exposed-applicability-metadata/v1",
+  "quote_capacity": "UNKNOWN",
+  "rights": "UNKNOWN",
+  "source": {
+    "bytes": null,
+    "sha256": null
+  },
+  "source_body_included": false
+}

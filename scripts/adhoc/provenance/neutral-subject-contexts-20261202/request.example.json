@@ -1,0 +1,39 @@
+{
+  "case_id": null,
+  "input_root": null,
+  "inputs": {
+    "author": {
+      "bytes": null,
+      "path": null,
+      "sha256": null
+    },
+    "binding": {
+      "bytes": null,
+      "path": null,
+      "sha256": null
+    },
+    "manifest": {
+      "bytes": null,
+      "path": null,
+      "sha256": null
+    },
+    "metadata": {
+      "bytes": null,
+      "path": null,
+      "sha256": null
+    },
+    "selector": {
+      "bytes": null,
+      "path": null,
+      "sha256": null
+    },
+    "v4_adapter": {
+      "bytes": null,
+      "path": null,
+      "sha256": null
+    }
+  },
+  "output_prefix": null,
+  "output_root": null,
+  "profile": "edgemech-neutral-three-subject-contexts/request-v1"
+}

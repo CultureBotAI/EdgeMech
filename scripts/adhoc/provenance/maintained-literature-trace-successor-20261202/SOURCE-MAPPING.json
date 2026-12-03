@@ -1,0 +1,365 @@
+{
+  "archive_manifests": [
+    {
+      "bytes": 21422,
+      "label": "archive-calibration-source51-author-01.json",
+      "sha256": "e06caeab557fcf6b8507c55a2488c857be8790afae3b1e468c9ceea50d027bd5"
+    },
+    {
+      "bytes": 22034,
+      "label": "archive-calibration-source51-field-01.json",
+      "sha256": "3c4aa9d85c922f16fea30ec4f93da528797b9c8cf3566029edc7fd8e4f8d937b"
+    },
+    {
+      "bytes": 42404,
+      "label": "archive-calibration-source51-review-01.json",
+      "sha256": "16b802834309bbeade84879b7a1fb71b469d457463ba564b8e135ad9033c8dd9"
+    },
+    {
+      "bytes": 38744,
+      "label": "archive-calibration-source51-root-01.json",
+      "sha256": "d1f201d24c1fa6ecb41b101ffe98d020620508f70de5e94bd72c66d067c52bcd"
+    },
+    {
+      "bytes": 24402,
+      "label": "archive-calibration-source52-author-01.json",
+      "sha256": "da9c996378f7b517cb154e78dbd58e116b15c353fe7046daa38f17e3354049cc"
+    },
+    {
+      "bytes": 11877,
+      "label": "archive-calibration-source52-field-01.json",
+      "sha256": "4028735b3c19d4f8e3e90ec7593bd420a5099baad1dbd695371547e119d49101"
+    },
+    {
+      "bytes": 23239,
+      "label": "archive-calibration-source52-review-01.json",
+      "sha256": "3e58a9363e4017b2b59da371e20576ea43d725913df2ddd1fb9d2164a1a1b699"
+    },
+    {
+      "bytes": 35733,
+      "label": "archive-calibration-source52-root-01.json",
+      "sha256": "8459798b423bc8956c2ed3d8805925d1425d338b0d71ff4ddddfe8dc6a9b8702"
+    },
+    {
+      "bytes": 7774,
+      "label": "archive-calibration-source52-terminal-author-01.json",
+      "sha256": "c56f6092a19b8ceaf570f8c5f8da4d86e66f906bc9ea6d14496c27298537186a"
+    },
+    {
+      "bytes": 5356,
+      "label": "archive-calibration-source52-terminal-field-01.json",
+      "sha256": "e2ed23e3c43223f5c863825ad55d667da917563b4fc7c83bcc97b01916efcbc1"
+    },
+    {
+      "bytes": 26627,
+      "label": "archive-calibration-source52-terminal-review-01.json",
+      "sha256": "dda0abc062d8d9e30f398a734ce10cc4e9a4e5a87cc5a13e85e918866a62a3f0"
+    },
+    {
+      "bytes": 18692,
+      "label": "archive-calibration-source52-terminal-root-01.json",
+      "sha256": "427dacb7888320c0e84e5983c9a1e4c5f0dd600fd91a68e9a29cf3ebb83967e3"
+    }
+  ],
+  "archive_scope": "Only named source51/source52 windows. No all-history or all-campaign capture claim.",
+  "current_selector_correspondence": {
+    "baseline_primitives_sha256": "441f57a4c1aa21ce1daf5e117e09feee6288a0d28a7d784433b6355eb352cdc3",
+    "parameterized_main_is_new": true,
+    "unchanged_helpers": [
+      "read",
+      "funcs",
+      "replace_once",
+      "write"
+    ]
+  },
+  "current_trace_correspondence": {
+    "MAX_EVENTS": 256,
+    "baseline_sha256": "0fb144b7f5e513650707f24b4306e9aa8416110f19f510f4d00df47c32c6ce72",
+    "execution_finally_AST": "IDENTICAL",
+    "retention": "most recent chronological window; discarded prefix counted",
+    "unchanged_helpers": [
+      "stamp",
+      "digest",
+      "read_pinned",
+      "write_exclusive",
+      "safe_class",
+      "HashOnlySink",
+      "make_trace"
+    ]
+  },
+  "historical_operations": [
+    {
+      "cause_of_prior_gets": "NOT_ESTABLISHED",
+      "diagnostic_created": false,
+      "exit": 1,
+      "receipt_sha256": "3cf7cf35294fde9808bacc339e35aca871d1dcb4ac4b61686402780369e7ca5f",
+      "source_sha256": "c6a249c87a2bf2845b019e32696b9a87367e7e1c74bd8ce8724aa15b3270403a",
+      "status": "PREFLIGHT_ENVIRONMENT_REFUSAL_BEFORE_MAINTAINED_LOOKUP"
+    },
+    {
+      "bounded_disposition": "First-window trace discarded106 later events; cause not retained.",
+      "diagnostic_sha256": "2096349ee0034db5306c99b892e3bdc34d74e0504fdfcefff02ba971b9f03d32",
+      "events_dropped": 106,
+      "events_seen": 362,
+      "finished_at_utc": "2026-12-02T16:27:16.540498+00:00",
+      "historical_reexecution": false,
+      "intent_sha256": "abe3ad611f7ab6041240faa2a71bc420977617bb6b9413b21b763f6925da39d6",
+      "maintained_system_exit": 1,
+      "new_public_successor": "trace_selected_literature_get_20261202.py",
+      "numeric_branches": [],
+      "pinned_source_before_after": "MATCH",
+      "retained_event_count": 256,
+      "source_sha256": "fc9808216ad3777ab8bb445b8360ec6d1bc8aa3e3b9042a28ffce8982f7bb6c1",
+      "started_at_utc": "2026-12-02T16:26:37.462681+00:00",
+      "stderr_metadata_only": {
+        "bytes": 79,
+        "content_retained": false,
+        "sha256": "2ad0c6404e5421d2e2540a620e962bd2d4b423f835d7a0efbcccf5b3703356b7"
+      },
+      "stdout_metadata_only": {
+        "bytes": 0,
+        "content_retained": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bounded_disposition": "Tail-window trace retained an operation-lock refusal; no source absence inferred.",
+      "diagnostic_sha256": "227cb54773d319385b7ff367b3e0aae2b194484b51adb384fb013ae1e3745b6f",
+      "events_dropped": 0,
+      "events_seen": 45,
+      "finished_at_utc": "2026-12-02T16:36:50.461883+00:00",
+      "historical_reexecution": false,
+      "intent_sha256": "c7d895dba4d91ab9ad9cdf1c77ff67011fa5a9728c196b99645ba65624157d73",
+      "maintained_system_exit": 1,
+      "new_public_successor": "trace_selected_literature_get_20261202.py",
+      "numeric_branches": [],
+      "pinned_source_before_after": "MATCH",
+      "retained_event_count": 45,
+      "source_sha256": "3819ee6d836ef9cca63919bba292eeb8b7a4132f02557ded5e7a21b925c60dc7",
+      "started_at_utc": "2026-12-02T16:36:50.037448+00:00",
+      "stderr_metadata_only": {
+        "bytes": 79,
+        "content_retained": false,
+        "sha256": "2ad0c6404e5421d2e2540a620e962bd2d4b423f835d7a0efbcccf5b3703356b7"
+      },
+      "stdout_metadata_only": {
+        "bytes": 0,
+        "content_retained": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bounded_disposition": "Examined configured catalog returned zero candidate hashes/matches for historical selected DOI variant.",
+      "diagnostic_sha256": "e2868c3a949242a212f3b2a13d38b124f73cbffefa4724e19da6e4b375a55bb0",
+      "events_dropped": 106,
+      "events_seen": 362,
+      "finished_at_utc": "2026-12-02T16:43:18.229495+00:00",
+      "historical_reexecution": false,
+      "intent_sha256": "837dd5625530fbd103e813a3552fe1461a57b0ff64b6a936f38c1bb7f3d2fac2",
+      "maintained_system_exit": 1,
+      "new_public_successor": "trace_selected_literature_get_20261202.py",
+      "numeric_branches": [
+        {
+          "counts": {
+            "hashes_count": 0,
+            "matches_count": 0
+          },
+          "function": "retrieve",
+          "function_first_line": 499,
+          "line": 525,
+          "source_filename": "literature_drive_transfer.py",
+          "source_sha256": "4d4bd71536871c6681c8b0e5d727dbe8a01938659a28d19e709a73f8a108ce95"
+        }
+      ],
+      "pinned_source_before_after": "MATCH",
+      "retained_event_count": 256,
+      "source_sha256": "2657b18b7c994e0e7d05ee7d5c184acae08f1c1c9a6b0942fe821b54729cd64c",
+      "started_at_utc": "2026-12-02T16:42:36.082062+00:00",
+      "stderr_metadata_only": {
+        "bytes": 79,
+        "content_retained": false,
+        "sha256": "2ad0c6404e5421d2e2540a620e962bd2d4b423f835d7a0efbcccf5b3703356b7"
+      },
+      "stdout_metadata_only": {
+        "bytes": 0,
+        "content_retained": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bounded_disposition": "Separate examined configured catalog returned zero candidate hashes/matches for newly selected DOI.",
+      "diagnostic_sha256": "8b8502d2e78e26c19d3ddaa4b4732824709ac414934d034f7b5053ca569efe31",
+      "events_dropped": 106,
+      "events_seen": 362,
+      "finished_at_utc": "2026-12-02T17:07:02.157793+00:00",
+      "historical_reexecution": false,
+      "intent_sha256": "d7cac0be1bdaa694eb5d628a13493252a8d6af5f58d0a74609608c6603ac6717",
+      "maintained_system_exit": 1,
+      "new_public_successor": "trace_selected_literature_get_20261202.py",
+      "numeric_branches": [
+        {
+          "counts": {
+            "hashes_count": 0,
+            "matches_count": 0
+          },
+          "function": "retrieve",
+          "function_first_line": 499,
+          "line": 525,
+          "source_filename": "literature_drive_transfer.py",
+          "source_sha256": "4d4bd71536871c6681c8b0e5d727dbe8a01938659a28d19e709a73f8a108ce95"
+        }
+      ],
+      "pinned_source_before_after": "MATCH",
+      "retained_event_count": 256,
+      "source_sha256": "0fb144b7f5e513650707f24b4306e9aa8416110f19f510f4d00df47c32c6ce72",
+      "started_at_utc": "2026-12-02T17:06:19.965166+00:00",
+      "stderr_metadata_only": {
+        "bytes": 79,
+        "content_retained": false,
+        "sha256": "2ad0c6404e5421d2e2540a620e962bd2d4b423f835d7a0efbcccf5b3703356b7"
+      },
+      "stdout_metadata_only": {
+        "bytes": 0,
+        "content_retained": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "historical_selectors": [
+    {
+      "caller_sha256": "548c26d278fb1ea9279f38359248dbd129de668f71923de7456f21127e0957ef",
+      "new_public_successor": "select_literature_trace_20261202.py",
+      "review_sha256": "ec0f11c5fb0f0cd0e0e77c3388c076b77b4ad73d09cf051cd3798942a5d5c393",
+      "selected_at_utc": "2026-12-02T16:19:32.228077+00:00",
+      "selection_number": "03",
+      "selection_sha256": "1fcbe4299437478c0782352e17c26e1d68e51c383eca1ba613dcdc4134571ef5",
+      "selector_lookup_calls": 0,
+      "selector_sha256": "63f6c611de354178e3ec55c97a303e3adde338df3419f60c382419e83dc7e792",
+      "source_after_sha256": "c6a249c87a2bf2845b019e32696b9a87367e7e1c74bd8ce8724aa15b3270403a",
+      "source_before_sha256": "e3a3b146f51ed2bb3a0ce8ccba180767709ba5ed975347da99669304b5b5e64c"
+    },
+    {
+      "caller_sha256": "0e4d2357a48f86d7e9ef4b86a96aae084b2749f3a4c31c24a3635893c9b51f3a",
+      "new_public_successor": "select_literature_trace_20261202.py",
+      "review_sha256": "f2c0b53bb87b7fe6d7e50fdc21dd4daa725361f4e8bcb82104dedbc348d59bab",
+      "selected_at_utc": "2026-12-02T16:26:27.697984+00:00",
+      "selection_number": "05",
+      "selection_sha256": "ee463659027f45043826c74116e5926fb2dabf5c033ef37bb9e16febbd41ad5b",
+      "selector_lookup_calls": 0,
+      "selector_sha256": "040e541d2ea8b37ac2ab1419ca3d8f5ec5761e15c70d66e13126f86eb4a358ea",
+      "source_after_sha256": "fc9808216ad3777ab8bb445b8360ec6d1bc8aa3e3b9042a28ffce8982f7bb6c1",
+      "source_before_sha256": "d3daa6b0a74e20e1c61180f98e589c1259d5aa7e814ae9c743d4ce90957743b6"
+    },
+    {
+      "caller_sha256": "4221a19fda2ce2c3ebebe0a39ae6bf8b20482ebeff423f26a3f0822f41b5428e",
+      "new_public_successor": "select_literature_trace_20261202.py",
+      "review_sha256": "1e07666e6a4a860e920ebdb5801a86acd928fb17b98ee9081fd2205ea3c2c8d4",
+      "selected_at_utc": "2026-12-02T16:36:40.113747+00:00",
+      "selection_number": "07",
+      "selection_sha256": "8dee81b0de884a1e473c9e235ef339248ca264afe30d4e09e5289150da856214",
+      "selector_lookup_calls": 0,
+      "selector_sha256": "71aa228434dbf58d4a7beceb87b7c2eea659f0616ab2e5fcba057a1103f2fa48",
+      "source_after_sha256": "3819ee6d836ef9cca63919bba292eeb8b7a4132f02557ded5e7a21b925c60dc7",
+      "source_before_sha256": "3ce66e8314e27568fe0fdd5044234e5c751977169e9554aba5913fcafe1edd54"
+    },
+    {
+      "caller_sha256": "60c51f439848d6139895e484186bfaf5ec15614ebaa21f0652bb91163a88357f",
+      "new_public_successor": "select_literature_trace_20261202.py",
+      "review_sha256": "1e07666e6a4a860e920ebdb5801a86acd928fb17b98ee9081fd2205ea3c2c8d4",
+      "selected_at_utc": "2026-12-02T16:42:25.562904+00:00",
+      "selection_number": "09",
+      "selection_sha256": "04c6c7745a375ced0ef3ee625b2923fb8879d39c609d8ac4507dfcba26f62524",
+      "selector_lookup_calls": 0,
+      "selector_sha256": "d10f4c1e6ebaa43e8ae63f63e921ef3f30bde23fa423b6c7359ac0b65a99d1cd",
+      "source_after_sha256": "2657b18b7c994e0e7d05ee7d5c184acae08f1c1c9a6b0942fe821b54729cd64c",
+      "source_before_sha256": "3ce66e8314e27568fe0fdd5044234e5c751977169e9554aba5913fcafe1edd54"
+    },
+    {
+      "caller_sha256": "b072eca182ccdc5ab55346ee330035c3a84a944380696c1a36cc062da4938162",
+      "new_public_successor": "select_literature_trace_20261202.py",
+      "review_sha256": "509621522d45e0ebf95a6c3c25a5ba40977408526bae5fe990dc8cd617cdd5dd",
+      "selected_at_utc": "2026-12-02T17:06:09.918573+00:00",
+      "selection_number": "11",
+      "selection_sha256": "3cae370cbcc4378002f412eb21b3d7e222bfda5c1fd781cda64887649f8487be",
+      "selector_lookup_calls": 0,
+      "selector_sha256": "ac551512f11aceca909d2e9cac69b04faea9710cd3ff912ff59c299acff695f5",
+      "source_after_sha256": "0fb144b7f5e513650707f24b4306e9aa8416110f19f510f4d00df47c32c6ce72",
+      "source_before_sha256": "cab2b82633f6e5a731a0fb70b2981bf5bba4f97ee0fb8810ae73fb1320984917"
+    }
+  ],
+  "historical_sources_publicly_available": false,
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "limitations": [
+    "No historical source is retrospectively replaced or publicly disclosed by this mapping.",
+    "Exact maintained versions only; new versions require source/branch review rather than accepting different hashes.",
+    "Integer/None statuses and tested string-SystemExit1 are supported; arbitrary noninteger equivalence is not claimed.",
+    "A result-write filesystem failure remains outside the synthetic failure-retention assurance.",
+    "A catalog miss applies to the examined configured catalog, not global absence or quotation capacity.",
+    "Private preparation/inspection/scientific-supplement producer family remains outside this selected companion.",
+    "No actual Root selection, grant, shared publication, scientific admission or native credit is conferred."
+  ],
+  "new_sources": [
+    {
+      "bytes": 18174,
+      "filename": "trace_selected_literature_get_20261202.py",
+      "sha256": "2e4f48d33e9207794a095506e8b0405351d55a125c6900b7f92b3c380ec15c1a"
+    },
+    {
+      "bytes": 8901,
+      "filename": "select_literature_trace_20261202.py",
+      "sha256": "b00e4040e0df6f438a2eba0d751d956e53e20f7b2acb860ab1be5b5c73436587"
+    },
+    {
+      "bytes": 16602,
+      "filename": "literature_trace_offline_controls_20261202.py",
+      "sha256": "0d1ccda2c540375f2bc243e684dc06b9f898b1c7a58dda5a5ebcd5c7138bc34a"
+    }
+  ],
+  "new_sources_full_suite_covered": false,
+  "new_sources_live_executed": false,
+  "offline_controls": {
+    "call_receipt_sha256": "5334b90e7955067a83d59e981673ec7f6f06e59f69c64c155a289fe3c029f3da",
+    "direct_tool": "e774c2/0",
+    "passed": 83,
+    "result_sha256": "9adeefa82851347d35e7498ce3518dd7b59a69edf5cc122a724b034c4d95c39f",
+    "scope": "Synthetic parameter, exclusive-file, hash-only, fixed-count, tail-overflow and exception-preservation controls; zero live lookup/config/provider calls."
+  },
+  "prepared_at_utc": "2026-12-02T18:21:46.327656+00:00",
+  "preserved_historical_drafts": [
+    {
+      "bytes": 10659,
+      "historical_basename": "trace_selected_get_draft_01.py",
+      "preserved": true,
+      "sha256": "0c98e7f6c111787043216f2a2cd6ecfb82ebb78439d9f101254fef1ad29a67ed"
+    },
+    {
+      "bytes": 11642,
+      "historical_basename": "trace_selected_get_draft_02.py",
+      "preserved": true,
+      "sha256": "e3a3b146f51ed2bb3a0ce8ccba180767709ba5ed975347da99669304b5b5e64c"
+    },
+    {
+      "bytes": 12014,
+      "historical_basename": "trace_selected_get_draft_04.py",
+      "preserved": true,
+      "sha256": "d3daa6b0a74e20e1c61180f98e589c1259d5aa7e814ae9c743d4ce90957743b6"
+    },
+    {
+      "bytes": 12324,
+      "historical_basename": "trace_selected_get_draft_06.py",
+      "preserved": true,
+      "sha256": "3ce66e8314e27568fe0fdd5044234e5c751977169e9554aba5913fcafe1edd54"
+    },
+    {
+      "bytes": 12323,
+      "historical_basename": "trace_selected_doi28_draft_10.py",
+      "preserved": true,
+      "sha256": "cab2b82633f6e5a731a0fb70b2981bf5bba4f97ee0fb8810ae73fb1320984917"
+    }
+  ],
+  "profile": "maintained-literature-trace-source-provenance/v1"
+}

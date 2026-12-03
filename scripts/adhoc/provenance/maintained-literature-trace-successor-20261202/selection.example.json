@@ -1,0 +1,16 @@
+{
+  "authorities": {
+    "authority": null,
+    "bindings": null
+  },
+  "output_directory": null,
+  "profile": "maintained-literature-trace-root-selection/v1",
+  "ready": false,
+  "request_template": null,
+  "review": null,
+  "trace_source": {
+    "bytes": 18174,
+    "path": null,
+    "sha256": "2e4f48d33e9207794a095506e8b0405351d55a125c6900b7f92b3c380ec15c1a"
+  }
+}
