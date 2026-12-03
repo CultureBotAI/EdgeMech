@@ -1,0 +1,1114 @@
+{
+  "archive_manifest_mappings": [
+    {
+      "basis": "Reused exact accepted archive addendum; no repeated capture or raw history read",
+      "capture_source": {
+        "bytes": 17107,
+        "sha256": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8"
+      },
+      "manifests": [
+        {
+          "bytes": 47712,
+          "sha256": "ad43078efb1426665613b915469fa527124014553eeac0a0dcd17ed362fad96f"
+        },
+        {
+          "bytes": 27019,
+          "sha256": "2c80dc2a5e6552ae08e11b183ae954293980662b9ffa0b7ab44ff47ff682dc7b"
+        },
+        {
+          "bytes": 41359,
+          "sha256": "b9db2f277ebba75722c8fd56569bcdb1d8e4990052da32d028036a7951e31b24"
+        },
+        {
+          "bytes": 32818,
+          "sha256": "7b2144ab02f681cf56c6e7d22f508f1c9210ee50357fa263587a7e2ee707133e"
+        },
+        {
+          "bytes": 29170,
+          "sha256": "6b84d55efa66d022f73fb6744a7c609e9b70dd9e35411da92fea844fbe70a9fc"
+        },
+        {
+          "bytes": 29772,
+          "sha256": "de50b38218ea7de2761ab619ee9acee7fa68bba51122484d4b1fb0a0176ee684"
+        },
+        {
+          "bytes": 17737,
+          "sha256": "c10882addbd6685645d13d8d8ff0f307cc059c5f60f04c5df4de47e7eae2c19f"
+        },
+        {
+          "bytes": 13179,
+          "sha256": "1b2dbf975197db88167ab7a1d1687673c8ede765a3bef0d1294ca42bc15b33cd"
+        },
+        {
+          "bytes": 14298,
+          "sha256": "020afc11a5adcbf3c45aafb82507dceae5f5fd356564200df65a5ca204223ff2"
+        },
+        {
+          "bytes": 6265,
+          "sha256": "a8e9e7b5da902d524d720543634c013b48e957181aa2ea358e1cdd6a9b4a2b4f"
+        },
+        {
+          "bytes": 9098,
+          "sha256": "1f03a5eda278eedb223c7a541292d5a89401ca9a6129277b3dedbd7725e6b417"
+        },
+        {
+          "bytes": 9107,
+          "sha256": "a08415152363fea4cbb4cc45bfdcbabf96263c3a21b888cba1ac8fba09303202"
+        },
+        {
+          "bytes": 14878,
+          "sha256": "16d205c2353e5e8cbb9c5f0eaaacf9872de1b3a8606bbe7c272e95409ba69702"
+        },
+        {
+          "bytes": 1060,
+          "sha256": "449293b8a56f97299b3eec85dbc03d397c79aa4021a1a58bbc4e488b31a10111"
+        },
+        {
+          "bytes": 3377,
+          "sha256": "24323e35550d67146e47e30dfb673dff446eb659f83a63e171b1f2689004d60b"
+        },
+        {
+          "bytes": 10286,
+          "sha256": "052d7a96c1376b6b39b4e4261e011881cb2e14ecb7f1eb0383d0a74052952ebd"
+        },
+        {
+          "bytes": 9674,
+          "sha256": "4830a9785ca942f8c2fc61d5e67b3e01e81f2eb82f5ed7af0a59e276623b4e1d"
+        },
+        {
+          "bytes": 9105,
+          "sha256": "4fc5cd156385dbc08e64522bbcbbd6865e68fbcc4ba25f30616b87869f578cbc"
+        }
+      ],
+      "purpose": "Previously reviewed archive manifest extension"
+    },
+    {
+      "basis": "Six existing manifests hashed; raw native records, captured source bodies and execution content not reopened",
+      "capture_source": {
+        "bytes": 17107,
+        "sha256": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8"
+      },
+      "capture_window": {
+        "after_exclusive": "2026-12-03T12:09:16Z",
+        "until_inclusive": "2026-12-03T12:46:17Z"
+      },
+      "manifests": [
+        {
+          "bytes": 50085,
+          "sha256": "0bd74f46f6cb657e8614ad0ee01f0eafa5b01a5257716a367963bfaf2480fcab"
+        },
+        {
+          "bytes": 26459,
+          "sha256": "0b118d1ec5d2de9db8ede6931a168cd1e73c32e38f231f9f9a18c65fac78c513"
+        },
+        {
+          "bytes": 44799,
+          "sha256": "b10158a07699ea50551c9e08bd26b81ee0550bc5831350e5fb2a75bd3b3936b7"
+        },
+        {
+          "bytes": 75921,
+          "sha256": "af63d64b743cf68aec8d3feeb648c7da49e4904d7be5448a889db92cb3cee379"
+        },
+        {
+          "bytes": 43586,
+          "sha256": "eaa88caee3d609871af06aaa49168103139496407ee17a29785681adbc23a081"
+        },
+        {
+          "bytes": 43624,
+          "sha256": "f07c2d21c5bb8537fae9f31c0e8cf9b3f3abc960b03db6697205dcb84b6926b3"
+        }
+      ],
+      "purpose": "Completed later archive manifest extension"
+    }
+  ],
+  "base_commit": "96c9bae9e8c364649ca3e2c232afb370f4f032d9",
+  "baseline_source_sha256": "de20475b5a74bcc92f8e0901f61a8e2cddd5c2d623989dd476819001778e4777",
+  "calibration_credit": 0,
+  "candidate_boundaries": {
+    "isolated_operation_source": {
+      "execution_status": "HELD_UNEXECUTED_REQUIRE_FRESH_BINDING_AFTER_SOURCE_PUBLICATION",
+      "hold_finding": {
+        "bytes": 4038,
+        "sha256": "015a0fd2eca59815b09704acb00bc01d557369e7b5a696a3b5d70aded6edd0b4"
+      },
+      "review": {
+        "bytes": 1595,
+        "sha256": "4d7b9ad21605f8af9084c67b179bfb93094ea6e77932ded5682c36119fc14348"
+      },
+      "sha256": "2149e3352afd6758d65048eacaa51dd352472983828e8b851b616333cdf23fd6"
+    },
+    "isolated_runtime_source": {
+      "actual_runtime_observation": null,
+      "review": {
+        "bytes": 1718,
+        "sha256": "0b0d417ce0a7e4bca7f870ae4844d2a7dc28b572e9dad5c00cdc56e54553a621"
+      },
+      "status": "DISABLED_SOURCE_ACCEPTED"
+    },
+    "private_package_metadata": {
+      "actual_freeze": null,
+      "members": 491,
+      "review": {
+        "bytes": 671,
+        "sha256": "05caf9f0244f23aaa1aaaa46baf2837eeee399f414f031b0e7fabcb58845e9f8"
+      },
+      "status": "PROSPECTIVE_METADATA_ACCEPTED"
+    }
+  },
+  "candidate_source_sha256": "35e255f9712333bb0c5dc3a2aed828b037ce57e683cf2699a7f9ae88390ce6ca",
+  "completed_engineering_checks": {
+    "focused": {
+      "receipt": {
+        "bytes": 2655,
+        "sha256": "7b5cd9209ee60f9b46a0ceb99ce8ecb9b36f94c848fc95f1d13c6302086ca038"
+      },
+      "source_sha256": "35e255f9712333bb0c5dc3a2aed828b037ce57e683cf2699a7f9ae88390ce6ca",
+      "status": "PASS",
+      "test_sha256": "7776722df99f23482ca42160da5b60374131bcb969c6fcebd9c4b814c3ef8773",
+      "tests": 53
+    },
+    "legacy_compatibility": {
+      "receipt": {
+        "bytes": 2438,
+        "sha256": "af6e9b0def21c904f0409b4500bf0ee16ccbae4512c874457daa18e7acd027ca"
+      },
+      "status": "PASS",
+      "tests": 123
+    },
+    "meaningful_contrasts": {
+      "batches": [
+        {
+          "cases": 11,
+          "producer": {
+            "bytes": 7350,
+            "sha256": "ab4e6abbdeb798264f6f83a0cab638dd43ecbb0fccf7288c2f7e6a5757165ef8"
+          },
+          "result": {
+            "bytes": 46396,
+            "sha256": "b523c704eb187ae5b16dbd0747195a372dbbec9b94e420c8e41763018a7a7dc5"
+          },
+          "scope": "synthetic sensitivity only",
+          "status": "EXPECTED_ASSERTION_FAILURES_CONFIRMED",
+          "test_sha256": "37b7cae5e78c851d5b3a9ed849051e928328c0add1c98ff1983e294726d1e9e4"
+        },
+        {
+          "cases": 2,
+          "producer": {
+            "bytes": 5683,
+            "sha256": "0e00e94a2d40817431c790a55c908b2e5f85eb3fa877836b5d0a5aac65ebd778"
+          },
+          "result": {
+            "bytes": 9799,
+            "sha256": "18fee59ef563174d66c6f1980f379e6b85ffd004fe397b30d55fb58ac283b315"
+          },
+          "scope": "synthetic sensitivity only",
+          "status": "EXPECTED_ASSERTION_FAILURES_CONFIRMED",
+          "test_sha256": "7776722df99f23482ca42160da5b60374131bcb969c6fcebd9c4b814c3ef8773"
+        }
+      ],
+      "cases": 13,
+      "lineage": "Eleven retained predecessor-file contrasts plus two final appended-test contrasts; no relabelled rerun.",
+      "status": "EXPECTED_FAILURES_CONFIRMED"
+    },
+    "offline_build": {
+      "receipt": {
+        "bytes": 1959,
+        "sha256": "83b1ad28224e0ab590439ef2868c418e79b7e28d4422bce281482d4085e80ff3"
+      },
+      "scope": "Build and selected source/test artifact correspondence; not comprehensive historical distribution privacy clearance",
+      "sdist_sha256": "0f63508294178e472d36d86a55235aad237e4bd1d721303846d36de54df556e1",
+      "snapshot": {
+        "bytes": 197061,
+        "sha256": "5db0396e6dda8c440c790919b2851b69ae858bd94a87547dd87e5ab84360f135"
+      },
+      "status": "PASS",
+      "wheel_sha256": "7357e22d0e64ef368ae15914c5943a6cf2fea00908dd51b8afcaf74b49a1f66b"
+    },
+    "repository_lint": {
+      "receipt": {
+        "bytes": 1262,
+        "sha256": "ee4767a3a2e7c847a566ed8c91e1fb9730bf2918513fda41fee9698d89dff7eb"
+      },
+      "scope": "src/edgemech, tests, scripts/adhoc; final test file",
+      "status": "PASS"
+    },
+    "shared_contracts": {
+      "files": 16,
+      "receipt": {
+        "bytes": 1814,
+        "sha256": "76edd6a1cc4354ea9996e81441bb44996d65e58b279f71e39f9bf4e1d6f7fc89"
+      },
+      "status": "PASS"
+    }
+  },
+  "date": "2026-12-03",
+  "final_full_suite": {
+    "attempt": "02",
+    "basis": "Exact terminal records and separately selected independent terminal review; no suite or process query by this producer.",
+    "before_after": "MATCH",
+    "canonical_files": 14,
+    "child_exit": 0,
+    "failed_tests": 0,
+    "finished_at_utc": "2026-12-03T12:48:21.195279+00:00",
+    "guard_source": {
+      "bytes": 12455,
+      "sha256": "a37619217f70ee3c36cec8627d405628795801ef79d21328db86dbd1871e9b73"
+    },
+    "independent_review": {
+      "bytes": 2742,
+      "sha256": "cdf9ec133dd8b7951b03b4e0885b528ec896b0b5c09482ca2485e25b97161cc2"
+    },
+    "inner_deadline_seconds": 7200,
+    "installed_files": 345,
+    "outer_short_auditor": false,
+    "parent_exit": 0,
+    "passed_subtests": 52,
+    "passed_tests": 3663,
+    "pytest_elapsed_seconds": 4450.32,
+    "skip_reason": null,
+    "skipped_tests": 1,
+    "source_files": 767,
+    "source_review": {
+      "bytes": 1867,
+      "sha256": "930865f45336031c3e816996f1a7d9f3fa5c0ff160a02067c2ae1bbd42939613"
+    },
+    "source_sha256": "35e255f9712333bb0c5dc3a2aed828b037ce57e683cf2699a7f9ae88390ce6ca",
+    "status": "PASS",
+    "status_basis": "Actual terminal records and exact independent terminal readback; no inferred result from progress.",
+    "supervisor_exit": 0,
+    "supervisor_source": {
+      "bytes": 15055,
+      "sha256": "f92011b19df244abc84fcd3e198f5b2fbb1e5482813e0ecb0af24de86f2fa872"
+    },
+    "terminal_independent_review_sha256": "cdf9ec133dd8b7951b03b4e0885b528ec896b0b5c09482ca2485e25b97161cc2",
+    "terminal_receipt_sha256": "a3092eb339eaa368eac2a1d47283a59c8ee8086399edfa0d265b9eb509947319",
+    "terminal_records": {
+      "CHILD-TERMINAL.json": {
+        "bytes": 1899,
+        "sha256": "9c403a0624ae7a3cc67241a32f1d01c64ef991674b6941f05e031b70bb5a7429"
+      },
+      "PARENT-TERMINAL.json": {
+        "bytes": 2470,
+        "sha256": "6d457bfbfba4f4941baf8f24e52f32715685d10b10b140523a5379c2443681bf"
+      },
+      "POST-GUARD.json": {
+        "bytes": 497335,
+        "sha256": "d57c21cdc03b840210433eca202693f095be0fb5625a02f1ae82450123844912"
+      },
+      "RESULT.json": {
+        "bytes": 503,
+        "sha256": "a3092eb339eaa368eac2a1d47283a59c8ee8086399edfa0d265b9eb509947319"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 7163,
+        "sha256": "ba2a89dde8f48793a8282dc3ff8e8c98aa61df2a505602278f8c5783accc358e"
+      }
+    },
+    "test_sha256": "7776722df99f23482ca42160da5b60374131bcb969c6fcebd9c4b814c3ef8773"
+  },
+  "independent_reviews": {
+    "final_suite_source": {
+      "bytes": 1867,
+      "sha256": "930865f45336031c3e816996f1a7d9f3fa5c0ff160a02067c2ae1bbd42939613"
+    },
+    "operation_source": {
+      "bytes": 1595,
+      "sha256": "4d7b9ad21605f8af9084c67b179bfb93094ea6e77932ded5682c36119fc14348"
+    },
+    "package_policy": {
+      "bytes": 1683,
+      "sha256": "d87b5b5592b7a1102283cb8d81ae098958c7b1e2b03c859868174cdd39dd1fc5"
+    },
+    "package_summary": {
+      "bytes": 671,
+      "sha256": "05caf9f0244f23aaa1aaaa46baf2837eeee399f414f031b0e7fabcb58845e9f8"
+    },
+    "publication_build": {
+      "bytes": 2409,
+      "sha256": "4b5450277815921ed0bd08bf37145ea9af6070202cf72bbfb4f7145f2a982f1b"
+    },
+    "regression_final": {
+      "bytes": 2669,
+      "sha256": "dc6e854919246eb5aa7ab7908726af7cfd22b967a6f5f8024a66aae48edf1b8e"
+    },
+    "regression_predecessor": {
+      "bytes": 4183,
+      "sha256": "858775a0bf985e62f0f1a0f1ad15240f63f2404dc0fd97c428033d3760aaf0f5"
+    },
+    "runtime_source": {
+      "bytes": 1718,
+      "sha256": "0b0d417ce0a7e4bca7f870ae4844d2a7dc28b572e9dad5c00cdc56e54553a621"
+    },
+    "source": {
+      "bytes": 3288,
+      "sha256": "54c4214be1f4f991dbd5f3f68700bc19b491f740ab50cc4b1e188e87ee358a09"
+    }
+  },
+  "input_scope": "Synthetic regression source/tests plus separately identified retained-source diagnostics, current provider verification, selected library publication and associated metadata controls; no transfer of scientific approval.",
+  "issue_228_batch": {
+    "date": "2026-12-03",
+    "inputs": "Exact candidate source/tests, retained successful short/build receipts, synthetic contrast results, scoped independent source/data reviews and read-only state capture.",
+    "outputs": "Private proposals for this public plan and implementation record; existing guarded checkout untouched.",
+    "purpose": "Make the bounded engineering helper and capture provenance reviewable without publishing private operational or scientific records."
+  },
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "native_admission": false,
+  "old_sources_and_outcomes": "Preserved under their original identities; no retrospective restamping.",
+  "output_scope": "Prospective source, offline tests and protocol plan; no changed live reviewer or canonical artifact.",
+  "private_execution_provenance": "Hash-only mappings identify exact retained producer/result bytes. Private files are not made public, public maintained predecessors are not substituted for private executed sources, and disabled candidates are not reported as executions. No full historical Git or artifact-content sanitization claim.",
+  "producer_result_mappings": [
+    {
+      "producer": {
+        "bytes": 3043,
+        "sha256": "ab04fe484d926d3e734c203c677962d7ae20ac9b0071d106b44b26edf1d26a62"
+      },
+      "producer_visibility": "private_exact_executed",
+      "purpose": "focused final synthetic tests",
+      "results": [
+        {
+          "bytes": 2655,
+          "sha256": "7b5cd9209ee60f9b46a0ceb99ce8ecb9b36f94c848fc95f1d13c6302086ca038"
+        }
+      ]
+    },
+    {
+      "producer": {
+        "bytes": 17107,
+        "sha256": "e37757f8a64333163c623481fc0e7a8794e5376608596d65ebb193b3fb3c32e8"
+      },
+      "producer_visibility": "public_maintained_exact_executed",
+      "purpose": "legacy compatibility, contracts, final lint and offline build/snapshot",
+      "results": [
+        {
+          "bytes": 2438,
+          "sha256": "af6e9b0def21c904f0409b4500bf0ee16ccbae4512c874457daa18e7acd027ca"
+        },
+        {
+          "bytes": 1814,
+          "sha256": "76edd6a1cc4354ea9996e81441bb44996d65e58b279f71e39f9bf4e1d6f7fc89"
+        },
+        {
+          "bytes": 1262,
+          "sha256": "ee4767a3a2e7c847a566ed8c91e1fb9730bf2918513fda41fee9698d89dff7eb"
+        },
+        {
+          "bytes": 1959,
+          "sha256": "83b1ad28224e0ab590439ef2868c418e79b7e28d4422bce281482d4085e80ff3"
+        },
+        {
+          "bytes": 197061,
+          "sha256": "5db0396e6dda8c440c790919b2851b69ae858bd94a87547dd87e5ab84360f135"
+        }
+      ]
+    },
+    {
+      "producer": {
+        "bytes": 7350,
+        "sha256": "ab4e6abbdeb798264f6f83a0cab638dd43ecbb0fccf7288c2f7e6a5757165ef8"
+      },
+      "producer_visibility": "private_exact_executed",
+      "purpose": "synthetic contrast batch",
+      "results": [
+        {
+          "bytes": 46396,
+          "sha256": "b523c704eb187ae5b16dbd0747195a372dbbec9b94e420c8e41763018a7a7dc5"
+        }
+      ]
+    },
+    {
+      "producer": {
+        "bytes": 5683,
+        "sha256": "0e00e94a2d40817431c790a55c908b2e5f85eb3fa877836b5d0a5aac65ebd778"
+      },
+      "producer_visibility": "private_exact_executed",
+      "purpose": "synthetic contrast batch",
+      "results": [
+        {
+          "bytes": 9799,
+          "sha256": "18fee59ef563174d66c6f1980f379e6b85ffd004fe397b30d55fb58ac283b315"
+        }
+      ]
+    },
+    {
+      "candidate_supervisor_execution_by_producer": false,
+      "producer": {
+        "bytes": 12982,
+        "sha256": "1582f469d3c6b5e8d898df0c82926f5f29dea4910d0ddcd52f3a178a76504620"
+      },
+      "producer_visibility": "private_exact_executed_metadata_only",
+      "purpose": "disabled final-suite successor metadata preparation",
+      "results": [
+        {
+          "bytes": 10098,
+          "sha256": "f8f50204886ca3deb22479ee91572c93e63b6411033a0fa599f5818b4cd898e5"
+        }
+      ]
+    },
+    {
+      "candidate_supervisor_execution_by_producer": false,
+      "producer": {
+        "bytes": 5047,
+        "sha256": "aebd6ec8a6e5fef833427d7ec4c74fe8c99b1bfb7dad361808f4273e4610b909"
+      },
+      "producer_visibility": "private_exact_executed_metadata_only",
+      "purpose": "logical-interpreter header correction metadata preparation",
+      "results": [
+        {
+          "bytes": 15243,
+          "sha256": "6e3676467a67f91f8b0f2fee72cb96cc639eba7917bafd4dcc32324c3e966b78"
+        }
+      ]
+    },
+    {
+      "producer": {
+        "bytes": 15028,
+        "sha256": "e98eb2bb77d9879d71666c48d57ea2ce2a1c92fd71a5de20d048a0812f45e59c"
+      },
+      "producer_visibility": "private_exact_executed_read_only",
+      "purpose": "actual isolated owner/prestate/environment capture",
+      "results": [
+        {
+          "bytes": 663824,
+          "sha256": "420d888637cfd86915f92cbb80616ee9bd93c8847a6c93818d1827fdc626bee9"
+        },
+        {
+          "bytes": 4810,
+          "sha256": "d53f19ef700b407aef0b953a9ff2c8c590f849384caadc50ac68a192e7e00a37"
+        },
+        {
+          "bytes": 2247,
+          "sha256": "90416c5f9bc88f6a60b0cd9a2135cfc96e3351a04e74a5ff9d64d3aff82fb9fa"
+        },
+        {
+          "bytes": 2161002,
+          "sha256": "c2e43d80200f2ad90aea619ae90be565d5dcb9f3ca36dc0f4614fd847610b472"
+        }
+      ],
+      "runtime_imports": 0,
+      "target_writes": 0
+    },
+    {
+      "producer": {
+        "bytes": 20735,
+        "sha256": "0014d865a2c9ca88b407db60787806d7509edafefb5b6f8c98befeb690bee2d4"
+      },
+      "producer_visibility": "private_exact_executed_read_only",
+      "purpose": "public-patch/base/build retained readback",
+      "results": [
+        {
+          "bytes": 98414,
+          "sha256": "d0799a4c762ad2a512e21e1e42ca7b1bb4a956b98acf208185171cfa1ce11904"
+        },
+        {
+          "bytes": 2409,
+          "sha256": "4b5450277815921ed0bd08bf37145ea9af6070202cf72bbfb4f7145f2a982f1b"
+        }
+      ]
+    },
+    {
+      "implementation_digest": "external handoff only; omitted here to avoid a self-referential digest",
+      "producer": {
+        "bytes": 19950,
+        "sha256": "3e7688fc1ef082760cb9491452ecf57c42bdadfc58310645dc93422af95e1266"
+      },
+      "producer_visibility": "private_exact_executed_metadata_only",
+      "purpose": "this bounded public narrative/provenance proposal",
+      "results": [
+        {
+          "bytes": 5122,
+          "sha256": "ce40326f1b7dfea0b4812ac4c407480ecdf9412a0f6a939dcda2d054ce17a7bf"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Exact preserved result/audit; no suite terminal or intake execution",
+      "operation_kind": "metadata_control",
+      "producer": {
+        "bytes": 21539,
+        "sha256": "d9672223045e6a8318323c2b6a4f03a2659e0125c77a721008e152882c871eb9"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Dated coordinator checkpoint",
+      "results": [
+        {
+          "bytes": 19579,
+          "sha256": "7f1747b1e169a62f2afe455b2ecd70d73e97233c7da465a48d71a26c41e1b347"
+        },
+        {
+          "bytes": 1449,
+          "sha256": "4a9d6b847561bd2c65a236932815e4e80b1d6855d950ab9a25dc06b275fdaea7"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Exact preserved result/audit; no suite terminal or intake execution",
+      "operation_kind": "metadata_control",
+      "producer": {
+        "bytes": 11533,
+        "sha256": "91cab61885597857b13ca8937ccb5372be7d3cef26a05be7a821aa3532ebe480"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Import-concurrency hold disposition",
+      "results": [
+        {
+          "bytes": 7563,
+          "sha256": "2cab022a37d4a1f5132d4161b0121a1766e68272bffe3a5d5e101db2814b63d6"
+        },
+        {
+          "bytes": 1789,
+          "sha256": "681acc6e06acd41fdd8bc5d191b2ca9a4c9963c6d7a4b82d3c0c515cb018e902"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Actual completed command output; dated continuity only",
+      "operation_kind": "metadata_control",
+      "producer": {
+        "bytes": 18278,
+        "sha256": "11e1c59bd9c1bce2025fd8d3bf8d1994a93c3651e284a7606d25c08674ac396a"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Completed continuation checkpoint 92",
+      "results": [
+        {
+          "bytes": 21383,
+          "sha256": "ef0a8f6d7f9997e07dfe8ebc9810214c241496387e2be38c1148a0dd125d9d96"
+        },
+        {
+          "bytes": 1847,
+          "sha256": "2c03a1c4089854270306418f72d913a5429aff2831aae1a75ee8a9fdaf27186b"
+        },
+        {
+          "bytes": 2222,
+          "sha256": "9c2ca93a3af4916f4d6071e9adb2776de990a95e80fb92a8e7ef2e8ecc70dab1"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Actual completed command output; dated continuity only",
+      "operation_kind": "metadata_control",
+      "producer": {
+        "bytes": 19459,
+        "sha256": "c3606ae78f41b5cad92319c45c2752f62eede17e832c4944757c9f4955871287"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Completed continuation checkpoint 93",
+      "results": [
+        {
+          "bytes": 26345,
+          "sha256": "6e682f691aa7479701603bc0c79590f526bf6ce0c4f0636faa5f9a63a877db68"
+        },
+        {
+          "bytes": 1872,
+          "sha256": "fcbe62f5d90fdfe2b1398a6793d76f7624f153a18d459996a21fcb327c054345"
+        },
+        {
+          "bytes": 1461,
+          "sha256": "cf682b68b0298d011a9bf270c98f178b9239860ba6b4297f2b9e47262fdeb091"
+        }
+      ]
+    },
+    {
+      "candidate_receiver_executed": false,
+      "evidence_basis": "Retained source and saved metadata handoff; actual receiver remains unissued",
+      "operation_kind": "prospective_control_preparation",
+      "producer": {
+        "bytes": 32835,
+        "sha256": "08af7707b0b10def979b205ce6fbabcda46a30ed2542cfd601ced5cd82295505"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Prospective formal-transition and policy-contract mapping",
+      "results": [
+        {
+          "bytes": 4541,
+          "sha256": "10207a4c529bb002a86a87b279ad8049133a979aea80877c75a767af5c9f0570"
+        },
+        {
+          "bytes": 18583,
+          "sha256": "38b21e20e8f958cb45025e5ccbb91dca888254ee83a09872e9d038f7003cf8f4"
+        },
+        {
+          "bytes": 21741,
+          "sha256": "26fd8716c981a7fa950c05142c76596cae1e98e2a4382a8fb5104bf86a371dd8"
+        },
+        {
+          "bytes": 36217,
+          "sha256": "4e65cb5de7d8614d5a34e451407d08afe92b14850308af33697e1c3acecc0282"
+        },
+        {
+          "bytes": 4804,
+          "sha256": "ddfff84411b7bc085846e79f86309557f8b7b118b1b3eb6e7d70116630da1ffa"
+        }
+      ]
+    },
+    {
+      "candidate_receiver_executed": false,
+      "evidence_basis": "Retained source and saved metadata handoff; actual receiver remains unissued",
+      "operation_kind": "prospective_control_preparation",
+      "producer": {
+        "bytes": 27167,
+        "sha256": "4f0046e6b329e5c97d5223c75bfa4b16263d024f60de615fb7ad0ef292ae9400"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Prospective qualification bindings",
+      "results": [
+        {
+          "bytes": 2881,
+          "sha256": "59db43f7eb1b22a150c263e8e34c7e583fa82d6aa78b685079e484ac109001d5"
+        },
+        {
+          "bytes": 17148,
+          "sha256": "0212b07d36968881b6998c8319d867fe2a97821125271cffa2b0862407ff49cd"
+        },
+        {
+          "bytes": 881,
+          "sha256": "aa4bb85c3739de80699881cef33aeb0a603dcbd9135a5e1e59637e9e67b23564"
+        },
+        {
+          "bytes": 34326,
+          "sha256": "c7b79fa2d8041d92212ff35d95db05d87bd9a0d012069af95e5ec1f9207cc674"
+        },
+        {
+          "bytes": 1930,
+          "sha256": "9cd612e4c31eaaf113a7c86206371b51f5e0ea09af9bd51ea800370771086708"
+        }
+      ]
+    },
+    {
+      "candidate_receiver_executed": false,
+      "evidence_basis": "Retained source and saved metadata handoff; actual receiver remains unissued",
+      "operation_kind": "prospective_control_preparation",
+      "producer": {
+        "bytes": 14213,
+        "sha256": "fa2150eccd3cc6182f8e441d9f49222fc2821f0e0425bdace9d5ede39428008c"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Disabled qualification wrapper specialization",
+      "results": [
+        {
+          "bytes": 3727,
+          "sha256": "0f4cac84e2d8748901cf69a5439154b718b9f1c57510da078b5c584c0c0911be"
+        },
+        {
+          "bytes": 11519,
+          "sha256": "9b64db3e115071383d167f12f2a9b58c407c7e340e2da702abeabbfd1bec4b8b"
+        },
+        {
+          "bytes": 9061,
+          "sha256": "002a64c82a960c658bf0a9aec4b796653bdc5e557165dc2bf76ff82ecf548787"
+        },
+        {
+          "bytes": 67911,
+          "sha256": "75df8e014f21ac0178d405b16c3cd8a974a6d03d37bf1817808c88313cb4ce4c"
+        },
+        {
+          "bytes": 1361,
+          "sha256": "2178e9faff7feaa4883138069f4762e4550618d7ea3b0facb4aa0860dbf4f025"
+        }
+      ]
+    },
+    {
+      "candidate_receiver_executed": false,
+      "evidence_basis": "Retained source and saved metadata handoff; actual receiver remains unissued",
+      "operation_kind": "prospective_control_preparation",
+      "producer": {
+        "bytes": 15509,
+        "sha256": "faf277a00c9ebcdbfcd7af681e60d1068b1bf3d4bc520f68399d2579f4d82519"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Prospective exposed mechanical executor binding",
+      "results": [
+        {
+          "bytes": 2435,
+          "sha256": "e4dc0973dc361b294a948185d8d65fea55fd94e0018e148cb612fab7c611066f"
+        },
+        {
+          "bytes": 14185,
+          "sha256": "f465c00180c5af9f6fabcf383514c373f51cd395f6f8ec636d65e4ee8a5bcb50"
+        },
+        {
+          "bytes": 1753,
+          "sha256": "76d163279a50312020f4dc6ec77f5c4780663edf8e24af7a59e8b1df433e3885"
+        }
+      ]
+    },
+    {
+      "candidate_receiver_executed": false,
+      "evidence_basis": "Retained source and saved metadata handoff; actual receiver remains unissued",
+      "operation_kind": "prospective_control_preparation",
+      "producer": {
+        "bytes": 17855,
+        "sha256": "18f64f1edf1b32e733b5a88970cf9d79d0fb7f02327bf79dc0c3acde51f5400e"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Unissued source-specific role-draft preparation",
+      "results": [
+        {
+          "bytes": 3605,
+          "sha256": "383de22feddcfc3f623ee3f52ce02cc6ec1ab4599db829f6b01afabb156c9eab"
+        },
+        {
+          "bytes": 3350,
+          "sha256": "42f353d5d12e75688f825215e7f25caef69bc82b70544817607b9a6b5ccdb10b"
+        },
+        {
+          "bytes": 6733,
+          "sha256": "95945faaa3fba4705f3bb8c80d0f50cb6336f5d942d33f11ea63f8cf7d9fb87f"
+        },
+        {
+          "bytes": 10499,
+          "sha256": "b98630c90a61a4ac5d200d1c706665d91b8323ade547400840d90718550edea5"
+        },
+        {
+          "bytes": 2202,
+          "sha256": "3ef44deb3f173b77d5505be378423d1ff73e966d5c841ddcf95b3ec8e103f8dd"
+        }
+      ]
+    },
+    {
+      "candidate_replayed_by_mapped_diagnostic": false,
+      "evidence_basis": "Retained derivation handoff; no transfer of old bridge replay",
+      "operation_kind": "private_data_preparation",
+      "producer": {
+        "bytes": 8641,
+        "sha256": "40b48f808b15bcf04356c99329510923341fe483a5d25feae9c469e5efacfa66"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Current serialized identifier-bridge derivation",
+      "results": [
+        {
+          "bytes": 7451,
+          "sha256": "f6004fd3778056aa60a67a2e85c937dc655296a657b2497e912984a63f9e25ba"
+        },
+        {
+          "bytes": 495,
+          "sha256": "0f7fd7cac84bc1b3972e027ecf50410de8fc221e2dab724f3f81d0698b7ac2e6"
+        },
+        {
+          "bytes": 9425,
+          "sha256": "bad0d052ab0af9b8c8c9c99ec601ca14580024c95936d20bfc39890f33210bd2"
+        },
+        {
+          "bytes": 5154,
+          "sha256": "50c82656f3acf2a84d9895057a9f33cac5c8412a67d7fb904c4ed0d82616479f"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Exact independently retained outcome; not an offline regression test or qualification",
+      "exit_code": 2,
+      "operation_kind": "pure_api_diagnostic",
+      "producer": {
+        "bytes": 11444,
+        "sha256": "cbfcc2633794c9be979fe9da520e1459225bf594b2fdeaf8ae49d743b53a912c"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Pure identifier-source diagnostic: preflight",
+      "qualification_or_native_calls": 0,
+      "results": [
+        {
+          "bytes": 27892,
+          "sha256": "0bdfc83acca136039e3ed1a29d933925bbf49555594653d326d2c3d20b608aba"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Exact independently retained outcome; not an offline regression test or qualification",
+      "exit_code": 2,
+      "operation_kind": "pure_api_diagnostic",
+      "producer": {
+        "bytes": 11745,
+        "sha256": "ef927513b6b2d7b5b25a0a6f232484d271ebdac5b4bfea29e3fc607963c19c38"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Pure identifier-source diagnostic: import",
+      "qualification_or_native_calls": 0,
+      "results": [
+        {
+          "bytes": 69716,
+          "sha256": "f515b8468ebe3835c4e4232a3ef2bdf7b15aa00694de977d3f70ddb0a942e6d2"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Exact independently retained outcome; not an offline regression test or qualification",
+      "exit_code": 0,
+      "operation_kind": "pure_api_diagnostic",
+      "producer": {
+        "bytes": 13499,
+        "sha256": "418571d31a31d9b706ff3f4341c6ed025abb523174bb8637214d83a477f4973e"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Pure identifier-source diagnostic: completed",
+      "qualification_or_native_calls": 0,
+      "results": [
+        {
+          "bytes": 131932,
+          "sha256": "e94f8d9afff090b8b4852ad3ee8ef152b1b541808080ccaa393930e156c7b7fc"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Saved independent source-first readback; no new network, replay or native operation",
+      "operation_kind": "independent_retained_readback",
+      "producer": {
+        "bytes": 19231,
+        "sha256": "6b2b0952c13262010f21de131eae223b017252646cccf837fe0a2d22297ad3f1"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Saved pure diagnostic result review",
+      "results": [
+        {
+          "bytes": 55373,
+          "sha256": "a768f4161fdb51c0cdadcf385dcb26f70220c906c19907ac84fa7a6868e1042d"
+        },
+        {
+          "bytes": 2884,
+          "sha256": "b419f0e4123c87ea1c261b4c75c663ed26dc601a3b3f837b33984f55b5872a22"
+        },
+        {
+          "bytes": 2720,
+          "sha256": "c67d0caf35186d62cb3727135f391be07053ff21376459a799cca942c8cd3fd1"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Saved independent source-first readback; no new network, replay or native operation",
+      "operation_kind": "independent_retained_readback",
+      "producer": {
+        "bytes": 18187,
+        "sha256": "0e86c6d0185ff291aa9d7944677c047bb3c5b5b7280edd6e72e38c2e3dd8bf29"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Current provider response review",
+      "results": [
+        {
+          "bytes": 22841,
+          "sha256": "78d7563eb4d7defd770f96822531670175f0fac3b308f842ab79872fe48fc6e5"
+        },
+        {
+          "bytes": 3006,
+          "sha256": "80c6657a1bae9b9bbc658133b0485f795f42c05b7fade39c341b85dd5bc810de"
+        },
+        {
+          "bytes": 2458,
+          "sha256": "f6c2e55d1bd4b0bfaa3d2c28b87159d1d9f905f305f3eadbf00607a4c60e58f0"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Saved independent source-first readback; no new network, replay or native operation",
+      "operation_kind": "independent_retained_readback",
+      "producer": {
+        "bytes": 15758,
+        "sha256": "7f02ea044165d46f45c43955d19ce207975a0f402075c67dae93ce4fd95b2c57"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Selected library publication review",
+      "results": [
+        {
+          "bytes": 31536,
+          "sha256": "f867be7f901849e73de133dd721db3d88bc1469b312e7e6819fe2314727ee1c9"
+        },
+        {
+          "bytes": 2365,
+          "sha256": "94d58991048a8c6cb63d44e3bdb8cb0010c27a7ce9644e282ff7542828b8ba1e"
+        },
+        {
+          "bytes": 2824,
+          "sha256": "d9eb0f78cb914e8bd758c1e620422a0745f67cb323629902be8724b2d067cee9"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "One completed bounded HTTPS request; separate from source regression tests",
+      "historical_acquisition_repaired": false,
+      "network_attempts": 1,
+      "operation_kind": "network_provider_verification",
+      "producer": {
+        "bytes": 9888,
+        "sha256": "ad55cfba5ad506ee33cb20e3f6da4488d4999c6776552284640eab8a3ca1c69a"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Current public provider response verification",
+      "results": [
+        {
+          "bytes": 2014,
+          "sha256": "dfd7827316ddaba4921eb2d3cf1da5beb021785f723c8ede9eee57d3ebd2624f"
+        },
+        {
+          "bytes": 5130,
+          "sha256": "22f8270e2f779acd4c63d1c77a91ba3f9c175db638e8763158ca33bce2d0a22b"
+        },
+        {
+          "bytes": 1227,
+          "sha256": "19bf8059c6114f3ad6361bc8731af4d13d231b73967a6b2684d72596fba77242"
+        },
+        {
+          "bytes": 2259,
+          "sha256": "f7a670fbe807df8fb748e16daa58d9cf07484c4a0c3d2327bdc0aa057012d0a2"
+        },
+        {
+          "bytes": 450,
+          "sha256": "f5df0bf8975c82feeca4724429c97c517ac00c0fa913ba1ab85efbde6a7ed00e"
+        },
+        {
+          "bytes": 1369,
+          "sha256": "a8b792787c9f7eed8bef59f7473c45ce7598496f984d261370e368f74125ed56"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Stable local selected record/receipt snapshots; old record preserved",
+      "operation_kind": "local_publication_readback",
+      "producer": {
+        "bytes": 12780,
+        "sha256": "2f058ed33186e1d4fc7ffab20c390570f1b3788e3da731f20c8ae2321fc7693d"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Retained selected library publication snapshots",
+      "results": [
+        {
+          "bytes": 8031,
+          "sha256": "f9d06983a874212b9eb1a2c66214267d901c4cfae94e0d9c5ddebbef4aa2b65a"
+        },
+        {
+          "bytes": 14521,
+          "sha256": "15e84a6dadeeca4257d3333829d2e3d30105f236df68f983708a7b1786534632"
+        },
+        {
+          "bytes": 857,
+          "sha256": "ef71de919b95c13182148c99140af57e650131ce210d6254422391bbd0798e54"
+        },
+        {
+          "bytes": 286,
+          "sha256": "b8897e891744b8292c4ec99e3b2caf3c950debd592e5554864769ac8d83fc0ac"
+        },
+        {
+          "bytes": 815,
+          "sha256": "f387f55d7bf9c29cbb65bffa95b3f807d8cc7a02bf562825efc64b2f5fe337c1"
+        }
+      ]
+    },
+    {
+      "evidence_basis": "Exact completed CLI audit/stdout and selected receipt; command executable digest not supplied",
+      "operation_kind": "network_library_publication",
+      "producer": null,
+      "producer_visibility": "maintained_command_exact_executable_digest_not_captured",
+      "purpose": "Maintained artifact ingestion and selected publication",
+      "remote_reverification_by_review": false,
+      "results": [
+        {
+          "bytes": 1967,
+          "sha256": "604b8be8b85db5fe3d59c45ade41eb605f1bc89d61868b5eb1b918f9efae1fe7"
+        },
+        {
+          "bytes": 923,
+          "sha256": "0aba63d462350681318217005aba99b3243907a303a985e3fef0381ea8277c28"
+        },
+        {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 857,
+          "sha256": "ef71de919b95c13182148c99140af57e650131ce210d6254422391bbd0798e54"
+        },
+        {
+          "bytes": 286,
+          "sha256": "b8897e891744b8292c4ec99e3b2caf3c950debd592e5554864769ac8d83fc0ac"
+        }
+      ],
+      "selected_record_reason": "verified",
+      "selected_record_status": "shared"
+    },
+    {
+      "evidence_basis": "Terminal result mapping reuses independent review; no suite rerun",
+      "operation_kind": "offline_full_suite",
+      "producer": {
+        "bytes": 15055,
+        "sha256": "f92011b19df244abc84fcd3e198f5b2fbb1e5482813e0ecb0af24de86f2fa872"
+      },
+      "producer_visibility": "private_retained_exact_bytes",
+      "purpose": "Completed final full-suite terminal evidence",
+      "results": [
+        {
+          "bytes": 503,
+          "sha256": "a3092eb339eaa368eac2a1d47283a59c8ee8086399edfa0d265b9eb509947319"
+        },
+        {
+          "bytes": 1899,
+          "sha256": "9c403a0624ae7a3cc67241a32f1d01c64ef991674b6941f05e031b70bb5a7429"
+        },
+        {
+          "bytes": 2470,
+          "sha256": "6d457bfbfba4f4941baf8f24e52f32715685d10b10b140523a5379c2443681bf"
+        },
+        {
+          "bytes": 497335,
+          "sha256": "d57c21cdc03b840210433eca202693f095be0fb5625a02f1ae82450123844912"
+        },
+        {
+          "bytes": 7163,
+          "sha256": "ba2a89dde8f48793a8282dc3ff8e8c98aa61df2a505602278f8c5783accc358e"
+        },
+        {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 2742,
+          "sha256": "cdf9ec133dd8b7951b03b4e0885b528ec896b0b5c09482ca2485e25b97161cc2"
+        }
+      ],
+      "source_tests_changed": false
+    }
+  ],
+  "production_credit": 0,
+  "proposal_document_sha256": "a28fbf6015d5b9b0681d3700fc5e21b4845c96d27ba7a52e2c0f25aacfddb462",
+  "publication_integration": {
+    "addendum": {
+      "bytes": 27399,
+      "sha256": "24475d291398e963462d3944e0921f053e196eef51f353645117fee0956af8fd"
+    },
+    "archive_coverage_complete": false,
+    "baseline": {
+      "bytes": 14241,
+      "sha256": "f7d7ce2deec6a60cc43640b550cf09887bf164e93a27b4ebabebb6f603a3f433"
+    },
+    "baseline_review": {
+      "bytes": 1750,
+      "sha256": "c2e5fcf55c66387573ab6aac9e98d758a3df71e6f8d39d4a5a80ef4c173ad156"
+    },
+    "new_metadata_present_in_old_suite_collection": false,
+    "new_metadata_present_in_prior_build_snapshot": false,
+    "producer": {
+      "bytes": 31107,
+      "sha256": "6e45fb65997dad66bc8b55155a38f858fa63572bb2bbf9c4f044232a7274b4bc"
+    },
+    "root_publication_issued": false
+  },
+  "purpose": "Represent an assessed publication-text availability limit with fully replayed nonpaper context in the prospective role-union successor.",
+  "scientific_approval": false,
+  "source": "src/edgemech/occurrence_review_v4.py",
+  "supervision_lineage": {
+    "private_specialized_successor": {
+      "bytes": 15055,
+      "sha256": "f92011b19df244abc84fcd3e198f5b2fbb1e5482813e0ecb0af24de86f2fa872"
+    },
+    "public_maintained_predecessor": {
+      "bytes": 15578,
+      "sha256": "4b2c7afffe96e2eb691369f1e2262bee39b0082a2b901c2ab535027f30d9551a"
+    },
+    "relationship": "child_with_scope and cleanup behavior retained; current input/receipt guards and measured counts specialized. Public predecessor is not relabelled as the exact private invocation source."
+  },
+  "validation_status": "Completed focused, legacy compatibility, contracts, final lint, synthetic contrasts, offline build and independently reviewed final full suite."
+}
