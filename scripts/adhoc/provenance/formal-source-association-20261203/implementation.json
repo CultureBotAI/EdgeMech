@@ -1,0 +1,634 @@
+{
+  "base_commit": "1fe60c10ac4d91dad3f14d600f2b24c7cf1be730",
+  "candidate_sources": {
+    "scripts/adhoc/author_science_context_review_20261202.py": {
+      "bytes": 16858,
+      "sha256": "3600c08e0ca17041a8c1debb18c1c5a5e021d9e4218f8d6d403dc5f52f5e13f3"
+    },
+    "scripts/adhoc/scientific_review_context_binding_20261202.py": {
+      "bytes": 62290,
+      "sha256": "02d9c3f08d676055f9cdd4ace8555df41c0371d138f60c6793e7b86cab7d2e86"
+    },
+    "scripts/adhoc/seal_scientific_context_initial_20261202.py": {
+      "bytes": 24495,
+      "sha256": "30b6edeff0b069880337470610d778a051bf1bef38b0b407457935600b2c7787"
+    },
+    "tests/test_formal_source_association.py": {
+      "bytes": 25322,
+      "sha256": "d7b1f11471cb1e0c27a362b386ed31990a3c267aace99ba269c605e5088d0508"
+    },
+    "tests/test_formal_source_seal_projection.py": {
+      "bytes": 14910,
+      "sha256": "5808a2c47679a9ca9f65cd3c081f88408bebfa47324c042fdb1c5098d6d99271"
+    }
+  },
+  "date": "2026-12-03",
+  "formal_input_release": false,
+  "historical_git_sanitization_claimed": false,
+  "initial_provenance_sha256": "4ef3bba85d7ea43770f4ede66bd8dde98bdff0ccc1fa3ea39a2a07edd23cbb33",
+  "inputs": {
+    "receiver_before_sha256": "f6186b76d8a52aa0ed20f5f4cfdb840be027d9e864ae4b47f57d1f6d31fd147e",
+    "root_selection_sha256": "7936667b009b555f5bcc6de9fed94a90fd77d8cfc7ffa116c69832f109b7bb36",
+    "selected_source_plan_sha256": "568b847f88ed2a0e24d4032d0c4c0cd550b4defd4dd8621550c70486655d9d4d",
+    "tests_before_sha256": "a202921307d7bdad44e84c6cf0397938a706b16841f6f99a1f20b12e5d8d902c"
+  },
+  "live_campaign_calls": 0,
+  "native_admission": false,
+  "plan_sha256": "0652e00566cd5f02317767fbbb454bcdbcfc03e523a964912eb88ad1a21c476c",
+  "pre_terminal_validation": {
+    "build": null,
+    "complete_suite": null,
+    "contracts": null,
+    "focused": {
+      "passed": 165,
+      "receipt": {
+        "bytes": 1837,
+        "sha256": "5e6f2d87f73222a259771db0ae1631dc79e66602418275f2810959b0c3d22bf5"
+      }
+    },
+    "independent_final_review": null,
+    "lint": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 903,
+        "sha256": "3c24537bf2dbf92ab4d8e4808630ed16d17f18ebb9cd20b51a947bcdbd610396"
+      }
+    },
+    "predecessor_contrasts": {
+      "passed": 3,
+      "receipt": {
+        "bytes": 1089,
+        "sha256": "caaf830060abaff9ddcd666cfffb20035f599ec09a8aeea4576612d02f7c4db0"
+      }
+    },
+    "retained_lifecycle_predicates": {
+      "passed": 13,
+      "receipt": {
+        "bytes": 4044,
+        "sha256": "1b6ff8edefdb3df77b70bd9b7c75285e57693007a0ab1c5838af7ad3c4a9216f"
+      },
+      "scope": "extracted exact conditions only; no complete lifecycle operation"
+    },
+    "sealer_guard_predecessor_contrast": {
+      "passed": 1,
+      "receipt": {
+        "bytes": 1087,
+        "sha256": "67bceca0f1cc6a609f7f3b7506014fbe14e378e3cfdd7eccd75e97315436983a"
+      }
+    }
+  },
+  "predecessor_validation": {
+    "build": null,
+    "complete_suite": null,
+    "contracts": null,
+    "focused": {
+      "passed": 155,
+      "receipt": {
+        "bytes": 1837,
+        "sha256": "3d4ca1a00fac5df610cb4abf568058acb7c4e012849cde37aee27bf51a882625"
+      }
+    },
+    "independent_final_review": null,
+    "lint": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 903,
+        "sha256": "e1752befbff025030b166f00cb254af9da16474ed7b6b5346e28f1995e354df9"
+      }
+    },
+    "predecessor_contrasts": {
+      "passed": 3,
+      "receipt": {
+        "bytes": 1089,
+        "sha256": "caaf830060abaff9ddcd666cfffb20035f599ec09a8aeea4576612d02f7c4db0"
+      }
+    },
+    "retained_lifecycle_predicates": {
+      "passed": 13,
+      "receipt": {
+        "bytes": 4044,
+        "sha256": "1b6ff8edefdb3df77b70bd9b7c75285e57693007a0ab1c5838af7ad3c4a9216f"
+      },
+      "scope": "extracted exact conditions only; no complete lifecycle operation"
+    }
+  },
+  "private_binder_source_review": {
+    "actual_application": null,
+    "actual_new_bindings": null,
+    "binder": {
+      "bytes": 21741,
+      "sha256": "b9761712d2280eb0ff53752a19a0a41ec6e451720f817c18decba31847049767"
+    },
+    "binder_review": {
+      "bytes": 2497,
+      "sha256": "2b6d2527e179b5d0569c8108115dac90740f5053f5f33ed151a8e315393ed29a"
+    },
+    "guarded_loader": {
+      "bytes": 25035,
+      "sha256": "d16a35f5e99578bcb1c1893fa3f90b0786f30e7b949dd753c8763ebb1e311fdc"
+    },
+    "loader_review": {
+      "bytes": 1725,
+      "sha256": "8e6e8fadf6a2ce52e41caf3d3a9199d265775ece15236fc40253ad150d055909"
+    },
+    "scope": "Separate private source acceptance only; no formal runtime/application or own-proof transfer."
+  },
+  "private_helper_source_mappings": {
+    "check_retained_lifecycle_predicates01.py": {
+      "bytes": 5268,
+      "sha256": "6440447efb5210f7c03255129bb64840674af8d11bc217b2323f84d7f2ca4d0d"
+    },
+    "distribute_author_source01.py": {
+      "bytes": 1171,
+      "sha256": "6ac100322de250679ccb1b4dff2bfdbc1a1be1024449eed13969bd6d64191ccd"
+    },
+    "distribute_typed_sealer01.py": {
+      "bytes": 1035,
+      "sha256": "aad29d3662f685ab578871d0589a90437d17e3420bca9b5d123784d1d0618504"
+    },
+    "freeze_final_candidate01.py": {
+      "bytes": 11454,
+      "sha256": "d409fcdb955ce47ace1cbbd1df0084620309d8467755a1f61f392a65043d4a0f"
+    },
+    "freeze_review_subset01.py": {
+      "bytes": 1994,
+      "sha256": "e6c9d3927566ad54b3cbdbe4da7a550a9b1fdf72cbb5b9ea61e5c98b7730324a"
+    },
+    "freeze_sealer_guard_successor02.py": {
+      "bytes": 7276,
+      "sha256": "602816c98b77274e2c85f1259a65ae24f647d7a85ac8b921217d7f4b29662681"
+    },
+    "preserve_lint02_test01.py": {
+      "bytes": 735,
+      "sha256": "1229740d07b664966e5597f7b326a6efee56fc4a48c86d04b1bc198c5e1f683c"
+    },
+    "preserve_sealer_guard_finding02.py": {
+      "bytes": 1541,
+      "sha256": "965129d0d66d75f86c2cb217a62e92003d94fb473666edf9bc21f0ee26b66f0b"
+    },
+    "record_denied_policy_failure01.py": {
+      "bytes": 1501,
+      "sha256": "2aabbb4251656a951ef151e0f8103dbea76aa298918ddd913b8989c59bb7e042"
+    },
+    "record_seal_projection_gap01.py": {
+      "bytes": 1916,
+      "sha256": "d39ef08447e436826b7170d83addda40311d1041f798e4882a4daacdd4914245"
+    },
+    "record_source_plan01.py": {
+      "bytes": 6900,
+      "sha256": "07e763f8c951f6f63997f3d6c3c7a14355349b8666f8566cb935a40e91c76ba2"
+    },
+    "run_focused01.py": {
+      "bytes": 2848,
+      "sha256": "5456b5617373c06d807fdb229d8489e2d1df60a7a8065c153ea5f490b2a260b4"
+    },
+    "run_focused_with_sealer01.py": {
+      "bytes": 879,
+      "sha256": "e64b6d1a1f8115d7173223ed27396211ae37a510e0a691f1cec5f156453f3a6e"
+    },
+    "run_frozen_sealer_guard_contrast02.py": {
+      "bytes": 719,
+      "sha256": "6aaff81e00e0ed01c10600f3588a2f6148237d5e26aaf63994ae4769166a6357"
+    },
+    "run_lint01.py": {
+      "bytes": 1712,
+      "sha256": "530fba1a2a71eb40c516f418c08449228de3191262f34803c2c35272a276d2b7"
+    },
+    "run_lint_with_sealer01.py": {
+      "bytes": 572,
+      "sha256": "63c8ed0d9abe0d7c4a75e55bddacdc739e92458fe1a63e80a2211e338d32a9ac"
+    },
+    "run_predecessor_contrasts01.py": {
+      "bytes": 1905,
+      "sha256": "09caeeee550d3f1b274ee06850fcd2afdc88fb9610cd19af191f1e58ae8bfc3c"
+    },
+    "run_predecessor_contrasts02.py": {
+      "bytes": 737,
+      "sha256": "a5a6bb4c6a75234244153263b00a35ac48b45699b933bb33ed4579cab2955089"
+    },
+    "test_frozen_sealer_guard_contrast02.py": {
+      "bytes": 1164,
+      "sha256": "3c8e45e456ad6819e98b00575877dac1224db7309654d346f840860c6a93f150"
+    },
+    "test_retained_predecessor_contrasts01.py": {
+      "bytes": 3245,
+      "sha256": "9bf3d1c64867d874c9b7f0d0cf98f1c1d73b091dc4b4caac9a5aba9d9267ac41"
+    }
+  },
+  "private_helpers_status": "exact executed sources retained privately; public predecessor/successor mapping above is separate",
+  "purpose": "Issues #220/#228/#267: neutral common source associations and independently authored definition proofs, without weakening native qualification.",
+  "retained_failures": {
+    "DENIED-POLICY-SHAPE-FINDING-01.json": {
+      "bytes": 1783,
+      "sha256": "8adb789d3041d85f3c9ac3d2bb5466120e82f8eb477b013af3497e10d3957a6e"
+    },
+    "TYPED-SEAL-PROJECTION-FINDING-01.json": {
+      "bytes": 6643,
+      "sha256": "0a417a0fd1d90e6c6a79218c82ab735f71681cbb2f9b5658484db06a107d9edf"
+    },
+    "build_parent_artifact_count": {
+      "exit_code": 1,
+      "failure": {
+        "bytes": 1350,
+        "sha256": "580d88937bc4f3aaf808ffcf43de02733dbe0305f9b2a6b9a0926d265107bf49"
+      },
+      "read_only_artifact_resolution": {
+        "bytes": 56527,
+        "sha256": "2ec023d9be2b0aa77781afea993fd3de2ffbdbbc6c9e4aab8e3f2c3351f67ee1"
+      },
+      "receipt": {
+        "bytes": 1311,
+        "sha256": "6c2300f18eb3f036bf354e6885b220e1c8acd9d6b6a41d9ea0b41d5c64646584"
+      }
+    },
+    "focused-01/receipt.json": {
+      "bytes": 1333,
+      "sha256": "53727edf41140a871dfd75d0427df51dc28757a2254ad86545f21ee7d08e63fd"
+    },
+    "lint-02/receipt.json": {
+      "bytes": 903,
+      "sha256": "af84332246272b66d46be378b8329a0eb2b60c745ff011acd0af5b3172e32434"
+    },
+    "predecessor-contrasts-01/receipt.json": {
+      "bytes": 1089,
+      "sha256": "c707e4ed09277ef26396d720f6a3a9092dbb64b67a1e3b3785b7aa29611e3439"
+    },
+    "sealer_validation_guard_finding": {
+      "bytes": 24596,
+      "sha256": "a9658971d97d500f24e202d945ba3f3da6d89d7cc1b8f98549ee910de73e3d24"
+    },
+    "suite_first_invocation_preflight": {
+      "exit_code": 1,
+      "finding": {
+        "bytes": 11462,
+        "sha256": "278569fd18da56ef489db55555c1cd6685ac6433ee46b753b290c4d617e5d9e8"
+      },
+      "input_repair_scope": "Fixed argument representation only; no source candidate change and no pytest child in the failed invocation.",
+      "original_streams": {
+        "stderr": {
+          "bytes": 4229,
+          "sha256": "fa312ca4fffd677c60540c24535790ee88a002c629b65fba2f019c0d160433b3"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "pytest_children_started": 0
+    }
+  },
+  "scientific_approval": false,
+  "sealer_guard_successor": {
+    "candidate_sha256": "30b6edeff0b069880337470610d778a051bf1bef38b0b407457935600b2c7787",
+    "only_changed_function": "validate_v4",
+    "predecessor_sha256": "7222082125bce18c25716f74eb33f807e205b649810d52f639f76035c6117f0f",
+    "prior_full_candidate_sha256": "168e489b300daf8e2d71ecd5af32413d443df8f57a1599fc9afdcba9d4bc9b3d",
+    "schema_gate": "external-definition-source-v1-candidate only"
+  },
+  "source_distribution": {
+    "scripts/adhoc/author_science_context_review_20261202.py": {
+      "candidate_sha256": "3600c08e0ca17041a8c1debb18c1c5a5e021d9e4218f8d6d403dc5f52f5e13f3",
+      "kind": "new tracked distribution from retained private source",
+      "predecessor_sha256": "40289d7504e5873a670b3ef6e6fb94de874a3eca9e13762e0d4c83eecfadd0fa"
+    },
+    "scripts/adhoc/scientific_review_context_binding_20261202.py": {
+      "candidate_sha256": "02d9c3f08d676055f9cdd4ace8555df41c0371d138f60c6793e7b86cab7d2e86",
+      "kind": "modified tracked receiver",
+      "predecessor_sha256": "f6186b76d8a52aa0ed20f5f4cfdb840be027d9e864ae4b47f57d1f6d31fd147e"
+    },
+    "scripts/adhoc/seal_scientific_context_initial_20261202.py": {
+      "candidate_sha256": "30b6edeff0b069880337470610d778a051bf1bef38b0b407457935600b2c7787",
+      "kind": "new tracked distribution from retained private source",
+      "predecessor_sha256": "67dba994a7a9dad93ef2d6abe517158b367dfcea95a9c4c828976a2e5a108740"
+    }
+  },
+  "source_plan_initial_sha256": "f055d6102f852fba1daa537c703848323535d575447733599af77b786ddd9828",
+  "status": "complete_suite_passed_public_metadata_review_pending",
+  "terminal_metadata_scope": {
+    "before_plan": {
+      "bytes": 5077,
+      "sha256": "f6ea16e3c14b3f0d9efe25194c46d7ae6abaf074c777c3a5d08cee6cdbe70e84"
+    },
+    "before_provenance": {
+      "bytes": 9749,
+      "sha256": "57cace21e440e35b15ae67ef862d4e5beac30f79d1ed8a09534f46b282dc873d"
+    },
+    "code_and_test_bytes_unchanged": true,
+    "complete_formal_runtime_claimed": false,
+    "historical_git_sanitization_claimed": false,
+    "independent_delta_review": null,
+    "new_metadata_covered_by_prior_suite_or_build": false,
+    "published_head": null
+  },
+  "terminal_validation_helper_lineage": {
+    "contracts_build": {
+      "archive_readback_producer": {
+        "bytes": 13935,
+        "sha256": "5cb5af1e1a60ad45c2b1593b201c861f6138441e9ebe0b85b32ad715281410ef"
+      },
+      "archive_readback_result": {
+        "bytes": 56527,
+        "sha256": "2ec023d9be2b0aa77781afea993fd3de2ffbdbbc6c9e4aab8e3f2c3351f67ee1"
+      },
+      "build_receipt": {
+        "bytes": 1323,
+        "sha256": "84551526b7be8bd3d1238f06d431376ac4a31d67f3994bd9dd1d52299822c4cc"
+      },
+      "contracts_receipt": {
+        "bytes": 1315,
+        "sha256": "a5678f4fc77af93181a1bd792fede34c91ad3a6079035afce667065ce942c25a"
+      },
+      "executed_snapshot_build_source": {
+        "bytes": 16217,
+        "sha256": "e54f6c2de593df0fa54bb8105b9f6b78d11482ab817000ef0333638a9e4d2948"
+      },
+      "packaging_scope_diagnosis": {
+        "bytes": 4133,
+        "sha256": "214b2b485a9b99ecd5fd8d8328c99081dcfb9655c96239c4c8638f666eba67e6"
+      },
+      "parent_receipt": {
+        "bytes": 1311,
+        "sha256": "6c2300f18eb3f036bf354e6885b220e1c8acd9d6b6a41d9ea0b41d5c64646584"
+      },
+      "source_snapshot": {
+        "bytes": 211708,
+        "sha256": "df69b424485ae14157f400eca2d169cb2177a69f73a4a701de7e4ef8e10f52c4"
+      },
+      "suite_snapshot": {
+        "bytes": 153861,
+        "sha256": "55e378001db286910ca976e97da382cc87155ac69b96dbbb3f7f4a397a6df4a0"
+      }
+    },
+    "date": "2026-12-03",
+    "issue": 228,
+    "metadata_update": {
+      "execution_receipt": "Retained privately after this producer executes; excluded here to avoid a circular self-pin.",
+      "inputs": {
+        "build_readback": {
+          "bytes": 56527,
+          "sha256": "2ec023d9be2b0aa77781afea993fd3de2ffbdbbc6c9e4aab8e3f2c3351f67ee1"
+        },
+        "plan": {
+          "bytes": 5077,
+          "sha256": "f6ea16e3c14b3f0d9efe25194c46d7ae6abaf074c777c3a5d08cee6cdbe70e84"
+        },
+        "provenance": {
+          "bytes": 9749,
+          "sha256": "57cace21e440e35b15ae67ef862d4e5beac30f79d1ed8a09534f46b282dc873d"
+        },
+        "suite_result": {
+          "bytes": 504,
+          "sha256": "27a97827600141df83eb1211faabfc8be46fcec0420ae840d5254908c21fbd9e"
+        }
+      },
+      "outputs": [
+        "docs/plans/formal-source-association-20261203.md",
+        "scripts/adhoc/provenance/formal-source-association-20261203/implementation.json"
+      ],
+      "producer": {
+        "bytes": 22748,
+        "sha256": "8d82eba7dbb1b4f21f3847f24c0b20fc30029bcc27624b3d0971f9b5e52f94a7"
+      }
+    },
+    "purpose": "Trace exact engineering producer/source/result bindings without publishing private execution locators.",
+    "staging": {
+      "result": {
+        "bytes": 5129,
+        "sha256": "4d019ca3494a4edb71e29b3d95ab30f627b7a6e290948bfd88e08d2712b4cce3"
+      },
+      "staged_patch": {
+        "bytes": 130351,
+        "sha256": "dbfb960caa0627b0c6b31f5e2c768cf1de3db9e2c56deedc23505c1ad8319b55"
+      }
+    },
+    "suite": {
+      "actual_helper_inputs": {
+        "bytes": 15937,
+        "sha256": "5e9af14adf9eb8ee807038d06028e01f010f115fbd9ee824cbc34dbec69d6676"
+      },
+      "actual_selection": {
+        "bytes": 5362,
+        "sha256": "fc64a5d02c25ab9f4b3be7ce9803479b3cec152a3bcb8616875bb225d0c35fe3"
+      },
+      "failed_preflight_finding": {
+        "bytes": 11462,
+        "sha256": "278569fd18da56ef489db55555c1cd6685ac6433ee46b753b290c4d617e5d9e8"
+      },
+      "failed_preflight_producer": {
+        "bytes": 7279,
+        "sha256": "1129cc5fd8b456cf8e79d3acb3746bbe16142e0a60788587e38d30a8fdae8f1d"
+      },
+      "issuance": {
+        "bytes": 29761,
+        "sha256": "9df46091f0e8d8b3c84ebf51fd6668209f923b74e013f16af030361d7c6076b0"
+      },
+      "preparation_producer": {
+        "bytes": 13672,
+        "sha256": "1199bf82ab6a97714f0db3ca68e3b2c3f903e03b7708fc075a1da98abd2a03ed"
+      },
+      "result": {
+        "bytes": 504,
+        "sha256": "27a97827600141df83eb1211faabfc8be46fcec0420ae840d5254908c21fbd9e"
+      },
+      "runner_source_review": {
+        "bytes": 2671,
+        "sha256": "f5e2cd4cdf4838a9a69aa1ecc58e2cadf2c555c1313f8142a8b4f3e3a4ba8ba7"
+      },
+      "sources": {
+        "cleanup": {
+          "bytes": 12856,
+          "sha256": "6fcb9ea727fd2d308e9154fbcd626853bdd189dfa15edacafe64dc04a3e01720"
+        },
+        "full": {
+          "bytes": 15055,
+          "sha256": "f92011b19df244abc84fcd3e198f5b2fbb1e5482813e0ecb0af24de86f2fa872"
+        },
+        "guard": {
+          "bytes": 13800,
+          "sha256": "a1eff951489d7128b469eb15c29ebfc657fd993e5e8f00f6ff6fe52c2452b4b0"
+        },
+        "input_boundary": {
+          "bytes": 6456,
+          "sha256": "a3090f1698d10e8638667ad2fc986227995e51620b403d443a117d42bc8db3c7"
+        },
+        "primitives": {
+          "bytes": 4740,
+          "sha256": "156618de5787525fe47f5be263b0a23b8c359d6200611cbe8d9c0e705cabc0ff"
+        }
+      }
+    }
+  },
+  "validation": {
+    "build": {
+      "adhoc_helpers_in_wheel": false,
+      "artifact_readback": {
+        "bytes": 56527,
+        "sha256": "2ec023d9be2b0aa77781afea993fd3de2ffbdbbc6c9e4aab8e3f2c3351f67ee1"
+      },
+      "child_exit_code": 0,
+      "child_receipt": {
+        "bytes": 1323,
+        "sha256": "84551526b7be8bd3d1238f06d431376ac4a31d67f3994bd9dd1d52299822c4cc"
+      },
+      "container": {
+        ".gitignore": {
+          "bytes": 1,
+          "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1"
+        },
+        "edgemech-0.1.0-py3-none-any.whl": {
+          "bytes": 163262,
+          "sha256": "547c5274877d798a4ff3f12a1256fb3c8d65da2f88d40f08bb63110ad6b9e97e"
+        },
+        "edgemech-0.1.0.tar.gz": {
+          "bytes": 1148205,
+          "sha256": "5bc2676d4e0d21d8788df393beedc4a68c2ee528b5c688863c84aaecfd39535d"
+        }
+      },
+      "fresh_poststate_from_artifact_readback": false,
+      "independent_readback_review": {
+        "bytes": 1843,
+        "sha256": "23e3a903c6bccdd92601683fbb046aa48402c8a24648807e591ed5a05e80c095"
+      },
+      "original_parent_exit_code": 1,
+      "original_parent_failure": {
+        "bytes": 1350,
+        "sha256": "580d88937bc4f3aaf808ffcf43de02733dbe0305f9b2a6b9a0926d265107bf49"
+      },
+      "original_parent_receipt": {
+        "bytes": 1311,
+        "sha256": "6c2300f18eb3f036bf354e6885b220e1c8acd9d6b6a41d9ea0b41d5c64646584"
+      },
+      "postcheck_basis": "Original enabled-source control flow and 11927 completed checks establish that equality checks preceded the retained parent failure; no persisted poststate was created by that parent or the archive readback.",
+      "public_metadata_in_sdist": false,
+      "sdist_code_test_candidates": {
+        "scripts/adhoc/author_science_context_review_20261202.py": {
+          "bytes": 16858,
+          "sha256": "3600c08e0ca17041a8c1debb18c1c5a5e021d9e4218f8d6d403dc5f52f5e13f3"
+        },
+        "scripts/adhoc/scientific_review_context_binding_20261202.py": {
+          "bytes": 62290,
+          "sha256": "02d9c3f08d676055f9cdd4ace8555df41c0371d138f60c6793e7b86cab7d2e86"
+        },
+        "scripts/adhoc/seal_scientific_context_initial_20261202.py": {
+          "bytes": 24495,
+          "sha256": "30b6edeff0b069880337470610d778a051bf1bef38b0b407457935600b2c7787"
+        },
+        "tests/test_formal_source_association.py": {
+          "bytes": 25322,
+          "sha256": "d7b1f11471cb1e0c27a362b386ed31990a3c267aace99ba269c605e5088d0508"
+        },
+        "tests/test_formal_source_seal_projection.py": {
+          "bytes": 14910,
+          "sha256": "5808a2c47679a9ca9f65cd3c081f88408bebfa47324c042fdb1c5098d6d99271"
+        }
+      },
+      "wheel_source_member": {
+        "bytes": 26593,
+        "member": "edgemech/occurrence_review_v4.py",
+        "sha256": "35e255f9712333bb0c5dc3a2aed828b037ce57e683cf2699a7f9ae88390ce6ca"
+      }
+    },
+    "complete_suite": {
+      "before_after": "MATCH",
+      "canonical_files": 14,
+      "child_exit_code": 0,
+      "child_terminal": {
+        "bytes": 1715,
+        "sha256": "40a70b9982f2782f50230c342fd37cbb27c7c9a455742807a88722a597fcb92d"
+      },
+      "finished_at_utc": "2026-12-03T20:57:44.833971+00:00",
+      "full_pytest_runs": 1,
+      "independent_terminal_review": null,
+      "installed_shared_files": 345,
+      "parent_exit_code": 0,
+      "parent_observed_at_utc": "2026-12-03T20:57:44.865815+00:00",
+      "parent_terminal": {
+        "bytes": 2146,
+        "sha256": "e9f2bd0bc4d60504715dd1bf5e13a5b4b762a2e9089af8370528636ce2a1a6ff"
+      },
+      "passed": 3828,
+      "post_guard": {
+        "bytes": 503230,
+        "sha256": "bf495156c8aadfdff2b0357c6d2924826d55175d01c4e156076fd1d7fe2ddd00"
+      },
+      "pre_pytest_refusals": 1,
+      "pytest_elapsed_seconds": 4468.13,
+      "result": {
+        "bytes": 504,
+        "sha256": "27a97827600141df83eb1211faabfc8be46fcec0420ae840d5254908c21fbd9e"
+      },
+      "skip_reason": null,
+      "skipped": 1,
+      "source_files": 777,
+      "started_at_utc": "2026-12-03T19:43:15.629061+00:00",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 7050,
+        "sha256": "4516a87e2c2babd3f16f91e141df0e022b46b6eebcfe086f4da57971b66e4475"
+      },
+      "subtests_passed": 52
+    },
+    "contracts": {
+      "child_exit_code": 0,
+      "files_verified": 16,
+      "receipt": {
+        "bytes": 1315,
+        "sha256": "a5678f4fc77af93181a1bd792fede34c91ad3a6079035afce667065ce942c25a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 91,
+        "sha256": "a80e6516af4e7e300d6fc9083cb590092f2773bb9498f29a0f20077323af7c13"
+      }
+    },
+    "focused": {
+      "passed": 165,
+      "receipt": {
+        "bytes": 1837,
+        "sha256": "5e6f2d87f73222a259771db0ae1631dc79e66602418275f2810959b0c3d22bf5"
+      }
+    },
+    "independent_final_review": {
+      "report": {
+        "bytes": 2114,
+        "sha256": "c9b7bf5d9b5c68f656ba19b7f0fbae8841bf5d913e72edae292c2637ee133d80"
+      },
+      "scope": "Exact frozen seven-file source candidate before terminal metadata update; code/test bytes remain unchanged. This is not the review of the new terminal prose/provenance."
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt": {
+        "bytes": 903,
+        "sha256": "3c24537bf2dbf92ab4d8e4808630ed16d17f18ebb9cd20b51a947bcdbd610396"
+      }
+    },
+    "predecessor_contrasts": {
+      "passed": 3,
+      "receipt": {
+        "bytes": 1089,
+        "sha256": "caaf830060abaff9ddcd666cfffb20035f599ec09a8aeea4576612d02f7c4db0"
+      }
+    },
+    "retained_lifecycle_predicates": {
+      "passed": 13,
+      "receipt": {
+        "bytes": 4044,
+        "sha256": "1b6ff8edefdb3df77b70bd9b7c75285e57693007a0ab1c5838af7ad3c4a9216f"
+      },
+      "scope": "extracted exact conditions only; no complete lifecycle operation"
+    },
+    "sealer_guard_predecessor_contrast": {
+      "passed": 1,
+      "receipt": {
+        "bytes": 1087,
+        "sha256": "67bceca0f1cc6a609f7f3b7506014fbe14e378e3cfdd7eccd75e97315436983a"
+      }
+    }
+  }
+}

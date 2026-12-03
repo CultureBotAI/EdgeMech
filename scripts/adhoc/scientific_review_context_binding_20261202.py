@@ -73,6 +73,256 @@ EXTERNAL_COVERAGE_FIELDS = {
 }
 
 
+# This branch freezes source facts, not a reviewer's selected witness.
+SOURCE_UNION_SCHEMA = "edgemech-scientific-review-execution/external-definition-source-v1-candidate"
+SOURCE_UNION_CASE_SCHEMA = "edgemech-scientific-review-case-binding/external-definition-source-v1-candidate"
+SOURCE_PROFILE = "edgemech-external-predicate-definition-source/v1-candidate"
+SOURCE_FIELDS = {
+    "profile", "source_registration_id", "case_id", "occurrence_id", "packet", "input",
+    "bridge", "source", "source_entity", "legacy_membership", "permitted_use",
+    "source_kind", "source_review", "role_policy_constraints",
+    "source_navigation_only", "qualification_granted",
+}
+DEFINITION_USE = {
+    "purpose": "definition", "axis": "relation", "dimension": "definition",
+    "semantic_role": "predicate", "original_field": "relation",
+    "complete_source_report": False, "original_generating_version": "NOT_ESTABLISHED",
+}
+ROLE_POLICY_TEMPLATE_FIELDS = {
+    "profile", "status", "original_field", "original_role", "bridge",
+    "source_identity", "ontology_iri", "capabilities",
+}
+
+
+def _source_associations(manifest, case):
+    """Validate frozen navigation facts; this does not qualify any authored proof."""
+    rows = case.get("external_definition_sources", [])
+    rounds.require(type(rows) is list, "External source rows must be explicit")
+    if "external_definition_sources" not in case:
+        return {}
+    declaration = closed(case["late_policy_constraints"], {"role_qualification_policy"},
+                         "late policy declaration")["role_qualification_policy"]
+    closed(declaration, {"source_registration_ids", "replay_implementation_sha256"},
+           "late role policy constraints")
+    rounds.require(declaration["replay_implementation_sha256"]
+                   == case["static_anchors"]["role_composition_runtime_sha256"],
+                   "Late role policy runtime differs from frozen runtime")
+    files = {r["path"]: r for r in manifest["files"]}
+    original = next((c for c in manifest["cases"] if c["case_id"] == case["case_id"]), None)
+    rounds.require(original is not None and original["occurrence_id"] == case["occurrence_id"]
+                   and original["packet_path"] == case["packet"]["path"],
+                   "External source original case differs")
+    original_ids = {eid for item in files.values() for eid in item.get("evidence_ids", [])}
+    supplemental = _supplemental_contexts(manifest, case)
+    forbidden_ids = original_ids | {r["registration_id"] for r in supplemental.values()}
+    classes = {c["input"]["path"]: c for c in case["context_classifications"]}
+    output, ids = {}, []
+    for row in rows:
+        closed(row, SOURCE_FIELDS, "external definition source")
+        identity = rounds.text(row["source_registration_id"], "external source registration ID")
+        rounds.require(row["profile"] == SOURCE_PROFILE
+                       and identity.startswith("external-definition-source:")
+                       and identity != "external-definition-source:"
+                       and identity not in ids and identity not in forbidden_ids,
+                       "Unknown or repeated external source identity")
+        rounds.require(row["case_id"] == case["case_id"]
+                       and row["occurrence_id"] == case["occurrence_id"]
+                       and row["packet"] == case["packet"]
+                       and row["source_navigation_only"] is True
+                       and row["qualification_granted"] is False,
+                       "Source association cannot grant qualification or change case")
+        # Equality alone would accept 0/1 for booleans.
+        rounds.require(row["permitted_use"] == DEFINITION_USE
+                       and row["permitted_use"]["complete_source_report"] is False,
+                       "External source permits predicate definition only")
+        for name in ("input", "bridge", "source_review"):
+            item = pin(row[name])
+            rounds.require(case["primary_inputs"].get(item["path"]) == item["sha256"]
+                           and files.get(item["path"], {}).get("sha256") == item["sha256"],
+                           "External source dependency is not frozen primary")
+        raw = row["input"]
+        member = files[raw["path"]]
+        legacy = closed(row["legacy_membership"], {"member", "case_ids"}, "legacy membership")
+        owners = sorted(c["case_id"] for c in manifest["cases"]
+                        if set(c["evidence_ids"]) & set(member.get("evidence_ids", [])))
+        rounds.require(legacy["member"] == member and legacy["case_ids"] == owners
+                       and bool(owners) and bool(member.get("evidence_ids"))
+                       and not set(original["evidence_ids"]) & set(member["evidence_ids"])
+                       and member["role"] in {"authority", "context_source"}
+                       and member["visibility"] == "coordinator_only"
+                       and raw["path"] not in {c["packet_path"] for c in manifest["cases"]}
+                       and raw["path"] not in output and raw["path"] not in supplemental,
+                       "External source must preserve distinct legacy membership")
+        source = closed(row["source"], EXTERNAL_SOURCE_FIELDS, "external source facts")
+        version = closed(source["version"], {"kind", "value"}, "external source version")
+        rounds.require(source["sha256"] == raw["sha256"]
+                       and source["format"] == "rdfxml_role_definition_context"
+                       and version["kind"] == "embedded"
+                       and source["version_role"] == "inspected_retained_release"
+                       and source["original_generating_version"] == "NOT_ESTABLISHED",
+                       "External source version/role differs")
+        for value in (source["identity"], source["reference"], version["value"], row["source_entity"]):
+            rounds.text(value, "external source identity")
+        classification = classes.get(raw["path"])
+        rounds.require(classification == {key: row[key] for key in
+                                          ("input", "source_kind", "source_review")}
+                       and row["source_kind"] in local.adapter.SOURCE_KINDS
+                       and files[row["source_review"]["path"]].get("role") == "source_review"
+                       and files[row["source_review"]["path"]].get("evidence_ids") == []
+                       and files[row["source_review"]["path"]].get("visibility") == "coordinator_only"
+                       and row["bridge"]["path"] != raw["path"]
+                       and row["bridge"]["sha256"] != raw["sha256"]
+                       and row["source_review"]["path"] not in {raw["path"], row["bridge"]["path"]},
+                       "External source lacks separate frozen context classification")
+        template = closed(row["role_policy_constraints"], ROLE_POLICY_TEMPLATE_FIELDS,
+                          "binding-free role policy")
+        role = local.adapter.prior.role_composition.role
+        rounds.require(template["profile"] == role.POLICY_PROFILE
+                       and template["status"] == "PROPOSED_UNREGISTERED"
+                       and template["original_field"] == "relation"
+                       and template["original_role"] == "predicate"
+                       and template["source_identity"] == source["identity"]
+                       and template["bridge"]["sha256"] == row["bridge"]["sha256"]
+                       and template["capabilities"] == ["identifier_bridge", "definition_context"],
+                       "Frozen role policy broadens source capabilities")
+        closed(template["bridge"], {"identity", "reference", "sha256", "version", "namespace"},
+               "frozen role bridge")
+        for name in ("identity", "reference", "version", "namespace"):
+            rounds.text(template["bridge"][name], "role bridge " + name)
+        rounds.text(template["ontology_iri"], "role ontology IRI")
+        output[raw["path"]] = deepcopy(row)
+        ids.append(identity)
+    rounds.require(declaration["source_registration_ids"] == ids,
+                   "Late policy declaration differs from frozen source registrations")
+    return output
+
+
+def _own_role_proofs(reader, case, sidecar, authored_inputs, reviewer):
+    """Preflight own artifacts without substituting metadata for actual qualification."""
+    authored = input_map(authored_inputs)
+    primary = input_map(case["primary_inputs"])
+    rounds.require(not primary.keys() & authored.keys(), "Own inputs replace frozen primary")
+    namespace = Path(relative(reviewer["namespace"]))
+    rows = {r["input"]["path"]: r for r in case.get("external_definition_sources", [])}
+    result = {}
+    for proof in sidecar["proofs"]:
+        row = rows.get(proof["input"]["path"])
+        if row is None:
+            continue
+        eid = rounds.text(proof["evidence_id"], "own role proof ID")
+        rounds.require(eid not in result and "manifest_evidence_id" not in proof
+                       and proof["kind"] == local.adapter.prior.ROLE_STRUCTURED
+                       and proof["input"] == row["input"] and proof["bridge"] == row["bridge"]
+                       and eid != row["source_registration_id"]
+                       and eid not in row["legacy_membership"]["member"]["evidence_ids"],
+                       "Own proof differs from neutral source association")
+        own_paths = set()
+        for name in ("binding", "use", "qualification", "role_policy"):
+            item = pin(proof[name])
+            path = Path(item["path"])
+            rounds.require(path.is_relative_to(namespace) and path != namespace
+                           and authored.get(item["path"]) == item["sha256"]
+                           and item["path"] not in own_paths,
+                           "Role artifact is not a distinct own authored input")
+            own_paths.add(item["path"])
+            reader.raw(item)
+        policy = reader.json(proof["role_policy"])
+        rounds.require(policy == {**row["role_policy_constraints"],
+                                  "binding_sha256": proof["binding"]["sha256"]},
+                       "Own role policy differs from frozen source constraints")
+        binding = reader.json(proof["binding"])
+        rounds.require(binding.get("evidence_id") == eid
+                       and binding.get("source_entity") == row["source_entity"]
+                       and binding.get("explanation", {}).get("author_id") == reviewer["id"],
+                       "Role binding is not this author's own proof")
+        result[eid] = row
+    return result
+
+
+def verify_static_anchors(reader, case, anchors, sidecar, authored_inputs, reviewer):
+    """Shared receiver/binder check, given independently held anchors and own closure.
+
+    This function does not issue or authenticate those anchors. The caller must
+    supply their expected digest independently of the submitted proof and policy.
+    Native replay and all shared qualification checks remain mandatory afterward.
+    """
+    source_branch = "external_definition_sources" in case
+    for key, value in case["static_anchors"].items():
+        if source_branch and key == "role_qualification_policy":
+            continue
+        rounds.require(anchors.get(key) == value, "Late static anchor differs: " + key)
+    if not source_branch:
+        return
+    qualification = local.adapter.prior.role_composition.qualification
+    default_pin = case["static_anchors"]["role_qualification_policy"]
+    default = qualification.validate_role_policy(reader.raw(default_pin), default_pin["sha256"])
+    rounds.require(default["protocol_id"] == case["static_anchors"]["protocol_id"]
+                   and default["review_receipt_sha256s"] == [],
+                   "Neutral common default must remain a denied role policy")
+    own = _own_role_proofs(reader, case, sidecar, authored_inputs, reviewer)
+    selected = pin(anchors.get("role_qualification_policy"))
+    if not own:
+        rounds.require(selected == default_pin, "No own proof permits a late role policy")
+        return
+    rounds.require(selected != default_pin
+                   and authored_inputs.get(selected["path"]) == selected["sha256"]
+                   and Path(selected["path"]).is_relative_to(reviewer["namespace"])
+                   and Path(selected["path"]) != Path(reviewer["namespace"]),
+                   "Own qualified proof needs an independently selected own policy")
+    policy = qualification.validate_role_policy(reader.raw(selected), selected["sha256"])
+    constraint = case["late_policy_constraints"]["role_qualification_policy"]
+    rounds.require(policy["protocol_id"] == case["static_anchors"]["protocol_id"]
+                   and policy["replay_implementation_sha256s"]
+                   == [constraint["replay_implementation_sha256"]],
+                   "Late policy protocol/runtime differs")
+    expected_members = []
+    for proof in sidecar["proofs"]:
+        if proof["kind"] != local.adapter.prior.ROLE_STRUCTURED:
+            continue
+        eid = proof["evidence_id"]
+        rounds.require(eid in own, "Late policy cannot authorize an unassociated role proof")
+        trusted = closed(anchors["evidence"].get(eid), EXTERNAL_PROOF_FIELDS - {"evidence_id"},
+                         "independent own role anchors")
+        rounds.require(all(proof.get(k) == v for k, v in trusted.items()),
+                       "Own proof differs from independent evidence anchors")
+        registration = qualification._load(reader.raw(trusted["qualification"]),
+                                            trusted["qualification"]["sha256"], "registration")
+        rounds.require(registration["binding"]["explanation"]["author_id"] == reviewer["id"],
+                       "Qualification belongs to another author")
+        expected_members.append({"registration_id": registration["registration_id"],
+                                 "sha256": trusted["qualification"]["sha256"]})
+    rounds.require(sorted(policy["registrations"], key=lambda r: r["registration_id"])
+                   == sorted(expected_members, key=lambda r: r["registration_id"]),
+                   "Late policy membership differs from exact own proofs")
+
+
+def _source_mapping(row, proof, witness, case, protocol_id, reader, anchors):
+    """Reuse the typed witness guard with independently selected own pins/coverage."""
+    rounds.require(reader is not None and type(anchors) is dict,
+                   "Source mapping needs independent own anchors")
+    trusted = closed(anchors["evidence"].get(proof["evidence_id"]),
+                     EXTERNAL_PROOF_FIELDS - {"evidence_id"}, "independent own role anchors")
+    rounds.require(all(proof.get(k) == v for k, v in trusted.items()),
+                   "Source proof differs from independent anchors")
+    qualification = local.adapter.prior.role_composition.qualification
+    registration = qualification._load(reader.raw(trusted["qualification"]),
+                                        trusted["qualification"]["sha256"], "registration")
+    rounds.require(len(registration["coverage"]) == 1,
+                   "Source proof requires one exact predicate-definition coverage cell")
+    coverage = closed(registration["coverage"][0], EXTERNAL_COVERAGE_FIELDS,
+                      "own definition coverage")
+    rounds.require(all(coverage.get(k) == v for k, v in row["permitted_use"].items()
+                       if k not in {"complete_source_report", "original_generating_version"})
+                   and coverage["scope"] == "exact" and coverage["disposition"] == "QUALIFIED_EXACT",
+                   "Own coverage exceeds frozen definition scope")
+    selected_association = {
+        **row, "registration_id": row["source_registration_id"],
+        "proof": {"evidence_id": proof["evidence_id"], **deepcopy(trusted)},
+        "qualification_policy": anchors["role_qualification_policy"], "coverage": coverage,
+    }
+    return _external_mapping(selected_association, proof, witness, case, protocol_id)
+
+
 def _external_definitions(manifest, case):
     """Check separately frozen source associations, without granting role qualification."""
     registrations = case.get("external_definition_authorities", [])
@@ -338,13 +588,17 @@ def input_map(value):
     return value
 
 
-def profile_fields(review_profile, *, external=False):
+def profile_fields(review_profile, *, external=False, source_association=False):
     local.adapter.base_profile(review_profile)
     union = review_profile == local.adapter.UNION_PROFILE
-    rounds.require(not external or union, "External definitions require the explicit union profile")
+    rounds.require(not (external or source_association) or union,
+                   "External definitions require the explicit union profile")
+    rounds.require(not (external and source_association), "Select exactly one external schema")
     return (
-        EXTERNAL_UNION_SCHEMA if external else (UNION_SCHEMA if union else SCHEMA),
-        EXTERNAL_UNION_CASE_SCHEMA if external else (UNION_CASE_SCHEMA if union else CASE_SCHEMA),
+        (SOURCE_UNION_SCHEMA if source_association else
+         EXTERNAL_UNION_SCHEMA if external else (UNION_SCHEMA if union else SCHEMA)),
+        (SOURCE_UNION_CASE_SCHEMA if source_association else
+         EXTERNAL_UNION_CASE_SCHEMA if external else (UNION_CASE_SCHEMA if union else CASE_SCHEMA)),
         STATIC_FIELDS | (local.adapter.prior.UNION_ANCHORS if union else set()),
         POLICY_FIELDS | ({"role_union_qualification_policy"} if union else set()),
     )
@@ -390,7 +644,9 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
     schema, _, static_fields, policy_fields = profile_fields(review_profile)
     selector = closed(reader.json(selector_pin), SELECTOR_FIELDS, "execution selector")
     external = selector["schema"] == EXTERNAL_UNION_SCHEMA
-    schema, _, static_fields, policy_fields = profile_fields(review_profile, external=external)
+    source_association = selector["schema"] == SOURCE_UNION_SCHEMA
+    schema, _, static_fields, policy_fields = profile_fields(
+        review_profile, external=external, source_association=source_association)
     manifest = reader.json(manifest_pin)
     rounds.verify(reader.root, manifest_pin["path"])
     rounds.require(manifest.get("package_purpose") == "scientific_calibration_candidate",
@@ -428,7 +684,9 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
                    "Exactly ten original execution cases required")
     seen = set()
     for case in cases:
-        closed(case, CASE_FIELDS | ({"external_definition_authorities"} if external else set()),
+        extra = ({"external_definition_sources", "late_policy_constraints"} if source_association
+                 else {"external_definition_authorities"} if external else set())
+        closed(case, CASE_FIELDS | extra,
                "execution case")
         cid = case["case_id"]
         rounds.require(type(cid) is str and cid in original and cid not in seen,
@@ -440,7 +698,8 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
                        "Execution packet/case identity differs")
         primary = input_map(case["primary_inputs"])
         rounds.require(primary, "Empty frozen primary inputs")
-        external_sources = _external_definitions(manifest, case)
+        external_sources = (_source_associations(manifest, case) if source_association
+                            else _external_definitions(manifest, case))
         for path, sha in primary.items():
             rounds.require(path in files and files[path]["sha256"] == sha,
                            "Primary input is not frozen")
@@ -458,6 +717,13 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
             pin(item)
             rounds.require(primary.get(item["path"]) == item["sha256"],
                            "Packet/policy is outside frozen primary inputs")
+        if source_association:
+            qualification = local.adapter.prior.role_composition.qualification
+            default = static["role_qualification_policy"]
+            policy = qualification.validate_role_policy(reader.raw(default), default["sha256"])
+            rounds.require(policy["protocol_id"] == static["protocol_id"]
+                           and policy["review_receipt_sha256s"] == [],
+                           "Neutral common default must remain a denied role policy")
         classes = case["context_classifications"]
         rounds.require(type(classes) is list, "Context classifications must be a list")
         paths = set()
@@ -491,13 +757,18 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
                    and len(set(external_proof_ids)) == len(external_proof_ids)
                    and not set(external_ids) & (set(all_ids) | set(external_proof_ids)),
                    "External IDs repeat across cases")
+    source_ids = [r["source_registration_id"] for c in cases
+                  for r in c.get("external_definition_sources", [])]
+    rounds.require(len(source_ids) == len(set(source_ids))
+                   and not set(source_ids) & set(all_ids), "External source IDs repeat across cases")
     return selector, manifest, files
 
 
-def _mapping(review, sidecar, result, manifest, case):
+def _mapping(review, sidecar, result, manifest, case, *, reader=None, anchors=None):
     """Resolve all authored links without turning inspection context into proof."""
     supplemental = _supplemental_contexts(manifest, case)
     external = _external_definitions(manifest, case)
+    sources = _source_associations(manifest, case)
     by_input = {}
     for item in manifest["files"]:
         by_input[(item["path"], item["sha256"])] = set(item.get("evidence_ids", []))
@@ -521,6 +792,32 @@ def _mapping(review, sidecar, result, manifest, case):
         rounds.require(case["primary_inputs"].get(raw["path"]) == raw["sha256"],
                        "Evidence source is outside case primary inputs")
         choices = by_input.get((raw["path"], raw["sha256"]), set()) & allowed
+        source = sources.get(raw["path"])
+        if source is not None:
+            rounds.require(not choices and "manifest_evidence_id" not in item
+                           and eid != source["source_registration_id"],
+                           "External source cannot replace original evidence identity")
+            if kind == "inspection_context":
+                rounds.require(item.get("source_kind") == source["source_kind"]
+                               and item.get("scope") == "context"
+                               and item["eligibility"] == "none"
+                               and item["proof_verified"] is False,
+                               "Source-only inspection cannot grant proof scope")
+                output[eid] = {
+                    "external_source_id": source["source_registration_id"],
+                    "input": deepcopy(raw), "representation": kind,
+                    "source_kind": source["source_kind"],
+                    "source_review": deepcopy(source["source_review"]),
+                    "source": deepcopy(source["source"]),
+                    "legacy_membership": deepcopy(source["legacy_membership"]),
+                    "inspection": deepcopy(item), "scope": "context",
+                    "proof_verified": False, "eligibility": "none",
+                }
+            else:
+                output[eid] = _source_mapping(
+                    source, item, result.get("authority_candidates", {}).get(eid),
+                    case, result.get("protocol_id"), reader, anchors)
+            continue
         registered = supplemental.get(raw["path"])
         if registered is not None:
             rounds.require(not choices and kind == "inspection_context"
@@ -562,16 +859,24 @@ def _mapping(review, sidecar, result, manifest, case):
     return output
 
 
-def _primary_sources(packet, sidecar, primary, *, review_profile=local.adapter.PROFILE):
+def _primary_sources(packet, sidecar, primary, *, review_profile=local.adapter.PROFILE,
+                     reader=None, case=None, authored_inputs=None, reviewer=None):
     """Raw evidence and interpretation sources cannot arrive through late artifacts."""
     required = list(packet["inputs"].values())
+    own = {}
+    if case is not None and "external_definition_sources" in case:
+        rounds.require(reader is not None and authored_inputs is not None and reviewer is not None,
+                       "Source association requires exact own authored closure")
+        own = _own_role_proofs(reader, case, sidecar, authored_inputs, reviewer)
     for proof in sidecar["proofs"]:
         required.append(proof["input"])
         if proof["kind"] == local.adapter.prior.UNION_ROLE_STRUCTURED:
             rounds.require(review_profile == local.adapter.UNION_PROFILE,
                            "Union role requires explicit selector profile")
         if proof["kind"] in local.adapter.prior.role_kinds(local.adapter.base_profile(review_profile)):
-            required.extend([proof["bridge"], proof["role_policy"]])
+            required.append(proof["bridge"])
+            if proof["evidence_id"] not in own:
+                required.append(proof["role_policy"])
         elif proof["kind"] == local.adapter.prior.CATEGORY_STRUCTURED:
             required.append(proof["prefix_context"])
             required.extend(item["input"] for item in proof["prefix_maps"])
@@ -594,7 +899,8 @@ def validate(root, *, selector_pin, manifest_pin, case_binding_pin, review_profi
     selector, manifest, _ = _selector(reader, selector_pin, manifest_pin, review_profile=review_profile)
     binding = closed(reader.json(case_binding_pin), BINDING_FIELDS, "late case binding")
     expected_schema = profile_fields(
-        review_profile, external=selector["schema"] == EXTERNAL_UNION_SCHEMA)[1]
+        review_profile, external=selector["schema"] == EXTERNAL_UNION_SCHEMA,
+        source_association=selector["schema"] == SOURCE_UNION_SCHEMA)[1]
     rounds.require(binding["schema"] == expected_schema and binding["selector"] == selector_pin
                    and binding["manifest"] == manifest_pin, "Late binding selects another package")
     selected = [c for c in selector["cases"] if c["case_id"] == binding["case_id"]]
@@ -638,8 +944,6 @@ def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
     rounds.require(review["reviewer"].get("identity") == reviewer["id"]
                    and review["reviewer"].get("model") == reviewer["model"]
                    and review["reviewer"].get("kind") == "agent", "Canonical reviewer differs")
-    for key, value in case["static_anchors"].items():
-        rounds.require(anchors.get(key) == value, "Late static anchor differs: " + key)
     rounds.require(anchors.get("packet") == case["packet"] and anchors.get("proofs") == binding["proofs"],
                    "Late packet/proofs anchor differs")
     authored = input_map(binding["authored_inputs"])
@@ -663,6 +967,7 @@ def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
                            and Path(path) != Path(reviewer["namespace"])),
                        "Authored input escapes reviewer namespace")
         reader.raw({"path": path, "sha256": sha})
+    verify_static_anchors(reader, case, anchors, sidecar, authored, reviewer)
     inspection = anchors["inspection"]
     rounds.require(inspection["paper_exclusions"] == case["paper_exclusions"],
                    "Late paper exclusions differ")
@@ -678,7 +983,8 @@ def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
         rounds.require(expected is not None
                        and item["inspection"]["source_review"] == expected["source_review"],
                        "Late context provenance differs")
-    _primary_sources(reader.json(case["packet"]), sidecar, primary, review_profile=review_profile)
+    _primary_sources(reader.json(case["packet"]), sidecar, primary, review_profile=review_profile,
+                     reader=reader, case=case, authored_inputs=authored, reviewer=reviewer)
     rounds.require(registration["actions"] == ["validate"]
                    and registration["storage_authorization"] is None
                    and registration["git_head"] is not None,
@@ -690,14 +996,15 @@ def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
         reader.root, review, case["packet"]["path"], binding["proofs"]["path"],
         anchors=anchors, expected_anchors_sha256=binding["anchors_sha256"], review_profile=review_profile)
     local._result_limits(result, review_profile=review_profile)
-    mapping = _mapping(review, sidecar, result, manifest, case)
+    mapping = _mapping(review, sidecar, result, manifest, case, reader=reader, anchors=anchors)
     rounds.verify(reader.root, manifest_pin["path"])
     reader.recheck()
     rounds.require(expected_runtime == runtime_manifest(review_profile=review_profile), "Runtime changed during validation")
     local._authorize("validate", reader.root, review, anchors, registration,
                      binding["registration_sha256"], binding["anchors_sha256"], runtime_sha, review_profile=review_profile)
     return {"status": "TRUSTED_BINDING_REPLAYED_NOT_ADMITTED",
-            "binding_contract": (EXTERNAL_PROFILE if "external_definition_authorities" in case
+            "binding_contract": (SOURCE_PROFILE if "external_definition_sources" in case else
+                                 EXTERNAL_PROFILE if "external_definition_authorities" in case
                                  else SUPPLEMENTAL_PROFILE), "case_id": case["case_id"],
             "selector": deepcopy(selector_pin), "manifest": deepcopy(manifest_pin),
             "case_binding": deepcopy(case_binding_pin), "validation": result,
