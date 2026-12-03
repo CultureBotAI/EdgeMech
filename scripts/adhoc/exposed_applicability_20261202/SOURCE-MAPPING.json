@@ -1,0 +1,166 @@
+{
+  "family": "exposed-applicability-metadata-companion",
+  "focused_validation": {
+    "call_receipt": {
+      "bytes": 1284,
+      "sha256": "c8290a23f7f2385badf12b044581d07f446ce315f2f37cb335993a3936f9e08f"
+    },
+    "direct_exit": 0,
+    "direct_preparation_tool": "bb6cca",
+    "finished_at_utc": "2026-12-02T18:30:05.564177+00:00",
+    "full_suite_coverage": false,
+    "kind": "Source-extracted synthetic controls only",
+    "lint": {
+      "exit": 0,
+      "receipt": {
+        "bytes": 1122,
+        "sha256": "79216105bf663a59d927844388c16db62e6f3f231a1af6c43e90d52d03d849e6"
+      },
+      "selection": "E4,E7,E9,F,I"
+    },
+    "native_coverage": false,
+    "outer_audit": null,
+    "reported_passed": 36,
+    "result": {
+      "bytes": 1483,
+      "sha256": "1696f841366749e65e135ed331f9664ccb99365ef4fe0a8e7709c841c3b38a44"
+    },
+    "started_at_utc": "2026-12-02T18:30:05.562818+00:00"
+  },
+  "historical_archive_manifests": [
+    {
+      "bytes": 18692,
+      "sha256": "427dacb7888320c0e84e5983c9a1e4c5f0dd600fd91a68e9a29cf3ebb83967e3"
+    },
+    {
+      "bytes": 26627,
+      "sha256": "dda0abc062d8d9e30f398a734ce10cc4e9a4e5a87cc5a13e85e918866a62a3f0"
+    },
+    {
+      "bytes": 5356,
+      "sha256": "e2ed23e3c43223f5c863825ad55d667da917563b4fc7c83bcc97b01916efcbc1"
+    },
+    {
+      "bytes": 7774,
+      "sha256": "c56f6092a19b8ceaf570f8c5f8da4d86e66f906bc9ea6d14496c27298537186a"
+    }
+  ],
+  "historical_authoring": {
+    "attributed_disposition": "The exposed abstract-only supplement reports no strain-specific motility or relevant measurement witness and no directionally sufficient support for the retained positive claim. This is an attributed source-local finding, not a new assessment or a reversal of the original case.",
+    "finished_at_utc": "2026-12-02T17:15:41.011524+00:00",
+    "started_at_utc": "2026-12-02T17:15:41.010658+00:00"
+  },
+  "historical_handoff": {
+    "bytes": 2461,
+    "sha256": "487acdcb33ad207c02332df680ec37b609a31cfe2d11d250deaf93a58f4bd071"
+  },
+  "historical_independent_review": {
+    "bytes": 4448,
+    "sha256": "f3ec133f5cf9f28e7225449742d8d8c097145b7b34e0a0426b90031f88855e9b"
+  },
+  "historical_inspection": {
+    "declared_abstract_characters": 553,
+    "doi": "10.1038/ja.2008.28",
+    "inspected_at_utc": "2026-12-02T17:14:34.757551+00:00",
+    "pmid": "18503197",
+    "scope": "Selected abstract and primary metadata only; no full text",
+    "source_bytes": 5287,
+    "source_sha256": "e5f80d9c56875036ed005e740a51ade7f90b98038ce39eed670bfab643818b05"
+  },
+  "historical_source_rows": [
+    {
+      "actual_direct_tool": "a7ca3d",
+      "actual_exit": 0,
+      "historical_output": {
+        "bytes": 4226,
+        "sha256": "a46e2d2bf941b1afeec49ef443cd210bbd882827503557c9f964769f4eb4a76d"
+      },
+      "historical_role": "Register exposed acceptance and fixed read paths before inspection",
+      "historical_source": {
+        "bytes": 4166,
+        "sha256": "c23dd1e20c0b5e0b1543835c711e7979a5cd3fff18b88f44206022e2a770dac9"
+      },
+      "outer_audit": null,
+      "successor_scope": "Supplied author-attribution and declared inspection metadata, not renewed source-read authorization."
+    },
+    {
+      "actual_direct_tool": "bdae1d",
+      "actual_exit": 0,
+      "historical_output": {
+        "bytes": 2686,
+        "sha256": "75a42b9b3a8d0ad65ca472aac311650f7bc3b62f9abacecd7a434b8635113bf1"
+      },
+      "historical_role": "Inspect the exact selected abstract and neutral assertion; retain metadata and fingerprints",
+      "historical_source": {
+        "bytes": 3028,
+        "sha256": "0811afbb71cc3c48e8f2a139e4f488f8016be6418ea45aeebb9262aa134aa971"
+      },
+      "outer_audit": null,
+      "successor_scope": "Closed declared hash/extent metadata and hash-checked metadata input files. The successor never repeats historical source-body extraction or display."
+    },
+    {
+      "actual_direct_tool": "86402e",
+      "actual_exit": 0,
+      "historical_output": {
+        "bytes": 10888,
+        "sha256": "2203d8c320aef2bd93fae68880f0fc928a78a2f0a7d799dac8886270ee18ec1d"
+      },
+      "historical_role": "Write the exposed author's paraphrased six-dimension assessment",
+      "historical_source": {
+        "bytes": 10752,
+        "sha256": "f697e7a18c5b0ab853b033d5980995058c6c347cfd9396c5dcb42a99c7388181"
+      },
+      "outer_audit": null,
+      "successor_scope": "Record independently supplied interpretation without generating, adopting or validating scientific judgments."
+    }
+  ],
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "limits": {
+    "all_campaign_issue228_closure_claimed": false,
+    "calibration_credit": 0,
+    "fulltext": "UNINSPECTED",
+    "native_admission": false,
+    "new_quotation_selection": false,
+    "new_source_acquisition": false,
+    "new_source_semantic_anonymization_claimed": false,
+    "original_judgments_changed": false,
+    "production_credit": 0,
+    "quote_capacity": "UNKNOWN",
+    "rights": "UNKNOWN",
+    "underlying_source_bytes_independently_verified_by_companion": false
+  },
+  "prepared_at_utc": "2026-12-02T18:31:38.847932+00:00",
+  "profile": "public-exposed-applicability-source-mapping/v1",
+  "purpose": "Publish a bounded reusable mechanical companion and truthful attribution of the separate historical inspection and authored assessment.",
+  "selected_public_candidate_reference": {
+    "bytes": 25434,
+    "path": "docs/validation/fresh05-selected-literature-20261202.json",
+    "publication_observed": false,
+    "publication_status": "STAGED_UNPUBLISHED_AT_REFERENCE_REVIEW",
+    "sha256": "5acc491c29cc839348916e5cc1d88f92c2690e4da5cce20b8e161813818a545e"
+  },
+  "status": "PROSPECTIVE_DISABLED_SOURCE_ONLY",
+  "successor": {
+    "controls": {
+      "bytes": 9801,
+      "name": "applicability_companion_offline_controls_20261202.py",
+      "sha256": "281aace20d38653cb1032d2b73aba025ffd4fa8bebaec811a6b9b186f97931fb"
+    },
+    "exact_private_originals_published": false,
+    "function_equivalence_to_historical_inspector_or_author": false,
+    "historical_executions": 0,
+    "live_main_executions": 0,
+    "recorded_interpretation_is_supplied": true,
+    "scientific_assessments": 0,
+    "source": {
+      "bytes": 11409,
+      "name": "record_exposed_applicability_20261202.py",
+      "sha256": "d2ddb04b6a1ff04756433adef692a7be6a9e8aff722f0b2ab8fcc599c06276ee"
+    },
+    "source_body_reads": 0
+  }
+}

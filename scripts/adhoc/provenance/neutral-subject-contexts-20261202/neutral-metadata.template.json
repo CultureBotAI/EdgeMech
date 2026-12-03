@@ -1,0 +1,113 @@
+{
+  "case_id": null,
+  "historical_inspection": {
+    "finished_at_utc": null,
+    "started_at_utc": null
+  },
+  "occurrence_id": null,
+  "profile": "edgemech-neutral-three-subject-contexts/metadata-v1",
+  "provenance_receipts": [
+    {
+      "bytes": null,
+      "label": null,
+      "sha256": null
+    }
+  ],
+  "records": [
+    {
+      "evidence_id": null,
+      "extent": {},
+      "identifiers": null,
+      "input": {
+        "path": null,
+        "sha256": null
+      },
+      "inspection_id": "subject-ncbi",
+      "inspection_limits": {
+        "definition_prose_reproduced": false,
+        "external_imports_followed": false,
+        "maintained_parser_executed": false,
+        "raw_dtd_preserved": true
+      },
+      "locator": null,
+      "reference": null,
+      "representation": "ncbi_taxaset_xml",
+      "selection": {
+        "taxon_id": null
+      },
+      "source_kind": "taxon_authority",
+      "source_version": {
+        "member_version": null,
+        "original_generating_authority_version": null,
+        "record_update_date": null,
+        "retrieved_at": null
+      }
+    },
+    {
+      "evidence_id": null,
+      "extent": {
+        "end_line": null,
+        "stanza_sha256": null,
+        "start_line": null
+      },
+      "identifiers": null,
+      "input": {
+        "path": null,
+        "sha256": null
+      },
+      "inspection_id": "subject-biolink-4.4.0",
+      "inspection_limits": {
+        "definition_prose_reproduced": false,
+        "external_imports_followed": false,
+        "maintained_parser_executed": false,
+        "raw_dtd_preserved": null
+      },
+      "locator": null,
+      "reference": null,
+      "representation": "biolink_model_yaml",
+      "selection": {
+        "collection": "classes",
+        "key": "organism taxon"
+      },
+      "source_kind": "ontology",
+      "source_version": {
+        "header_version": "4.4.0",
+        "member_version": null,
+        "original_generating_authority_version": null
+      }
+    },
+    {
+      "evidence_id": null,
+      "extent": {
+        "end_line": null,
+        "stanza_sha256": null,
+        "start_line": null
+      },
+      "identifiers": null,
+      "input": {
+        "path": null,
+        "sha256": null
+      },
+      "inspection_id": "subject-biolink-4.4.2",
+      "inspection_limits": {
+        "definition_prose_reproduced": false,
+        "external_imports_followed": false,
+        "maintained_parser_executed": false,
+        "raw_dtd_preserved": null
+      },
+      "locator": null,
+      "reference": null,
+      "representation": "biolink_model_yaml",
+      "selection": {
+        "collection": "classes",
+        "key": "organism taxon"
+      },
+      "source_kind": "ontology",
+      "source_version": {
+        "header_version": "4.4.2",
+        "member_version": null,
+        "original_generating_authority_version": null
+      }
+    }
+  ]
+}
