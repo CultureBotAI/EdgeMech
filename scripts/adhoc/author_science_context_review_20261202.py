@@ -24,6 +24,43 @@ V4_SPEC_FIELDS = prior.V4_SPEC_FIELDS
 make_evidence = prior.make_evidence
 AUTHOR_HELPER = "scripts/adhoc/author_science_context_review_20261202.py"
 
+def _registered_paper_evidence(reader, manifest, case, specs, accessed_at, binding):
+    """Assemble only registered abstract context using unchanged literal primitives."""
+    rows = {r["source_registration_id"]: r
+            for r in binding._paper_contexts(reader, manifest, case).values()}
+    proofs, evidence = [], []
+    for authored in specs:
+        item = copy.deepcopy(authored)
+        identity = item.pop("paper_context_registration_id")
+        rounds.require(identity in rows, "Unknown frozen paper context registration")
+        row = rows[identity]
+        rounds.require("manifest_evidence_id" not in item and "input" not in item,
+                       "Registered paper input is derived without original evidence identity")
+        for key in ("text_sha256", "start", "end", "extractor"):
+            rounds.require(key not in item, "Literal offsets must be computed")
+        summary = rounds.text(item.pop("summary"), "evidence summary")
+        locator = rounds.text(item.pop("locator"), "authored locator")
+        quote = item.pop("quote")
+        rounds.require(locator.startswith("abstract;"), "Abstract locator must disclose extent")
+        item["input"] = copy.deepcopy(row["input"])
+        binding._paper_context_proof(row, item)
+        text, _ = prior._europepmc_abstract(reader.raw(row["input"]), item)
+        span = prior.verify_quote(prior.LiteratureCache._document(
+            {"response_sha256": row["input"]["sha256"]}, "abstract", text), quote)
+        for key in ("text_sha256", "start", "end", "extractor"):
+            item[key] = span[key]
+        proofs.append(item)
+        evidence.append({
+            "evidence_id": item["evidence_id"], "kind": "primary_source",
+            "reference": item["reference"],
+            "locator": locator + f"; chars {span['start']}:{span['end']}",
+            "accessed_at": accessed_at, "support": item["support"], "summary": summary,
+            "snapshot_sha256": row["input"]["sha256"], "quote": span["quote"],
+        })
+    return proofs, evidence
+
+
+
 def assemble_v4(root, *, selector_pin, manifest_pin, spec_pin, output,
                 review_profile="edgemech-occurrence-review/v4-inspection-candidate"):
     """Write a pending v4 draft; an external caller must bind and validate it.
@@ -141,12 +178,18 @@ def _assemble_v4(reader, *, selector_pin, manifest_pin, spec_pin, output, select
                    and type(authored["structured_proofs"]) is list
                    and type(authored["inspection_entries"]) is list,
                    "Explicit proof and inspection lists required")
-    proofs, evidence = make_evidence(reader.root, manifest, original, authored["proofs"],
+    ordinary_specs = [p for p in authored["proofs"] if "paper_context_registration_id" not in p]
+    paper_specs = [p for p in authored["proofs"] if "paper_context_registration_id" in p]
+    proofs, evidence = make_evidence(reader.root, manifest, original, ordinary_specs,
                                      authored["accessed_at"])
     for proof in proofs:
         # The source selection remains in the pinned spec; v4's unchanged
         # closed literal representation does not admit this author annotation.
         proof.pop("manifest_evidence_id")
+    registered, paper_evidence = _registered_paper_evidence(
+        reader, manifest, case, paper_specs, authored["accessed_at"], binding)
+    proofs.extend(registered)
+    evidence.extend(paper_evidence)
     for pair in authored["structured_proofs"]:
         binding.closed(pair, {"proof", "canonical_evidence"}, "structured authored pair")
         proof, item = copy.deepcopy(pair["proof"]), copy.deepcopy(pair["canonical_evidence"])

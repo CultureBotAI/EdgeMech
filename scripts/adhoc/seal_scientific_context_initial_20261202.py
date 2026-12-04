@@ -30,6 +30,34 @@ def _selected(reader, selector_pin, manifest_pin):
 
 
 def _source_identity(row):
+    if "paper_context_id" in row:
+        binding.closed(row, {"paper_context_id", "input", "source_review", "publication",
+                             "permitted_use", "representation", "proof_verified", "scope",
+                             "support", "axes", "eligibility"}, "registered paper context mapping")
+        identity = rounds.text(row["paper_context_id"], "paper context identity")
+        rounds.require(identity.startswith("paper-context-source:")
+                       and identity != "paper-context-source:"
+                       and row["representation"] == "literal_paper_context"
+                       and row["proof_verified"] is True and row["scope"] == "context"
+                       and row["eligibility"] == "none"
+                       and row["permitted_use"] == binding.PAPER_CONTEXT_USE
+                       and row["permitted_use"]["source_instance"] is False
+                       and row["permitted_use"]["qualified_identity_definition"] is False
+                       and row["support"] in binding.PAPER_CONTEXT_USE["supports"]
+                       and type(row["axes"]) is list and row["axes"]
+                       and len(row["axes"]) == len(set(row["axes"]))
+                       and set(row["axes"]) <= set(binding.PAPER_CONTEXT_USE["axes"]),
+                       "Paper mapping cannot acquire exact or qualified capability")
+        binding.closed(row["publication"], binding.PAPER_PUBLICATION_FIELDS, "mapped paper identity")
+        rounds.require(row["publication"]["kind"] == "europepmc_abstract"
+                       and row["publication"]["inspected_extent"] == "abstract"
+                       and (not {"claim", "literature"} & set(row["axes"])
+                            or {"claim", "literature"} <= set(row["axes"])),
+                       "Mapped paper extent/axes differs")
+        binding.pin(row["input"])
+        binding.pin(row["source_review"])
+        return "paper_context_id", identity
+
     external_keys = {"external_authority_id", "external_source_id"} & row.keys()
     if external_keys:
         rounds.require(len(external_keys) == 1
@@ -123,7 +151,7 @@ def _v4_project(review, mapping, case):
     canonical = [e["evidence_id"] for e in review["evidence"]]
     rounds.require(len(canonical) == len(set(canonical)) and set(mapping) == set(canonical),
                    "Incomplete canonical projection partition")
-    supplemental, external = {}, {}
+    supplemental, external, papers = {}, {}, {}
     for eid, row in mapping.items():
         kind, identity = _source_identity(row)
         if kind == "manifest_evidence_id":
@@ -131,7 +159,10 @@ def _v4_project(review, mapping, case):
         else:
             rounds.require(identity not in case["evidence_ids"], "Supplemental original-ID collision")
             axes, dimensions, findings = binding.local.adapter._links(review, eid)
-            destination = supplemental if kind == "supplemental_context_id" else external
+            if kind == "paper_context_id":
+                rounds.require(axes == row["axes"], "Paper projection changed canonical axes")
+            destination = (papers if kind == "paper_context_id" else
+                           supplemental if kind == "supplemental_context_id" else external)
             destination[eid] = {"mapping": deepcopy(row), "axes": axes,
                                 "dimensions": dimensions, "finding_ids": findings}
     axes = []
@@ -150,6 +181,9 @@ def _v4_project(review, mapping, case):
         if external:
             projected["external_definition_source_ids"] = sorted({
                 _source_identity(mapping[eid])[1] for eid in linked if eid in external})
+        if papers:
+            projected["external_paper_context_ids"] = sorted({
+                mapping[eid]["paper_context_id"] for eid in linked if eid in papers})
         if "assertion_basis" in assessment:
             projected["assertion_basis"] = assessment["assertion_basis"]
         if "report_witnesses" in assessment:
@@ -163,6 +197,8 @@ def _v4_project(review, mapping, case):
               "assessments": axes, "supplemental_contexts": supplemental}
     if external:
         result["external_definition_sources"] = external
+    if papers:
+        result["external_paper_contexts"] = papers
     return result
 
 
@@ -303,8 +339,13 @@ def validate_v4(root, *, selector_pin, manifest_pin, config_pin):
         rounds.require(set(mapping) == {item["evidence_id"] for item in review["evidence"]},
                        "Incomplete v4 seal evidence mapping")
         for item in mapping.values():
+            if "paper_context_id" in item:
+                rounds.require(selector["schema"] == binding.PAPER_SOURCE_UNION_SCHEMA,
+                               "Paper mapping requires the explicit paper-context selector")
+                _source_identity(item)
+                continue
             if {"external_authority_id", "external_source_id"} & item.keys():
-                rounds.require(selector["schema"] == binding.SOURCE_UNION_SCHEMA,
+                rounds.require(selector["schema"] in {binding.SOURCE_UNION_SCHEMA, binding.PAPER_SOURCE_UNION_SCHEMA},
                                "External mapping requires the neutral source selector")
                 _source_identity(item)
                 continue
