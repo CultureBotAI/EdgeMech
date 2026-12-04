@@ -94,6 +94,137 @@ ROLE_POLICY_TEMPLATE_FIELDS = {
 }
 
 
+# A distinct schema adds only independently registered literal paper context.
+PAPER_SOURCE_UNION_SCHEMA = "edgemech-scientific-review-execution/paper-context-source-v1-candidate"
+PAPER_SOURCE_UNION_CASE_SCHEMA = "edgemech-scientific-review-case-binding/paper-context-source-v1-candidate"
+PAPER_CONTEXT_PROFILE = "edgemech-registered-abstract-taxonomic-context/v1-candidate"
+PAPER_CONTEXT_FIELDS = {
+    "profile", "source_registration_id", "case_id", "occurrence_id", "packet",
+    "input", "source_review", "publication", "permitted_use",
+    "source_navigation_only", "qualification_granted",
+}
+PAPER_PUBLICATION_FIELDS = {
+    "kind", "title", "doi", "pmid", "pmcid", "reference", "inspected_extent",
+}
+PAPER_CONTEXT_USE = {
+    "purpose": "taxonomic_context", "scope": "context",
+    "supports": ["context_only", "unknown"],
+    "axes": ["claim", "literature", "subject_node"],
+    "source_instance": False, "qualified_identity_definition": False,
+}
+
+
+def _paper_contexts(reader, manifest, case):
+    """Check source registration and primary identity; do not select a passage."""
+    rows = case.get("external_paper_contexts", [])
+    rounds.require(type(rows) is list, "Paper context rows must be explicit")
+    if not rows:
+        return {}
+    rounds.require(reader is not None, "Registered paper context requires pinned reader")
+    files = {r["path"]: r for r in manifest["files"]}
+    original = next((c for c in manifest["cases"] if c["case_id"] == case["case_id"]), None)
+    rounds.require(original is not None and original["occurrence_id"] == case["occurrence_id"]
+                   and original["packet_path"] == case["packet"]["path"],
+                   "Paper context original case differs")
+    forbidden = {eid for r in files.values() for eid in r.get("evidence_ids", [])}
+    forbidden |= {r["registration_id"] for r in case["supplemental_contexts"]}
+    forbidden |= {r["source_registration_id"]
+                  for r in case.get("external_definition_sources", [])}
+    output, ids = {}, set()
+    for row in rows:
+        closed(row, PAPER_CONTEXT_FIELDS, "registered abstract context")
+        identity = rounds.text(row["source_registration_id"], "paper context ID")
+        rounds.require(row["profile"] == PAPER_CONTEXT_PROFILE
+                       and identity.startswith("paper-context-source:")
+                       and identity != "paper-context-source:"
+                       and identity not in forbidden and identity not in ids,
+                       "Unknown, original or duplicate paper context identity")
+        rounds.require(row["case_id"] == case["case_id"]
+                       and row["occurrence_id"] == case["occurrence_id"]
+                       and row["packet"] == case["packet"]
+                       and row["source_navigation_only"] is True
+                       and row["qualification_granted"] is False,
+                       "Paper registration cannot change case or grant qualification")
+        rounds.require(row["permitted_use"] == PAPER_CONTEXT_USE
+                       and row["permitted_use"]["source_instance"] is False
+                       and row["permitted_use"]["qualified_identity_definition"] is False,
+                       "Paper registration exceeds inspected taxonomic-context capability")
+        for name, role in (("input", "paper_context_source"), ("source_review", "source_review")):
+            item = pin(row[name])
+            member = files.get(item["path"], {})
+            rounds.require(case["primary_inputs"].get(item["path"]) == item["sha256"]
+                           and member.get("sha256") == item["sha256"]
+                           and member.get("evidence_ids") == []
+                           and member.get("role") == role
+                           and member.get("visibility") == "coordinator_only",
+                           "Paper dependency must be an ID-free frozen primary member")
+            reader.raw(item)
+        raw = row["input"]
+        rounds.require(raw["path"] != row["source_review"]["path"]
+                       and raw["path"] not in output
+                       and raw["path"] not in {c["packet_path"] for c in manifest["cases"]}
+                       and raw["path"] not in {r["input"]["path"] for r in case["context_classifications"]}
+                       and raw["path"] not in {r["input"]["path"] for r in case["supplemental_contexts"]}
+                       and raw["path"] not in {r["input"]["path"] for r in case.get("external_definition_sources", [])},
+                       "Paper context cannot replace original or nonpaper source roles")
+        publication = closed(row["publication"], PAPER_PUBLICATION_FIELDS, "abstract identity")
+        rounds.require(publication["kind"] == "europepmc_abstract"
+                       and publication["inspected_extent"] == "abstract",
+                       "This registration permits the inspected abstract only")
+        # Reuse the ordinary primary MED parser. No quote or inferred full text.
+        _, aliases = local.adapter.prior.literal._europepmc_abstract(reader.raw(raw), publication)
+        exclusion = case["paper_exclusions"]
+        alias_values = {a.lower() for a in aliases} | {a.split(":", 1)[1].lower() for a in aliases}
+        rounds.require(raw["sha256"] not in exclusion["sha256s"]
+                       and not alias_values & {v.lower() for v in exclusion["identifiers"]}
+                       and publication["reference"] not in exclusion["references"],
+                       "Registered context cannot relabel an excluded paper")
+        output[raw["path"]] = deepcopy(row)
+        ids.add(identity)
+    return output
+
+
+def _paper_context_proof(row, proof):
+    """Limit association capability; ordinary literal replay remains mandatory."""
+    rounds.require("manifest_evidence_id" not in proof
+                   and "paper_context_registration_id" not in proof
+                   and proof["input"] == row["input"]
+                   and proof["evidence_id"] != row["source_registration_id"],
+                   "Paper proof cannot replace original or registration identity")
+    rounds.require(all(proof.get(k) == v for k, v in row["publication"].items()),
+                   "Paper proof publication/extent differs from frozen registration")
+    use = row["permitted_use"]
+    axes = proof["axes"]
+    rounds.require(proof["scope"] == use["scope"] == "context"
+                   and proof["support"] in use["supports"]
+                   and type(axes) is list and axes and len(axes) == len(set(axes))
+                   and set(axes) <= set(use["axes"])
+                   and (not {"claim", "literature"} & set(axes)
+                        or {"claim", "literature"} <= set(axes)),
+                   "Paper proof exceeds registered context scope/support/axes")
+
+
+def _paper_context_preflight(case, sidecar):
+    rows = {r["input"]["path"]: r for r in case.get("external_paper_contexts", [])}
+    for proof in sidecar["proofs"]:
+        row = rows.get(proof["input"]["path"])
+        if row is not None:
+            _paper_context_proof(row, proof)
+
+
+def _paper_context_mapping(row, proof):
+    _paper_context_proof(row, proof)
+    return {
+        "paper_context_id": row["source_registration_id"], "input": deepcopy(row["input"]),
+        "source_review": deepcopy(row["source_review"]),
+        "publication": deepcopy(row["publication"]), "permitted_use": deepcopy(row["permitted_use"]),
+        "representation": "literal_paper_context", "proof_verified": True,
+        "scope": "context", "support": proof["support"], "axes": sorted(proof["axes"]),
+        "eligibility": "none",
+    }
+
+
+
 def _source_associations(manifest, case):
     """Validate frozen navigation facts; this does not qualify any authored proof."""
     rows = case.get("external_definition_sources", [])
@@ -246,6 +377,7 @@ def verify_static_anchors(reader, case, anchors, sidecar, authored_inputs, revie
     supply their expected digest independently of the submitted proof and policy.
     Native replay and all shared qualification checks remain mandatory afterward.
     """
+    _paper_context_preflight(case, sidecar)
     source_branch = "external_definition_sources" in case
     for key, value in case["static_anchors"].items():
         if source_branch and key == "role_qualification_policy":
@@ -588,16 +720,17 @@ def input_map(value):
     return value
 
 
-def profile_fields(review_profile, *, external=False, source_association=False):
+def profile_fields(review_profile, *, external=False, source_association=False, paper_context=False):
     local.adapter.base_profile(review_profile)
     union = review_profile == local.adapter.UNION_PROFILE
-    rounds.require(not (external or source_association) or union,
+    rounds.require(not paper_context or source_association, "Paper context requires the source schema")
+    rounds.require(not (external or source_association or paper_context) or union,
                    "External definitions require the explicit union profile")
     rounds.require(not (external and source_association), "Select exactly one external schema")
     return (
-        (SOURCE_UNION_SCHEMA if source_association else
+        (PAPER_SOURCE_UNION_SCHEMA if paper_context else SOURCE_UNION_SCHEMA if source_association else
          EXTERNAL_UNION_SCHEMA if external else (UNION_SCHEMA if union else SCHEMA)),
-        (SOURCE_UNION_CASE_SCHEMA if source_association else
+        (PAPER_SOURCE_UNION_CASE_SCHEMA if paper_context else SOURCE_UNION_CASE_SCHEMA if source_association else
          EXTERNAL_UNION_CASE_SCHEMA if external else (UNION_CASE_SCHEMA if union else CASE_SCHEMA)),
         STATIC_FIELDS | (local.adapter.prior.UNION_ANCHORS if union else set()),
         POLICY_FIELDS | ({"role_union_qualification_policy"} if union else set()),
@@ -644,9 +777,10 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
     schema, _, static_fields, policy_fields = profile_fields(review_profile)
     selector = closed(reader.json(selector_pin), SELECTOR_FIELDS, "execution selector")
     external = selector["schema"] == EXTERNAL_UNION_SCHEMA
-    source_association = selector["schema"] == SOURCE_UNION_SCHEMA
+    paper_context = selector["schema"] == PAPER_SOURCE_UNION_SCHEMA
+    source_association = selector["schema"] in {SOURCE_UNION_SCHEMA, PAPER_SOURCE_UNION_SCHEMA}
     schema, _, static_fields, policy_fields = profile_fields(
-        review_profile, external=external, source_association=source_association)
+        review_profile, external=external, source_association=source_association, paper_context=paper_context)
     manifest = reader.json(manifest_pin)
     rounds.verify(reader.root, manifest_pin["path"])
     rounds.require(manifest.get("package_purpose") == "scientific_calibration_candidate",
@@ -686,6 +820,8 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
     for case in cases:
         extra = ({"external_definition_sources", "late_policy_constraints"} if source_association
                  else {"external_definition_authorities"} if external else set())
+        if paper_context:
+            extra |= {"external_paper_contexts"}
         closed(case, CASE_FIELDS | extra,
                "execution case")
         cid = case["case_id"]
@@ -698,6 +834,7 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
                        "Execution packet/case identity differs")
         primary = input_map(case["primary_inputs"])
         rounds.require(primary, "Empty frozen primary inputs")
+        _paper_contexts(reader, manifest, case)
         external_sources = (_source_associations(manifest, case) if source_association
                             else _external_definitions(manifest, case))
         for path, sha in primary.items():
@@ -761,6 +898,10 @@ def _selector(reader, selector_pin, manifest_pin, *, review_profile=local.adapte
                   for r in c.get("external_definition_sources", [])]
     rounds.require(len(source_ids) == len(set(source_ids))
                    and not set(source_ids) & set(all_ids), "External source IDs repeat across cases")
+    paper_ids = [r["source_registration_id"] for c in cases for r in c.get("external_paper_contexts", [])]
+    rounds.require(len(paper_ids) == len(set(paper_ids))
+                   and not set(paper_ids) & (set(source_ids) | set(all_ids) | set(external_ids)),
+                   "Paper context IDs repeat or collide across cases")
     return selector, manifest, files
 
 
@@ -769,6 +910,7 @@ def _mapping(review, sidecar, result, manifest, case, *, reader=None, anchors=No
     supplemental = _supplemental_contexts(manifest, case)
     external = _external_definitions(manifest, case)
     sources = _source_associations(manifest, case)
+    papers = _paper_contexts(reader, manifest, case)
     by_input = {}
     for item in manifest["files"]:
         by_input[(item["path"], item["sha256"])] = set(item.get("evidence_ids", []))
@@ -792,6 +934,12 @@ def _mapping(review, sidecar, result, manifest, case, *, reader=None, anchors=No
         rounds.require(case["primary_inputs"].get(raw["path"]) == raw["sha256"],
                        "Evidence source is outside case primary inputs")
         choices = by_input.get((raw["path"], raw["sha256"]), set()) & allowed
+        paper = papers.get(raw["path"])
+        if paper is not None:
+            rounds.require(not choices and kind == "proof",
+                           "Paper context cannot replace original evidence or become nonpaper context")
+            output[eid] = _paper_context_mapping(paper, item)
+            continue
         source = sources.get(raw["path"])
         if source is not None:
             rounds.require(not choices and "manifest_evidence_id" not in item
@@ -863,6 +1011,8 @@ def _primary_sources(packet, sidecar, primary, *, review_profile=local.adapter.P
                      reader=None, case=None, authored_inputs=None, reviewer=None):
     """Raw evidence and interpretation sources cannot arrive through late artifacts."""
     required = list(packet["inputs"].values())
+    if case is not None:
+        _paper_context_preflight(case, sidecar)
     own = {}
     if case is not None and "external_definition_sources" in case:
         rounds.require(reader is not None and authored_inputs is not None and reviewer is not None,
@@ -900,7 +1050,8 @@ def validate(root, *, selector_pin, manifest_pin, case_binding_pin, review_profi
     binding = closed(reader.json(case_binding_pin), BINDING_FIELDS, "late case binding")
     expected_schema = profile_fields(
         review_profile, external=selector["schema"] == EXTERNAL_UNION_SCHEMA,
-        source_association=selector["schema"] == SOURCE_UNION_SCHEMA)[1]
+        source_association=selector["schema"] in {SOURCE_UNION_SCHEMA, PAPER_SOURCE_UNION_SCHEMA},
+        paper_context=selector["schema"] == PAPER_SOURCE_UNION_SCHEMA)[1]
     rounds.require(binding["schema"] == expected_schema and binding["selector"] == selector_pin
                    and binding["manifest"] == manifest_pin, "Late binding selects another package")
     selected = [c for c in selector["cases"] if c["case_id"] == binding["case_id"]]
@@ -1003,7 +1154,8 @@ def _replay_case(reader, expected_runtime, selector_pin, manifest_pin,
     local._authorize("validate", reader.root, review, anchors, registration,
                      binding["registration_sha256"], binding["anchors_sha256"], runtime_sha, review_profile=review_profile)
     return {"status": "TRUSTED_BINDING_REPLAYED_NOT_ADMITTED",
-            "binding_contract": (SOURCE_PROFILE if "external_definition_sources" in case else
+            "binding_contract": (PAPER_CONTEXT_PROFILE if "external_paper_contexts" in case else
+                                 SOURCE_PROFILE if "external_definition_sources" in case else
                                  EXTERNAL_PROFILE if "external_definition_authorities" in case
                                  else SUPPLEMENTAL_PROFILE), "case_id": case["case_id"],
             "selector": deepcopy(selector_pin), "manifest": deepcopy(manifest_pin),
