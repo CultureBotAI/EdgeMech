@@ -1,0 +1,234 @@
+{
+  "batch": {
+    "bytes": 6890,
+    "repository_path": "scripts/adhoc/provenance/paper-context-association-20261204/private-save-batch-20261205.json",
+    "sha256": "b5531e77a12b9c3444e9743d14943a0f40ec71b9ca21133a36711c4fba4c4013"
+  },
+  "date": "2026-12-05",
+  "derivatives": {
+    "caller": {
+      "bytes": 296,
+      "format": "non-executable source template",
+      "parameter_names": [
+        "DRIVER_SHA256",
+        "DRIVER_SOURCE",
+        "NATIVE_DIRECTORY_SHELL_LITERAL",
+        "PYTHON_EXECUTABLE",
+        "REQUEST_FILE",
+        "REQUEST_SHA256"
+      ],
+      "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_caller.sh.in",
+      "sha256": "1b2a59e201ba6e716b84d52175bcc45a1f165f72776c99f5c42ed3375845938e"
+    },
+    "driver": {
+      "bytes": 15434,
+      "format": "non-executable source template",
+      "parameter_names": [
+        "CANONICAL_FILE_COUNT",
+        "FIXED_SHA",
+        "GUARD",
+        "GUARD_BYTES",
+        "GUARD_SHA",
+        "INSTALLED_FILE_COUNT",
+        "POSTPLACEMENT_FILE_COUNT",
+        "PYTHON_VERSION_COMPONENTS",
+        "READY",
+        "REG_CANONICAL",
+        "ROOT_EFFORT_LITERAL",
+        "ROOT_MODEL_LITERAL",
+        "SESSION",
+        "TRACKED_FILE_COUNT"
+      ],
+      "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_driver.py.in",
+      "sha256": "6ccc3769da2e0bb9c8689630049a7ee96da59ceffe7b3239768cff85113261a5"
+    },
+    "issuer": {
+      "bytes": 10321,
+      "format": "non-executable source template",
+      "parameter_names": [
+        "CANONICAL_FILE_COUNT",
+        "D",
+        "EXPECTED_SOURCE",
+        "H",
+        "HANDOFF",
+        "IO",
+        "IO_SHA",
+        "ISSUANCE_RECORD_NAME_LITERAL",
+        "POSTPLACEMENT_FILE_COUNT",
+        "READY",
+        "ROOT_EFFORT_LITERAL",
+        "ROOT_MODEL_LITERAL",
+        "SESSION",
+        "SOURCE_REVIEW_ROOT",
+        "TURN"
+      ],
+      "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_issuer.py.in",
+      "sha256": "fd4f76a066e2aa2c079357451e7a8d7aef29fa0e1754a860411bff130c4becf4"
+    }
+  },
+  "issue": "https://github.com/CultureBotAI/EdgeMech/issues/228",
+  "limits": {
+    "calibration_credit": 0,
+    "historical_source_before_use_retroactively_claimed": false,
+    "new_grants": 0,
+    "new_native_operations": 0,
+    "original_private_bindings_published": false,
+    "production_credit": 0,
+    "scientific_approval": false,
+    "templates_executed": false
+  },
+  "prepared_at_utc": "2026-12-05T13:48:59.776163+00:00",
+  "private_reconstruction_record": {
+    "bytes": 10487,
+    "sha256": "0ca53574c9b91578b7d95d69bb719eda1fe8c31e3c3fe528f2ee619b81626b0e"
+  },
+  "schema": "edgemech-parameterized-private-source-provenance/v1",
+  "source_mapping": {
+    "actual_caller": {
+      "derivative": {
+        "bytes": 296,
+        "format": "non-executable source template",
+        "parameter_names": [
+          "DRIVER_SHA256",
+          "DRIVER_SOURCE",
+          "NATIVE_DIRECTORY_SHELL_LITERAL",
+          "PYTHON_EXECUTABLE",
+          "REQUEST_FILE",
+          "REQUEST_SHA256"
+        ],
+        "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_caller.sh.in",
+        "sha256": "1b2a59e201ba6e716b84d52175bcc45a1f165f72776c99f5c42ed3375845938e"
+      },
+      "original": {
+        "bytes": 1206,
+        "sha256": "b717c99bb4a1c88fa9cb52c0afae984354e6890b6ed270fe83476db2bbb4bdc3"
+      },
+      "original_execution_evidence": "same immutable hash-only batch; no operation replay",
+      "reconstruction_verified": true
+    },
+    "executed_driver": {
+      "derivative": {
+        "bytes": 15434,
+        "format": "non-executable source template",
+        "parameter_names": [
+          "CANONICAL_FILE_COUNT",
+          "FIXED_SHA",
+          "GUARD",
+          "GUARD_BYTES",
+          "GUARD_SHA",
+          "INSTALLED_FILE_COUNT",
+          "POSTPLACEMENT_FILE_COUNT",
+          "PYTHON_VERSION_COMPONENTS",
+          "READY",
+          "REG_CANONICAL",
+          "ROOT_EFFORT_LITERAL",
+          "ROOT_MODEL_LITERAL",
+          "SESSION",
+          "TRACKED_FILE_COUNT"
+        ],
+        "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_driver.py.in",
+        "sha256": "6ccc3769da2e0bb9c8689630049a7ee96da59ceffe7b3239768cff85113261a5"
+      },
+      "original": {
+        "bytes": 15754,
+        "sha256": "3a125c564696126d30231ef6772e0399bb5a900d3edec689c871012177d14cb8"
+      },
+      "original_execution_evidence": "same immutable hash-only batch; no operation replay",
+      "reconstruction_verified": true
+    },
+    "executed_issuer": {
+      "derivative": {
+        "bytes": 10321,
+        "format": "non-executable source template",
+        "parameter_names": [
+          "CANONICAL_FILE_COUNT",
+          "D",
+          "EXPECTED_SOURCE",
+          "H",
+          "HANDOFF",
+          "IO",
+          "IO_SHA",
+          "ISSUANCE_RECORD_NAME_LITERAL",
+          "POSTPLACEMENT_FILE_COUNT",
+          "READY",
+          "ROOT_EFFORT_LITERAL",
+          "ROOT_MODEL_LITERAL",
+          "SESSION",
+          "SOURCE_REVIEW_ROOT",
+          "TURN"
+        ],
+        "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_issuer.py.in",
+        "sha256": "fd4f76a066e2aa2c079357451e7a8d7aef29fa0e1754a860411bff130c4becf4"
+      },
+      "original": {
+        "bytes": 11711,
+        "sha256": "66c94c1a0233d6082e27ecbb928d727ed452a36c7d3d9efc3e0d520348fb79be"
+      },
+      "original_execution_evidence": "same immutable hash-only batch; no operation replay",
+      "reconstruction_verified": true
+    },
+    "reviewed_driver": {
+      "derivative": {
+        "bytes": 15434,
+        "format": "non-executable source template",
+        "parameter_names": [
+          "CANONICAL_FILE_COUNT",
+          "FIXED_SHA",
+          "GUARD",
+          "GUARD_BYTES",
+          "GUARD_SHA",
+          "INSTALLED_FILE_COUNT",
+          "POSTPLACEMENT_FILE_COUNT",
+          "PYTHON_VERSION_COMPONENTS",
+          "READY",
+          "REG_CANONICAL",
+          "ROOT_EFFORT_LITERAL",
+          "ROOT_MODEL_LITERAL",
+          "SESSION",
+          "TRACKED_FILE_COUNT"
+        ],
+        "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_driver.py.in",
+        "sha256": "6ccc3769da2e0bb9c8689630049a7ee96da59ceffe7b3239768cff85113261a5"
+      },
+      "original": {
+        "bytes": 15693,
+        "sha256": "8a1bd256c3178849e0d9f617f34cac4d7de607ef988996c4637641378acd2851"
+      },
+      "original_execution_evidence": "same immutable hash-only batch; no operation replay",
+      "reconstruction_verified": true
+    },
+    "reviewed_issuer": {
+      "derivative": {
+        "bytes": 10321,
+        "format": "non-executable source template",
+        "parameter_names": [
+          "CANONICAL_FILE_COUNT",
+          "D",
+          "EXPECTED_SOURCE",
+          "H",
+          "HANDOFF",
+          "IO",
+          "IO_SHA",
+          "ISSUANCE_RECORD_NAME_LITERAL",
+          "POSTPLACEMENT_FILE_COUNT",
+          "READY",
+          "ROOT_EFFORT_LITERAL",
+          "ROOT_MODEL_LITERAL",
+          "SESSION",
+          "SOURCE_REVIEW_ROOT",
+          "TURN"
+        ],
+        "repository_path": "scripts/adhoc/templates/paper-context-save-20261205/native_save_issuer.py.in",
+        "sha256": "fd4f76a066e2aa2c079357451e7a8d7aef29fa0e1754a860411bff130c4becf4"
+      },
+      "original": {
+        "bytes": 11712,
+        "sha256": "1681d6174ae8f4bf630fcb99cd6bf55a23b070af80ce909b60fef257f8dcf378"
+      },
+      "original_execution_evidence": "same immutable hash-only batch; no operation replay",
+      "reconstruction_verified": true
+    }
+  },
+  "statement": "Public derivatives retain source around explicit parameter slots. Original private source hashes identify what was reviewed/executed; these template bytes were not executed. Exact original byte reconstruction is retained privately. No original source or historical receipt was edited.",
+  "status": "PRIVATE_PUBLICATION_CANDIDATE_NOT_INSTALLED"
+}

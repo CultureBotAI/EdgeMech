@@ -1,0 +1,5 @@
+#!/bin/sh
+# 2026-12-05 issue220/228/267: one reviewed paper native SAVE; preserve any failure, no retry.
+set -eu
+cd {{NATIVE_DIRECTORY_SHELL_LITERAL}}
+exec {{PYTHON_EXECUTABLE}} -B {{DRIVER_SOURCE}} --source-sha256 {{DRIVER_SHA256}} --request {{REQUEST_FILE}} --request-sha256 {{REQUEST_SHA256}}

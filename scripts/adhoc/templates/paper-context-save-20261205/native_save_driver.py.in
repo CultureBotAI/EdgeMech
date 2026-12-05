@@ -1,0 +1,205 @@
+"""Disabled exact one-SAVE driver; unchanged native CLI owns validation/storage/readback."""
+import argparse, ast, copy, hashlib, json, os, stat, subprocess, sys, types
+from datetime import datetime, timezone
+from pathlib import Path
+
+READY = {{READY}}
+FIXED_SHA = {{FIXED_SHA}}
+HERE = Path(__file__).absolute().parent
+FIXED = HERE / "FIXED.actual01.json"
+ATTEMPT=HERE/"actual-native-save-driver-01"
+GUARD={{GUARD}}
+GUARD_SHA={{GUARD_SHA}}
+GUARD_BYTES={{GUARD_BYTES}}
+SESSION = {{SESSION}}
+REG_CANONICAL={{REG_CANONICAL}}
+POSTPLACEMENT_FILE_COUNT={{POSTPLACEMENT_FILE_COUNT}}
+GRANT = {"native_SAVE":1,"internal_adapter_validations":2,"shared_save":1,
+         "additional_foundation_validation":0,"author":0,"CHECK":0,"new_quotes":0}
+SETTINGS = ("model","effort","approval_policy","approvals_reviewer","sandbox_policy",
+            "file_system_sandbox_policy","permission_profile","cwd")
+
+def main():
+    if not READY or type(FIXED_SHA) is not str:
+        raise ValueError("Disabled until exact source review and separate Root SAVE grant")
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--source-sha256",required=True)
+    parser.add_argument("--request",type=Path,required=True)
+    parser.add_argument("--request-sha256",required=True)
+    args=parser.parse_args()
+    # Bootstrap only the fixed, previously reviewed stdlib guard; its main is never called.
+    info=GUARD.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_size!=GUARD_BYTES:
+        raise ValueError("Exact owned guard source required")
+    fd=os.open(GUARD,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        opened=os.fstat(fd)
+        with os.fdopen(fd,"rb",closefd=False) as stream: raw=stream.read(GUARD_BYTES+1)
+        after=os.fstat(fd)
+    finally: os.close(fd)
+    fields=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_mode,s.st_uid)
+    if fields(info)!=fields(opened) or fields(info)!=fields(after) or fields(info)!=fields(GUARD.lstat()) or hashlib.sha256(raw).hexdigest()!=GUARD_SHA:
+        raise ValueError("Guard source changed")
+    g=types.ModuleType("retained_save02_state_guard");g.__file__=str(GUARD)
+    exec(compile(raw,str(GUARD),"exec"),g.__dict__)
+    g.require(g.read_regular(GUARD,GUARD_SHA,GUARD_BYTES)==raw,"Guard stable safe path")
+    g.INPUT_PINS[str(GUARD)]={"path":str(GUARD),"sha256":GUARD_SHA,"bytes":GUARD_BYTES}
+    g.require(sys.dont_write_bytecode and sys.version_info[:3]==({{PYTHON_VERSION_COMPONENTS}})
+              and Path(sys.executable).absolute()==g.P and Path.cwd()==HERE,"Exact P3.13.2/-B/private cwd")
+    g.require(os.environ.get("CODEX_THREAD_ID")==SESSION,"Same genuine Root executor")
+    own=Path(__file__).absolute()
+    ownraw=g.read_regular(own,args.source_sha256)
+    g.INPUT_PINS[str(own)]={"path":str(own),"sha256":args.source_sha256,"bytes":len(ownraw)}
+    fixedraw=g.read_regular(FIXED,FIXED_SHA)
+    g.INPUT_PINS[str(FIXED)]={"path":str(FIXED),"sha256":FIXED_SHA,"bytes":len(fixedraw)}
+    f=json.loads(fixedraw)
+    g.closed(f,{"schema","plan","placement_completion","placement_fixed","placement_issuance",
+                "registration","entry_source","local_action_source","baseline_context",
+                "placement_review","foundation_review","source_review","context_observation"},"native SAVE fixed")
+    g.require(f["schema"]=="private-first43-native-save-fixed/v1","Fixed schema")
+    g.require(args.request==HERE/"REQUEST.actual01.json","Exact own request")
+    rr=g.read_regular(args.request,args.request_sha256)
+    g.INPUT_PINS[str(args.request)]={"path":str(args.request),"sha256":args.request_sha256,"bytes":len(rr)}
+    rq=json.loads(rr)
+    g.closed(rq,{"schema","issuer","issued","issued_at_utc","source_sha256","fixed_sha256",
+                 "source_review","placement_review","actual_context","actual_turn_id",
+                 "root_selection","grant","context_observation"},"native SAVE request")
+    g.require(rq["schema"]=="private-first43-native-save-request/v1" and rq["issuer"]=="Root"
+        and rq["issued"] is True and rq["grant"]==GRANT,"Separate single-SAVE Root issuance")
+    g.require(rq["source_sha256"]==args.source_sha256 and rq["fixed_sha256"]==FIXED_SHA,"Exact source and fixed")
+    g.require(datetime.fromisoformat(rq["issued_at_utc"]).tzinfo is not None,"Measured issuance time")
+    g.require(rq["source_review"]==f["source_review"] and rq["placement_review"]==f["placement_review"],"Exact independent reviews")
+    for k in ("source_review","placement_review","foundation_review"):g.require(bool(g.pinread(f[k])),"Nonempty accepted review")
+    plan=json.loads(g.pinread(f["plan"]))
+    placement=json.loads(g.pinread(f["placement_completion"]))
+    pf=json.loads(g.pinread(f["placement_fixed"]))
+    issuance=json.loads(g.pinread(f["placement_issuance"]))
+    regraw=g.pinread(f["registration"]);reg=json.loads(regraw)
+    g.require(placement["status"]=="ONE_SAVE_REGISTRATION_PLACED_NO_NATIVE_CALL"
+        and placement["input_recheck"]=="MATCH" and placement["metadata_lease_exited"] is True
+        and placement["native_calls"]==placement["SAVE"]==placement["author"]==placement["CHECK"]==0,
+        "Successful placement only, no prior SAVE")
+    g.require(placement["registration_canonical_sha256"]==issuance["registration_canonical_sha256"]==REG_CANONICAL
+        and g.digest(g.canonical(reg))==REG_CANONICAL,"Exact actual SAVE registration")
+    g.require(issuance["registration"]==f["registration"] and issuance["native_SAVE_grant"] is None,"Placement was not SAVE authority")
+    g.check_registration(json.loads(g.pinread(pf["registration_template"])),reg,reg["registration_id"])
+    for k in ("entry_source","local_action_source"):
+        g.require(f[k]==plan[k],"Unchanged maintained SAVE route");g.pinread(f[k])
+    foundation=pf["foundation"]
+    g.require(foundation["independent_review"]==f["foundation_review"],"Accepted current foundation")
+    g.check_foundation(json.loads(g.pinread(foundation["return"])),
+        json.loads(g.pinread(foundation["completion"])),foundation["return"],pf["known"])
+    base=placement["target_state"]
+    g.require(base["root"]==str(g.ROOT) and base["head"]==g.HEAD and base["tree"]==g.TREE
+        and len(base["files"])==POSTPLACEMENT_FILE_COUNT and len(base["index"])=={{TRACKED_FILE_COUNT}}
+        and len(base["canonical_files"])=={{CANONICAL_FILE_COUNT}} and len(base["installed_files"])=={{INSTALLED_FILE_COUNT}},"Exact postplacement baseline")
+    prior=json.loads(g.pinread(pf["baseline"]))
+    regrel=g.DESTINATION
+    g.require(placement["published"]==[regrel] and placement["registration"]=={"path":str(g.ROOT/regrel),
+        "sha256":g.digest(regraw),"bytes":len(regraw),"mode":0o400},"Exact placed registration tuple")
+    expected=copy.deepcopy(prior);expected["files"][regrel]={"sha256":g.digest(regraw),"bytes":len(regraw),"mode":0o400}
+    g.require(base==expected,"Only one registration added after foundation")
+    g.require(plan["execution_allowed"] is False and plan["Root_native_SAVE_grant"] is None
+        and plan["actual_native_calls"]==0,"Original unissued SAVE plan preserved")
+    argv=copy.deepcopy(plan["argv"])
+    g.require(argv[argv.index("--expected-registration-sha256")+1] is None,"Only actual registration late in original CLI")
+    argv[argv.index("--expected-registration-sha256")+1]=REG_CANONICAL
+    g.require(all(type(x)is str for x in argv) and argv[:4]==[str(g.P),"-B",
+        str(g.ROOT/"scripts/adhoc/run_occurrence_profile_canary_20261201.py"),"save"],"One maintained SAVE command")
+    g.require(plan["cwd"]==str(g.ROOT) and plan["native_attempt"]==str(g.NATIVE_ATTEMPT)
+        and plan["canonical_pair"]["directory"]==g.PAIR_REL,"Fixed output paths")
+    env=plan["environment"]
+    g.require(env=={"PYTHONDONTWRITEBYTECODE":"1","PYTHONNOUSERSITE":"1",
+        "PYTHONPATH":str(g.ROOT/"src")+":"+str(g.IR)+":"+str(g.ROOT/"scripts/adhoc")},"Exact child environment")
+    for rel,expected_pin in (("scripts/adhoc/run_occurrence_profile_canary_20261201.py",f["entry_source"]),
+        ("src/edgemech/occurrence_profile.py",f["local_action_source"])):
+        g.require(base["files"][rel]["sha256"]==expected_pin["sha256"]
+            and base["files"][rel]["bytes"]==expected_pin["bytes"],"Source snapshot/current baseline equality")
+    current=json.loads(g.pinread(rq["actual_context"]));dated=json.loads(g.pinread(f["baseline_context"]))
+    g.require(current["thread_uuid"]==dated["thread_uuid"]==SESSION
+        and current["actual_current_turn"]==rq["actual_turn_id"],"Actual current Root turn")
+    nowctx=current["records"]["current_context"]["payload"];oldctx=dated["records"]["current_context"]["payload"]
+    g.require(all(nowctx[k]==oldctx[k] for k in SETTINGS)
+        and nowctx["model"]=={{ROOT_MODEL_LITERAL}} and nowctx["effort"]=={{ROOT_EFFORT_LITERAL}},"All eight original Root settings")
+    g.require(rq["context_observation"]==f["context_observation"],"Exact recent Root context observation")
+    census=json.loads(g.pinread(f["context_observation"]))
+    roots=[row for row in census["contexts"] if row["name"]=="root"]
+    g.require(len(roots)==1 and roots[0]["native_uuid"]==SESSION
+        and roots[0]["current_turn"]==rq["actual_turn_id"]
+        and all(roots[0]["settings"][k]==nowctx[k] for k in SETTINGS),"Current same Root turn/settings independently retained")
+    selection=json.loads(g.pinread(rq["root_selection"]))
+    expected_selection={"schema":"private-first43-native-save-selection/v1","issuer":"Root","issued":True,
+        "issued_at_utc":rq["issued_at_utc"],"source_sha256":args.source_sha256,"fixed_sha256":FIXED_SHA,
+        "source_review":rq["source_review"],"placement_review":rq["placement_review"],
+        "actual_context":rq["actual_context"],"actual_turn_id":rq["actual_turn_id"],"grant":GRANT,
+        "argv":argv,"cwd":plan["cwd"],"environment":env,"registration_canonical_sha256":REG_CANONICAL,
+        "placement_completion":f["placement_completion"],"foundation":foundation,"context_observation":f["context_observation"],
+        "canonical_pair":plan["canonical_pair"],"native_attempt":str(g.NATIVE_ATTEMPT)}
+    g.require(selection==expected_selection,"Exact acyclic single-SAVE selection")
+    primitive=g.read_regular(g.PRIMITIVE,g.PRIMITIVE_SHA)
+    g.INPUT_PINS[str(g.PRIMITIVE)]={"path":str(g.PRIMITIVE),"sha256":g.PRIMITIVE_SHA,"bytes":len(primitive)}
+    m=types.ModuleType("retained_save02_io473");m.__file__=str(g.PRIMITIVE)
+    names={"flush_directory","exclusive_bytes","publish"}
+    nodes=[node for node in ast.parse(primitive).body if isinstance(node,ast.FunctionDef) and node.name in names]
+    g.require({node.name for node in nodes}==names and len(nodes)==3,"Exact retained private-I/O helpers")
+    m.__dict__.update(os=os,json=json,require=g.require,read_regular=g.read_regular,digest=g.digest)
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(g.PRIMITIVE),"exec"),m.__dict__)
+    def absent():
+        for path in (ATTEMPT,g.NATIVE_ATTEMPT,g.ROOT/g.PAIR_REL):
+            g.require(not os.path.lexists(path),"Existing attempt/pair preserved; no retry: "+str(path))
+    g.recheck_inputs();g.check_interpreter();absent()
+    before=g.state(base)
+    g.recheck_inputs();g.check_interpreter();absent()
+    ATTEMPT.mkdir(mode=0o700);m.flush_directory(ATTEMPT.parent)
+    m.publish(ATTEMPT/"INTENT.json",{"started_at_utc":g.now(),"source_sha256":args.source_sha256,
+        "fixed_sha256":FIXED_SHA,"request_sha256":args.request_sha256,"argv":argv,"cwd":plan["cwd"],
+        "environment":env,"actual_turn_id":rq["actual_turn_id"],"grant":GRANT,"base_before":before,
+        "input_guards":g.INPUT_PINS,"retry_authorized":False})
+    calls=0;code=None;post=None;pair={}
+    try:
+        outfd=os.open(ATTEMPT/"stdout",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        errfd=os.open(ATTEMPT/"stderr",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        try:
+            with os.fdopen(outfd,"wb",closefd=False) as out,os.fdopen(errfd,"wb",closefd=False) as err:
+                calls=1
+                cp=subprocess.run(argv,cwd=plan["cwd"],env={**os.environ,**env},
+                    stdin=subprocess.DEVNULL,stdout=out,stderr=err,timeout=600,check=False)
+                code=cp.returncode;out.flush();err.flush();os.fsync(outfd);os.fsync(errfd)
+        finally:os.close(outfd);os.close(errfd)
+        # Persist the measured return before any success interpretation.
+        m.publish(ATTEMPT/"CHILD-RETURN.json",{"returned_at_utc":g.now(),"returncode":code,
+            "SAVE_cli_calls_started":calls,"argv":argv,"cwd":plan["cwd"],"retry_authorized":False})
+        for name in ("review.yaml","review.md"):
+            rel=g.PAIR_REL+"/"+name;path=g.ROOT/rel
+            if os.path.lexists(path):pair[rel]=g.record(path)[1]
+        after_expected=copy.deepcopy(base)
+        after_expected["files"].update(pair);after_expected["canonical_files"].update(pair)
+        g.recheck_inputs();g.check_interpreter();post=g.state(after_expected)
+        m.publish(ATTEMPT/"POST-GUARD.json",{"measured_at_utc":g.now(),"status":"MATCH",
+            "original_files":len(base["files"]),"new_pair_files":pair,"target_state":post})
+        g.require(code==0,"Native SAVE child failed; actual attempt retained, no retry")
+        g.require(set(pair)=={g.PAIR_REL+"/review.yaml",g.PAIR_REL+"/review.md"},"Exactly the native canonical pair")
+        final=json.loads(g.read_regular(g.NATIVE_ATTEMPT/"FINAL.json"))
+        g.require(not os.path.lexists(g.NATIVE_ATTEMPT/"FAILURE.json"),"Native failure must not coexist with success")
+        g.require(final["status"]=="LOCAL_ACTION_COMPLETED_NOT_ADMITTED" and final["action"]=="save"
+            and final["review"]==g.PAIR_REL+"/review.yaml" and final["v4_validation_calls_attempted"]==2
+            and final["shared_save_calls_attempted"]==1 and final["postchecks"]=="MATCH"
+            and final["native_admission"] is False and final["scientific_approval"] is False
+            and final["calibration_credit"]==final["production_credit"]==0,"Exact maintained SAVE/readback limits")
+        persisted=json.loads(g.read_regular(g.NATIVE_ATTEMPT/"PERSISTED-PAIR.json"))
+        g.require(persisted=={k:{"sha256":v["sha256"]}for k,v in pair.items()},"Native-reported actual pair equality")
+        m.publish(ATTEMPT/"COMPLETION.json",{"finished_at_utc":g.now(),"status":"ONE_NATIVE_SAVE_RETURN_PRESERVED_NOT_ADMITTED",
+            "SAVE_cli_calls":calls,"child_exit":code,"native_final":g.record(g.NATIVE_ATTEMPT/"FINAL.json")[1],
+            "pair":pair,"original_file_count":len(base["files"]),"final_file_count":len(post["files"]),
+            "canonical_file_count":len(post["canonical_files"]),"source_and_input_recheck":"MATCH",
+            "author":0,"CHECK":0,"additional_foundation_validation":0,"retry_authorized":False})
+    except BaseException as error:
+        # Partial native output is never deleted or retried.
+        m.publish(ATTEMPT/"FAILURE.json",{"finished_at_utc":g.now(),"error_type":type(error).__name__,
+            "error":str(error),"SAVE_cli_calls_started":calls,"child_exit":code,"observed_pair":pair,
+            "post_guard_completed":post is not None,"partial_state_preserved":True,"retry_authorized":False})
+        raise
+    print(json.dumps({"completion":str(ATTEMPT/"COMPLETION.json"),"SAVE_cli_calls":1,"scientific_approval":False},sort_keys=True))
+
+if __name__=="__main__":
+    main()
