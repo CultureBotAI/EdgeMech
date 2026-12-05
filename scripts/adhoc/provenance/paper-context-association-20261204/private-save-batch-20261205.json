@@ -1,0 +1,173 @@
+{
+  "date": "2026-12-05",
+  "historical_preservation": {
+    "interrupted_review_exit_code": 1,
+    "interrupted_review_restamped": false,
+    "recovery_attribution": {
+      "bytes": 12928,
+      "sha256": "e9e545ac4f6a5a30cd8986582b9249cf50e07c50456be0f0853d803b3fd7d045"
+    },
+    "statement": "Original incomplete and failed attempts, source-before-use exceptions and subsequent separately named recoveries remain private and unchanged. Capturing a historical command preserves what executed; it does not retroactively establish source-before-use compliance."
+  },
+  "implemented_head": "027d96c3b29fb915b605180c413c825f584d2c90",
+  "independent_result_acceptance": {
+    "bound_at_utc": "2026-12-05T08:58:05.190711+00:00",
+    "handoff": {
+      "bytes": 11379,
+      "sha256": "4d66f8f9a990ec6758efce94072ac61773bba961f7e46fd1d1905b96dd9329f3"
+    },
+    "report": {
+      "bytes": 2509,
+      "sha256": "b40112605a62508ba9c5eb6f1dd70bbb5d3693b4fc26a445df797f5a6202aed5"
+    },
+    "scope": "Independent persisted-pair, serialization, validation-result and preservation readback of the same single operation; no scientific admission, credit or further action grant.",
+    "status": "PASS_ONE_NATIVE_SAVE_PERSISTED_REPLAY_NOT_ADMITTED"
+  },
+  "input_bindings": {
+    "actual_issuance": {
+      "bytes": 18895,
+      "sha256": "b20b02e388af371b14b15b901b3494a4b1291ebed63ca3b9a7d3d4d209988873"
+    },
+    "current_context_binding": {
+      "bytes": 5903,
+      "sha256": "056fba57730c121134354ee38e3ae7fda1a41128fe129baa66330fd08ba358f7"
+    },
+    "final_native_binding": {
+      "bytes": 6327,
+      "sha256": "aebddceea8d0d7b2e2b43b6ff69d09e67adf98e5d9270e6749f0100b0ad045ed"
+    },
+    "independent_source_data_report": {
+      "bytes": 1930,
+      "sha256": "4273f8415ec45775c87a34cc7ef7eb2f97d500f8c5f2bd03f6b15ff567a96bba"
+    },
+    "independent_source_data_review": {
+      "bytes": 4295,
+      "sha256": "a9d3630c32a73dda97cc87c938b5d78898bf0ee7541e8592adcef914a797c7ff"
+    },
+    "registration_placement_review": {
+      "bytes": 1830,
+      "sha256": "719178f96cb83db8bb097a39ac92276a7cdfe0f6354e8c8ecb64269df96b2aab"
+    },
+    "review_native_attribution": {
+      "bytes": 5024,
+      "sha256": "24ca82ae42a867bd4f3aa45ff77b955b4ec0892cb4849e028c7d703e85bd65d0"
+    }
+  },
+  "issues": [
+    {
+      "number": 228,
+      "url": "https://github.com/CultureBotAI/EdgeMech/issues/228"
+    }
+  ],
+  "limits": {
+    "calibration_credit": 0,
+    "formal_AB_admission": false,
+    "merge_authority": false,
+    "native_admission": false,
+    "new_quote_or_source_release": false,
+    "private_code_or_raw_records_published": false,
+    "production_credit": 0,
+    "scientific_approval": false,
+    "scientific_content_publication": false
+  },
+  "prepared_at_utc": "2026-12-05T08:57:20.317730+00:00",
+  "privacy": {
+    "native_identities_included": false,
+    "operational_commands_included": false,
+    "private_paths_included": false,
+    "public_references": "Only issue/PR links, public head, dates, scalar operation facts, byte counts and cryptographic hashes.",
+    "source_bodies_or_selected_quotes_included": false
+  },
+  "private_original_captures": {
+    "operation": {
+      "after_exclusive": "2026-12-05T08:49:06Z",
+      "capture_at_utc": "2026-12-05T08:55:14.762150+00:00",
+      "manifest": {
+        "bytes": 23538,
+        "sha256": "6e0ee9121402d8893395bb35c76043c60b2aed205b5f91349921050b62fcbc8e"
+      },
+      "raw_native_records": {
+        "bytes": 150666,
+        "sha256": "47944557066d28b533210d3b5c5c2ea5ac976fe5dfdfb58c8dc19af3da14e8ae"
+      },
+      "scope": "Existing private original-source and native-record capture; no operation replay.",
+      "until_inclusive": "2026-12-05T08:55:08Z"
+    },
+    "source_review": {
+      "after_exclusive": "2026-12-05T08:49:06Z",
+      "capture_at_utc": "2026-12-05T08:55:13.059853+00:00",
+      "manifest": {
+        "bytes": 7479,
+        "sha256": "4391dfb3fd3d261f47e335a737cc7afa4af1cd5c0dedbdd7b1575e1c202655a7"
+      },
+      "raw_native_records": {
+        "bytes": 130214,
+        "sha256": "818b681afa61cdfedab149210fceb7f3dd5febc345c586e544d1d1be789ce8f3"
+      },
+      "scope": "Existing private original-source and native-record capture; no operation replay.",
+      "until_inclusive": "2026-12-05T08:55:08Z"
+    }
+  },
+  "producer_reported_result": {
+    "adapter_validations": 2,
+    "driver_completion": {
+      "bytes": 983,
+      "sha256": "9a2b61016f2ed8785039e3f34e4f8356ef2dfd79addbc0d0fdcffe1f46dfeabc"
+    },
+    "finished_at_utc": "2026-12-05T08:54:25.766505+00:00",
+    "native_SAVE_calls": 1,
+    "native_child_exit_code": 0,
+    "native_terminal": {
+      "bytes": 601,
+      "sha256": "1860bdce0c30ab0166d9d63f07c78cdd2e5d0784877c3781f45ef3d3710c71c5"
+    },
+    "outer_exit_code": 0,
+    "outer_receipt": {
+      "bytes": 1388,
+      "sha256": "ac98db0e3b0cd184cadeae81e2c41b13ffa944f35c9a366af376ad4b390b9d33"
+    },
+    "outputs": {
+      "rendered_record": {
+        "bytes": 77665,
+        "sha256": "ae6b58251b5ff52fa5d0424a3126a241467c984082ebb837ee95def7604c4f45"
+      },
+      "structured_record": {
+        "bytes": 55962,
+        "sha256": "659e22c460bc0b7ecafede9ec84501bef87037c214b29041da4ddd134154e0d0"
+      }
+    },
+    "scope": "Hashes and producer-reported terminal facts only; independent persisted-result review is a separate late binding.",
+    "shared_save_calls": 1,
+    "source_and_input_recheck": "MATCH",
+    "started_at_utc": "2026-12-05T08:54:22.308940+00:00",
+    "status": "LOCAL_ACTION_COMPLETED_NOT_ADMITTED"
+  },
+  "publication_status": "PRIVATE_CANDIDATE_NOT_INSTALLED_OR_PUBLISHED",
+  "purpose": "Retain hash-only provenance for resumed private source binding, one registration placement and one native SAVE operation; preserve source and execution distinctions without publishing private evidence.",
+  "related_pull_request": "https://github.com/CultureBotAI/EdgeMech/pull/290",
+  "schema": "edgemech-public-private-operation-provenance/v1",
+  "source_bindings": {
+    "actual_caller": {
+      "bytes": 1206,
+      "sha256": "b717c99bb4a1c88fa9cb52c0afae984354e6890b6ed270fe83476db2bbb4bdc3"
+    },
+    "driver_activation_difference": "READY and exact FIXED hash only; complete byte inverse verified.",
+    "executed_driver": {
+      "bytes": 15754,
+      "sha256": "3a125c564696126d30231ef6772e0399bb5a900d3edec689c871012177d14cb8"
+    },
+    "executed_issuer": {
+      "bytes": 11711,
+      "sha256": "66c94c1a0233d6082e27ecbb928d727ed452a36c7d3d9efc3e0d520348fb79be"
+    },
+    "issuer_activation_difference": "READY only; complete byte inverse verified.",
+    "reviewed_driver": {
+      "bytes": 15693,
+      "sha256": "8a1bd256c3178849e0d9f617f34cac4d7de607ef988996c4637641378acd2851"
+    },
+    "reviewed_issuer": {
+      "bytes": 11712,
+      "sha256": "1681d6174ae8f4bf630fcb99cd6bf55a23b070af80ce909b60fef257f8dcf378"
+    }
+  }
+}

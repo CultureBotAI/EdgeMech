@@ -1,0 +1,151 @@
+"""2026-12-05 issue220/228/267. Root paper-context one-native-SAVE issuance from reviewed disabled packet.
+Inputs: accepted foundation02, future actual registration placement/review, and exact current Root context.
+Outputs: exclusive private activation/request/selection/caller only; no target/native operation by this producer.
+"""
+import argparse, copy, hashlib, json, os, stat
+from datetime import datetime, timezone
+from pathlib import Path
+HERE=Path(__file__).absolute().parent
+D={{D}}
+IO={{IO}}
+IO_SHA={{IO_SHA}}
+def _read_verified_io_source(path, expected):
+    assert path.is_absolute() and ".." not in path.parts
+    for parent in (path.parent,*path.parent.parents):
+        info=parent.lstat()
+        assert stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode)
+    before=path.lstat()
+    assert stat.S_ISREG(before.st_mode) and before.st_uid==os.getuid() and before.st_size<=131072
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        opened=os.fstat(fd)
+        assert stat.S_ISREG(opened.st_mode) and (opened.st_dev,opened.st_ino)==(before.st_dev,before.st_ino)
+        with os.fdopen(fd,"rb",closefd=False)as stream:raw=stream.read(131073)
+        after=os.fstat(fd)
+    finally:os.close(fd)
+    identity=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_mode,s.st_uid)
+    assert identity(before)==identity(opened)==identity(after)==identity(path.lstat())
+    assert len(raw)==before.st_size and len(raw)<=131072 and hashlib.sha256(raw).hexdigest()==expected
+    return raw
+def pairs(items):
+    result={}
+    for key,value in items:
+        assert key not in result
+        result[key]=value
+    return result
+def decode(raw):return json.loads(raw,object_pairs_hook=pairs)
+
+
+import ast,shlex
+H={{H}}
+HANDOFF={{HANDOFF}}
+EXPECTED_SOURCE={{EXPECTED_SOURCE}}
+SESSION={{SESSION}}
+TURN={{TURN}}
+GRANT={"native_SAVE":1,"internal_adapter_validations":2,"shared_save":1,"additional_foundation_validation":0,"author":0,"CHECK":0,"new_quotes":0}
+READY={{READY}}
+POSTPLACEMENT_FILE_COUNT={{POSTPLACEMENT_FILE_COUNT}}
+SOURCE_REVIEW_ROOT={{SOURCE_REVIEW_ROOT}}
+
+def main():
+    assert READY and type(HANDOFF)is dict and type(EXPECTED_SOURCE)is str and type(POSTPLACEMENT_FILE_COUNT)is int, 'Disabled until accepted placement and separate Root SAVE grant'
+    ap=argparse.ArgumentParser()
+    for name in ("source-review","placement-review"):
+        ap.add_argument("--"+name,type=Path,required=True)
+        ap.add_argument("--"+name+"-sha256",required=True)
+    args=ap.parse_args()
+    assert os.environ.get("CODEX_THREAD_ID")==SESSION
+    io={"__file__":str(IO),"__name__":"_root_one_save_issuance"}
+    exec(compile(_read_verified_io_source(IO,IO_SHA),str(IO),"exec"),io)
+    held={}
+    def take(row):
+        raw=io["read_regular"](Path(row["path"]),row["sha256"],row.get("bytes"))
+        held[row["path"]]=io["pin_for"](Path(row["path"]),raw)
+        return raw
+    h=decode(take(HANDOFF));assert h["status"]=="DISABLED_SOURCE_AND_UNISSUED_ROOT_TEMPLATES"
+    assert h["Root_native_SAVE_grant"] is None and h["actual_SAVE_calls"]==h["target_writes"]==0
+    assert h["source"]["sha256"]==EXPECTED_SOURCE
+    raw_source=take(h["source"])
+    docs={key:decode(take(row))for key,row in h["outputs"].items()}
+    contract=docs["ACTIVATION-CONTRACT-01.json"]
+    assert contract["Root_only_changes"]["grant"]==GRANT and contract["Root_serializes_K_writers"] is True
+    fixed=copy.deepcopy(docs["FIXED.unissued01.json"])
+    selection=copy.deepcopy(docs["ROOT-SELECTION.unissued01.json"])
+    request=copy.deepcopy(docs["REQUEST.unissued01.json"])
+    invocation=copy.deepcopy(docs["INVOCATION.unissued01.json"])
+    reviews={}
+    for key in ("source_review","placement_review"):
+        path=getattr(args,key);expected=getattr(args,key+"_sha256")
+        assert path.parent==(SOURCE_REVIEW_ROOT if key=="source_review" else D)
+        assert take({"path":str(path),"sha256":expected}).strip()
+        reviews[key]=held[str(path)]
+        assert fixed[key] is None
+        fixed[key]=reviews[key]
+    for row in fixed.values():
+        if isinstance(row,dict)and {"path","sha256"}<=set(row):take(row)
+    context=decode(take(h["current_root_context"]))
+    observation=decode(take(h["current_root_census"]))
+    assert context["thread_uuid"]==SESSION and context["actual_current_turn"]==TURN
+    roots=[x for x in observation["contexts"]if x["name"]=="root"];assert len(roots)==1
+    settings=context["records"]["current_context"]["payload"]
+    assert roots[0]["native_uuid"]==SESSION and roots[0]["current_turn"]==TURN
+    for k in ("model","effort","approval_policy","approvals_reviewer","sandbox_policy","file_system_sandbox_policy","permission_profile","cwd"):assert roots[0]["settings"][k]==settings[k]
+    assert settings["model"]=={{ROOT_MODEL_LITERAL}} and settings["effort"]=={{ROOT_EFFORT_LITERAL}}
+    placement=decode(take(fixed["placement_completion"]))
+    assert placement["status"]=="ONE_SAVE_REGISTRATION_PLACED_NO_NATIVE_CALL" and placement["input_recheck"]=="MATCH" and placement["metadata_lease_exited"] is True
+    assert placement["native_calls"]==placement["SAVE"]==0
+    assert len(placement["target_state"]["files"])==POSTPLACEMENT_FILE_COUNT and len(placement["target_state"]["canonical_files"])=={{CANONICAL_FILE_COUNT}}
+    assert placement["registration_canonical_sha256"]==h["actual_registration_canonical_sha256"]==selection["registration_canonical_sha256"]
+    fixed_raw=io["encoded"](fixed);fixed_path=H/"FIXED.actual01.json";fixed_pin=io["pin_for"](fixed_path,fixed_raw)
+    enabled=raw_source
+    changes=[(b"\nREADY = False\n",b"\nREADY = True\n"),(b"\nFIXED_SHA = None\n",("\nFIXED_SHA = "+repr(fixed_pin["sha256"])+"\n").encode())]
+    for before,after in changes:
+        assert enabled.count(before)==1
+        enabled=enabled.replace(before,after,1)
+    inverse=enabled
+    for before,after in reversed(changes):inverse=inverse.replace(after,before,1)
+    assert inverse==raw_source
+    functions=lambda raw:{n.name:ast.dump(n,include_attributes=False)for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef)}
+    assert functions(enabled)==functions(raw_source)
+    source_path=H/"run_paper_native_save_actual01.py";compile(enabled,str(source_path),"exec");source_pin=io["pin_for"](source_path,enabled)
+    now=datetime.now(timezone.utc).isoformat()
+    dynamic={"issued":True,"issued_at_utc":now,"source_sha256":source_pin["sha256"],"fixed_sha256":fixed_pin["sha256"],**reviews,"grant":GRANT}
+    for document in (selection,request):
+        assert document["issuer"]=="Root" and document["issued"] is False and document["actual_turn_id"]==TURN and document["actual_context"]==h["current_root_context"]
+        assert document["context_observation"]==h["current_root_census"]
+        assert all(document[k]is None or(k=="issued"and document[k]is False)for k in dynamic)
+        document.update(dynamic)
+    assert selection["argv"]==invocation["native_argv"] and selection["cwd"]==invocation["native_cwd"] and selection["environment"]==invocation["native_environment"]
+    assert selection["grant"]==GRANT and selection["foundation"]["independent_review"]==h["foundation_review"]
+    selection_raw=io["encoded"](selection);selection_path=H/"ROOT-SELECTION.actual01.json";selection_pin=io["pin_for"](selection_path,selection_raw)
+    assert request["root_selection"] is None
+    request["root_selection"]=selection_pin
+    request_raw=io["encoded"](request);request_path=H/"REQUEST.actual01.json";request_pin=io["pin_for"](request_path,request_raw)
+    argv=invocation["driver_argv"]
+    assert argv[2]==str(source_path)and argv[argv.index("--request")+1]==str(request_path)
+    for flag,value in (("--source-sha256",source_pin["sha256"]),("--request-sha256",request_pin["sha256"])):
+        index=argv.index(flag)+1;assert argv[index]is None;argv[index]=value
+    assert all(type(x)is str for x in argv)
+    caller=Path(invocation["caller_path"]);assert caller.parent==H
+    shell=("#!/bin/sh\n# 2026-12-05 issue220/228/267: one reviewed paper native SAVE; preserve any failure, no retry.\nset -eu\ncd "+shlex.quote(str(H))+"\nexec "+shlex.join(argv)+"\n").encode()
+    invocation["status"]="ISSUED_ONCE_NATIVE_SAVE_NOT_YET_CALLED"
+    invocation["issued_at_utc"]=now
+    invocation["source_review"]=reviews["source_review"];invocation["placement_review"]=reviews["placement_review"]
+    invocation["fixed"]=fixed_pin;invocation["source"]=source_pin;invocation["request"]=request_pin;invocation["root_selection"]=selection_pin;invocation["grant"]=GRANT
+    invocation["caller"]=io["pin_for"](caller,shell)
+    inv_path=H/"INVOCATION.actual01.json";inv_raw=io["encoded"](invocation);inv_pin=io["pin_for"](inv_path,inv_raw)
+    record={"schema":"root-single-native-save-issuance/v1","issued_at_utc":now,"coordinator_acceptance":True,
+      "handoff":held[HANDOFF["path"]],"source_before":h["source"],"source":source_pin,"READY_FIXED_only_inverse":True,"all_functions_unchanged":True,
+      "fixed":fixed_pin,"request":request_pin,"root_selection":selection_pin,"invocation":inv_pin,"caller":invocation["caller"],
+      "source_review":reviews["source_review"],"placement_review":reviews["placement_review"],"actual_context":h["current_root_context"],"context_observation":h["current_root_census"],
+      "grant":GRANT,"native_calls_by_this_issuer":0,"held_inputs":held,"producer":io["pin_for"](Path(__file__).absolute(),io["read_regular"](Path(__file__).absolute()))}
+    output=HERE/{{ISSUANCE_RECORD_NAME_LITERAL}}
+    outputs=((fixed_path,fixed_raw),(source_path,enabled),(selection_path,selection_raw),(request_path,request_raw),(caller,shell),(inv_path,inv_raw))
+    for path in [x[0]for x in outputs]+[output]+[Path(x)for x in invocation["absent_before_dispatch"]]:
+        assert not os.path.lexists(path),"Preserve existing path: "+str(path)
+    for row in held.values():io["read_regular"](Path(row["path"]),row["sha256"],row["bytes"])
+    for path,raw in outputs:io["exclusive_bytes"](path,raw,0o400)
+    result_raw=io["encoded"](record);io["exclusive_bytes"](output,result_raw,0o400)
+    print(json.dumps({"receipt":io["pin_for"](output,result_raw),"invocation":inv_pin,"caller":invocation["caller"],"source":source_pin,"grant":GRANT,"native_calls":0},sort_keys=True))
+if __name__=="__main__":main()
+
