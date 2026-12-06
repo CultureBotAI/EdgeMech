@@ -298,6 +298,7 @@ def _inspection_context(root, review, sidecar, inputs, trusted, oid, *, review_p
         )
         result[eid] = {
             "kind": CONTEXT,
+            "source_kind": entry["source_kind"],
             "axes": axes,
             "support": item["support"],
             "scope": "context",
