@@ -1,0 +1,360 @@
+{
+  "admission": {
+    "native_qualification": false,
+    "protocol_admission": false,
+    "scientific_approval": false
+  },
+  "base_commit": "027d96c3b29fb915b605180c413c825f584d2c90",
+  "files": {
+    "docs/plans/nonpaper-applicability-profile-20261205.md": {
+      "bytes": 6216,
+      "sha256": "75783d2562a6c9b3f4440b07229374a7ba30b2d8040f4c42bae2ef72218baadf"
+    },
+    "scripts/adhoc/author_science_context_review_20261202.py": {
+      "before": {
+        "bytes": 19291,
+        "sha256": "ae043ac18d3a5245c74c0ebca2b5ed0ac0400b31df4222498347e60eb2a18684"
+      },
+      "bytes": 19489,
+      "sha256": "d84a4aa37d8a144d4258131403ff008a376f69bb6075f3b62d7c5d58654419a1"
+    },
+    "scripts/adhoc/scientific_review_context_binding_20261202.py": {
+      "before": {
+        "bytes": 71436,
+        "sha256": "b25e6850e5af2df162f08aed19f9d7500a6a19e3d2b0f83d9ce54ac54a3b1db2"
+      },
+      "bytes": 71438,
+      "sha256": "b0e0b097498d8d59d6316eba7030b42c09d14132a9b06f969d2651698707dff9"
+    },
+    "scripts/adhoc/seal_scientific_context_initial_20261202.py": {
+      "before": {
+        "bytes": 27246,
+        "sha256": "fee6a25bf51c7654d3f04fdfe256a3055338756e79346364b3a157b13974948a"
+      },
+      "bytes": 27208,
+      "sha256": "f974826beff54c737be53955715d559236c72ea454dbd13c3fe96572e8e44b7d"
+    },
+    "src/edgemech/occurrence_profile.py": {
+      "before": {
+        "bytes": 14573,
+        "sha256": "9901cf66200036bd52eee9bc197c42c88c3285fa6d420bb3f56009e96408b20b"
+      },
+      "bytes": 15030,
+      "sha256": "6d1fc2d3e30b733544635b1dc9d0fa122160345b5b056290506c3347ddeb64fd"
+    },
+    "src/edgemech/occurrence_review_v4.py": {
+      "before": {
+        "bytes": 26593,
+        "sha256": "35e255f9712333bb0c5dc3a2aed828b037ce57e683cf2699a7f9ae88390ce6ca"
+      },
+      "bytes": 27610,
+      "sha256": "d37d093e64f815fdadf31a1150ab915b975c351418c9ffddbf8f608ee3aab619"
+    },
+    "tests/test_nonpaper_applicability_profile.py": {
+      "bytes": 23548,
+      "sha256": "c6aa9608d349926626be2eb1944772927340c59abdab7e18ac4f5c734cae67b8"
+    }
+  },
+  "focused_tests": {
+    "passed": 424,
+    "stderr_bytes": 0,
+    "test_file": "tests/test_nonpaper_applicability_profile.py",
+    "tested_sources_unchanged": true
+  },
+  "pre_fix_contrasts": {
+    "expected": [
+      "categorical refusal with linked nonpaper NOT_APPLICABLE",
+      "unknown new profile"
+    ],
+    "failures": 2
+  },
+  "protocol_candidate": "edgemech-nonpaper-applicability/20261205-v1-candidate",
+  "regression_groups": {
+    "01_old_profiles": "old/new category matrix and inherited suite",
+    "02_new_nonpaper": "complete replay, partition predicate, supported source classes",
+    "03_unavailable": "old/new profile matrix and existing availability suite",
+    "04_unassessed": "partial matrix and inherited completion checks",
+    "05_paper_and_mixed": "literal JATS/abstract, directional and context-scope negatives",
+    "06_literature_thresholds": "directional/conflict/partial/NO_MATCH positive and negative controls",
+    "07_other_axes": "axis negatives, source-report refusal, full union-role replay",
+    "08_partition_provenance": "full replay corruption and normalized predicate controls",
+    "09_known_paper_exclusions": "identifier/reference/hash exclusions; no arbitrary-paper detection guarantee",
+    "10_correspondence": "assessment/dimension/catalog/finding link controls",
+    "11_shared_schema": "finding evidence/target cardinality negatives; no schema changes",
+    "12_dispatch": "profile/anchor/runtime/selector/sidecar/protocol/registration/CLI/sealer checks",
+    "13_real_author_successor": "separate future authorized scientific action; not covered by synthetic tests",
+    "14_registered_native_canary": "separate future authorization and persisted readback; not performed",
+    "15_final_verification": "424 focused and 4036 complete-suite tests passed; one skip and 52 passing subtests; independent source review passed; final evidence/prose review separate"
+  },
+  "review_profile": "edgemech-occurrence-review/v4-inspection-role-union-nonpaper-applicability-candidate/v1",
+  "runtime_observations": {
+    "edgemech-occurrence-review/v4-inspection-candidate": {
+      "adapter": {
+        "base_runtime_sha256": "0803e7fa7446133c704f3b8758f79467f12960af2a209584091e74bceaf6b8c9",
+        "components": {
+          "inspection_adapter": "d37d093e64f815fdadf31a1150ab915b975c351418c9ffddbf8f608ee3aab619"
+        },
+        "profile": "edgemech-occurrence-v4-inspection-extension/v0"
+      },
+      "local": {
+        "adapter_runtime": {
+          "base_runtime_sha256": "0803e7fa7446133c704f3b8758f79467f12960af2a209584091e74bceaf6b8c9",
+          "components": {
+            "inspection_adapter": "d37d093e64f815fdadf31a1150ab915b975c351418c9ffddbf8f608ee3aab619"
+          },
+          "profile": "edgemech-occurrence-v4-inspection-extension/v0"
+        },
+        "profile": "edgemech-occurrence-local-action-runtime/v0-candidate",
+        "wrapper_sha256": "6d1fc2d3e30b733544635b1dc9d0fa122160345b5b056290506c3347ddeb64fd"
+      }
+    },
+    "edgemech-occurrence-review/v4-inspection-role-union-candidate/v1": {
+      "adapter": {
+        "base_runtime_sha256": "7248a82e8bb472b31dfcd6e54c8c95b317055c13dab601b068899d43e45c25e9",
+        "components": {
+          "inspection_adapter": "d37d093e64f815fdadf31a1150ab915b975c351418c9ffddbf8f608ee3aab619"
+        },
+        "profile": "edgemech-occurrence-v4-inspection-role-union-extension/v1-candidate"
+      },
+      "local": {
+        "adapter_runtime": {
+          "base_runtime_sha256": "7248a82e8bb472b31dfcd6e54c8c95b317055c13dab601b068899d43e45c25e9",
+          "components": {
+            "inspection_adapter": "d37d093e64f815fdadf31a1150ab915b975c351418c9ffddbf8f608ee3aab619"
+          },
+          "profile": "edgemech-occurrence-v4-inspection-role-union-extension/v1-candidate"
+        },
+        "profile": "edgemech-occurrence-local-role-union-action-runtime/v1-candidate",
+        "wrapper_sha256": "6d1fc2d3e30b733544635b1dc9d0fa122160345b5b056290506c3347ddeb64fd"
+      }
+    },
+    "edgemech-occurrence-review/v4-inspection-role-union-nonpaper-applicability-candidate/v1": {
+      "adapter": {
+        "base_runtime_sha256": "7248a82e8bb472b31dfcd6e54c8c95b317055c13dab601b068899d43e45c25e9",
+        "components": {
+          "inspection_adapter": "d37d093e64f815fdadf31a1150ab915b975c351418c9ffddbf8f608ee3aab619"
+        },
+        "profile": "edgemech-occurrence-v4-inspection-role-union-nonpaper-applicability-extension/v1-candidate"
+      },
+      "local": {
+        "adapter_runtime": {
+          "base_runtime_sha256": "7248a82e8bb472b31dfcd6e54c8c95b317055c13dab601b068899d43e45c25e9",
+          "components": {
+            "inspection_adapter": "d37d093e64f815fdadf31a1150ab915b975c351418c9ffddbf8f608ee3aab619"
+          },
+          "profile": "edgemech-occurrence-v4-inspection-role-union-nonpaper-applicability-extension/v1-candidate"
+        },
+        "profile": "edgemech-occurrence-local-role-union-nonpaper-applicability-action-runtime/v1-candidate",
+        "wrapper_sha256": "6d1fc2d3e30b733544635b1dc9d0fa122160345b5b056290506c3347ddeb64fd"
+      }
+    }
+  },
+  "schema": "edgemech-isolated-profile-implementation/v1",
+  "scope": "Five implementation files; separately versioned nonpaper applicability. No live runtime, shared schema, scientific artifact or operational registration modified.",
+  "validation": {
+    "build_artifacts": {
+      "sdist": {
+        "bytes": 1161791,
+        "sha256": "913112b7ed56db899197da939e32bcd4e7acd3d38dc059477393cc42227c0d89"
+      },
+      "wheel": {
+        "bytes": 163480,
+        "sha256": "e229ca5993e37030963ed888dfba13a6fd5af7ec1feaa8a63935c408f6f710a0"
+      }
+    },
+    "ci_terminals": {
+      "build": {
+        "bytes": 1039,
+        "sha256": "b5a4e6f2331ea01367e1e5c6fbce54eecb30f48397ae523b47f91a29a8736dfc"
+      },
+      "contracts": {
+        "bytes": 1048,
+        "sha256": "f88e7082774295b87ea8ed603cbb2f8c525e28c1a889306e805fc80fca89007b"
+      },
+      "lint": {
+        "bytes": 1033,
+        "sha256": "dcb23a02ea9b76d5d2cc38db4203b087cb59e6ce551504d92f0b66522500cd64"
+      }
+    },
+    "ci_verification": {
+      "bytes": 4569,
+      "sha256": "69d4110d155896183e6d904d712fce78ab10dbcdb131b03b8968865e48d46f57"
+    },
+    "clean_inventory_diagnostic": {
+      "exit_code": 0,
+      "inventory_guard_unchanged": true,
+      "passed": 2
+    },
+    "complete_suite": {
+      "configuration_files": 4,
+      "exit_code": 0,
+      "passed": 4036,
+      "skipped": 1,
+      "subtests_passed": 52,
+      "test_files": 126
+    },
+    "final_evidence_and_public_data_review": "PENDING_SEPARATE_REVIEW",
+    "focused": {
+      "exit_code": 0,
+      "passed": 424
+    },
+    "independent_source_review": {
+      "report": {
+        "bytes": 1772,
+        "sha256": "3a4cc30695134099cb3c3823651b0b3bb5143a79322b42169bebdc81e3f1f1be"
+      },
+      "status": "PASSED"
+    },
+    "native_qualification": false,
+    "original_complete_suite": {
+      "cause": "Strict ignored-inclusive source inventory refused retained early synthetic fixture symlinks.",
+      "exit_code": 1,
+      "failed": 1,
+      "passed": 4035,
+      "resolution": "Separate clean test root with identical candidate, repository tests and configuration; old fixtures and refusal preserved.",
+      "skipped": 1,
+      "status": "FAILED_PRESERVED",
+      "subtests_passed": 52,
+      "tests_excluded_for_remedy": 0
+    },
+    "producers": {
+      "ci": {
+        "bytes": 5560,
+        "sha256": "c26a83535aa17cea96b2530c64865eab6268ed5ca4442a30531211387b585058"
+      },
+      "full_suite": {
+        "bytes": 7079,
+        "sha256": "3a874dc455d62a02b41861f5338727d9b53a94d9e982a1d0074fb57ddf141bb8"
+      },
+      "public_data_update": {
+        "bytes": 12192,
+        "sha256": "7244bf60f37ab8cb6b25eae6107a68f12cbc8c57ba50015000362b4ef9023b1e"
+      },
+      "sealer": {
+        "bytes": 10235,
+        "sha256": "de9e82f25746cf1cb2abf3d0ee3fc7bff49a7c497c43ef2cfd2c59f93b0ea752"
+      }
+    },
+    "public_data_not_in_build_archives": true,
+    "receipts": {
+      "clean_inventory_diagnostic": {
+        "exit_code": 0,
+        "streams": {
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 98,
+            "sha256": "47a9c850a1c9f48ded6bc721ee5b309263d402585f6e24c1fc0f4ea7a912ceef"
+          }
+        },
+        "terminal": {
+          "bytes": 8150,
+          "sha256": "c04abce5ccca225cefee62eb10b8542f2a525addf72eb53e657ea42c84443d39"
+        }
+      },
+      "complete_suite": {
+        "exit_code": 0,
+        "streams": {
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 4565,
+            "sha256": "21cf52c9d3d4f98bc2db0d41e5685f14abbe1f973a86db94198a78645ee77cab"
+          }
+        },
+        "terminal": {
+          "bytes": 9822,
+          "sha256": "4d58d054a2e9a5483420d311d0d3b9003215c4af5ca83cd103a6e9f545a12822"
+        }
+      },
+      "focused_final": {
+        "exit_code": 0,
+        "streams": {
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 501,
+            "sha256": "9f54d173c1396203b6ab376961230d89c713f8c63a0e2aca2abe0a83517e933e"
+          }
+        },
+        "terminal": {
+          "bytes": 5524,
+          "sha256": "9306949b28e739d304fb2e2ee343c6bfc99ed8d880c394b448ad39cdb38e3685"
+        }
+      },
+      "focused_initial": {
+        "exit_code": 0,
+        "streams": {
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 501,
+            "sha256": "55f7e66698a421fcd43a3fbd7d700b9583b52df513cdcdcb38e1ba09529b80be"
+          }
+        },
+        "terminal": {
+          "bytes": 6029,
+          "sha256": "549f822cfd2a70e6fa7aa3fa9c42c3382f1d4bda08a4940afcf4ab8f6e43f6dd"
+        }
+      },
+      "original_failed_full_suite": {
+        "exit_code": 1,
+        "streams": {
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 6477,
+            "sha256": "b4f512c3de612ae17362cc05706e430c52ce5cfc3ab28668758d2d32f8162192"
+          }
+        },
+        "terminal": {
+          "bytes": 6435,
+          "sha256": "b9c429bc222369241e63f4e476e319d46800b870407a62e64644640fad6948db"
+        }
+      },
+      "pre_fix": {
+        "exit_code": 1,
+        "streams": {
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 3737,
+            "sha256": "c567079eb0188274b28870d4aed4729d5b8b66cca26b88e40b111720f166b228"
+          }
+        },
+        "terminal": {
+          "bytes": 5961,
+          "sha256": "b7901517ba2790e70cfbf8974ffc544b9de1244cb9e40bd31edf4431359b0b5f"
+        }
+      }
+    },
+    "repository_checks": {
+      "contracts": "PASSED",
+      "dependency_sync": false,
+      "lint": "PASSED",
+      "offline_wheel_and_sdist_build": "PASSED"
+    },
+    "scientific_approval": false,
+    "scope": "Engineering verification of unchanged five implementation files and one regression file; final public data successor only.",
+    "sealed_verification": {
+      "bytes": 13662,
+      "sha256": "b2fb6cd011846a0a874cfaac2d4914fae7d4197714e3863c5d0f4cc61504c187"
+    },
+    "tested_candidate": {
+      "bytes": 11190,
+      "sha256": "f319514cb2cb7e729d15f819ec2c38b89ba91521df8a128f34d6f9c21d93b2a0"
+    }
+  }
+}

@@ -307,7 +307,8 @@ def main():
                 "spec", "spec-sha256", "output"):
         parser.add_argument("--" + key, required=True)
     parser.add_argument("--review-profile",
-                        choices=("v4-context-pending", "v4-union-context-pending"), required=True)
+                        choices=("v4-context-pending", "v4-union-context-pending",
+                                 "v4-union-nonpaper-applicability-context-pending"), required=True)
     args = parser.parse_args()
     import scientific_review_context_binding_20261202 as binding
 
@@ -318,8 +319,11 @@ def main():
         manifest_pin={"path": args.manifest, "sha256": args.manifest_sha256},
         spec_pin={"path": args.spec, "sha256": args.spec_sha256},
         output=args.output,
-        review_profile=(adapter.UNION_PROFILE
-                        if args.review_profile == "v4-union-context-pending" else adapter.PROFILE),
+        review_profile={
+            "v4-context-pending": adapter.PROFILE,
+            "v4-union-context-pending": adapter.UNION_PROFILE,
+            "v4-union-nonpaper-applicability-context-pending": adapter.NONPAPER_PROFILE,
+        }[args.review_profile],
     )
     print(json.dumps(result, sort_keys=True))
 

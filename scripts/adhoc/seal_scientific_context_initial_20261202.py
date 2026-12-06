@@ -378,7 +378,7 @@ def _v4_outputs(root, seal_pin):
     document = binding.closed(reader.json(seal_pin), V4_RESULT_FIELDS | {"schema", "saved_at"},
                               "v4 initial seal")
     rounds.require(document["schema"] == V4_SCHEMA
-                   and document["review_profile"] in {binding.local.adapter.PROFILE, binding.local.adapter.UNION_PROFILE}
+                   and document["review_profile"] in binding.local.adapter.PROFILES
                    and document["scope"] == V4_SCOPE, "Wrong v4 initial seal")
     matrix = reader.json(document["matrix"])
     receipt_path = str(Path(seal_pin["path"]).parent / "matrix.v4-receipt.json")

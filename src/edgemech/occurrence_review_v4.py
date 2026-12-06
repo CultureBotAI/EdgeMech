@@ -22,6 +22,11 @@ RUNTIME_PROFILE = "edgemech-occurrence-v4-inspection-extension/v0"
 UNION_PROFILE = "edgemech-occurrence-review/v4-inspection-role-union-candidate/v1"
 UNION_ANCHOR_PROFILE = "edgemech-occurrence-v4-inspection-role-union-caller-anchors/v1-candidate"
 UNION_RUNTIME_PROFILE = "edgemech-occurrence-v4-inspection-role-union-extension/v1-candidate"
+NONPAPER_PROFILE = "edgemech-occurrence-review/v4-inspection-role-union-nonpaper-applicability-candidate/v1"
+NONPAPER_ANCHOR_PROFILE = "edgemech-occurrence-v4-inspection-role-union-nonpaper-applicability-caller-anchors/v1-candidate"
+NONPAPER_RUNTIME_PROFILE = "edgemech-occurrence-v4-inspection-role-union-nonpaper-applicability-extension/v1-candidate"
+PROFILES = (PROFILE, UNION_PROFILE, NONPAPER_PROFILE)
+UNION_PROFILES = (UNION_PROFILE, NONPAPER_PROFILE)
 CONTEXT = "nonpaper_inspection_context"
 EXTRA_ANCHORS = {"inspection", "adapter_runtime", "adapter_runtime_sha256"}
 SOURCE_KINDS = {
@@ -60,14 +65,15 @@ _digest, _hash, _pin = prior._digest, prior._hash, prior._pin
 
 
 def base_profile(review_profile):
-    _require(review_profile in (PROFILE, UNION_PROFILE), "Unknown fixed v4 review profile")
-    return prior.UNION_PROFILE if review_profile == UNION_PROFILE else prior.PROFILE
+    _require(review_profile in PROFILES, "Unknown fixed v4 review profile")
+    return prior.UNION_PROFILE if review_profile in UNION_PROFILES else prior.PROFILE
 
 
 def runtime_manifest(*, review_profile=PROFILE):
     """Adapter disk observation tied to the actual v3 observation, not attestation."""
     return {
-        "profile": UNION_RUNTIME_PROFILE if base_profile(review_profile) == prior.UNION_PROFILE else RUNTIME_PROFILE,
+        "profile": (NONPAPER_RUNTIME_PROFILE if review_profile == NONPAPER_PROFILE else
+                    UNION_RUNTIME_PROFILE if base_profile(review_profile) == prior.UNION_PROFILE else RUNTIME_PROFILE),
         "base_runtime_sha256": _digest(_canonical(prior.runtime_manifest(review_profile=base_profile(review_profile)))),
         "components": {
             "inspection_adapter": _digest(prior.composition._implementation_bytes(Path(__file__)))
@@ -80,7 +86,9 @@ def _anchors(review, packet_path, proofs_path, anchors, expected_sha256, *, revi
     _hash(expected_sha256)
     _require(_digest(_canonical(anchors)) == expected_sha256, "Caller anchor digest differs")
     anchors = deepcopy(_closed(anchors, prior.ANCHOR_FIELDS | EXTRA_ANCHORS | (prior.UNION_ANCHORS if union else set()), "v4 anchors"))
-    _require(anchors["profile"] == (UNION_ANCHOR_PROFILE if union else ANCHOR_PROFILE), "Wrong inspection caller profile")
+    expected_profile = (NONPAPER_ANCHOR_PROFILE if review_profile == NONPAPER_PROFILE else
+                        UNION_ANCHOR_PROFILE if union else ANCHOR_PROFILE)
+    _require(anchors["profile"] == expected_profile, "Wrong inspection caller profile")
     # Full original review/source/runtime bindings are checked before constructing
     # any proof-only replay view. The derived v3 anchor digest is not a new trust
     # source: all its fields are contained in the externally pinned v4 anchors.
@@ -409,10 +417,15 @@ def _categorical(review, proofs, contexts, witnesses, oid, *, review_profile=PRO
                     ),
                     "NO_MATCH permits only nondirectional context-scope literal papers",
                 )
-            if category == "UNAVAILABLE" and review_profile == UNION_PROFILE:
+            if (
+                category == "UNAVAILABLE" and review_profile in UNION_PROFILES
+            ) or (
+                category == "NOT_APPLICABLE" and review_profile == NONPAPER_PROFILE
+            ):
                 # Only the already replayed nonpaper partition can explain an
-                # assessed publication-text coverage limit. An inspected paper,
-                # even nondirectional or context-scope, cannot be concealed here.
+                # assessed publication-text coverage limit or, for the separately
+                # versioned profile, applicability. An inspected paper, even
+                # nondirectional or context-scope, cannot be concealed here.
                 _require(
                     all(
                         eid in contexts
@@ -423,7 +436,9 @@ def _categorical(review, proofs, contexts, witnesses, oid, *, review_profile=PRO
                         and contexts[eid].get("proof_verified") is False
                         for eid in assessment["evidence_ids"]
                     ),
-                    "Unavailable literature permits only replayed nonpaper context",
+                    ("Unavailable literature permits only replayed nonpaper context"
+                     if category == "UNAVAILABLE" else
+                     "Inapplicable literature permits only replayed nonpaper context"),
                 )
             elif category in {"UNAVAILABLE", "NOT_APPLICABLE", "UNASSESSED"}:
                 _require(
