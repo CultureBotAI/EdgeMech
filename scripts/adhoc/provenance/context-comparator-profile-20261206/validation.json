@@ -1,0 +1,120 @@
+{
+  "schema": "edgemech-context-comparator-source-provenance/v1",
+  "date": "2026-12-06",
+  "issues": [
+    220,
+    228,
+    267
+  ],
+  "purpose": "Route the already registered nonpaper applicability profile through unchanged original typed-seal replay.",
+  "inputs": "Externally pinned frozen manifest, separate original reviewer seals, maintained context sealer and comparison arithmetic.",
+  "outputs": "In-memory checked comparison only; no canonical persistence or admission.",
+  "predecessor": {
+    "sha256": "52f69c062085b4801ea9c18caca3abf6d88854ff076d2f7025da4ddcf81077e0",
+    "bytes": 5922,
+    "retention": "Exact historical bytes and execution receipts privately preserved; no replay to recreate evidence."
+  },
+  "successor": {
+    "path": "scripts/adhoc/compare_scientific_context_20261202.py",
+    "sha256": "f333bceac7b98dbcd7710d0c883c1352b4a16024b40de9815229aac842af8d97"
+  },
+  "regression": {
+    "path": "tests/test_scientific_context_comparison.py",
+    "sha256": "f9dce789640769e8769d2afb27e402db7f6016d47fee3275b084128776ec722d"
+  },
+  "finding": {
+    "id": "COMPARATOR-PROFILE-01",
+    "sha256": "335b4d8b4896bf98d9e4f367b0f334297628fc50c9581bd2dbb0884bf2e487e9"
+  },
+  "validation": {
+    "focused": {
+      "passed": 21,
+      "seconds": 1.67,
+      "stdout_sha256": "9e0b1be721431fb572d85e7a424c1658b558a994249b136b4aade33771bb960d",
+      "scope": "Synthetic routing, real pinned readers, mocked scientific replay and arithmetic."
+    },
+    "pre_fix": {
+      "failed": 1,
+      "passed": 2,
+      "exit_code": 1,
+      "seconds": 1.2,
+      "receipt_sha256": "e1ac769a3bd97cc57616ede32b1ed15f2db9091ddcb0d8e58499a0a6b30e035e",
+      "stdout_sha256": "ae586ae699787fc63aca36185168027efcc1856e8938f31d71e709d3dab214f3"
+    },
+    "lint": {
+      "exit_code": 0,
+      "receipt_sha256": "869846517fa3afc90f4c8fee454831cca6a392878f1c6390223348465a5adf98"
+    },
+    "independent_source_review": {
+      "sha256": "21bc090a04b50272a3a2138a0c7fc8b2edfb4435216a10c7ab3d6192fe8f7762",
+      "scope": "Source, focused test scope and frozen-source contrast only."
+    },
+    "complete_suite": {
+      "tests": 4062,
+      "junit_tests_total": 4114,
+      "junit_testcase_elements": 4062,
+      "subtests_passed": 52,
+      "passed": 4061,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 6758.05,
+      "exit_code": 0,
+      "launches": 1,
+      "new_comparator_tests": 21,
+      "result_sha256": "28db2d794180c82cebf5c522dd8164ceb727d1b41d6bac90850abe2399aea511",
+      "junit_sha256": "c6a3713e83f45f8cc864e525fda35959bbd27a23e0defbda44c2efb884b2b388",
+      "final_handoff_sha256": "2b67469eacde8cbdffa6f126c0c21c82cb7d0aaa44d8fdda6367053b90322b1b",
+      "scope": "Complete repository suite in a clean isolated tracked-source snapshot plus the exact four candidate files; no live scientific operations."
+    },
+    "contracts": {
+      "exit_code": 0,
+      "verified_pinned_files": 16,
+      "result_sha256": "a25fde2753a164122b6be6cd7f46987c2508f6bdcef70a625375840ce7b4e851"
+    },
+    "offline_build": {
+      "child_exit_code": 0,
+      "build_launches": 1,
+      "original_wrapper_exit_code": 1,
+      "original_wrapper_result_sha256": "123923035d327d5c326fe69c317762149c24b98c5deb3a5c6713378e907ae249",
+      "child_terminal_sha256": "f0955c26d4fdf528f4a2eabcf6f87252f00a0090a3fbb26b27cd6e0f6dde3a7f",
+      "saved_artifact_acceptance_sha256": "1533d73c97ecd0900f09b2cbb235a006879e889bc5306e6724c86e9f94d2e9a5",
+      "artifacts": [
+        {
+          "name": "edgemech-0.1.0-py3-none-any.whl",
+          "sha256": "de7d717ad5c9748a23ff0f8920237c38b5fa57b45e02dd927d8e6b726a7e8a96",
+          "bytes": 163491
+        },
+        {
+          "name": "edgemech-0.1.0.tar.gz",
+          "sha256": "ba7a90eb8c1643b3e5d6e5cfa4c8a9263d99657fc0bcf78a10b4ad4f8e375227",
+          "bytes": 1167380
+        }
+      ],
+      "retained_wrapper_refusal": "The result checker counted uv-generated .gitignore as a third package artifact. Exact wheel/sdist and required source members subsequently passed saved-only verification; no rebuild.",
+      "scope": "Offline build with pinned installed dependencies; no synchronization, downloads or installation."
+    },
+    "execution_inventory_preflight": {
+      "exit_code": 0,
+      "passed": 2,
+      "result_sha256": "5090c226917294a76d12bfb30c645f5cfc3bc635f89f36a964f6d3f9f049eeda",
+      "scope": "Maintained inventory and symlink-refusal controls; fixtures under isolated .temp/fulltext."
+    },
+    "isolated_snapshot": {
+      "sha256": "90d12360e8cbce8274004131bdf9348460e9651e405da2932a3555eabe79233a",
+      "tracked_head": "db581fa6216b83e176be1b585a2ae157f1efb392",
+      "tracked_files": 785,
+      "candidate_additions": 4,
+      "total_files": 789,
+      "preserved_prior_test_config_files": 130,
+      "installed_dependency_files_verified_unchanged": 345,
+      "source_and_test_unchanged": true
+    }
+  },
+  "actual_scientific_operations": 0,
+  "frozen_runtime_changed": false,
+  "scientific_approval": false,
+  "calibration_credit": 0,
+  "production_credit": 0,
+  "publication_scope": "Source and hash-only provenance; private paths, process identifiers, sessions, runtime receipts and scientific answers are excluded. The two validation prose/provenance files were updated only after the tested four-file snapshot was sealed; source and test bytes remain exact."
+}
