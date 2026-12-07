@@ -1,0 +1,18 @@
+{
+  "schema": "edgemech-source-lineage/v1",
+  "source": "scripts/adhoc/scientific_context_adjudication_20261202.py",
+  "predecessor_sha256": "116dd2b43125667dc31825e28a184fc00645e7cbd0e993f7ae6db511a0993e22",
+  "candidate_sha256": "c187fc930296034cddfdb644eec1dd3a5be9ce28fc095ec15c28c896526c756c",
+  "change": "Add explicit NONPAPER_PROFILE acceptance to the retained typed adjudication selector; all subsequent frozen input, runtime, identity, source-role, namespace and admission checks are preserved.",
+  "base_commit": "2dd836a79443312538aed879de4d2c265d8d3903",
+  "base_scope": "This base did not track the retained adjudication module. The source is introduced with hash-identified predecessor lineage; the commit alone does not identify the full runtime.",
+  "tests": "tests/test_nonpaper_context_adjudication.py",
+  "test_scope": "Existing synthetic typed-selector fixture. Package verification, runtime observation and denied-role policy replay are stubbed by that fixture. Real selector readers, frozen membership, identity, context and namespace checks execute. No campaign sources or scientific operations.",
+  "limits": {
+    "scientific_approval": false,
+    "calibration_credit": 0,
+    "production_credit": 0,
+    "runtime_admission": false,
+    "live_operation": "not_attempted"
+  }
+}
