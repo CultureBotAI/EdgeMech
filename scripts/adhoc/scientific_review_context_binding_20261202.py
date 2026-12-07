@@ -722,7 +722,7 @@ def input_map(value):
 
 def profile_fields(review_profile, *, external=False, source_association=False, paper_context=False):
     local.adapter.base_profile(review_profile)
-    union = review_profile == local.adapter.UNION_PROFILE
+    union = review_profile in local.adapter.UNION_PROFILES
     rounds.require(not paper_context or source_association, "Paper context requires the source schema")
     rounds.require(not (external or source_association or paper_context) or union,
                    "External definitions require the explicit union profile")
@@ -1021,7 +1021,7 @@ def _primary_sources(packet, sidecar, primary, *, review_profile=local.adapter.P
     for proof in sidecar["proofs"]:
         required.append(proof["input"])
         if proof["kind"] == local.adapter.prior.UNION_ROLE_STRUCTURED:
-            rounds.require(review_profile == local.adapter.UNION_PROFILE,
+            rounds.require(review_profile in local.adapter.UNION_PROFILES,
                            "Union role requires explicit selector profile")
         if proof["kind"] in local.adapter.prior.role_kinds(local.adapter.base_profile(review_profile)):
             required.append(proof["bridge"])

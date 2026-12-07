@@ -25,6 +25,9 @@ RUNTIME_PROFILE = "edgemech-occurrence-local-action-runtime/v0-candidate"
 UNION_PROFILE = "edgemech-occurrence-local-role-union-actions/v1-candidate"
 UNION_REGISTRATION_PROFILE = "edgemech-occurrence-local-role-union-action-binding/v1-candidate"
 UNION_RUNTIME_PROFILE = "edgemech-occurrence-local-role-union-action-runtime/v1-candidate"
+NONPAPER_PROFILE = "edgemech-occurrence-local-role-union-nonpaper-applicability-actions/v1-candidate"
+NONPAPER_REGISTRATION_PROFILE = "edgemech-occurrence-local-role-union-nonpaper-applicability-action-binding/v1-candidate"
+NONPAPER_RUNTIME_PROFILE = "edgemech-occurrence-local-role-union-nonpaper-applicability-action-runtime/v1-candidate"
 ACTIONS = {"validate", "save", "check"}
 REGISTRATION_FIELDS = {
     "profile", "registration_id", "review_profile", "root", "git_head", "repository",
@@ -42,6 +45,8 @@ _canonical, _digest, _hash = adapter._canonical, adapter._digest, adapter._hash
 
 def _profiles(review_profile):
     adapter.base_profile(review_profile)
+    if review_profile == adapter.NONPAPER_PROFILE:
+        return NONPAPER_PROFILE, NONPAPER_REGISTRATION_PROFILE, NONPAPER_RUNTIME_PROFILE
     if review_profile == adapter.UNION_PROFILE:
         return UNION_PROFILE, UNION_REGISTRATION_PROFILE, UNION_RUNTIME_PROFILE
     return PROFILE, REGISTRATION_PROFILE, RUNTIME_PROFILE
@@ -251,7 +256,7 @@ def _json(raw):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=sorted(ACTIONS))
-    parser.add_argument("--review-profile", choices=(adapter.PROFILE, adapter.UNION_PROFILE), default=adapter.PROFILE)
+    parser.add_argument("--review-profile", choices=adapter.PROFILES, default=adapter.PROFILE)
     for name in ("root", "review", "packet", "proofs", "anchors", "registration", "attempt-dir",
                  "expected-anchors-sha256", "expected-registration-sha256", "expected-runtime-sha256"):
         parser.add_argument("--" + name, required=True)

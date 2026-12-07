@@ -449,3 +449,105 @@ def test_no_proof_cannot_select_own_policy(neutral):
                                      o["authored"], o["reviewer"])
 
 
+
+
+def emitted_source_context(s, *, catalog_kind=None):
+    """Compose the real context emitter with the real external-source mapper."""
+    adapter = module.local.adapter
+    row = s["row"]
+    eid = "synthetic-source-inspection"
+    scope = "Synthetic retained assertion for metadata composition."
+    evidence = {
+        "evidence_id": eid, "kind": adapter.SOURCE_KINDS[row["source_kind"]],
+        "reference": row["source"]["reference"], "support": "context_only",
+        "snapshot_sha256": row["input"]["sha256"],
+    }
+    review = {
+        "evidence": [evidence], "findings": [], "finished_at": "2000-01-01T00:00:00Z",
+        "assessments": [{
+            "evidence_ids": [eid],
+            "dimensions": [
+                {"name": "axis", "value": "relation", "evidence_ids": [eid]},
+                {"name": "scope", "value": scope, "evidence_ids": [eid]},
+            ],
+        }],
+    }
+    details = {
+        "origin": "Synthetic source fixture", "identifiers": [],
+        "representation_sha256s": [row["input"]["sha256"]],
+        "source_review": deepcopy(row["source_review"]),
+        "inspected_extent": "Whole synthetic source",
+        "observations": ["Synthetic context inspected"],
+        "inferences": ["No proof capability inferred"],
+        "limitations": ["Synthetic metadata regression only"],
+        "exposure": "Exposed fixture", "inspected_at": None,
+        "inspection_time_basis": "Historical inspection time is unknown in this fixture",
+    }
+    entry = {
+        "evidence_id": eid, "input": deepcopy(row["input"]),
+        "source_kind": row["source_kind"] if catalog_kind is None else catalog_kind,
+        "canonical_evidence": deepcopy(evidence), "axes": ["relation"],
+        "dimensions": {"relation": ["axis", "scope"]}, "finding_ids": [],
+        "inspection": details, "eligibility": "none",
+    }
+    catalog_pin = s["put"](".temp/source-kind-regression/catalog.json", {
+        "profile": adapter.CATALOG_PROFILE, "occurrence_id": s["case"]["occurrence_id"],
+        "assertion_scope": scope, "entries": [entry],
+    })
+    sidecar = {
+        "profile": adapter.NONPAPER_PROFILE, "occurrence_id": s["case"]["occurrence_id"],
+        "proofs": [], "inspection_catalog": catalog_pin,
+    }
+    trusted = {
+        "evidence": {},
+        "inspection": {
+            "catalog": catalog_pin,
+            "sources": {eid: {
+                "input": deepcopy(row["input"]), "source_kind": row["source_kind"],
+                "inspection_sha256": module.digest(details),
+            }},
+            "paper_exclusions": {"sha256s": [], "identifiers": [], "references": []},
+        },
+    }
+    before = deepcopy(review)
+    contexts = adapter._inspection_context(
+        s["tmp_path"], review, sidecar,
+        s["case"]["primary_inputs"] | {catalog_pin["path"]: catalog_pin["sha256"]},
+        trusted, s["case"]["occurrence_id"], review_profile=adapter.NONPAPER_PROFILE,
+    )
+    assert review == before
+    return review, sidecar, {"inspection_context": contexts}, eid
+
+
+def test_source_kind_emitter_output_maps_without_proof_capability(neutral):
+    s = neutral
+    frozen = deepcopy(s["case"]), deepcopy(s["manifest"])
+    review, sidecar, result, eid = emitted_source_context(s)
+    mapped = module._mapping(review, sidecar, result, s["manifest"], s["case"])[eid]
+    assert mapped["source_kind"] == s["row"]["source_kind"]
+    assert mapped["inspection"] == result["inspection_context"][eid]
+    assert mapped["inspection"]["source_kind"] == s["row"]["source_kind"]
+    assert mapped["scope"] == "context"
+    assert mapped["eligibility"] == "none" and mapped["proof_verified"] is False
+    assert "coverage" not in mapped
+    assert (s["case"], s["manifest"]) == frozen
+
+
+@pytest.mark.parametrize("source_kind", ["taxon_authority", None])
+def test_source_kind_emitter_output_mismatch_or_omission_refuses(neutral, source_kind):
+    s = neutral
+    review, sidecar, result, eid = emitted_source_context(s)
+    if source_kind is None:
+        result["inspection_context"][eid].pop("source_kind", None)
+    else:
+        assert source_kind != s["row"]["source_kind"]
+        result["inspection_context"][eid]["source_kind"] = source_kind
+    with pytest.raises(ValueError, match="Source-only inspection cannot grant proof scope"):
+        module._mapping(review, sidecar, result, s["manifest"], s["case"])
+
+
+def test_source_kind_emitter_rejects_catalog_caller_mismatch(neutral):
+    adapter = module.local.adapter
+    assert neutral["row"]["source_kind"] != "taxon_authority"
+    with pytest.raises(adapter.ReviewError, match="Context source classification differs"):
+        emitted_source_context(neutral, catalog_kind="taxon_authority")
