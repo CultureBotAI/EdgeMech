@@ -62,7 +62,7 @@ def mention_keys(data):
         roles = batch.column(0).unique().to_pylist()
         require(
             all(role in TYPED for role in roles),
-            "Catalogue record DOI or untyped source in paper table",
+            "Unexpected source role in reference/bibliography DOI table",
         )
         found.update(batch.column(1).unique().to_pylist())
     return found
@@ -71,7 +71,7 @@ def mention_keys(data):
 def accession_comparison(keys, previous, full):
     if full:
         require(
-            previous <= keys, "An accession-derived paper DOI is absent from the complete roster"
+            previous <= keys, "An accession-derived bibliographic DOI is absent from the complete roster"
         )
     additions = keys - previous
     return {

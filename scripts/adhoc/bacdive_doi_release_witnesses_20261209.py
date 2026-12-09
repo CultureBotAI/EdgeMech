@@ -1,8 +1,8 @@
-"""Write a private release witness for each retained BacDive paper DOI mention, 2026-12-09.
+"""Write a private release witness for every typed reference/bibliography DOI, 2026-12-09.
 
 Inputs: pinned catalogue, locator bridge, selected release scope and original census.
 Outputs: mentions.parquet, witnesses.parquet and manifest.json in a private directory.
-The selected release row supplies an identifier link, never a judgment about the paper.
+The selected release row supplies an identifier link to a source record.
 """
 
 import argparse
