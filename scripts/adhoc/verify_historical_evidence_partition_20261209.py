@@ -33,6 +33,11 @@ def masks(eligible, witnessed, width):
     return dict(zip(LABELS, (bits.bit_count() for bits in groups), strict=True))
 
 
+def same_json(actual, expected):
+    """Compare sorted JSON representations so numeric and Boolean types survive replay."""
+    return encoded(actual) == encoded(expected)
+
+
 def examine(index, scope, receipts, scope_dir, phase):
     require(set(index) == {"format", "phase", "cutoff", "release_manifest_sha256", "edge_member_sha256",
                            "scope_sha256", "historical_evidence_sha256", "source_groups", "limits", "counts",
@@ -43,20 +48,20 @@ def examine(index, scope, receipts, scope_dir, phase):
     seen = set()
     require(len(all_rows) == len(receipts["rows"]) == 600, "Different historical inventory")
     require(index["format"] == "edgemech-precutoff-evidence-partition/v1"
-            and index["phase"] == phase and index["limits"] == BOUNDARY
+            and index["phase"] == phase and same_json(index["limits"], BOUNDARY)
             and index["cutoff"] == receipts["historical_attestation"]["cutoff"]
             and index["release_manifest_sha256"] == scope["release_manifest_sha256"] == SOURCE_SHA
             and index["edge_member_sha256"] == scope["edge_member_sha256"] == MEMBER_SHA
             and index["scope_sha256"] == SCOPE_PIN and index["historical_evidence_sha256"] == HISTORY_PIN
-            and index["source_groups"] == receipts["groups"], "Different index or review authority")
+            and same_json(index["source_groups"], receipts["groups"]), "Different index or review authority")
     previous = 0
     for section, original in zip(index["partitions"], parts, strict=True):
         require(set(section) == {"index", "first", "last", "bitmap_sha256", "scope_file_sha256",
                                  "compressed_scope_bitmap_b64", "historical_rows", "counts"},
                 "Unexpected partition fields")
         first, last = original["first"], original["last"]
-        require((section["index"], section["first"], section["last"])
-                == (original["index"], first, last) and first == previous + 1, "Shifted partition")
+        require(same_json([section["index"], section["first"], section["last"]],
+                [original["index"], first, last]) and first == previous + 1, "Shifted partition")
         previous = last
         width = last - first + 1
         packed = pinned(scope_dir / original["file"], original["sha256"])
@@ -67,7 +72,7 @@ def examine(index, scope, receipts, scope_dir, phase):
                 and digest(raw) == original["bitmap_sha256"] == section["bitmap_sha256"], "Changed eligibility")
         eligible = int.from_bytes(raw, "little")
         subset = sorted(n for n in all_rows if first <= n <= last)
-        require(section["historical_rows"] == [all_rows[n] for n in subset], "Partial or changed historical bindings")
+        require(same_json(section["historical_rows"], [all_rows[n] for n in subset]), "Partial or changed historical bindings")
         witnessed = 0
         for n in subset:
             row = all_rows[n]
@@ -79,11 +84,11 @@ def examine(index, scope, receipts, scope_dir, phase):
             witnessed |= bit
             seen.add(n)
         counts = masks(eligible, witnessed, width)
-        require(counts == section["counts"] and counts[LABELS[0]] + counts[LABELS[1]] == original["eligible"]
+        require(same_json(counts, section["counts"]) and counts[LABELS[0]] + counts[LABELS[1]] == original["eligible"]
                 and counts[LABELS[2]] == original["excluded"], "Different partition totals")
         for key, count in counts.items():
             result[key] += count
-    require(index["covered_occurrences"] == sum(result.values()) == previous and index["counts"] == result,
+    require(same_json(index["covered_occurrences"], previous) and sum(result.values()) == previous and same_json(index["counts"], result),
             "Incorrect index extent or totals")
     if phase == "full":
         require(len(seen) == 600 and previous == scope["occurrences"] and len(parts) == 882,

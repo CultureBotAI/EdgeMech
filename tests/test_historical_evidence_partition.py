@@ -10,6 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import index_historical_review_evidence_20261209 as writer
 import read_historical_evidence_partition_20261209 as reader
+import verify_historical_evidence_partition_20261209 as verify
 from verify_historical_evidence_partition_20261209 import masks, unique_fields
 
 
@@ -73,3 +74,41 @@ def test_pinned_query_refuses_even_a_readable_substitute(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", args)
     with pytest.raises(ValueError, match="digest"):
         reader.main()
+
+
+@pytest.mark.parametrize("location,value", [
+    (("partitions", 0, "first"), 1.0),
+    (("partitions", 0, "index"), False),
+    (("partitions", 0, "historical_rows", 0, "eligible"), 1),
+    (("covered_occurrences",), True),
+    (("limits", "formal_queue_A_B_assigned"), 0),
+    (("counts", reader.WITH), 1.0),
+    (("source_groups", "example", "eligible"), True),
+])
+def test_readback_rejects_json_numeric_type_substitution(tmp_path, location, value):
+    blob = zlib.compress(b"\x01")
+    (tmp_path / "bits").write_bytes(blob)
+    shard = {"index": 0, "first": 1, "last": 1, "file": "bits", "eligible": 1, "excluded": 0,
+             "sha256": reader.sha(blob), "bitmap_sha256": reader.sha(b"\x01")}
+    scope = {"partitions": [shard], "release_manifest_sha256": verify.SOURCE_SHA, "edge_member_sha256": verify.MEMBER_SHA}
+    row_sha = reader.sha(b"row")
+    oid = verify.occurrence_id(manifest_sha256=verify.SOURCE_SHA, member_sha256=verify.MEMBER_SHA,
+                               member="merged-kg_edges.tsv", row_sha256=row_sha, row_number=1)
+    witness = {"ordinal": 1, "eligible": True, "row_sha256": row_sha, "occurrence_id": oid,
+               "eligibility_bitmap_sha256": shard["bitmap_sha256"]}
+    groups = {"example": {"eligible": 1}}
+    history = {"rows": [witness] + [{"ordinal": i} for i in range(2, 601)],
+               "groups": groups, "historical_attestation": {"cutoff": writer.CUTOFF}}
+    part = writer.partition(shard, blob, [witness])
+    valid = {"phase": "canary", "cutoff": writer.CUTOFF, "format": "edgemech-precutoff-evidence-partition/v1",
+             "limits": reader.LIMITS, "scope_sha256": writer.SCOPE, "historical_evidence_sha256": writer.HISTORY,
+             "source_groups": groups, "partitions": [part], "counts": part["counts"], "covered_occurrences": 1,
+             "release_manifest_sha256": verify.SOURCE_SHA, "edge_member_sha256": verify.MEMBER_SHA}
+    assert verify.examine(valid, scope, history, tmp_path, "canary")["release_occurrences"] == 1
+    candidate = copy.deepcopy(valid)
+    parent = candidate
+    for component in location[:-1]:
+        parent = parent[component]
+    parent[location[-1]] = value
+    with pytest.raises(ValueError):
+        verify.examine(candidate, scope, history, tmp_path, "canary")
