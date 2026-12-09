@@ -8,6 +8,22 @@ import numpy as np
 import pytest
 
 
+@pytest.mark.parametrize("substitution", ["extractor", "normalizer", "fields", "parser_hash", "normalizer_hash"])
+def test_unregistered_parser_rejected_before_opening_inputs(monkeypatch, substitution):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    mod = importlib.import_module("profile_eligible_citation_routes_20261209")
+    changes = {
+        "extractor": (mod.evidence_campaign, "references", lambda _: ({}, [])),
+        "normalizer": (mod.evidence_campaign, "identifier", lambda _: ("pmid", "1")),
+        "fields": (mod.evidence_campaign, "REFERENCE_FIELDS", ("publications",)),
+        "parser_hash": (mod, "PARSER_SHA", "0" * 64),
+        "normalizer_hash": (mod, "NORMALIZER_SHA", "0" * 64),
+    }
+    monkeypatch.setattr(*changes[substitution])
+    with pytest.raises(ValueError):
+        mod.profile(None, None, None, None, None, None)
+
+
 def test_citation_routes_cross_by_original_ordinal(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
     mod = importlib.import_module("profile_eligible_citation_routes_20261209")

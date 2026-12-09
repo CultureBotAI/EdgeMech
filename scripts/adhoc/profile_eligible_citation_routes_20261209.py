@@ -13,18 +13,32 @@ from pathlib import Path
 from intersect_bacdive_review_scope_20261209 import DOI_BITS, checked, verified_coverage
 from prepare_bacdive_citation_20261208 import save_once
 
-from edgemech.evidence_campaign import REFERENCE_FIELDS, references
-from edgemech.literature_probe import identifier
+from edgemech import evidence_campaign, literature_probe
 
+REFERENCE_FIELDS = ("publications", "source_citation", "prego_evidence", "prego_evidence_url")
+PARSER_SHA = "a8390a3b407a71927dba6316b197afcd0fe98fc3de581d94e13a2b5d670f91e2"
+NORMALIZER_SHA = "cfd4d1839b90a66af234e1aa774782eefb6f899cf6244857517dc34e5ee94ea3"
 FIELDS = (*REFERENCE_FIELDS, "source_citation_base64", "primary_knowledge_source", "value_encoding")
 ROUTES = ("doi_only", "pmid_only", "doi_and_pmid", "other_reference_text", "no_reference_text")
 CROSS = ("graph_only", "record_only", "both", "neither")
 
 
+def verify_extractor():
+    extractor = evidence_campaign.references
+    normalizer = evidence_campaign.identifier
+    if (extractor.__globals__ is not vars(evidence_campaign)
+            or normalizer is not literature_probe.identifier
+            or normalizer.__globals__ is not vars(literature_probe)
+            or evidence_campaign.REFERENCE_FIELDS != REFERENCE_FIELDS):
+        raise ValueError("Unexpected citation extractor, normalizer or fields")
+    checked(Path(extractor.__code__.co_filename), PARSER_SHA)
+    checked(Path(normalizer.__code__.co_filename), NORMALIZER_SHA)
+
+
 def classify(fields):
     if not any(fields[name] for name in (*REFERENCE_FIELDS, "source_citation_base64")):
         return "no_reference_text", {}, []
-    found, warnings = references(fields)
+    found, warnings = evidence_campaign.references(fields)
     doi = any(key.startswith("doi:") for key in found)
     pmid = any(key.startswith("pmid:") for key in found)
     route = {
@@ -35,6 +49,7 @@ def classify(fields):
 
 
 def profile(release_dir, scope_dir, bridge, catalog, gross, partition):
+    verify_extractor()
     mask, flags, summary = verified_coverage(scope_dir, bridge, catalog, gross, partition)
     release_sha = summary["release_manifest_sha256"]
     member_sha = summary["edge_member_sha256"]
@@ -114,8 +129,7 @@ def profile(release_dir, scope_dir, bridge, catalog, gross, partition):
         "routes": dict(totals), "by_source": by_source,
         "distinct_doi_candidates": sum(key.startswith("doi:") for key in union),
         "distinct_pmid_candidates": sum(key.startswith("pmid:") for key in union),
-        "parser_sha256": hashlib.sha256(Path(references.__code__.co_filename).read_bytes()).hexdigest(),
-        "normalizer_sha256": hashlib.sha256(Path(identifier.__code__.co_filename).read_bytes()).hexdigest(),
+        "parser_sha256": PARSER_SHA, "normalizer_sha256": NORMALIZER_SHA,
         "scientific_review_credit": 0,
         "interpretation": "Recognition in release citation fields by the EdgeMech citation parser; identifiers may "
                           "refer to datasets. External record bibliographies and paper support are assessed separately.",
