@@ -26,6 +26,20 @@ from edgemech.evidence_campaign import references
 POLICY = "51c802a0650833d92d43707fd3705f1bba8d7b90f1e2a9a34b68b9562acab044"
 ASSEMBLY = re.compile(r"ncbi\.assembly:(GC[AF]_[0-9]+\.[0-9]+)")
 RECORD = re.compile(rf"sha256:{CSV_SHA}#record=([1-9][0-9]*)")
+FR12_ORDINAL = 16788016
+NRRL_ORDINAL = 7702178
+CANARY_SOURCES = {
+    ORDINAL: (10902, str(BACDIVE_ID)),
+    FR12_ORDINAL: (1084, "411"),
+    NRRL_ORDINAL: (339, "13192"),
+}
+
+
+def add_plan_selection(parser):
+    parser.add_argument("--phase", choices=("canary", "full"), required=True)
+    parser.add_argument(
+        "--canary-ordinal", type=int, choices=tuple(CANARY_SOURCES), default=ORDINAL
+    )
 
 
 def source_fields(path):
@@ -55,11 +69,6 @@ def id_disposition(cell):
 
 def plan(args, *, on_candidate=None):
     canary_ordinal = getattr(args, "canary_ordinal", ORDINAL)
-    canary_sources = {
-        ORDINAL: (10902, str(BACDIVE_ID)),
-        16788016: (1084, "411"),
-        7702178: (339, "13192"),
-    }
     source = source_fields(args.microbedecoder)
     policy = json.loads(checked(args.join_policy, POLICY))
     if policy["source_sha256"] != CSV_SHA or policy["source_records"] != len(source):
@@ -144,7 +153,7 @@ def plan(args, *, on_candidate=None):
                 counts["single_id_with_prior_graph_or_locator_signal"] += 1
             if on_candidate is not None:
                 on_candidate(ordinal, raw, n, lpsn, assembly[1], int(cell), strain)
-            if args.phase == "canary" and (n, cell) != canary_sources[canary_ordinal]:
+            if args.phase == "canary" and (n, cell) != CANARY_SOURCES[canary_ordinal]:
                 raise ValueError("Single real canary differs")
     if (ordinal, hasher.hexdigest()) != (RELEASE_ROWS, MEMBER):
         raise ValueError("Original release member differs")
@@ -171,12 +180,16 @@ def plan(args, *, on_candidate=None):
     )
 
 
-if __name__ == "__main__":
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("scope", "edges", "microbedecoder", "join-policy", "out"):
         parser.add_argument("--" + option, type=Path, required=True)
-    parser.add_argument("--phase", choices=("canary", "full"), required=True)
-    args = parser.parse_args()
+    add_plan_selection(parser)
+    return parser
+
+
+if __name__ == "__main__":
+    args = argument_parser().parse_args()
     data = encoded(plan(args))
     save_once(args.out, data)
     if args.out.is_symlink() or args.out.read_bytes() != data or args.out.stat().st_mode & 0o077:

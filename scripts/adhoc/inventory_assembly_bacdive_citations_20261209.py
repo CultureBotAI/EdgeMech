@@ -21,15 +21,18 @@ from check_microbedecoder_assembly_bacdive_20261209 import (
 )
 from kg_microbe_curation.identity import occurrence_id
 from lookup_release_bacdive_citations_20261209 import checked
-from plan_microbedecoder_assembly_locators_20261209 import plan
+from plan_microbedecoder_assembly_locators_20261209 import (
+    FR12_ORDINAL,
+    NRRL_ORDINAL,
+    add_plan_selection,
+    plan,
+)
 from prepare_bacdive_citation_20261208 import digest, save_once
 from summarize_bacdive_locator_join_20261209 import CATALOG, CATALOG_READBACK, MEMBER, RAW, RELEASE
 from verify_bacdive_citation_sidecars_20261208 import iter_records, nested_entries, raw_accessions
 
 TYPED_SOURCE_ROLES = {"reference_doi", "bibliography_doi"}
 STRAININFO_DATASET = re.compile(r"10\.60712/si-id[0-9]+\.[0-9]+")
-FR12_ORDINAL = 16788016
-NRRL_ORDINAL = 7702178
 NRRL_ROW_SHA = "9a0838d06c78f0ea383211c8fae35bd46eb506a7b366020bebfd3a3d25c43a8d"
 NRRL_DEPOSITS = {
     13191: {"DSM 40103", "JCM 4014", "NBRC 13344", "NRRL B-2194"},
@@ -360,7 +363,7 @@ def inventory(args):
     }
 
 
-if __name__ == "__main__":
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in (
         "scope",
@@ -373,11 +376,12 @@ if __name__ == "__main__":
         "out",
     ):
         parser.add_argument("--" + option, type=Path, required=True)
-    parser.add_argument("--phase", choices=("canary", "full"), required=True)
-    parser.add_argument(
-        "--canary-ordinal", type=int, choices=(8143194, FR12_ORDINAL, NRRL_ORDINAL), default=8143194
-    )
-    args = parser.parse_args()
+    add_plan_selection(parser)
+    return parser
+
+
+if __name__ == "__main__":
+    args = argument_parser().parse_args()
     result = inventory(args)
     payload = json.dumps(result, sort_keys=True, separators=(",", ":")).encode()
     compressed = gzip.compress(payload, mtime=0)

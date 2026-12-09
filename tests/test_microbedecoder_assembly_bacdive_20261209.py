@@ -71,3 +71,28 @@ def test_direct_planner_requires_literal_version_namespace_and_single_id(pilot):
         assert plan.id_disposition(value) == "non_single_decimal_bacdive_id"
     for value in ("", "NA"):
         assert plan.id_disposition(value) == "empty_bacdive_id"
+
+
+@pytest.mark.parametrize(
+    "module,extra",
+    [
+        ("plan_microbedecoder_assembly_locators_20261209", []),
+        (
+            "inventory_assembly_bacdive_citations_20261209",
+            ["raw-bacdive", "catalog", "verifier-receipt"],
+        ),
+    ],
+)
+def test_cli_canary_selection_matches_the_frozen_source_rows(pilot, module, extra):
+    parser = importlib.import_module(module).argument_parser()
+    args = ["--phase", "canary"]
+    for flag in ["scope", "edges", "microbedecoder", "join-policy", "out", *extra]:
+        args.extend(["--" + flag, "fixture"])
+    assert parser.parse_args(args).canary_ordinal == 8143194
+    for ordinal in (7702178, 8143194, 16788016):
+        assert (
+            parser.parse_args([*args, "--canary-ordinal", str(ordinal)]).canary_ordinal == ordinal
+        )
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args([*args, "--canary-ordinal", "7702179"])
+    assert exc.value.code == 2
