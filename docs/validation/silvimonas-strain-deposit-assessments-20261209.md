@@ -46,3 +46,5 @@ The review used the following SHA-256 digests.
 | Raw BacDive JSON | `57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2` |
 | Biolink 4.4.2 model | `b6a1320772a92d69e84b8c700cd6386dffe45ed635c8197d61e22b6a6fa3b35e` |
 | Primary paper PDF | `f16b92df18d9b038e36e2e75bd6329aa5659bd3d37ae117bcba4959526024bec` |
+| NBRC 103188 original catalogue HTML, retrieved 2026-12-09 18:37:30 UTC | `b6986ea7681261f7084824c6864f9f2b62e3db2f589a5ed49214249c4c87e1e0` |
+| NBRC 103189 original catalogue HTML, retrieved 2026-12-09 18:33:01 UTC | `0220614e827b6d4d1ea0e36af07ae5b4c172ddaadbe3932143eeee78a4578b46` |
