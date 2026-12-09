@@ -1,0 +1,61 @@
+# September MetaTraits source-bound assessment for issue 333, December 9, 2026.
+status: nonblind_source_bound_assessment_pending_native_review
+supersedes_packet_sha256: 9e78ac1c914b5da22f74fd445b1b35b110733a63a77130b06dfc87257a3b1495
+occurrence_id: urn:kg-microbe:occurrence:v1:04477fa37f3917a23206c877b0a03a2a464e6a32a263b308e5ce1f2363e4d6a1
+release_ordinal: 649340
+original_row_sha256: 83030d27e384dec17299e840571297dfcb6b29559d87f3294bf0deda94c26c92
+assessments:
+  claim:
+    category: CONTRADICTED_AS_STATED
+    scope: >-
+      As a report of the source observations, the released 0.0% generic cell-shape claim is incorrect.
+      All 70 observations have a named shape. The source reports 98.57% rod-shaped and 1.43% oval-shaped.
+      These percentages describe observations collected from four databases. They do not estimate the
+      prevalence of either shape in the species.
+  literature:
+    category: PARTIAL
+    scope: >-
+      The primary study reports rod-shaped wild-type cells of this species. It supplies no estimate
+      of the percentages in the MetaTraits databases. The DOI was identified independently of the
+      released edge, whose publications field is empty.
+  relation:
+    category: INCORRECT
+    scope: >-
+      Under strict Biolink 4.4.2, the released OrganismTaxon and PhenotypicQuality categories fall
+      outside the biological entity domain and phenotypic feature range of has phenotype. The
+      organism-to-morphology direction is intelligible. A project convention allowing that direction
+      would still require a specific observed shape and the appropriate support percentage.
+  subject_node:
+    category: CORRECT
+    scope: >-
+      The species-rank taxon NCBITaxon:1590 matches the source scientific name. The release preserves
+      Lactobacillus plantarum, the name used in the experimental paper, as a synonym.
+  object_node:
+    category: INCORRECT
+    scope: >-
+      METPO:1000666 is correctly declared as the general cell-shape quality. It is too broad for
+      this observation. The release also contains METPO:1000681 for the reported majority shape.
+      The minority oval-shaped observations remain part of the source distribution.
+  source_fidelity:
+    category: CONTRADICTED
+    scope: >-
+      The release preserves the finalized producer row. The categorical source distribution used in
+      the build has no Boolean true key. The transform's fallback assigned zero while emitting the
+      generic shape term. The mismatch occurs between the original source summary and the producer.
+evidence:
+  build_proof_sha256: 4e94d6225b688833acd908df301bbd97dbc999f4abe6a6ade307d0534308c789
+  source_file: ncbi_species_summary.jsonl.gz
+  source_file_sha256: 1881360fb0ae1f28bdbd7d307ed0f7815044b0aa8ad0d769e0ee68f64d431ce7
+  source_line_one_based: 25023
+  source_line_sha256: 862c791bdf9df53d8a5d78b129aaf1efa82835d5a0cb4da8a82dab820109be17
+  source_summary_pointer_within_record: /summaries/154
+  producer_row_one_based: 2014457
+  producer_row_sha256: 71f454bb859ac19d86795b0f6c8ee4261e67d56db2b83be7c1ea74c80f0ce2c0
+  paper_doi: 10.3389/fmicb.2019.00713
+  snippet: rod-shaped and well-separated cells observed for wild type (WT) cells
+  locator: Full article, Figure 2A and the accompanying paragraph.
+  paper_provenance: independently retrieved primary paper, CC BY 4.0
+  bacdive_doi_attribution: no strain, BacDive record or DOI identified by this summary field
+scientific_review_credit: 0
+calibration_credit: 0
+production_credit: 0
