@@ -10,13 +10,35 @@ Of the 15,576 eligible BacDive cell-shape occurrences in the KG-Microbe 20260929
 
 The release selector used the 30 immediate children of the METPO cell-shape term, with 19 distinct BacDive field aliases. It checked the original edge bytes, eligibility mask and finalized producer projection. The DOI reader then followed the reference identifier on each matching morphology object. The independently implemented counter started with the raw DOI catalog and reconciled all three counts. M5's installed transform is newer than the release, so M5 streamed the historical producer and authenticated its decompressed bytes. Both machines reopened the same 15,576-row result. Zero candidates from this family were excluded by the selected ontology masks.
 
-The single-edge pilot examined *Lysobacter terricola*. The formal species description identifies the type strain and supports its rod-shaped cells. The released strain label contains a typo, and the endpoint categories do not satisfy the formal domain and range of the released predicate. The prepared six-axis assessment records these findings separately. Historical source fidelity is unresolved because the identity of the raw download consumed by the original transform has yet to be established. The native quotation reservation and scientific review are still pending. [Pilot assessment](bacdive-140893-cell-shape-20261209.yaml) · [Primary paper](https://doi.org/10.1099/ijsem.0.000893) · [Label correction](https://github.com/CultureBotAI/EdgeMech/pull/323) · [Modeling follow-up](https://github.com/CultureBotAI/EdgeMech/issues/349)
+The single-edge pilot examined *Lysobacter terricola*. The formal species description identifies the type strain and supports its rod-shaped cells. The released strain label contains a typo, and the endpoint categories do not satisfy the formal domain and range of the released predicate. The prepared six-axis assessment records these findings separately. At the time of that assessment the generating raw file was unresolved. The subsequent build replay below establishes its identity and preserves the earlier assessment. The native quotation reservation and scientific review are still pending. [Pilot assessment](bacdive-140893-cell-shape-20261209.yaml) · [Primary paper](https://doi.org/10.1099/ijsem.0.000893) · [Label correction](https://github.com/CultureBotAI/EdgeMech/pull/323) · [Modeling follow-up](https://github.com/CultureBotAI/EdgeMech/issues/349)
 
 The newer finalized producer installed on M5 records the retained raw file's SHA-256. Its row for this strain and shape is identical across all 13 producer columns to the September producer row. Both hosts' merged-data trees contain the September release manifest, and that manifest identifies the older producer. This establishes a source-bound replication of one edge in the newer build. The September release retains its own source-fidelity assessment. [Producer comparison](../validation/bacdive-shape-control-producer-comparison-20261209.md) · [Version-bound modeling analysis](bacdive-140893-phenotype-model-20261209.md)
 
 The [reference metadata inventory](bacdive-cell-shape-reference-metadata-20261209.md) identified 8,216 Pasteur collection entries, 234 KCTC collection entries and 30 title-bearing entries among the DOI-free observations. The two distinct titles identify an automated annotation and collection documentation. These entries supply no paper DOI or PMID. The graph-wide strain bibliography remains available for other leads.
 
 All eleven records missing the morphology object contain a structured general keyword for the released shape. The historical producer code has a route for these keywords. The keyword carries no observation-specific paper citation; the available bytes leave open which route emitted the original row.
+
+## Look up the saved evidence for one eligible occurrence
+
+The [September build verification](https://github.com/CultureBotAI/EdgeMech/pull/406) identifies the retained raw download used by the historical producer. The lookup joins that full receipt to the original full inventory through the raw, release and producer-finalization hashes. It returns the saved occurrence, producer row, raw pointers and all field-owned reference entries, including repeated observations. The file-level evidence comes from the transform's before/after input checks and the merge's admitted members. The original inventory and its earlier assessment of the available provenance remain intact.
+
+Set `FIELD_INVENTORY` to the directory containing the verified full `summary.json` and `occurrences.jsonl`, and `BUILD_RECEIPT` to the full `whole-file.json`. Use the EdgeMech Python environment and choose a private output path. The expected occurrence ID is optional.
+
+The existing M5 registration places both sources under `~/agent-work/EdgeMech/doi-and-scope-20261209/`. The inventory directory is `bacdive-shape-field-m5-v2/` and the build receipt is `m5-historical-source-and-shape-20261209/whole-file.json`. The reader can also run as a single copied script using a Python environment containing the pinned CLAW `kg_microbe_curation.identity` module. Its other imports are from the standard library.
+
+```sh
+python scripts/adhoc/lookup_bacdive_shape_field_evidence_20261209.py \
+  --inventory "$FIELD_INVENTORY" --build-receipt "$BUILD_RECEIPT" \
+  --ordinal 4421356 \
+  --expected-occurrence-id urn:kg-microbe:occurrence:v1:e04af9ad8923a66d306faeef6b518b568b1fc9545e0c1ae5b93602519c0136da \
+  --output "$PRIVATE/4421356.json"
+```
+
+For repeated lookups from Python, instantiate `ShapeEvidence(inventory_directory, build_receipt)` with two paths and call `.lookup(ordinal, expected_occurrence_id)`. The reader authenticates the 18,659,935-byte JSONL once and indexes the offsets in memory. It reads the selected row from those verified bytes and preserves an empty observation list for each of the eleven held rows. The output covers matched structured fields and their references. Graph publication literals, unlinked strain bibliography and keyword evidence belong to their separate sources. A curator still needs the paper and its claim-matched passage to assess support.
+
+The saved result for control 4,421,356 matched its independent raw-field and producer readback. Its SHA-256 is `fd1915f2acfff21ee86330dd2ea84d9c8231c1f64c97392976fb2c1f0f522e88`. The subsequent lookup for 3,442,723 matched its saved occurrence and its primary DOI, with SHA-256 `aaa4c845fd310b52f5c28246c1f6da8e5a346636c437976b3b9c6abb7d5bf620`. Both outputs carry zero review credits. [Second occurrence](https://github.com/CultureBotAI/EdgeMech/pull/408)
+
+The single-file reader also reopened occurrence 3,225,222. Two morphology objects share its shape value. The first points to reference 23233, which carries DOI `10.1099/ijs.0.02064-0`. The second points to reference 118210, whose saved entry contains no typed DOI. The private receipt preserving both owners has SHA-256 `35ddb325ad48efe36fc81a945103358f515b8bc8d7cd0ea2c7add1eac3aa9db4`.
 
 ## Review order on M5
 
