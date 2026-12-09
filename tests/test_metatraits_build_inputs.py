@@ -10,6 +10,7 @@ from attest_september_metatraits_inputs_20261209 import (
     configured_inputs,
     log_evidence,
     rank_evidence,
+    verify_private_output,
 )
 from replay_bacdive_shape_pilot_20261209 import sha
 
@@ -66,3 +67,32 @@ def test_species_readback_is_required_but_guarded_other_ranks_are_only_inventory
 def test_comments_cannot_turn_rank_inventory_into_an_input():
     blob = b"FILES = ['gtdb_species_summary.jsonl.gz',\n#'gtdb_family_summary.jsonl.gz'\n]"
     assert configured_inputs(blob, "FILES") == ["gtdb_species_summary.jsonl.gz"]
+
+
+def test_same_bytes_on_a_replaced_inode_fail_private_verification(tmp_path, monkeypatch):
+    output, replacement = (tmp_path / name for name in ("proof", "replacement"))
+    for path in (output, replacement):
+        path.write_bytes(b"same")
+        path.chmod(0o600)
+    original_lstat = Path.lstat
+
+    def swap_at_final_check(path):
+        replacement.replace(output)
+        return original_lstat(path)
+
+    monkeypatch.setattr(Path, "lstat", swap_at_final_check)
+    with pytest.raises(ValueError, match="changed during readback"):
+        verify_private_output(output, b"same")
+
+
+def test_readback_checks_private_mode_and_rejects_links(tmp_path):
+    output = tmp_path / "proof"
+    output.write_bytes(b"same")
+    output.chmod(0o644)
+    with pytest.raises(ValueError, match="0600"):
+        verify_private_output(output, b"same")
+    output.chmod(0o600)
+    link = tmp_path / "link"
+    link.symlink_to(output)
+    with pytest.raises(OSError):
+        verify_private_output(link, b"same")

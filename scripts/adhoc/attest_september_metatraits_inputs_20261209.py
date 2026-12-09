@@ -7,6 +7,7 @@ summaries and the #406 release readback. Write a deterministic private JSON rece
 import argparse
 import ast
 import json
+import os
 import re
 import stat
 import subprocess
@@ -183,6 +184,18 @@ def verify(kg, previous, phase):
             "individual_row_attributions": 0, "scientific_review_credit": 0, "production_credit": 0}
 
 
+def verify_private_output(path, expected):
+    """Check bytes, permissions and the identity still named by the private output path."""
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as saved:
+        original = os.fstat(saved.fileno())
+        require(stat.S_ISREG(original.st_mode) and stat.S_IMODE(original.st_mode) == 0o600,
+                "Private output must be a regular file with mode 0600")
+        require(saved.read() == expected, "Private output bytes differ")
+        current = path.lstat()
+        require(os.path.samestat(original, current) and original.st_mode == current.st_mode,
+                "Private output changed during readback")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for opt in ("kg", "previous-release-readback", "output"):
@@ -191,8 +204,7 @@ def main():
     args = parser.parse_args()
     data = encoded(verify(args.kg, args.previous_release_readback, args.phase))
     save_once(args.output, data)
-    require(stat.S_ISREG(args.output.lstat().st_mode) and stat.S_IMODE(args.output.lstat().st_mode) == 0o600
-            and args.output.read_bytes() == data, "Private output readback differs")
+    verify_private_output(args.output, data)
     print(sha(data))
 
 
