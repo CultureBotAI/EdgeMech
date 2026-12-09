@@ -1,0 +1,134 @@
+"""Check raw-record multiplicity, per-assembly corroboration and citation roles."""
+
+import importlib
+import json
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+
+@pytest.fixture
+def cohort(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    return importlib.import_module("inventory_assembly_bacdive_citations_20261209")
+
+
+def test_repeated_id_does_not_transfer_strain_or_paper_support(cohort, tmp_path, monkeypatch):
+    # Two native rows share a unique raw record. A second ID is duplicated in the
+    # download, a third is absent, and the fourth has only a database-record DOI.
+    candidates = [
+        (1, 30, "GCF_1.2", 42, "DSM 1"),
+        (2, 31, "GCF_1.20", 42, "DSM 2"),
+        (3, 32, "GCF_2.1", 65, "DSM 3"),
+        (4, 33, "GCF_3.1", 72, "DSM 4"),
+        (5, 34, "GCF_4.1", 80, "DSM 5"),
+    ]
+
+    def plan(args, *, on_candidate):
+        for ordinal, native, assembly, bacdive, strain in candidates:
+            on_candidate(ordinal, str(ordinal).encode(), native, "1", assembly, bacdive, strain)
+        return {"counts": {}, "eligible_dispositions": {"single_decimal_bacdive_id": 5}}
+
+    raw = [{"General": {"BacDive-ID": n}} for n in (42, 65, 65, 80)]
+    raw[0].update(
+        {
+            "External links": [{"culture collection no.": "DSM 2"}],
+            "Sequence information": {"a/b": "GCF_1.2"},
+            "Name and taxonomic classification": [{"strain designation": "DSM 1"}],
+            "Reference": [{"@id": 3, "doi/url": "10.1/X"}],
+            "note": "10.1/T",
+            "invalid": "unresolved",
+        }
+    )
+    raw[3]["record"] = "10.1/R"
+    catalog, verdict = tmp_path / "catalog", tmp_path / "verified"
+    with closing(sqlite3.connect(catalog)) as db:
+        db.execute("create table records (record_index, bacdive_id)")
+        db.executemany("insert into records values (?,?)", enumerate((42, 65, 65, 80)))
+        db.execute(
+            "create table doi_occurrences "
+            "(pointer,role,raw_token,normalized_doi,start_char,end_char,"
+            "reference_pointer,reference_id,record_index)"
+        )
+        db.executemany(
+            "insert into doi_occurrences values (?,?,?,?,?,?,?,?,?)",
+            [
+                (
+                    "/0/Reference/0/doi~1url",
+                    "reference_doi",
+                    "10.1/X",
+                    "10.1/x",
+                    0,
+                    6,
+                    "/0/Reference/0",
+                    "3",
+                    0,
+                ),
+                ("/0/note", "text_candidate", "10.1/T", "10.1/t", 0, 6, None, None, 0),
+                ("/3/record", "record_doi", "10.1/R", "10.1/r", 0, 6, None, None, 3),
+            ],
+        )
+        db.commit()
+    catalog_hash = cohort.digest(catalog.read_bytes())
+    verdict.write_text(
+        json.dumps(
+            dict(
+                phase="full",
+                verification="passed",
+                raw_sha256=cohort.RAW,
+                catalog_sha256=catalog_hash,
+                malformed_doi_fields=[
+                    {
+                        "record_index": 0,
+                        "bacdive_id": 42,
+                        "pointer": "/0/invalid",
+                        "raw_value": "unresolved",
+                    }
+                ],
+            )
+        )
+    )
+    monkeypatch.setattr(cohort, "CATALOG", catalog_hash)
+    monkeypatch.setattr(cohort, "CATALOG_READBACK", cohort.digest(verdict.read_bytes()))
+    monkeypatch.setattr(cohort, "plan", plan)
+    monkeypatch.setattr(cohort, "iter_records", lambda path: enumerate(raw))
+    args = SimpleNamespace(verifier_receipt=verdict, catalog=catalog, raw_bacdive=None)
+    result = cohort.inventory(args)
+    rows = result["release_occurrences"]
+    assert [r["raw_record_indices"] for r in rows] == [[0], [0], [1, 2], [], [3]]
+    assert rows[0]["occurrence_id"] != rows[1]["occurrence_id"]
+    a, b = (r["strain_context"] for r in rows[:2])
+    assert a["raw_sequence_block_assembly_pointers"] == ["/0/Sequence information/a~1b"]
+    assert a["shared_deposit_tokens"] == []
+    assert a["designation_field_matches"] == {
+        "/0/Name and taxonomic classification/0/strain designation": ["DSM 1"]
+    }
+    assert b["raw_sequence_block_assembly_pointers"] == []
+    assert b["deposit_field_matches"] == {"/0/External links/0/culture collection no.": ["DSM 2"]}
+    assert all("strain_context" not in r for r in rows[2:4])
+    assert [r["raw_record_resolution"] for r in rows[2:4]] == ["ambiguous", "absent"]
+    assert result["counts"]["occurrences_with_typed_record_paper_doi"] == 2
+    assert result["distinct_typed_paper_keys_among_unique_records"] == 1
+    assert result["record_totals"] == {
+        "native_ids_used_by_multiple_occurrences": 1,
+        "referenced_raw_records": 4,
+        "typed_mentions_by_role": {"reference_doi": 1, "record_doi": 1},
+        "untyped_text_candidates": 1,
+        "malformed_fields": 1,
+    }
+    assert (
+        result["scientific_credit"]
+        == result["calibration_credit"]
+        == result["production_credit"]
+        == 0
+    )
+    raw[0]["invalid"] = "changed"
+    with pytest.raises(ValueError, match="Malformed DOI field"):
+        cohort.inventory(args)
+    raw[0]["invalid"] = "unresolved"
+    raw[1]["General"]["BacDive-ID"] = 0
+    with pytest.raises(ValueError, match="multiplicities"):
+        cohort.inventory(args)
