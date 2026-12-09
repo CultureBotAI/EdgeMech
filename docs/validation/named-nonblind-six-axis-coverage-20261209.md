@@ -37,3 +37,27 @@ check --out "$OUT/full.json"
 (cd "$OUT" && echo '8794f94b714a3b22d17679729cc201436be0cbdfd95d23c930efae77f7e23eb1  full.json' | shasum -a 256 -c -)
 jq -e --slurpfile c "$OUT/canary.json" '(.rows | map(select(.ordinal == $c[0].rows[0].ordinal))) == $c[0].rows' "$OUT/full.json"
 ```
+
+## Two later assessments
+
+Two separately verified assessments raise the named six-axis count to **45** and the historical lower bound to **532**. The first was authored on M1 for original 3,470,816. The second was authored on M5 for original 6,611,515 and independently accepted in native checkpoint 342. The earlier M5 writer readback recorded independent review as pending. The later checkpoint identifies that same assessment and readback by SHA-256 and records the independent pass. Both originals are eligible and disjoint from the original 43, the historical 488 and the ten calibration identities. Across all 45, one still overlaps the historical set. This extension adds zero formal scientific, calibration and production admissions. [M1 source and individual assessment](https://github.com/CultureBotAI/EdgeMech/pull/491)
+
+Both new assessments classify the claim as supported as stated, the literature as supportive, the relation as incorrect, both endpoint nodes as correct and source fidelity as supported. The successor stores each origin, original row identity, source digest and axis pointer. It reads the historical ledger above by its original hash and authorizes only these two additions.
+
+Use the same `B` and `RELEASE` directories as above and choose a fresh `EXT` output directory. The canary exercises the M1 original. The two-case run also exercises the M5 native axis vocabulary, writer readback and independent acceptance.
+
+```bash
+set -eu
+umask 077
+mkdir -m 700 "$EXT"
+extension() {
+  python scripts/adhoc/extend_nonblind_six_axis_coverage_20261209.py \
+    --root "$B" --release "$RELEASE" "$@"
+}
+extension --canary --out "$EXT/canary.json"
+(cd "$EXT" && echo '3f4b1d3fc28168ca67d21edd2671bb17f578a8cd25c8839dc826fbfe8f1cf5d8  canary.json' | shasum -a 256 -c -)
+jq -e '(.rows | length) == 1 and .rows[0].origin == "M1" and .summary.distinct_six_axis == 44' "$EXT/canary.json"
+extension --out "$EXT/full.json"
+(cd "$EXT" && echo '646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d  full.json' | shasum -a 256 -c -)
+jq -e --slurpfile c "$EXT/canary.json" '.rows[0] == $c[0].rows[0] and .rows[1].origin == "M5" and .summary.distinct_six_axis == 45 and .summary.union_with_historical_minimum == 532' "$EXT/full.json"
+```

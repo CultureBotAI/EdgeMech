@@ -356,17 +356,22 @@ def run(args):
         args.root, args.plantarum_predecessor, args.filament_packet, args.canary
     )
     verify_version_sources(ledger, args.root, args.plantarum_predecessor, args.filament_packet)
-    hist = historical_pairs(args.root)
+    return census(args.root, args.release, ledger, source_types, args.canary)
+
+
+def census(root, release, ledger, source_types, canary):
+    """Check original identity, eligibility and dated overlaps for a named decision ledger."""
+    hist = historical_pairs(root)
     prior_ids = set(hist.values())
-    frozen = set(pinned(args.root / FROZEN, FROZEN_SHA).decode().splitlines())
+    frozen = set(pinned(root / FROZEN, FROZEN_SHA).decode().splitlines())
     require(
         len(frozen) == 10
         and all(re.fullmatch(r"urn:kg-microbe:occurrence:v1:[0-9a-f]{64}", i) for i in frozen),
         "Wrong identity-only calibration roster",
     )
-    scope_dir = args.root / "selected-review-scope-v1"
+    scope_dir = root / "selected-review-scope-v1"
     scope = json.loads(pinned(scope_dir / "selected-scope-manifest.json", SCOPE))
-    manifest = json.loads(pinned(args.release / "manifest.json", MANIFEST))
+    manifest = json.loads(pinned(release / "manifest.json", MANIFEST))
     member = manifest["members"][MEMBER]
     require(
         scope["edge_member_sha256"] == member["sha256"] == MEMBER_SHA
@@ -374,7 +379,7 @@ def run(args):
         and member["rows"] == scope["occurrences"] == 17637435,
         "Release and scope disagree",
     )
-    physical = physical_rows(args.release / MEMBER, set(ledger), MEMBER_SHA, member["rows"])
+    physical = physical_rows(release / MEMBER, set(ledger), MEMBER_SHA, member["rows"])
     hist_count = frozen_count = changed_count = 0
     tallies = {axis: Counter() for axis in CATEGORIES}
     for n, case in ledger.items():
@@ -413,7 +418,7 @@ def run(args):
             tallies[axis][value] += 1
     return {
         "format": "edgemech-named-nonblind-six-axis-census/v1",
-        "phase": "one_original" if args.canary else "named_full",
+        "phase": "one_original" if canary else "named_full",
         "input_sha256": {
             "original_manifest": MANIFEST,
             "physical_edge_member": MEMBER_SHA,

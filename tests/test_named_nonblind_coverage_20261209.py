@@ -24,6 +24,44 @@ def vector():
     }
 
 
+def test_native_increment_preserves_endpoint_roles_and_native_readback(census):
+    increment = importlib.import_module("extend_nonblind_six_axis_coverage_20261209")
+    values = vector()
+    aliases = {"subject_node": "subject", "object_node": "object"}
+    native = [
+        {"axis": aliases.get(k, k), "category": v, "evidence": "source", "scope": "original"}
+        for k, v in values.items()
+    ]
+    dispositions = [[a["axis"], a["category"]] for a in native]
+    assert increment.native_axes({"axes": native}, {"parsed_dispositions": dispositions}) == values
+    with pytest.raises(ValueError, match="discordant"):
+        increment.native_axes({"axes": native}, {"parsed_dispositions": dispositions[::-1]})
+    with pytest.raises(ValueError, match="duplicate"):
+        twice = [native[0]] + native[:-1]
+        increment.native_axes({"axes": twice}, {"parsed_dispositions": dispositions})
+
+
+@pytest.mark.parametrize("collision", ["ordinal", "occurrence_id", "historical", "calibration"])
+def test_duplicate_prior_and_scope_overlap_refuse_increment(census, collision):
+    increment = importlib.import_module("extend_nonblind_six_axis_coverage_20261209")
+    prior_row = {"ordinal": 1, "occurrence_id": "a"}
+    extra = {
+        "ordinal": 2,
+        "occurrence_id": "b",
+        "historical_488_overlap": False,
+        "frozen_ten_identity_overlap": False,
+    }
+    if collision in prior_row:
+        extra[collision] = prior_row[collision]
+    else:
+        key = (
+            "historical_488_overlap" if collision == "historical" else "frozen_ten_identity_overlap"
+        )
+        extra[key] = True
+    with pytest.raises(ValueError, match="Duplicate|overlaps"):
+        increment.extend({"rows": [prior_row]}, {"rows": [extra]})
+
+
 @pytest.mark.parametrize("bad", [None, "UNASSESSED", "CORRECT", [], ["PARTIAL", ""], {}])
 def test_literature_null_unassessed_or_wrong_axis_refused(census, bad):
     data = vector() | {"literature": bad}
