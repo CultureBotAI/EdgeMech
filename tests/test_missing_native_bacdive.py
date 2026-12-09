@@ -102,3 +102,29 @@ def test_strain_without_two_independent_collection_codes_is_held(audit):
 def test_different_version_is_preserved_as_a_candidate(audit):
     record = check(audit, sequence=["GCA_123456789.1"])
     assert record["plausible"] and not record["qualified"] and not record["matches"][0]["exact"]
+
+
+def test_can_select_a_single_positive_or_default_negative_but_never_filter_full(audit):
+    rows = [{"ordinal": audit.CANARY}, {"ordinal": audit.POSITIVE}]
+    assert audit.select_phase(rows, "canary", None) == [rows[0]]
+    assert audit.select_phase(rows, "canary", audit.POSITIVE) == [rows[1]]
+    assert audit.select_phase(rows, "full", None) == rows
+    with pytest.raises(ValueError):
+        audit.select_phase(rows, "full", audit.POSITIVE)
+
+
+def test_positive_control_rejects_different_owner_and_missing_role(audit):
+    owner = {"raw_index": 55411, "bacdive_id": 132494}
+    bibliography = dict(
+        owner,
+        typed_mentions=[
+            {"role": role}
+            for role in ["record_doi", *["reference_doi"] * 4, *["bibliography_doi"] * 3]
+        ],
+    )
+    audit.check_positive(owner, bibliography)
+    with pytest.raises(ValueError):
+        audit.check_positive(dict(owner, raw_index=1), bibliography)
+    bibliography["typed_mentions"].pop()
+    with pytest.raises(ValueError):
+        audit.check_positive(owner, bibliography)

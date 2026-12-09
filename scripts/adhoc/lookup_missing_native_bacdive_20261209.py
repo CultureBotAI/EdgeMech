@@ -27,6 +27,7 @@ from verify_bacdive_citation_sidecars_20261208 import (
 )
 
 CANARY = 8111288
+POSITIVE = 7800592
 CANARY_PROOF = "140c359d479a3b838060578d6e438b36e2e90f352e68e23da72d0d49a2df4dd3"
 SEQUENCE_ID = re.compile(
     r"(?<![A-Za-z0-9_])(?:GC[AF]_[0-9]{9}(?:\.[0-9]+)?|SAM[NED][A-Z]*[0-9]+)(?![A-Za-z0-9_]|\.[0-9])"
@@ -205,14 +206,33 @@ def disposition(candidates):
     return "no_corroborated_raw_record", None
 
 
+def select_phase(rows, phase, ordinal):
+    if phase == "full":
+        require(ordinal is None, "Full phase always includes all ten occurrences")
+        return rows
+    chosen = CANARY if ordinal is None else ordinal
+    require(phase == "canary" and chosen in (CANARY, POSITIVE), "Unknown canary")
+    return [index(rows, "ordinal")[chosen]]
+
+
+def check_positive(owner, bibliography):
+    require(owner and bibliography, "Positive control lacks a verified owner or bibliography")
+    require(
+        (owner["raw_index"], owner["bacdive_id"]) == (55411, 132494)
+        and (bibliography["raw_index"], bibliography["bacdive_id"]) == (55411, 132494)
+        and Counter(m["role"] for m in bibliography["typed_mentions"])
+        == {"bibliography_doi": 3, "record_doi": 1, "reference_doi": 4},
+        "Positive control has different raw ownership or DOI roles",
+    )
+
+
 def run(args):
     inventory = json.loads(checked(args.inventory, INPUTS["full"]))
     gt = index(json.loads(checked(args.gtdb, GTDB_FULL))["occurrences"], "ordinal")
     prior = json.loads(checked(args.rf4_proof, CANARY_PROOF))
     rows = [r for r in inventory["occurrences"] if r["native_bacdive_id"] == "NA"]
     require(len(rows) == len(index(rows, "ordinal")) == 10, "Wrong ten-member population")
-    if args.phase == "canary":
-        rows = [index(rows, "ordinal")[CANARY]]
+    rows = select_phase(rows, args.phase, args.ordinal)
     bound_native(args.microbedecoder, rows)
     targets = {r["ordinal"]: record_target(r, gt[r["ordinal"]]) for r in rows}
     inverted = defaultdict(set)
@@ -260,6 +280,8 @@ def run(args):
                 )
                 for mention in bib["typed_mentions"]:
                     mention.pop("reference_title", None)
+            if n == POSITIVE:
+                check_positive(owner, bib)
             if n == CANARY:
                 expected = {c["raw_index"] for c in prior["bacdive_search"]["rejected_controls"]}
                 require(
@@ -308,6 +330,12 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--phase", required=True, choices=("canary", "full"))
+    parser.add_argument(
+        "--ordinal",
+        choices=(CANARY, POSITIVE),
+        type=int,
+        help="One canary occurrence. RF4 is the default.",
+    )
     for arg in (
         "inventory",
         "gtdb",
