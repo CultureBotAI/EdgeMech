@@ -1,0 +1,16 @@
+{
+  "status": "candidate_pending_adjudication",
+  "issue": 318,
+  "release": "20260929",
+  "manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+  "member": "merged-kg_nodes.tsv",
+  "ordinal": 218776,
+  "id": "kgmicrobe.strain:bacdive_140893",
+  "field": "name",
+  "old_value": "bacdive_140893 as 5GH218-14 of NCBITaxon:1743261",
+  "candidate_value": "bacdive_140893 as 5GH18-14 of NCBITaxon:1743261",
+  "source_row_sha256_including_lf": "8673bb3f8d13dcc72ac70da054118b350d6fee0b2609a425d1eef02301a6eae4",
+  "candidate_row_sha256_including_lf": "51a862c867ce64d7dba644d50d76b12ce826c6de4146c447a2eff0d30d2a7a6d",
+  "primary_article": "https://doi.org/10.1099/ijsem.0.000893",
+  "collection_record": "https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=30862"
+}
