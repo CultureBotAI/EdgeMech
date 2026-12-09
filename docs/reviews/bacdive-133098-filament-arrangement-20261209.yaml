@@ -1,0 +1,74 @@
+# Nonblind review of release ordinal 3442723 for issue 399, 2026-12-09.
+status: provisional_evidence_preparation
+review_method: nonblind_single_occurrence_assessment
+native_review_saved: false
+scientific_review_credit: 0
+calibration_credit: 0
+production_credit: 0
+release:
+  ordinal: 3442723
+  occurrence_id: urn:kg-microbe:occurrence:v1:493710c28df2140c2ee4e401964f42c049af75b212b598df1e26d254087aaa55
+  row_sha256: 0950a8c45da9acdb82d978a5325ea72918641529f6938bc87dd749e68e4ce8f0
+  manifest_sha256: f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2
+  scope: eligible
+  subject: kgmicrobe.strain:bacdive_133098
+  predicate: biolink:has_phenotype
+  relation: RO:0002200
+  object: METPO:1000674
+  primary_knowledge_source: infores:bacdive
+source:
+  raw_bacdive_sha256: 57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2
+  strain: Chloroflexus islandicus isl-2
+  deposits: [DSM 29225, VKM B-2978, JCM 30533]
+  field_pointer: /56006/Morphology/cell morphology/cell shape
+  field_value: filament-shaped
+  reference_id: 43175
+  reference_pointer: /56006/Reference/2/doi~1url
+  producer_ordinal: 752605
+  producer_row_sha256: 1ea0182b0a4314deb5f80a935892301a46d384373c70de1239dc01f6d02c5790
+  one_ordinal_field_readback_sha256: 52aa9cd54cceaf45ebebf5d94e4314a6725d4aed05ff66c60918abe31c21883b
+  generating_file_verification: https://github.com/CultureBotAI/EdgeMech/pull/406
+  generating_file_full_readback_sha256: e4b17c1e363b905b83cfd3109418daa9808cd2507dee5fef48d5c2361c252cff
+paper:
+  doi: 10.1099/ijsem.0.001820
+  pmid: '28126046'
+  source_url: https://doi.org/10.1099/ijsem.0.001820
+  indexed_record: https://europepmc.org/article/MED/28126046
+  extent: primary_paper_abstract
+  locator: Abstract, second sentence, and final type-strain statement
+  snippet: "Strain isl-2T formed unbranched multicellular filaments"
+  indexed_abstract_sha256: 7e2fb0e3a2112dc1e686c591deece5811937af858196be339a887cc9cfa5b07d
+  paper_body_inspected: false
+authorities:
+  biolink: 4.4.2
+  metpo_version: https://w3id.org/metpo/releases/2026-06-12/metpo.json
+  object_label: filament shaped
+  ontology_definition_present: false
+  definition_source: OMP:0000072
+  definition_source_version: '2024-03-25'
+  definition_source_url: https://github.com/microbialphenotypes/OMP-ontology/blob/04c460f93961a3697cfc0d3995d351ff9c3b135f/omp.obo
+  source_comparison_sha256: c4d3a7b809faa4210f7e7faaa8124f6060b50c49287ac59c34b27198fc286a8a
+assessments:
+  claim:
+    category: INSUFFICIENT_EVIDENCE
+    scope: The abstract supports formation of filaments by this strain. It does not describe the outline of each constituent cell, which the graph's cell-shape class would assert.
+  literature:
+    category: PARTIAL
+    scope: The reference belongs to this morphology field and the paper names the exact strain. Its positive observation concerns a multicellular arrangement. Evidence on the shape of an individual cell remains unresolved.
+  relation:
+    category: INCORRECT
+    scope: Both endpoint categories fail the strict Biolink 4.4.2 domain and range checks for has_phenotype. KG-Microbe's documented taxon-to-phenotype convention accepts the signature. That convention leaves the distinction between an arrangement and a cell outline unresolved.
+  subject_node:
+    category: CORRECT
+    scope: The release identifies BacDive 133098 as isl-2 of NCBITaxon:1707952 and assigns OrganismTaxon. The paper identifies this type strain and lists the three deposits. The subject node has no description.
+  object_node:
+    category: UNRESOLVED
+    scope: The selected class sits under cell shape and lacks a definition in the frozen METPO. Its cited OMP term describes cells joined end to end. The hierarchy and external source support different readings. The confirmed observation calls for an arrangement-level object.
+  source_fidelity:
+    category: SUPPORTED
+    scope: The graph and finalized producer preserve the filament-shaped value encoded under cell shape in BacDive record 133098. The September build evidence binds that raw download to the release. The data model's interpretation of the source remains a separate finding.
+correction:
+  proposed: Represent the documented observation as formation of unbranched multicellular filaments. Preserve the original BacDive cell-shape field and review an arrangement term and relation under the project's ontology policy.
+  unresolved: Evidence about individual-cell outline and the specific arrangement term to publish.
+  tracked_in: https://github.com/CultureBotAI/EdgeMech/issues/399
+  population_limit: This assessment applies to one strain and one released occurrence.
