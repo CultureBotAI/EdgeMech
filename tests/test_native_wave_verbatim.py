@@ -143,21 +143,22 @@ def test_process_hold_is_required_even_when_all_source_work_passed(monkeypatch):
             )
 
 
+@pytest.mark.parametrize("ordinal", [6594951, 6943894])
 @pytest.mark.parametrize("field", ["independent_disposition", "decision_pointer"])
-def test_scoped_entry_rejects_null_fields_before_reading_a_legacy_report(field):
+def test_scoped_entry_rejects_null_fields_before_reading_a_legacy_report(ordinal, field):
     proof = {
         "format": wave.SCOPED_FORMAT,
         "independent_disposition": {},
         "decision_pointer": "/axes",
     }
     proof[field] = None
-    entry = {"ordinal": 6943894, "occurrence_id": IDENTIFIER, "native": proof}
+    entry = {"ordinal": ordinal, "occurrence_id": IDENTIFIER, "native": proof}
     with pytest.raises(ValueError, match="disposition map"):
         wave.verify(None, entry, {}, lambda *_: pytest.fail("unqualified report read"))
 
 
-def test_scoped_authority_cannot_be_downgraded_to_six_file_legacy_review():
-    n = 6943894
+@pytest.mark.parametrize("n", [6594951, 6943894])
+def test_scoped_authority_cannot_be_downgraded_to_six_file_legacy_review(n):
     text = (
         f"# Independent actual assessment review: {n}\n\nReviewer /root/reader. {wave.PASS}\n\n"
         f"{IDENTIFIER}\n" + "\n".join(f"| {name} | {'f' * 64} |" for name in wave.FILES)
