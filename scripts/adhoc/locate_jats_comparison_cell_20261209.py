@@ -35,18 +35,27 @@ def locate(raw, sha, paper_doi, table_id, column, row_label, cited_doi):
     headers = list(head)
     if not headers or any(c.tag != "th" for c in headers):
         raise ValueError("Unrecognized table header")
-    # A spanning cell can shift a later cell, including a rowspan from a previous row.
-    for cell in [*headers, *data.findall("./tbody/tr/*")]:
-        if cell.get("colspan", "1") != "1" or cell.get("rowspan", "1") != "1":
-            raise ValueError("Merged table cells require manual alignment")
+    if any(c.get("colspan", "1") != "1" or c.get("rowspan", "1") != "1" for c in headers):
+        raise ValueError("Merged header cells require manual alignment")
     index = single([i for i, c in enumerate(headers) if plain(c) == column], "named column")
     matches = []
     for row in data.findall("./tbody/tr"):
         cells = list(row)
-        if len(cells) != len(headers) or any(c.tag not in {"td", "th"} for c in cells):
+        if any(c.get("rowspan", "1") != "1" for c in cells):
+            raise ValueError("Merged table cells across rows require manual alignment")
+        widths = [int(c.get("colspan", "1")) for c in cells]
+        if (sum(widths) != len(headers) or any(width < 1 for width in widths)
+                or any(c.tag not in {"td", "th"} for c in cells)):
             raise ValueError("Unrecognized table row")
         if plain(cells[0]) == row_label:
-            matches.append(cells[index])
+            end = 0
+            for cell, width in zip(cells, widths):
+                end += width
+                if end > index:
+                    if width != 1:
+                        raise ValueError("Merged table cells cover the named column")
+                    matches.append(cell)
+                    break
     cell = plain(single(matches, "property row"))
     if not cell or len(cell.split()) > 25:
         raise ValueError("Cell is empty or exceeds the brief excerpt limit")
@@ -62,6 +71,8 @@ def locate(raw, sha, paper_doi, table_id, column, row_label, cited_doi):
         "article_sha256": sha, "article_doi": plain(doi), "table_id": table_id,
         "column_one_based": index + 1, "column_label": column, "row_label": row_label,
         "cell_text": cell, "caption_reference_id": ref_id, "caption_reference_doi": cited_doi,
+        "caption_reference_scope": "table_caption_only",
+        "cited_reference_attributed_to_cell": False,
         "cited_article_body_verified": False, "scientific_review_credit": 0,
     }
 
