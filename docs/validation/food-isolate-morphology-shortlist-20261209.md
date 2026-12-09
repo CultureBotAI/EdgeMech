@@ -15,13 +15,13 @@ The source lookup preserves all eight morphology fields, their reference IDs and
 
 ## Prior work and assignments
 
-The six had zero matches against 488 dated eligible original assessments, 1,287 candidate IDs, both ten-case November manifests and 58 named nonblind assessment or administrative files. Each file in that last inventory was reopened by its pinned content hash. The inventory covers a finite set of known files, including ignored files. Other historical work may exist.
+The six had zero matches against 488 dated eligible original assessments, 1,287 candidate IDs, both ten-case November manifests and 58 named nonblind history and administrative files, some containing complete six-axis judgments. Each file in that last inventory was reopened by its pinned content hash. The inventory covers a finite set of known files, including ignored files. Other historical work may exist.
 
 On December 9 at 20:31–20:32 UTC a separate M5 check found zero matches against ten exact IDs in the neutral package 213 manifest (SHA-256 `ec07919dd8eab492a8f2b01f81598a8f4de6c25f67a7a639f97956e6dfba2e27`) and against named prior wave reservations, shape intake and owner records, including ignored files. The commands below reproduce the frozen local evidence. The coordinator checks active reservations immediately before assigning work.
 
 ## Reproduce the field and history checks
 
-Use the project Python environment with SQLite deserialization available. Supply the original inventories by their content hashes pinned in the scripts. The seven historical inputs are the 475-original four-inventory result, the October taxonomy ten, the two enzyme originals, the assembly original, the historical candidate-ID ledger and the two neutral November manifests. Supply the 58-file roster as an array of objects with `file` relative to `SOURCE_ROOT` and `sha256`, or under the original receipt's `other_m1_checks` key. All 58 files and their digest multiset are authenticated. [Dated four-inventory result, #382](https://github.com/CultureBotAI/EdgeMech/pull/382) · [October taxonomy ten, #418](https://github.com/CultureBotAI/EdgeMech/pull/418)
+Use the project Python environment with SQLite deserialization available. Supply the original inventories by their content hashes pinned in the scripts. The seven historical inputs are the 475-original four-inventory result, the October taxonomy ten, the two enzyme originals, the assembly original, the historical candidate-ID ledger and the two November occurrence manifests. Supply the 58-file nonblind history roster as an array of objects with `file` relative to `SOURCE_ROOT` and `sha256`, or under the original receipt's `other_m1_checks` key. All 58 files and their digest multiset are authenticated. [Dated four-inventory result, #382](https://github.com/CultureBotAI/EdgeMech/pull/382) · [October taxonomy ten, #418](https://github.com/CultureBotAI/EdgeMech/pull/418)
 
 ```bash
 set -e
@@ -39,7 +39,7 @@ run_phase() {
     --historical-four "$HIST_FOUR" --historical-ten "$HIST_TEN" \
     --historical-two "$HIST_TWO" --historical-assembly "$HIST_ASSEMBLY" \
     --candidate-ids "$CANDIDATES" --november-round "$ROUND" --november-cohort "$COHORT" \
-    --source-root "$SOURCE_ROOT" --nonblind-inventory "$NEUTRAL_ROSTER"
+    --source-root "$SOURCE_ROOT" --nonblind-inventory "$NONBLIND_HISTORY_ROSTER"
   (cd "$dest" && shasum -a 256 field-bindings.jsonl deposits.tsv history.json)
 }
 
@@ -53,4 +53,4 @@ The reopened canary contains one occurrence and two deposits. Then run `run_phas
 | --- | --- | --- |
 | Field bindings | `76c1503f2c98bb44efafbcbdf053a5627e833c57d7017f9e27ac85befa20e8c9` | `e8763f3e20fea4cfadf4849094b851594cc55f2cc8507a67a8d1c5850dd58a07` |
 | Collection identifiers | `66e586cdf3ceddb0561f792fe4bdeebe936d71aa43c6a565a815d3404b25ce53` | `51bf231a607043d2ae026d7b346795c4d47988154818f0f30c029234e8d38796` |
-| Bounded history check | `be9a4e68a469f2bbecd50b0d42b5773c92236a41e63b8af7dd2a1bce9f1ca4f7` | `b9824e5a2644504259a190e0db2a8682a35642853794ce137b4aa15050df2541` |
+| Bounded history check | `665ed2d4c2bd86cdec19fe347bba0ad469afc30f0ed238145f3af6dd5b65b773` | `bbafa495fc7a9b11184c693918b3a77347460c1e0c7abecfdcd50317836c944d` |

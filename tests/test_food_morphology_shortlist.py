@@ -78,9 +78,9 @@ def test_roster_binds_multiset_and_distinct_input_files(tmp_path):
     pin = source.digest(((sha + "\n") * 2).encode())
     rows = [{"file": "a", "sha256": sha}, {"file": "b", "sha256": sha}]
     assert len(history.roster_paths(rows, tmp_path, 2, pin)) == 2
-    with pytest.raises(ValueError, match="Different neutral"):
+    with pytest.raises(ValueError, match="Different nonblind history"):
         history.roster_paths(rows[:1], tmp_path, 2, pin)
-    with pytest.raises(ValueError, match="Different neutral"):
+    with pytest.raises(ValueError, match="Different nonblind history"):
         history.roster_paths([rows[0], dict(rows[1], sha256="0" * 64)], tmp_path, 2, pin)
     with pytest.raises(ValueError, match="repeated"):
         history.roster_paths([rows[0], rows[0]], tmp_path, 2, pin)
@@ -89,13 +89,73 @@ def test_roster_binds_multiset_and_distinct_input_files(tmp_path):
 
 
 @pytest.mark.parametrize("token", [b"release 5,991,599.", b"5991599", b"occurrence-123"])
-def test_neutral_file_uses_content_pin_and_rejects_prior_matches(token, tmp_path, monkeypatch):
-    path = tmp_path / "neutral"
+def test_nonblind_history_file_uses_content_pin_and_rejects_prior_matches(
+    token, tmp_path, monkeypatch
+):
+    path = tmp_path / "nonblind-history"
     path.write_bytes(token)
     sha = source.digest(token)
     monkeypatch.setattr(history, "roster_paths", lambda *a: {path: sha})
     with pytest.raises(ValueError, match="appears"):
-        history.verify_neutral([], tmp_path, {5991599}, {"occurrence-123"})
+        history.verify_nonblind_history([], tmp_path, {5991599}, {"occurrence-123"})
     path.write_bytes(b"new")
     with pytest.raises(ValueError, match="Digest mismatch"):
-        history.verify_neutral([], tmp_path, {5991599}, {"occurrence-123"})
+        history.verify_nonblind_history([], tmp_path, {5991599}, {"occurrence-123"})
+
+
+def test_history_receipt_names_nonblind_sources_without_copying_their_verdicts(
+    tmp_path, monkeypatch
+):
+    archives = {
+        "historical_four": {
+            "rows": [
+                {"ordinal": n, "occurrence_id": str(n), "eligible": True} for n in range(1, 476)
+            ]
+        },
+        "historical_ten": {
+            "rows": [
+                {
+                    "release_ordinal": n,
+                    "occurrence_id": str(n),
+                    "individual_producer_review": "example-verdict",
+                }
+                for n in range(476, 486)
+            ]
+        },
+        "historical_two": {
+            "rows": [{"release_ordinal": n, "release_occurrence_id": str(n)} for n in (486, 487)]
+        },
+        "historical_assembly": {"original": {"ordinal": 488, "occurrence_id": "488"}},
+        "candidate_ids": {"candidate_union_ids": [str(n) for n in range(1287)]},
+        "november_round": {"cases": [{"occurrence_id": str(n)} for n in range(10)]},
+        "november_cohort": {"cases": [{"occurrence_id": str(n), "ordinal": n} for n in range(10)]},
+    }
+    args = SimpleNamespace(
+        phase="canary",
+        source_root=tmp_path,
+        nonblind_inventory=tmp_path / "inventory",
+        input=tmp_path / "input",
+    )
+    for name, archive in archives.items():
+        member = tmp_path / name
+        member.write_text(json.dumps(archive))
+        monkeypatch.setitem(history.PINS, name, source.digest(member.read_bytes()))
+        setattr(args, name, member)
+    args.input.write_text(json.dumps({"ordinal": 5991599, "occurrence_id": "selected-source"}))
+    monkeypatch.setitem(history.BINDINGS, "canary", source.digest(args.input.read_bytes()))
+    content = b"example-verdict"
+    sha = source.digest(content)
+    rows = []
+    for n in range(58):
+        member = tmp_path / f"assessed-{n}"
+        member.write_bytes(content)
+        rows.append({"file": member.name, "sha256": sha})
+    args.nonblind_inventory.write_text(json.dumps(rows))
+    monkeypatch.setattr(
+        history, "NONBLIND_HISTORY_ROSTER", source.digest(((sha + "\n") * 58).encode())
+    )
+    receipt = history.read_history(args)
+    assert receipt["nonblind_history_file_count"] == 58
+    assert receipt["nonblind_history_digest_roster_sha256"] == history.NONBLIND_HISTORY_ROSTER
+    assert receipt["november_manifest_sizes"] == [10, 10]
+    assert "neutral" not in json.dumps(receipt) and "example-verdict" not in json.dumps(receipt)

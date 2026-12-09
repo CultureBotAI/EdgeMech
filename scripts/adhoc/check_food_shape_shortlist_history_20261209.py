@@ -1,4 +1,4 @@
-"""Check the selected food-isolate original IDs against dated history and neutral files.
+"""Check the selected food-isolate original IDs against dated history and nonblind history files.
 
 2026-12-09. Inputs are the shortlist and established finite inventories. Output is
 a private, path-free receipt of the compared populations, with no reservation.
@@ -27,7 +27,7 @@ PINS = {
     "november_round": "14175634b794a90124bb66a458af3c30f23ca40e10731c4ba89226134a89f4ab",
     "november_cohort": "1dc756b0ba628756baf544cacf36f0a1ab2e4c68eed6724ee281205f22d606ee",
 }
-NEUTRAL_ROSTER = "5dac3a8010e9a40ddf56131c4b0871bd24f5ae69dcbe8a5471a859cf0ca4aa63"
+NONBLIND_HISTORY_ROSTER = "5dac3a8010e9a40ddf56131c4b0871bd24f5ae69dcbe8a5471a859cf0ca4aa63"
 
 
 def roster_paths(entries, root, count, pin):
@@ -35,27 +35,28 @@ def roster_paths(entries, root, count, pin):
     values = sorted(e["sha256"] for e in entries)
     require(
         len(entries) == count and digest(("\n".join(values) + "\n").encode()) == pin,
-        "Different neutral inventory",
+        "Different nonblind history inventory",
     )
     root = root.resolve(strict=True)
     paths = {}
     for entry in entries:
         relative = Path(entry["file"])
         require(
-            not relative.is_absolute() and ".." not in relative.parts, "Unsafe neutral file path"
+            not relative.is_absolute() and ".." not in relative.parts,
+            "Unsafe nonblind history file path",
         )
         path = (root / relative).resolve(strict=True)
         require(
             path.is_relative_to(root) and path.is_file() and path not in paths,
-            "Missing, repeated or external neutral file",
+            "Missing, repeated or external nonblind history file",
         )
         paths[path] = entry["sha256"]
     return paths
 
 
-def verify_neutral(inputs, root, ordinals, ids):
+def verify_nonblind_history(inputs, root, ordinals, ids):
     entries = inputs["other_m1_checks"] if isinstance(inputs, dict) else inputs
-    paths = roster_paths(entries, root, 58, NEUTRAL_ROSTER)
+    paths = roster_paths(entries, root, 58, NONBLIND_HISTORY_ROSTER)
     tokens = set(ids)
     for n in ordinals:
         tokens.update((str(n), f"{n:,}"))
@@ -68,7 +69,7 @@ def verify_neutral(inputs, root, ordinals, ids):
     for path, sha in paths.items():
         require(
             pattern.search(checked(path, sha)) is None,
-            "Original identity appears in a neutral source",
+            "Original identity appears in a nonblind history source",
         )
 
 
@@ -122,7 +123,7 @@ def read_history(args):
             and ordinals.isdisjoint(r.get("ordinal") for r in cases),
             "November cases differ or overlap",
         )
-    verify_neutral(
+    verify_nonblind_history(
         json.loads(args.nonblind_inventory.read_bytes()), args.source_root, ordinals, ids
     )
     return {
@@ -133,8 +134,8 @@ def read_history(args):
         "dated_eligible_originals": 488,
         "candidate_ids": 1287,
         "november_manifest_sizes": [10, 10],
-        "neutral_file_count": 58,
-        "neutral_digest_roster_sha256": NEUTRAL_ROSTER,
+        "nonblind_history_file_count": 58,
+        "nonblind_history_digest_roster_sha256": NONBLIND_HISTORY_ROSTER,
         "overlaps_in_compared_inventories": 0,
         "live_reservations_checked": False,
         "reservation_created": False,
