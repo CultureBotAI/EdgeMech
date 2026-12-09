@@ -1,0 +1,19 @@
+{
+  "checker_sha256": "d128d8446c46dc7177cc038e130ca1807ef9618a62c04d45425da224ce287961",
+  "model_version": "4.4.2",
+  "occurrence_id": "urn:kg-microbe:occurrence:v1:e04af9ad8923a66d306faeef6b518b568b1fc9545e0c1ae5b93602519c0136da",
+  "occurrences_checked": 1,
+  "ordinal": 4421356,
+  "policy_sha256": "8e7d6548e9b43db1ed16b72ee5d4f58e8f5d98dc26a467edca061fa4a56ad044",
+  "production_credit": 0,
+  "project_convention": "accepted",
+  "release_base": "1408e7099d039026d7611c240938d8e177753406",
+  "schema_sha256": "2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f",
+  "scientific_review_credit": 0,
+  "strict_domain": "fails",
+  "strict_range": "fails",
+  "upstream_endpoint_diagnostics": [
+    "biolink:has_phenotype (subject=biolink:OrganismTaxon) [house: #643/#1000: taxon phenotype assertion to a phenotype ontology class]: 1 edges",
+    "biolink:has_phenotype (object=biolink:OntologyClass) [house: #643/#1000: taxon phenotype assertion to a phenotype ontology class]: 1 edges"
+  ]
+}
