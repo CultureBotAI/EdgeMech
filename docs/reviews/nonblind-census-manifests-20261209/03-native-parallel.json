@@ -1,0 +1,53 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "02-independent-m1.json",
+    "sha256": "f05b2e54f457c20b610eb11f123d24014c44b413248f17221ed24a06e1258a7b"
+  },
+  "entries": [
+    {
+      "ordinal": 4442647,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:eb09e65cf7da066d34af70cba2e05f7a6dc885f23b36a7e353a65cb7aa3d2bfc",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "food-cell-shape-wave-20261209/native-five/case-4442647/parallel-six-axis/ASSESSMENT.json",
+        "sha256": "bf73a3838aa09279dc7c0131da9331f63ed07e2e9727df539a8b022948443a1a"
+      },
+      "native": {
+        "format": "edgemech-native-parallel-shape-receipts/v1",
+        "owner_acceptance": {
+          "path": "food-cell-shape-wave-20261209/native-five/case-4442647/parallel-six-axis/OWNER-ACCEPTANCE.json",
+          "sha256": "9f12a2036954766f0397e43810499ca7415710ea7d8a785493c2a7d4aca95f94"
+        },
+        "pins": {
+          "path": "food-cell-shape-wave-20261209/native-five/case-4442647/parallel-six-axis/PINS-AND-LOCATORS.json",
+          "sha256": "66ac26a625dacbf2ac25ffbf1d327483c7ad7b366ed9363f90ba0dd5bb416235"
+        },
+        "report": {
+          "path": "food-cell-shape-wave-20261209/native-five/case-4442647/parallel-six-axis/REPORT.md",
+          "sha256": "22b360a70ef57d621c08082fc9eed56592fcfd1ccb716fb02b79c977b0da24f8"
+        },
+        "readback": {
+          "path": "food-cell-shape-wave-20261209/native-five/case-4442647/parallel-six-axis/READBACK.json",
+          "sha256": "a7c34485c00133c3cfd73011824ea8aec8181f4d381f04cfe0a5c6c8650af747"
+        },
+        "independent_review": {
+          "path": "food-cell-shape-wave-20261209/native-five/case-4442647/parallel-six-axis/INDEPENDENT-PARALLEL-4442647-FINAL-CANARY-27.md",
+          "sha256": "c24d49cbc2a9c560ca6a0abadada58579fb8865c33cc0f76ca7303d121d1d816"
+        },
+        "model": {
+          "path": "m5-shape-model-and-paper-20261209/model-full.json.gz",
+          "sha256": "8b9789d886f0ae14f92fbf5c48a67b6a6e1934326deaaebdad1f2d48ecc1dd52"
+        },
+        "model_outcomes": {
+          "strict_domain": "fails",
+          "strict_range": "fails",
+          "project_outcome": "accepted_under_house_rule"
+        }
+      }
+    }
+  ]
+}

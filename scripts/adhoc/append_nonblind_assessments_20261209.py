@@ -13,6 +13,7 @@ from pathlib import Path
 
 import extend_nonblind_six_axis_coverage_20261209 as initial
 import nonblind_six_axis_coverage_20261209 as core
+import parallel_nonblind_receipts_20261209 as parallel
 
 ANCHOR = "nonblind-assessment-coverage-20261209/increment-full.json"
 ANCHOR_SHA = "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d"
@@ -200,6 +201,8 @@ def source_decision(root, entry):
         "Declared source origin contradicts the assessment role",
     )
     core.require(source_id(row) == core.identify(entry), "Manifest and source identity disagree")
+    if native and entry["native"].get("format") == parallel.FORMAT:
+        return parallel.verify(root, entry, row, data, checked_file)
     initial.zero_credits(row, "formal_scientific_credit")
     declared = row.get("supersedes_sha256", row.get("predecessor_sha256"))
     if "source_predecessor" in entry:
