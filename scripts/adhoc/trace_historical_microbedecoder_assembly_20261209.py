@@ -33,6 +33,31 @@ GTDB = (ASM, "biolink:subclass_of", TAX)
 RAW = "0c6ff730a108720a5d6972400f2bccf2eca8621713b62736abdf5df0fb188c95"
 SOURCE = f"sha256:{RAW}#record=10902"
 GTDB_RAW = "1650d3164666e5839c20ee15d82511909a5bbd5269035a7b564b9048dd777893"
+DECISION = "5da3544e6ee7672cc7d2c7bc3ef016db48a07384e18e08d8f57bd5fb22f03fd4"
+
+
+def read_decision(path):
+    data = path.read_bytes()
+    if digest(data) == DECISION:
+        return json.loads(data)
+    comment = json.loads(data)
+    body = comment["body"]
+    projection = {
+        "cited_scope_note": "crosswalk1224-scope-review.md" in body,
+        "cited_upstream_commit": "872726c257b39d14ffb1827df09127b5c8ef72bb" in body,
+        "created_at": comment["created_at"],
+        "explicit_record_scope": "record 10902's\nexact GTDB assembly is corroborated as Methylocystis and must remain."
+        in body,
+        "html_url": comment["html_url"],
+        "id": comment["id"],
+        "updated_at": comment["updated_at"],
+        "comment_body_utf8_sha256": digest(body.encode()),
+    }
+    require(
+        digest((json.dumps(projection, indent=2) + "\n").encode()) == DECISION,
+        "September historical decision",
+    )
+    return projection
 
 
 def members(asset, keys):
@@ -53,7 +78,7 @@ def members(asset, keys):
     return {k: one(v) for k, v in found.items()}
 
 
-def main(kg, evidence, output):
+def main(kg, evidence, decision_file, output):
     pins = {}
 
     def asset(role, path, sha):
@@ -92,8 +117,10 @@ def main(kg, evidence, output):
 
     def admitted(relative):
         p = kg / relative
-        before = admission["admission_before"]["identities"][str(p)]
-        after = admission["admission_after"]["identities"][str(p)]
+        before_names = admission["admission_before"]["identities"]
+        name = one(k for k in before_names if k.endswith("/" + relative))
+        before = before_names[name]
+        after = admission["admission_after"]["identities"][name]
         require(before == after and p.stat().st_size == before["bytes"], relative)
         return asset(relative, p, before["sha256"])
 
@@ -148,7 +175,10 @@ def main(kg, evidence, output):
             },
         )
         for n, r in enumerate(
-            csv.DictReader(io.StringIO(raw_bytes.decode("ascii", errors="surrogateescape"), newline="")), 1
+            csv.DictReader(
+                io.StringIO(raw_bytes.decode("ascii", errors="surrogateescape"), newline="")
+            ),
+            1,
         )
         if r["LPSN_ID"] == "12054"
     )
@@ -199,11 +229,8 @@ def main(kg, evidence, output):
         "assembly identity",
     )
 
-    decision = load(
-        "public_decision_projection",
-        output.parent / "dated-comment-identity.json",
-        "5da3544e6ee7672cc7d2c7bc3ef016db48a07384e18e08d8f57bd5fb22f03fd4",
-    )
+    decision = read_decision(decision_file)
+    pins["public_decision_projection"] = DECISION
     require(
         decision["explicit_record_scope"]
         and decision["cited_scope_note"]
@@ -347,7 +374,7 @@ def main(kg, evidence, output):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ("kg", "evidence", "output"):
+    for name in ("kg", "evidence", "decision-file", "output"):
         p.add_argument("--" + name, type=Path, required=True)
     args = p.parse_args()
-    main(args.kg, args.evidence, args.output)
+    main(args.kg, args.evidence, args.decision_file, args.output)
