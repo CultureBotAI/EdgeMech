@@ -11,6 +11,8 @@ The original citation census found zero ontology exclusions, zero graph citation
 
 The check reads the original subject, object and primary knowledge source and counts each occurrence once. Full mode verifies every byte of the 17,637,435-row release edge file against `e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a`. It reconciles both full-source totals to #335's exact all-eligible, previously uncovered denominators. The earlier morphology comparison provides an entry point for an individual evidence search. Its 10,601 occurrences and matching raw species summaries have separate, narrower scope. [Morphology comparison](https://github.com/CultureBotAI/EdgeMech/pull/342) · [Historical input files](https://github.com/CultureBotAI/EdgeMech/pull/473)
 
+The two public JSON files contain counts, input digests and the previously published control ordinal. The replay accepts an existing output with identical bytes. [Reopened individual control](metatraits-citation-extent-canary-20261209.json) · [Reopened full count](metatraits-citation-extent-full-20261209.json)
+
 ## Reproduce
 
 Set `KG` to the KG-Microbe checkout with the frozen September 29 merged TSV. Point `UNION` at #472's verified full JSON (`3c08e47e0fe03e758449f3ebb2ac372d10b7a786c6cfe513e44bb9da86e7a52e`) and `OUT` at a private output directory. The one-occurrence run reopens #342's original row 649,340 with SHA-256 `83030d27e384dec17299e840571297dfcb6b29559d87f3294bf0deda94c26c92`. Only full mode authenticates the complete original TSV. [Streaming counter](../../scripts/adhoc/count_metatraits_accession_endpoints_20261209.py)

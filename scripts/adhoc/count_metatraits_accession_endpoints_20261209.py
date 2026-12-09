@@ -1,7 +1,8 @@
 """Check two release producers for collection-identifier routes (#335/#398/#472, 2026-12-09).
 
 Read original TSV endpoint and primary-source fields, #335 counts and #472's union.
-Use one read-only binary stream. Write private counts, without any trait or record data.
+Use one read-only binary stream. Write public aggregate counts and a previously
+published control ordinal. The receipt includes no field values or research records.
 """
 
 import argparse
