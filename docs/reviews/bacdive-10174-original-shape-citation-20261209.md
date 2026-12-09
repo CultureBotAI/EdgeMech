@@ -1,0 +1,15 @@
+# The original citation for the DLS-10 cell-shape observation
+
+KG-Microbe release row **3,063,547** links BacDive 10174 to the rod-shaped morphology term. The raw cell-shape field cites reference 32480, the Barberán et al. compilation. Row 1,507 of the compilation identifies the original source as Lee et al. (2008), DOI **10.1099/ijs.0.65558-0**. The same row gives the shape as rod and identifies DLS-10 under its original name *Saxeibacter lacteus*. Two deposits, DSM 19367 and KCTC 19285, match the retained *Nakamurella lactea* record. [Species description](https://doi.org/10.1099/ijs.0.65558-0) · [Compilation](https://doi.org/10.1128/mSphere.00237-17) · [Source table, version 3](https://doi.org/10.6084/m9.figshare.4272392.v3) · [BacDive record](https://bacdive.dsmz.de/strain/10174)
+
+| Evidence in the retained BacDive download | Location | What it establishes |
+| --- | --- | --- |
+| Shape and its reference owner | `/10001/Morphology/cell morphology/0/cell shape` and sibling `@ref` | The observation explicitly cites the compilation. |
+| Compilation record | `/10001/Reference/3/doi~1url` and sibling `ID_cross_reference` | The literal DOI belongs to the compilation. The cross-reference value is 28700. The retained record's Reference array has no entry with that ID. |
+| Original paper in the strain bibliography | `/10001/External links/literature/0/DOI` | The strain bibliography independently contains Lee et al.'s DOI. The matching compilation row supplies its connection to this shape observation. |
+
+The live BacDive catalogue also identifies the original reference under its current references section. It provides a later cross-check. The frozen release and retained download keep their own provenance. [BacDive references](https://bacdive.dsmz.de/strain/10174#ref)
+
+Lee et al. describe short rods for DLS-10 on printed pages 907 and 908. The coccoid cells in the comparison on page 908 belong to other strains. The primary observation supports the released rod-shaped term for DLS-10. A private locator identifies the relevant passage and its four-page publisher PDF. Its SHA-256 is `5151a746effde8a856bf990c7bf712b34abfa69c15a09cd16308af357f8f8202`. [Original paper](https://doi.org/10.1099/ijs.0.65558-0) · [Nomenclatural transfer](https://pubmed.ncbi.nlm.nih.gov/22703716/)
+
+The one-case replay verifies the entire retained raw array, the frozen observation index and the versioned Figshare file. Its receipt identifies the raw array by SHA-256 `57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2` and the index by `a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514`. The historical producer's exact raw download remains unverified. The updated receipt has SHA-256 `8257c5da25d913ed680af6a7cee94269767646db69dff31ca44f18379822f1be`. This evidence preparation carries zero calibration or production credit. Each other occurrence citing the compilation requires its own strain and text match. [Replay helper](../../scripts/adhoc/trace_bacdive_10174_shape_sources_20261209.py)
