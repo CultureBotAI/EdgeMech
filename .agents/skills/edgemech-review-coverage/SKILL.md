@@ -19,6 +19,22 @@ Count raw BacDive DOI **mentions** by record, field pointer and token offsets. C
 
 For a source-fidelity judgment, check the build as well as the individual edge. The September before/after raw guards, executed code and merge admission establish the input file at transform boundaries. They contain no operating-system record of an individual file open. Bind the occurrence's raw owner and field, finalized producer row and release row under their own digests. Keep the field's reference distinct from the graph's publication and from the paper passage supporting the claim. A source replay or provisional packet adds zero formal scientific, calibration or production credit. Check each credit against its own admission receipt. A calibration save alone cannot establish production admission. Count a versioned successor once by original occurrence and retain its earlier labels. [September input provenance](https://github.com/CultureBotAI/EdgeMech/blob/7bec5dd371b88763984d666ec1b2dd1c7575b86d/docs/validation/september-bacdive-generating-input-20261209.md) · [Single-occurrence successor](https://github.com/CultureBotAI/EdgeMech/pull/407)
 
+## Look up one September release occurrence
+
+Use the one-based release ordinal and the readers from the linked revisions. For history, set `HISTORY_READER` to the standalone reader and `INDEX` to the verified private `evidence-status-partition-224/full.json.gz`. The lookup distinguishes 475 eligible occurrences with pre-cutoff evidence, 16,044,277 eligible occurrences without evidence in the four inventories, and 1,592,683 ontology exclusions. Other historical archives remain unresolved. To prioritize work, use `search` with the same index and digest, an exclusive `--after`, a `--limit` and a current `--skip-file` of assigned or completed ordinals, one per line. Search results carry no formal Queue A or B assignment. [Historical reader, input and search examples](https://github.com/CultureBotAI/EdgeMech/blob/2f9b401f0f3a707a488c37979950d54802bbecfb/docs/validation/historical-evidence-partition-20261209.md)
+
+```sh
+python3 -I -B "$HISTORY_READER" lookup --index "$INDEX" \
+  --index-sha256 36d2b549ff4aec09e9a86f3e0a9b27bc2bab4629c5eb53e31c0b00462171e027 --ordinal "$ORDINAL"
+```
+
+For one of the 15,576 BacDive cell-shape occurrences, use `SHAPE_READER` with an EdgeMech interpreter providing `kg_microbe_curation.identity.occurrence_id`, the pinned field inventory and the September whole-file build receipt. Supply `--expected-occurrence-id` when known. Keep each DOI with its own raw field owner, including owners with no DOI. This lookup adds zero scientific, calibration or production credit. [Single-occurrence reader, input paths and two-owner example](https://github.com/CultureBotAI/EdgeMech/blob/8b067a8838dfecf461c7a50adf36b8c6a6c0d2d5/docs/reviews/bacdive-cell-shape-citations-20261209.md)
+
+```sh
+"$EDGE_PYTHON" -I -B "$SHAPE_READER" --inventory "$FIELD_INVENTORY" \
+  --build-receipt "$BUILD_RECEIPT" --ordinal "$ORDINAL" --output "$PRIVATE_OUT"
+```
+
 ## Locate the evidence
 
 Identify the EdgeMech checkout and revision. Use `git log --all -- <path>` for history and `git show <ref>:<path>` for campaign records outside the current branch. Search named repository and agent-work roots with `rg --files -uu` (including ignored and hidden files), then narrow to relevant manifests. Include M5 campaign checkouts and local retained archives when available. Record which sources you could inspect. Missing private files in a checkout leave those counts unverified there.
