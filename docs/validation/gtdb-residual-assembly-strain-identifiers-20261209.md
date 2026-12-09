@@ -25,12 +25,12 @@ compare() {
     --phase "$1" --inventory "$INVENTORY/$1-v2.json" --native "$RAW/database.csv" \
     --raw "$RAW/bacdive_strains.json" --guards "$GUARDS" --gtdb "$RAW/gtdb" --out "$PRIVATE/$1.json"
 }
-compare canary
-shasum -a 256 "$PRIVATE/canary.json"
-jq -e '.occurrences[0] | .ordinal == 7682713 and .token_comparisons[0].three_source_deposits == ["JCM 13306"]' "$PRIVATE/canary.json"
-compare full
-shasum -a 256 "$PRIVATE/full.json"
-jq '{assembly_status_counts,strain_status_counts}' "$PRIVATE/full.json"
+compare canary &&
+  printf '%s  %s\n' 60f71f775784ba8477c2009c6335bac7562eb9115e00142af09f4402574df63d "$PRIVATE/canary.json" | shasum -a 256 -c - &&
+  jq -e '.occurrences[0] | .ordinal == 7682713 and .token_comparisons[0].three_source_deposits == ["JCM 13306"]' "$PRIVATE/canary.json" &&
+  compare full &&
+  printf '%s  %s\n' e0e0c930e4eae537fda388f8b928801829b04870da6f3c4efa0411f312a2f9cc "$PRIVATE/full.json" | shasum -a 256 -c - &&
+  jq '{assembly_status_counts,strain_status_counts}' "$PRIVATE/full.json"
 ```
 
 | Reopened file | SHA-256 |
