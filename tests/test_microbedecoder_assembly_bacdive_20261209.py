@@ -92,7 +92,7 @@ def test_cli_canary_selection_matches_the_frozen_source_rows(pilot, module, extr
     for flag in ["scope", "edges", "microbedecoder", "join-policy", "out", *extra]:
         args.extend(["--" + flag, "fixture"])
     assert parser.parse_args(args).canary_ordinal == 8143194
-    for ordinal in (7702178, 8143194, 16788016):
+    for ordinal in (7702178, 8143194, 16788016, 16880055):
         assert (
             parser.parse_args([*args, "--canary-ordinal", str(ordinal)]).canary_ordinal == ordinal
         )
