@@ -33,3 +33,5 @@ Run `scripts/adhoc/profile_bacdive_taxonomy_sources_20261209.py` with `--kg` for
 | Single-case member and source readback | `93f17390a0085ac860481cd9181275d84ec3bd03af41d422df862f36684d91b6` |
 | Full occurrence and raw projection manifest | `c8472a5a60acb552d0ad100bf18905d025a4c3127cc0f104ab009f2357ba0ac8` |
 | Full member and source readback | `7de3a75ab87ee73eaec84d156aad9f1a065ff8862bd506ed5e11b0a7c87c0b47` |
+
+The final checker compares every selected record's full DOI inventory to the authenticated SQLite snapshot. It rebuilds reference-ID matches, literal DOI membership and typed PMID pointers from the original reference entries. It independently derives each occurrence's disposition before counting it. The regressions include shortened PMIDs, missing and substituted DOI keys, a substituted reference target, and two exchanged row dispositions whose aggregate counts would agree. [Bibliographic replay finding](https://github.com/CultureBotAI/EdgeMech/issues/391) · [Occurrence disposition finding](https://github.com/CultureBotAI/EdgeMech/issues/392)

@@ -86,3 +86,110 @@ def test_pmid_pointers_preserve_repeated_values_and_credit_only_marked_routes(mo
         {"pmid": "321", "pointer": "/1/Reference/pmid/0"},
         {"pmid": "321", "pointer": "/1/Reference/pmid/1"},
     ]
+
+
+@pytest.fixture
+def verifier(modules):
+    return importlib.import_module("verify_bacdive_taxonomy_cohort_20261209")
+
+
+def source_fixture(modules):
+    _, model = modules
+    db = sqlite3.connect(":memory:")
+    db.execute(
+        "create table doi_occurrences (record_index,pointer,role,raw_token,start_char,end_char,normalized_doi,reference_pointer)"
+    )
+    raw = {
+        "General": {"BacDive-ID": 8},
+        "Name and taxonomic classification": {"species": "Example taxon", "@ref": "007"},
+        "Reference": [
+            {"@id": 7, "doi/url": "10.1000/ABC", "pubmed": 12345678},
+            {"@id": 8, "pubmed": 23456789},
+        ],
+    }
+    db.execute(
+        "insert into doi_occurrences values (0,'/0/Reference/0/doi~1url','reference_doi','10.1000/ABC',0,11,'10.1000/abc','/0/Reference/0')"
+    )
+    return raw, model.bibliographic_source(raw, 0, db), db
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "normalized",
+        "missing_inventory",
+        "short_pmid",
+        "missing_pmid",
+        "wrong_source_key",
+        "wrong_doi_indices",
+        "wrong_resolution",
+        "wrong_owner_pointer",
+    ],
+)
+def test_replay_checks_complete_catalog_and_typed_reference_ids(modules, verifier, mutation):
+    raw, saved, db = source_fixture(modules)
+    try:
+        verifier.source_replay(raw, saved, db)
+        link = saved["classification"][0]["links"][0]
+        entry = link["entries"][0]
+        if mutation == "normalized":
+            saved["record_doi_inventory"][0]["doi"] = "10.1000/substituted"
+        elif mutation == "missing_inventory":
+            saved["record_doi_inventory"] = []
+        elif mutation == "short_pmid":
+            entry["pmids"][0]["pmid"] = "12345"
+        elif mutation == "missing_pmid":
+            entry["pmids"] = []
+        elif mutation == "wrong_source_key":
+            link["reference_id"] = "8"
+            entry.update(
+                pointer="/0/Reference/1",
+                raw_id=8,
+                doi_indices=[],
+                pmids=[{"pointer": "/0/Reference/1/pubmed", "pmid": "23456789"}],
+            )
+        elif mutation == "wrong_doi_indices":
+            entry["doi_indices"] = []
+        elif mutation == "wrong_resolution":
+            link["resolution"] = "ambiguous"
+        else:
+            link["pointer"] = "/0/Reference/0/@id"
+        with pytest.raises(ValueError):
+            verifier.source_replay(raw, saved, db)
+    finally:
+        db.close()
+
+
+def test_balanced_disposition_swap_is_rejected(modules, verifier):
+    _, model = modules
+    base = dict(
+        target="42",
+        bacdive_id=8,
+        predicate="biolink:subclass_of",
+        relation="rdfs:subClassOf",
+        source="infores:bacdive",
+    )
+    cells = [
+        b"kgmicrobe.strain:bacdive_8",
+        b"biolink:subclass_of",
+        b"NCBITaxon:42",
+        b"rdfs:subClassOf",
+        b"infores:bacdive",
+    ]
+    raw = dict(
+        numeric=[dict(id=42, level="species", links=[])],
+        classification=[dict(species="Example taxon", links=[])],
+        record_doi_inventory=[],
+    )
+    rows = []
+    for target_name in ["Example taxon", "Other taxon"]:
+        nodes = [{"category": "biolink:OrganismTaxon", "name": target_name}]
+        result = dict(
+            **base, release_nodes=nodes, producer=[1], **model.assess(base, [1], nodes, raw, [0])
+        )
+        assert verifier.verify_disposition(result, cells, 8, [0], raw) == result["disposition"]
+        rows.append(result)
+    rows[0]["disposition"], rows[1]["disposition"] = rows[1]["disposition"], rows[0]["disposition"]
+    for row in rows:
+        with pytest.raises(ValueError, match="disposition"):
+            verifier.verify_disposition(row, cells, 8, [0], raw)

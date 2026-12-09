@@ -8,6 +8,7 @@ import re
 from collections import Counter, defaultdict
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from kg_microbe_curation.identity import occurrence_id
 from link_bacdive_cell_shape_citations_20261209 import (
@@ -26,6 +27,7 @@ from link_bacdive_cell_shape_citations_20261209 import (
     masks,
     save_once,
 )
+from pilot_bacdive_taxonomic_classification_owner_20261209 import verified_catalog
 from summarize_bacdive_shape_reference_metadata_20261209 import at
 
 OLD = "2a5e245c435f1cd577416b822b01a99a992a16d0c0c37bf0885a861e2d86e872"
@@ -65,12 +67,72 @@ def identifiers(owners, inventory):
     return {k: sorted(v) for k, v in keys.items()}
 
 
-def source_replay(raw, record):
+def raw_reference_key(value):
+    if type(value) in (int, str) and re.fullmatch(r"[0-9]+", str(value).strip()):
+        return str(value).strip().lstrip("0") or "0"
+    return None
+
+
+def expected_pmids(fields, pointer):
+    observations = []
+    for label, value in fields.items():
+        if label == "@id":
+            continue
+        key = re.sub("[^a-z0-9]", "", label.lower())
+        path = pointer + "/" + label.replace("~", "~0").replace("/", "~1")
+        for n, scalar in enumerate(value if isinstance(value, list) else [value]):
+            if type(scalar) not in (str, int):
+                continue
+            token = str(scalar).strip()
+            ids = set(re.findall(r"\bPMID\s*:\s*([1-9][0-9]{0,7})(?![\w.-])", token, re.I))
+            if key in {"pmid", "pubmed", "pubmedid", "pubmedidentifier"} and re.fullmatch(
+                r"[1-9][0-9]{0,7}", token
+            ):
+                ids.add(token)
+            if re.match(r"^https?://", token, re.I) and not any(c.isspace() for c in token):
+                try:
+                    url = urlsplit(token)
+                    host = (url.hostname or "").lower().rstrip(".")
+                except ValueError:
+                    host = ""
+                routes = {
+                    "pubmed.ncbi.nlm.nih.gov": "/",
+                    "ncbi.nlm.nih.gov": "/pubmed/",
+                    "www.ncbi.nlm.nih.gov": "/pubmed/",
+                }
+                if host in routes and url.username is None and url.password is None:
+                    match = re.fullmatch(routes[host] + r"([1-9][0-9]{0,7})/?", url.path)
+                    if match:
+                        ids.add(match[1])
+            dest = f"{path}/{n}" if isinstance(value, list) else path
+            observations.extend(dict(pointer=dest, pmid=ident) for ident in sorted(ids))
+    return observations
+
+
+def source_replay(raw, record, db):
     index = record["record_index"]
     require(raw["General"]["BacDive-ID"] == record["bacdive_id"], "Wrong strain")
-    for obs in record["record_doi_inventory"]:
-        t = at(raw, index, obs["pointer"])
-        require(t[obs["start"] : obs["end"]] == obs["literal"], "Changed raw DOI")
+    original = []
+    doi_indices = defaultdict(list)
+    for ptr, role, literal, start, end, doi, reference in db.execute(
+        """SELECT pointer,role,raw_token,start_char,end_char,normalized_doi,reference_pointer
+           FROM doi_occurrences WHERE record_index=? ORDER BY pointer,start_char,end_char,role,raw_token""",
+        (index,),
+    ):
+        t = at(raw, index, ptr)
+        require(
+            isinstance(t, str) and 0 <= start < end <= len(t) and t[start:end] == literal,
+            "Different original DOI literal or character span",
+        )
+        if reference is not None and role == "reference_doi":
+            doi_indices[reference].append(len(original))
+        original.append(
+            dict(pointer=ptr, role=role, literal=literal, start=start, end=end, doi=doi)
+        )
+    require(
+        record["record_doi_inventory"] == original,
+        "Incomplete or changed authenticated DOI inventory",
+    )
     entries = raw.get("Reference", [])
     parts = (
         [("/Reference", entries)]
@@ -82,8 +144,9 @@ def source_replay(raw, record):
     entries_by_id = defaultdict(list)
     for ref, item in parts:
         val = item.get("@id")
-        if type(val) in (str, int) and re.fullmatch(r"[0-9]+", str(val).strip()):
-            entries_by_id[str(int(str(val).strip()))].append(f"/{index}{ref}")
+        key = raw_reference_key(val)
+        if key is not None:
+            entries_by_id[key].append(f"/{index}{ref}")
     for kind, container, key, base in [
         ("numeric", raw["General"], "NCBI tax id", f"/{index}/General/NCBI tax id"),
         (
@@ -109,13 +172,17 @@ def source_replay(raw, record):
             if kind == "numeric":
                 require(
                     obj.get("NCBI tax id") == owner["id"]
+                    and type(obj.get("NCBI tax id")) is type(owner["id"])
+                    and owner["id_pointer"] == owner["owner"] + "/NCBI tax id"
                     and obj.get("Matching level") == owner["level"],
                     "Wrong numeric field",
                 )
             else:
                 species = obj.get("species")
                 require(
-                    (species if isinstance(species, str) else None) == owner["species"],
+                    (species if isinstance(species, str) else None) == owner["species"]
+                    and owner["species_pointer"]
+                    == (owner["owner"] + "/species" if "species" in obj else None),
                     "Wrong raw species",
                 )
             orig = obj.get("@ref")
@@ -123,18 +190,36 @@ def source_replay(raw, record):
             require(
                 [link["raw_id"] for link in owner["links"]] == raw_ids, "Missing raw owner link"
             )
-            for link in owner["links"]:
-                require(at(raw, index, link["pointer"]) == link["raw_id"], "Changed link locator")
-                ptrs = [e["pointer"] for e in link["entries"]]
+            for pos, link in enumerate(owner["links"]):
+                path = owner["owner"] + "/@ref" + (f"/{pos}" if isinstance(orig, list) else "")
+                key = raw_reference_key(raw_ids[pos])
                 require(
-                    ptrs == entries_by_id.get(link["reference_id"], []), "Reference set differs"
+                    link["pointer"] == path
+                    and type(raw_ids[pos]) is type(link["raw_id"])
+                    and link["reference_id"] == key,
+                    "Changed raw reference ID or owner pointer",
                 )
+                ptrs = [e["pointer"] for e in link["entries"]]
+                require(ptrs == entries_by_id.get(key, []), "Reference set differs")
+                state = (
+                    "invalid"
+                    if key is None
+                    else "missing"
+                    if not ptrs
+                    else "unique"
+                    if len(ptrs) == 1
+                    else "ambiguous"
+                )
+                require(link["resolution"] == state, "Wrong reference resolution")
                 for entry in link["entries"]:
-                    for pmid in entry["pmids"]:
-                        require(
-                            pmid["pmid"] in str(at(raw, index, pmid["pointer"])),
-                            "Changed PMID source token",
-                        )
+                    actual = at(raw, index, entry["pointer"])
+                    require(
+                        type(actual["@id"]) is type(entry["raw_id"])
+                        and actual["@id"] == entry["raw_id"]
+                        and entry["doi_indices"] == doi_indices[entry["pointer"]]
+                        and entry["pmids"] == expected_pmids(actual, entry["pointer"]),
+                        "Wrong reference ID, DOI index set, or exact typed PMID observations",
+                    )
 
 
 def control(old, row, raw):
@@ -245,6 +330,54 @@ def reopen_members(kg, producer_map, node_map, producer_pin, node_pin):
     require(all(actual_nodes[k] == v for k, v in node_map.items()), "Release node matches differ")
 
 
+def verify_disposition(row, cells, bid, raw_indices, raw):
+    nodes = row["release_nodes"]
+    good_node = (
+        len(nodes) == 1 and nodes[0]["category"] == "biolink:OrganismTaxon" and nodes[0]["name"]
+    )
+    numeric = (
+        []
+        if raw is None
+        else [
+            i
+            for i, v in enumerate(raw["numeric"])
+            if type(v["id"]) in (int, str) and str(v["id"]) == cells[2].decode().split(":")[1]
+        ]
+    )
+    names = (
+        []
+        if raw is None or not good_node
+        else [i for i, o in enumerate(raw["classification"]) if o["species"] == nodes[0]["name"]]
+    )
+    require(
+        (numeric, names, [raw["numeric"][i]["level"] for i in numeric])
+        == (row["matching_numeric_indices"], row["exact_species_indices"], row["numeric_levels"]),
+        "Changed occurrence field correspondence",
+    )
+    if bid is None:
+        expected = "subject_without_direct_bacdive_id"
+    elif cells[4] != b"infores:bacdive":
+        expected = "not_bacdive_primary_source"
+    elif cells[1] != b"biolink:subclass_of" or cells[3] != b"rdfs:subClassOf":
+        expected = "noncanonical_predicate_or_relation"
+    elif len(row["producer"]) != 1:
+        expected = "producer_ambiguous" if row["producer"] else "producer_missing"
+    elif len(raw_indices) != 1:
+        expected = "raw_ambiguous" if raw_indices else "raw_missing"
+    elif len(numeric) != 1:
+        expected = "numeric_ambiguous" if numeric else "numeric_no_match"
+    elif len(nodes) != 1:
+        expected = "release_node_ambiguous" if nodes else "release_node_missing"
+    elif nodes[0]["category"] != "biolink:OrganismTaxon":
+        expected = "release_node_wrong_category"
+    elif len(names) != 1:
+        expected = "name_ambiguous" if names else "name_no_exact_match"
+    else:
+        expected = "exact_numeric_and_taxon_name"
+    require(row["disposition"] == expected, "Saved occurrence disposition differs")
+    return expected
+
+
 def verify(kg, private, output):
     summary_bytes = (output / "summary.json").read_bytes()
     r = json.loads(summary_bytes)
@@ -293,11 +426,12 @@ def verify(kg, private, output):
         sources[saved["record_index"]] = saved
     seen = set()
     index_by_bid = defaultdict(list)
-    for i, raw in iter_records(kg / "data/raw/bacdive_strains.json"):
-        index_by_bid[raw["General"]["BacDive-ID"]].append(i)
-        if i in sources:
-            source_replay(raw, sources[i])
-            seen.add(i)
+    with verified_catalog(private / "doi-full.sqlite", CATALOG) as db:
+        for i, raw in iter_records(kg / "data/raw/bacdive_strains.json"):
+            index_by_bid[raw["General"]["BacDive-ID"]].append(i)
+            if i in sources:
+                source_replay(raw, sources[i], db)
+                seen.add(i)
     require(
         seen == set(sources) and len(seen) == r["retained_source_records"], "Missing raw source"
     )
@@ -382,7 +516,7 @@ def verify(kg, private, output):
                 bound == row["release_producer_raw_bound"],
                 "Wrong eligibility for field correspondence",
             )
-            states[row["disposition"]] += 1
+            states[verify_disposition(row, cells, bid, ids, raw)] += 1
             if bound:
                 ns = [
                     v
