@@ -4,6 +4,15 @@ calibration_credit: 0
 production_credit: 0
 native_review_saved: false
 biological_observation: The type strain of Lysobacter terricola, deposited as KACC 16954 and JCM 30862, has rod-shaped cells.
+identity_scope:
+  subject_record: kgmicrobe.strain:bacdive_140893
+  shape_term: METPO:1000681
+  reported_shape: rod-shaped
+  organism: Lysobacter terricola
+  formal_type_designation: 5GH18-14
+  deposits: [KACC 16954, JCM 30862]
+  discrepant_abstract_designation: 5GH22-11
+  paper_extent: formal_species_description
 
 release:
   name: KG-Microbe 20260929
@@ -25,11 +34,13 @@ release:
 
 assessments:
   claim:
-    category: NOT_ASSESSABLE
+    category: SUPPORTED_AS_STATED
     scope: >-
-      The formal description supports the biological observation above. A judgment on the
-      complete released assertion also covers its predicate and incorrectly labeled subject.
-      The native reviewer still needs admissible evidence and an independent save.
+      The original strain identifier refers to the type strain deposited as KACC 16954 and
+      JCM 30862. The formal description identifies these same deposits and describes the
+      cells as rods. This supports the shape asserted for that strain. The designation
+      5GH22-11 in the abstract's opening sentence cannot establish the type strain's shape.
+      The strain label and the formal predicate constraints have separate findings below.
   literature:
     category: SUPPORTS
     scope: >-

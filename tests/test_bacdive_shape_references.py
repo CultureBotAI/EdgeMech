@@ -1,7 +1,7 @@
 """BacDive morphology source-pointer and bibliographic-scope regressions."""
-from pathlib import Path
 import sqlite3
 import sys
+from pathlib import Path
 
 import pytest
 

@@ -16,9 +16,12 @@ from kg_microbe_curation.identity import occurrence_id
 from edgemech.occurrence_review import CATEGORIES
 
 PACKET = Path(__file__).resolve().parents[2] / "docs/reviews/bacdive-140893-cell-shape-20261209.yaml"
-PACKET_SHA = "b39b4f9a017797a1808d8c2536bc4ac2cbdca541ed893ddfa20176b4d58cb81a"
-PILOT = "f01e1106696641ff5f7a668d118a7ece7517ded481a1ff92701cb3e18fd4773a"
+PACKET_SHA = "6c2cc955c004aeee1f3a3b7350a37faf94e867b5e71d81d30f3c93382d9a3e61"
+PILOT = "023630a549784fce2616f2b68280cc9946a92dd32d08861338dce6fc15aa48c9"
 INDEPENDENT = "0b13751090eed32b8db116b859e061ae8000d59b01d1d2555b842a158ccc4214"
+# A revised interpretation needs a new authored assessment. Updating only the
+# outer packet pin cannot turn technical replay into an independent judgment.
+INTERPRETATION_SHA = "0257a0ec26ee54b0228ee147b0e7101d3113f0b827b52c301ffe7420d2fe512f"
 PAPER_SOURCES = {
     "kacc16954-paper-replay.json": ("339370bc4a0445510c8fc69c323f9f9c10a16c4abbf14d9e8f7026b2564be4de", "quotation"),
     "kim2016-formal-description-excerpt.json": ("db057bc4633e05c146f42774e27c1801ce3fd70bc9434631e5da26b884a28be7", "body_excerpt"),
@@ -35,6 +38,20 @@ def checked(path, expected):
     data = path.read_bytes()
     require(hashlib.sha256(data).hexdigest() == expected, f"Changed input: {path.name}")
     return data
+
+
+def check_interpretation(packet):
+    require(packet["status"] == "provisional_evidence_preparation" and packet["native_review_saved"] is False
+            and all(type(packet[k]) is int and packet[k] == 0
+                    for k in ("scientific_review_credit", "calibration_credit", "production_credit")),
+            "Preparation cannot confer scientific or persistence credit")
+    axes = {axis: value["category"] for axis, value in packet["assessments"].items()}
+    require(axes.keys() == CATEGORIES.keys() and all(value in CATEGORIES[axis] for axis, value in axes.items()),
+            "Invalid categorical preparation")
+    material = {k: packet[k] for k in ("identity_scope", "biological_observation", "assessments")}
+    digest = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    require(digest == INTERPRETATION_SHA, f"Authored interpretation requires separate review: {digest}")
+    return axes
 
 
 def tsv_rows(directory, manifest, name, selected):
@@ -56,14 +73,18 @@ def tsv_rows(directory, manifest, name, selected):
 
 def check_source(evidence, packet):
     release, source = packet["release"], packet["bacdive"]
-    row = json.loads(checked(evidence / "bacdive-shape-field-pilot/occurrences.jsonl", PILOT))
-    summary = json.loads(checked(evidence / "bacdive-shape-field-pilot/summary.json",
-                                 "9ab64c367841669cb7d027911ea887a2ac805741c73cb1649e9b52f4ef4722fd"))
+    row = json.loads(checked(evidence / "bacdive-shape-field-pilot-v2/occurrences.jsonl", PILOT))
+    summary = json.loads(checked(evidence / "bacdive-shape-field-pilot-v2/summary.json",
+                                 "fca156b0f23bffa3757fa42868d04d15aec1e1a4a29a6b2be108e39fd2921479"))
     require((summary["raw_sha256"], summary["producer_finalization_sha256"], summary["scope_sha256"],
              summary["generating_raw_version_certified"], summary["occurrence_jsonl_sha256"]) ==
             (source["raw_json_sha256"], source["producer_finalization_sha256"], release["scope_manifest_sha256"],
              source["generating_raw_certified"], PILOT), "Raw, generating version or population differs")
-    proof = json.loads(checked(evidence / "independent-bacdive-shape-4421356.json", INDEPENDENT))
+    proof = json.loads(checked(evidence / "independent-bacdive-shape-4421356-v2.json", INDEPENDENT))
+    scope = packet["identity_scope"]
+    require((scope["subject_record"], scope["shape_term"], scope["reported_shape"], row["relation"]) ==
+            (release["fields"]["subject"], row["object"], source["value"], release["fields"]["relation"]),
+            "Biological assertion differs from the released row or raw observation")
     require((row["occurrence_id"], row["row_sha256"], row["row_number"], row["object"]) ==
             (release["occurrence_id"], release["row_sha256"], release["ordinal"], release["fields"]["object"]),
             "Field observation belongs to a different occurrence")
@@ -121,15 +142,16 @@ def check_model(kg, manifest, packet, obj, subject):
             and packet["bacdive"]["value"] in obj["synonym"].split("|"), "METPO term differs")
 
 
-def check_paper(evidence, paper):
+def check_paper(evidence, paper, scope):
     quotes = []
     for name, (digest, field) in PAPER_SOURCES.items():
         source = json.loads(checked(evidence / "paper-v2" / name, digest))
         require(source["doi"] == paper["doi"] and source["pmid"] == paper["pmid"], "Paper identity differs")
         quotes.append(source[field])
     require(hashlib.sha256(quotes[-1].encode()).hexdigest() == paper["shape_excerpt_sha256"]
-            and source["section"] == paper["section"] and source["culture_collections"] == ["KACC 16954", "JCM 30862"]
-            and source["type_strain_designation"] == "5GH18-14", "Morphology or strain attribution differs")
+            and scope["paper_extent"] == "formal_species_description" and source["section"] == paper["section"]
+            and source["species"] == scope["organism"] and source["culture_collections"] == scope["deposits"]
+            and source["type_strain_designation"] == scope["formal_type_designation"], "Morphology or strain attribution differs")
     counts = [len(q.split()) for q in quotes]
     total = sum(len(q.split()) for q in set(quotes))
     require(paper["known_private_distinct_excerpt_words"] == dict(zip(
@@ -137,6 +159,10 @@ def check_paper(evidence, paper):
         "Source-wide excerpt count differs")
     xml = ET.fromstring(checked(evidence / "pubmed-26763907.xml",
                                 "e221d66b665945f91fd0cee27c533d0e5cf414b2fb4a54f017af683084852b79"))
+    abstract = " ".join("".join(element.itertext()) for element in xml.findall(".//Article/Abstract/AbstractText"))
+    require(scope["discrepant_abstract_designation"] in abstract.partition(".")[0]
+            and scope["discrepant_abstract_designation"] != scope["formal_type_designation"],
+            "Conflicting abstract designation differs")
     names = [f"{a.findtext('ForeName')} {a.findtext('LastName')}" for a in xml.findall(".//AuthorList/Author")]
     require(names == paper["authors"] and xml.findtext(".//ArticleId[@IdType='doi']") == paper["doi"]
             and "".join(xml.find(".//ArticleTitle").itertext()) == paper["title"], "Bibliography differs")
@@ -145,6 +171,7 @@ def check_paper(evidence, paper):
 
 def verify(kg, evidence):
     packet = yaml.safe_load(checked(PACKET, PACKET_SHA))
+    axes = check_interpretation(packet)
     release, auth = packet["release"], packet["authorities"]
     directory = kg / "data/merged/20260929"
     manifest = json.loads(checked(directory / "manifest.json", release["manifest_sha256"]))
@@ -161,11 +188,9 @@ def verify(kg, evidence):
     require((subject["id"], obj["id"]) == (edge["subject"], edge["object"]), "Endpoint mismatch")
     check_source(evidence, packet)
     check_model(kg, manifest, packet, obj, subject)
-    total = check_paper(evidence, packet["paper"])
-    axes = {axis: value["category"] for axis, value in packet["assessments"].items()}
-    require(axes.keys() == CATEGORIES.keys() and all(value in CATEGORIES[axis] for axis, value in axes.items()),
-            "Invalid categorical preparation")
+    total = check_paper(evidence, packet["paper"], packet["identity_scope"])
     return {"occurrence_id": oid, "packet_sha256": PACKET_SHA, "assessments": axes,
+            "source_replay_verified": True, "authored_interpretation_sha256": INTERPRETATION_SHA,
             "known_private_distinct_excerpt_words": total, "native_review_saved": packet["native_review_saved"],
             "scientific_review_credit": packet["scientific_review_credit"], "calibration_credit": packet["calibration_credit"],
             "production_credit": packet["production_credit"]}
