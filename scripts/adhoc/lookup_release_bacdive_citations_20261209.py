@@ -15,6 +15,7 @@ import zlib
 from bisect import bisect_left
 from collections import defaultdict
 from contextlib import closing, contextmanager
+from copy import deepcopy
 from pathlib import Path
 
 import pyarrow as pa
@@ -95,7 +96,7 @@ def record_citations(db, index, malformed):
                  "WHERE record_index=? ORDER BY ref_pointer,owner_pointer,reference_id", (index,))]
     return dict(record_pointer=f"/{index}", doi_occurrences=occurrences,
                 doi_related_reference_entries=entries, record_internal_field_reference_links=links,
-                malformed_source_doi_leads=malformed)
+                malformed_source_doi_leads=deepcopy(malformed))
 
 
 def strain_records(db, locators, malformed):

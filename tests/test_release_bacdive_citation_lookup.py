@@ -35,11 +35,16 @@ def snapshot(monkeypatch, tmp_path):
     malformed = []
     for index, strain, raw, lead in [(1, 12, "10.4321/", "10.4321/elsewhere"),
                                      (2, 23, "10.9876/ 123", "10.9876/other")]:
-        malformed.append(dict(record_index=index, bacdive_id=strain, pointer=f"/{index}/Reference/doi~1url",
-                              role="reference_doi", start_char=0, raw_value=raw, disposition="unparsed",
-                              source_pmid=str(200 + index), source_reference_id="9",
-                              source_reference_pointer=f"/{index}/Reference", same_id_reference_pointers=[],
-                              field_reference_links=[], attributed_doi=lead, attribution_url="https://example.org",
+        ref = "/2/Reference/1" if index == 2 else None
+        pointer = ref + "/doi~1url" if ref else "/1/External links/literature/0/DOI"
+        anchor = dict(owner_pointer="/2/field", ref_pointer="/2/field/@ref", raw_reference_id=9)
+        malformed.append(dict(record_index=index, bacdive_id=strain, pointer=pointer,
+                              role="reference_doi" if ref else "bibliography_doi", start_char=0, raw_value=raw,
+                              disposition="suffix_starts_with_delimiter" if ref else "empty_suffix",
+                              source_pmid=str(200 + index), source_reference_id="9" if ref else None,
+                              source_reference_pointer=ref, same_id_reference_pointers=[ref] if ref else [],
+                              field_reference_links=[anchor] if ref else [], attributed_doi=lead,
+                              attribution_url="https://example.org",
                               attribution_status="external_bibliographic_lead"))
     proof.write_text(json.dumps(dict(verification="passed", phase="full", catalog_sha256=lookup.CATALOG,
                                      raw_sha256=lookup.RAW, malformed_doi_fields=malformed)))
@@ -112,6 +117,26 @@ def test_multiple_locators_raw_records_and_ambiguous_references(snapshot):
         assert (exc["raw_value"], exc["attributed_doi"], exc["attribution_status"]) == (
             raw, lead, "external_bibliographic_lead")
         assert record["doi_occurrences"] == []
+
+
+def test_malformed_frozen_attribution_shapes_and_independent_call_results(snapshot):
+    lookup, inputs, _ = snapshot
+    with lookup.open_lookup(*inputs) as reader:
+        result = reader.lookup(1)
+        expected = json.dumps(result, sort_keys=True)
+        first, second = (s["records"][-1]["malformed_source_doi_leads"][0] for s in result["strains"][:2])
+        assert (first["role"], first["source_pmid"], first["source_reference_id"], first["source_reference_pointer"],
+                first["same_id_reference_pointers"], first["field_reference_links"]) == (
+                    "bibliography_doi", "201", None, None, [], [])
+        assert (second["role"], second["source_pmid"], second["source_reference_id"],
+                second["source_reference_pointer"], second["same_id_reference_pointers"]) == (
+                    "reference_doi", "202", "9", "/2/Reference/1", ["/2/Reference/1"])
+        assert second["field_reference_links"] == [dict(owner_pointer="/2/field", ref_pointer="/2/field/@ref",
+                                                       raw_reference_id=9)]
+        first["attributed_doi"] = "10.0000/changed"
+        second["field_reference_links"][0]["ref_pointer"] = "/changed"
+        second["same_id_reference_pointers"].clear()
+        assert json.dumps(reader.lookup(1), sort_keys=True) == expected
 
 
 def test_absent_locators_missing_ids_scope_and_id_guard(snapshot):
