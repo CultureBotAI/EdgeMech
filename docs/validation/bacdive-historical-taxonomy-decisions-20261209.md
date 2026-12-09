@@ -1,0 +1,34 @@
+# October BacDive parent decisions in the September release
+
+Ten eligible September edge occurrences have an individually documented October producer review beyond the 475 found in the four original EdgeMech inventories. This raises the historical minimum across both review methods to **485**. The four-inventory count stays 475. The October work covers taxonomic assignments and their source evidence. The current six-axis campaign has its own admission criteria. [Original September baseline](https://github.com/CultureBotAI/EdgeMech/pull/410) · [Historical accounting issue](https://github.com/CultureBotAI/EdgeMech/issues/224)
+
+| September release ordinal | October decision |
+| --- | --- |
+| 2,921,486 · 2,971,296 · 6,505,244 | Rejected the *Moorella* insect genus as parent of CCOS 2103, DSM 116161 and BacDive 175523, respectively. The native taxonomy places this target under Insecta. |
+| 3,628,490 | Withheld the bacterial parent for BacDive 135102. Its description supports a prokaryote and leaves the domain unresolved. |
+| 5,757,373 | Supported an inferred order-level parent for BacDive 158112. |
+| 6,473,450 · 6,473,452 | Supported an inferred class-level parent for each of BacDive 174638 and 174639. |
+| 5,872,065 · 5,882,083 · 5,897,754 | Supported an inferred phylum-level parent for each of BacDive 161530, 162179 and 163484. |
+
+The October 1 narrative names each of the eight BacDive records. The separate Moorella opinion explicitly rejects the record's assigned parent and both derived deposit-parent assertions. The two issues published on October 1 pin the 212-record file (`1761c94f7ad97031e067237150a7bf2f175d9ff77f2b6222ef8dea82224670ce`) and the narrative (`d3b8b980c8b85a92b4edb619de4294ca1934493d5fb51189f8302adbd757c3bb`). The independent Moorella memo's two October authoring events reproduce its exact bytes (`0d8359f72551a7d1c4bc2b788312ef332b578c033ec412e11818fbd98f659392`). [Wrong-parent finding](https://github.com/Knowledge-Graph-Hub/kg-microbe/issues/1364) · [Taxonomy-cache finding](https://github.com/Knowledge-Graph-Hub/kg-microbe/issues/1365)
+
+The primary species description identifies ACPs as the type strain under DSM 116161 and CCOS 2103. The BacDive classification's reference 125416 points to the DSMZ catalogue. Its raw record DOI is `10.13145/bacdive175523.20241212.9.2`. The primary article DOI was recovered independently. The original taxon ID 216400 belongs to the wasp genus *Moorella*. A replacement species assignment needs its own review. [Primary paper](https://doi.org/10.1093/femsec/fiae109) · [NCBI target 216400](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=216400) · [DSMZ catalogue](https://www.dsmz.de/collection/catalogue/details/culture/DSM-116161)
+
+## Reproduce the join
+
+Use the October `data/resolve93-20260930.2qMze1` archive, the two verified taxonomy streams from #390 and the full historical partition from #410. The script checks the input digests, all 13 original producer fields, producer row number and hash, original release occurrence identity, BacDive source owner and the original four-inventory overlap. It preserves each record's DOI pointers and offsets. For the two deposits it retains the citation inventory of the originating BacDive record. Source and record citations still need passage-level review for each claim. [Taxonomy projection and original-file verification](https://github.com/CultureBotAI/EdgeMech/pull/390)
+
+```sh
+python3 scripts/adhoc/bind_historical_bacdive_taxonomy_20261209.py \
+  --historical "$HISTORICAL" --taxon-cohort "$TAXON_COHORT" \
+  --baseline-index "$BASELINE_INDEX" --phase canary --out "$PRIVATE/canary.json"
+```
+
+Inspect the private canary for 6,505,244. Its occurrence ID is `urn:kg-microbe:occurrence:v1:077546d093c28ac69fe90593be49538025af7c4692fa3af77667da639b352b0a`. Then run the same command with `--phase full` and a separate output file. The full receipt covers all **813** historical record-parent witnesses and the **two** additional deposit parents rejected in the Moorella memo. All 815 bind to unique original eligible occurrences. None overlap the four baseline inventories. Of the 212 historical rule classifications, eight records have additional individually attributed judgments. The other 204 contribute no individual decisions to this count. The 818-record extraction also covers five records without an original record-parent edge. That extraction documents source conservation and adds no scientific approvals.
+
+| Readback | SHA-256 |
+| --- | --- |
+| One release occurrence | `7156e5d1880475c0415d7259dbf0877ce48308dde3888bc775547e9cea3975be` |
+| 815 release occurrences | `9bcb1bcbdc068d4c6976960e9b395decf92e35222bd782d7b43784d29d59a20a` |
+
+The historical dispositions do not establish an exhaustive previously reviewed queue. Production and calibration credit added by this reconciliation are both zero. Upstream merged the resolver change after the September release. Its effects on a published successor graph require a release check. [Upstream repair](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/1401)
