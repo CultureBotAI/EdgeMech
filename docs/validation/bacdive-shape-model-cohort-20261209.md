@@ -15,7 +15,7 @@ Strict Biolink 4.4.2 rejects the subject and object categories on all 15,576 occ
 
 All released strain nodes have a name and an empty individual description. Their external identities, spelling and biological claims require separate review. The independently investigated label typo on the pilot strain illustrates this distinction. [Pilot nomenclature review](https://github.com/CultureBotAI/EdgeMech/pull/323)
 
-The nine historical object-definition gaps are listed by term and occurrence count in [issue #376](https://github.com/CultureBotAI/EdgeMech/issues/376). Their labels and versioned class hierarchy provide evidence for the shape category. A reviewer needing a textual term definition must record its source and version.
+The nine historical object-definition gaps persist in the December 8 maintained METPO export and template and the December 9 public curator sheet. Six template rows contain a definition-source reference while their definition field is blank. A reviewer can use those references as leads and can verify the versioned labels and class hierarchy directly. [Nine-term source comparison](metpo-nine-cell-shape-definition-sources-20261209.md) · [Definition follow-up](https://github.com/CultureBotAI/EdgeMech/issues/376)
 
 ## Release and occurrence accounting
 
