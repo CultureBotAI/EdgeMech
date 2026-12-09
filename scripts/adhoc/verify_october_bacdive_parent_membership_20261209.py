@@ -9,7 +9,6 @@ import argparse
 import gzip
 import hashlib
 import json
-import os
 import re
 import zlib
 from collections import Counter, defaultdict
@@ -17,6 +16,7 @@ from io import BytesIO
 from pathlib import Path
 
 from kg_microbe_curation.identity import occurrence_id
+from prepare_bacdive_citation_20261208 import save_once
 
 WRITER = {
     "canary": "7156e5d1880475c0415d7259dbf0877ce48308dde3888bc775547e9cea3975be",
@@ -134,7 +134,11 @@ def tsv_index(path, targets, expected, is_release):
     return header, result
 
 
-def verify(kg, proofs, phase):
+def verify(kg, proofs, phase, writer_path=None):
+    if writer_path is None:
+        writer_path = proofs / "taxonomy-cache-review" / f"named-{phase}.json"
+    writer_bytes = data(writer_path, WRITER[phase])
+    writer = json.loads(writer_bytes)
     october = kg / "data/resolve93-20260930.2qMze1"
     narrated, named_producer_ordinals = decisions_from_source(october)
     fallback = data(
@@ -263,8 +267,6 @@ def verify(kg, proofs, phase):
             if ix in needed:
                 check(ix not in projections, "ambiguous raw projection")
                 projections[ix] = row
-    writer_bytes = data(proofs / "taxonomy-cache-review" / f"named-{phase}.json", WRITER[phase])
-    writer = json.loads(writer_bytes)
     observed = {r["release_ordinal"]: r for r in writer["rows"]}
     check(len(observed) == len(writer["rows"]) == len(criteria), "writer multiplicity")
     check(
@@ -422,14 +424,23 @@ def verify(kg, proofs, phase):
     )
 
 
-if __name__ == "__main__":
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--phase", choices=["canary", "full"], required=True)
+    p.add_argument(
+        "--writer",
+        type=Path,
+        help="Writer receipt (default: PROOFS/taxonomy-cache-review/named-PHASE.json)",
+    )
     for name in ["kg", "proofs", "output"]:
         p.add_argument("--" + name, type=Path, required=True)
-    a = p.parse_args()
-    raw = (json.dumps(verify(a.kg, a.proofs, a.phase), indent=2, sort_keys=True) + "\n").encode()
-    with os.fdopen(os.open(a.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
-        f.write(raw)
+    a = p.parse_args(argv)
+    result = verify(a.kg, a.proofs, a.phase, a.writer)
+    raw = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    save_once(a.output, raw)
     check(a.output.read_bytes() == raw, "persisted verification")
     print(digest(raw))
+
+
+if __name__ == "__main__":
+    main()

@@ -18,17 +18,29 @@ The primary species description identifies ACPs as the type strain under DSM 116
 
 Use the October `data/resolve93-20260930.2qMze1` archive, the two verified taxonomy streams from #390 and the full historical partition from #410. The script checks the input digests, all 13 original producer fields, producer row number and hash, original release occurrence identity, BacDive source owner and the original four-inventory overlap. It preserves each record's DOI pointers and offsets. For the two deposits it retains the citation inventory of the originating BacDive record. Source and record citations still need passage-level review for each claim. [Taxonomy projection and original-file verification](https://github.com/CultureBotAI/EdgeMech/pull/390)
 
+Set `KG` to the KG-Microbe checkout containing the retained September and October data, `PROOFS` to the private December evidence root and `PRIVATE` to a fresh private output directory. Identical private outputs may be reused. Run the pair with the project Python environment.
+
 ```sh
-python3 scripts/adhoc/bind_historical_bacdive_taxonomy_20261209.py \
-  --historical "$HISTORICAL" --taxon-cohort "$TAXON_COHORT" \
-  --baseline-index "$BASELINE_INDEX" --phase canary --out "$PRIVATE/canary.json"
+review_phase() {
+  python3 scripts/adhoc/bind_historical_bacdive_taxonomy_20261209.py \
+    --historical "$KG/data/resolve93-20260930.2qMze1" \
+    --taxon-cohort "$PROOFS/taxonomy-source-cohort/full" \
+    --baseline-index "$PROOFS/evidence-status-partition-224/full.json.gz" \
+    --phase "$1" --out "$PRIVATE/named-$1.json" &&
+  python3 scripts/adhoc/verify_october_bacdive_parent_membership_20261209.py \
+    --kg "$KG" --proofs "$PROOFS" --phase "$1" \
+    --writer "$PRIVATE/named-$1.json" --output "$PRIVATE/verified-$1.json"
+}
+review_phase canary
+shasum -a 256 "$PRIVATE/named-canary.json" "$PRIVATE/verified-canary.json"
 ```
 
-Inspect the private canary for 6,505,244. Its occurrence ID is `urn:kg-microbe:occurrence:v1:077546d093c28ac69fe90593be49538025af7c4692fa3af77667da639b352b0a`. Then run the same command with `--phase full` and a separate output file. The full receipt covers all **813** historical record-parent witnesses and the **two** additional deposit parents rejected in the Moorella memo. All 815 bind to unique original eligible occurrences. None overlap the four baseline inventories. Of the 212 historical rule classifications, eight records have additional individually attributed judgments. The other 204 contribute no individual decisions to this count. The 818-record extraction also covers five records without an original record-parent edge. That extraction documents source conservation and adds no scientific approvals.
+Inspect the private canary for 6,505,244. Its occurrence ID is `urn:kg-microbe:occurrence:v1:077546d093c28ac69fe90593be49538025af7c4692fa3af77667da639b352b0a`. Compare both hashes below, then run `review_phase full`. The full receipt covers all **813** historical record-parent witnesses and the **two** additional deposit parents rejected in the Moorella memo. All 815 bind to unique original eligible occurrences. None overlap the four baseline inventories. Of the 212 historical rule classifications, eight records have additional individually attributed judgments. The other 204 contribute no individual decisions to this count. The 818-record extraction also covers five records without an original record-parent edge. That extraction documents source conservation and adds no scientific approvals.
 
 | Readback | SHA-256 |
 | --- | --- |
 | One release occurrence | `7156e5d1880475c0415d7259dbf0877ce48308dde3888bc775547e9cea3975be` |
+| Independent readback of one | `a5e14427c7836c23cce372510d558fac31d4b7cb6b989f8be6e7fcb54ab14667` |
 | 815 release occurrences | `9bcb1bcbdc068d4c6976960e9b395decf92e35222bd782d7b43784d29d59a20a` |
 | Independent readback of all 815 | `c700ec95ab0e7ba3ad6950555ec94a158bc29c042b194a231df2904887e1d4ba` |
 
