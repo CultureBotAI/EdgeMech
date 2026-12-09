@@ -1,6 +1,18 @@
 # Edge-review next tasks
 
-Last reconciled: **2026-11-15** (America/Los_Angeles), against `main` at `a4c8ce937ffd791b7c7b4d05b85121dea1aa09d6`, merged PRs #131/#128/#120 and open PRs #135/#102/#37. PR #131 is merged and #127 is closed. #130's bounded source quarantine has been independently verified against regenerated producer bytes in [KG-Microbe PR #1867](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/1867); merge and graph-release verification remain pending. Independent scientific calibration has not passed.
+Campaign priorities reconciled **2026-12-09 UTC** against main at `77a9810`, the M5 review receipts and the [frozen restart plan](https://github.com/CultureBotAI/EdgeMech/blob/d878dd61a27bc703157e08ad6474f71bde91d2d6/docs/plans/m5-edge-review-restart-20261120.md). The denominator is the 17,637,435-row merged release. Ontology exclusions, historical coverage and scientific production each need their own accounting.
+
+## Current sequence
+
+1. **Finish scientific calibration.** The ten fixed cases have initial paired reviews. Initial agreement was 59/60 categorical comparisons, with 0/7 cases meeting the exact directional literature criterion. Obtain claim-specific evidence, freeze prospective inputs and apply the existing thresholds. Verify the actual reviewer environment, canonical save/readback and independently regenerated correction before production.
+2. **Freeze scope and historical membership.** The release receipt identifies the 14 ontology input files and explains the 862 differences from the later M5 inputs. Select the structural predicates to exclude and document how to treat matching tuples with multiple contributing sources. Preserve non-ontology strain-to-taxon assertions. Ten historical quotation cases now have verified release-row bindings, including seven omitted from the old candidate inventory. Qualify the remaining historical records and publish counts, digests and disjointness checks for excluded, previously unreviewed (A), and previously assessed (B) occurrences.
+3. **Prepare citations in parallel.** Use the DOI catalogue and graph-to-strain lookup, retaining the field, reference and strain record for each lead. Trace the generating source of the 769 strain IDs absent from the frozen download. Audit occurrences lacking an explicit strain locator by source family. Validate the paper, exact quotation and relevance before awarding scientific support. [Release and DOI accounting](docs/validation/bacdive-doi-coverage-20261209.md) · [Missing strain IDs #307](https://github.com/CultureBotAI/EdgeMech/issues/307)
+4. **Run Queue A first and Queue B second.** After the scientific and runtime gates pass, run one genuinely unreviewed occurrence through the intended reviewer, evidence and persistence paths. Independently reopen its saved assessment before increasing concurrency. Once A is accounted for, reassess B using LBNL-enabled evidence and retain the original decisions. The earlier remaining-90-first schedule has been superseded.
+5. **Verify the corrected graph release for BactoTraits.** Both the bounded EdgeMech correction and the producer correction have merged. Candidate bytes were checked. Compare the maintained graph release to the original occurrence and record the disposition. [EdgeMech #135](https://github.com/CultureBotAI/EdgeMech/pull/135) · [KG-Microbe #1867](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/1867) · [Release verification #143](https://github.com/CultureBotAI/EdgeMech/issues/143)
+
+## November 15 backlog snapshot
+
+The dated status and proposed sequence below describe the November 15 reconciliation. Use the current sequence above to schedule work.
 
 Scope: the stratified edge review and related edge-quality follow-ups. Update this file when work starts or ships, checking GitHub and current code before changing status. Record completion dates and PRs. Preserve historical manifests, packets, reports and scientific decisions; a merged engineering PR does not promote an edge's scientific status. Unrelated release/deployment work is outside this backlog.
 
@@ -18,7 +30,7 @@ The fresh 50-occurrence canary resolved source fidelity for 45/50 (41 supported,
 
 Evidence: [fresh-canary report](artifacts/edge-recanary-20261113/RECANARY-REPORT.md), [first-canary report](records/edge-sample-canary-2026-11-12.md), [targeting validation](docs/validation/organism-targeting-20261114.md), and [edge47 source/paper assessment](reviews/structured/20261115T081452Z-edge47-salt-source-and-paper/review.md). Historical references to draft PRs or pre-fix blockers in those reports describe their frozen runs; use this backlog for current work status.
 
-## Recommended sequence
+## November 15 sequence
 
 | Priority / status | Work | Next action and completion evidence |
 | --- | --- | --- |
@@ -31,7 +43,7 @@ Evidence: [fresh-canary report](artifacts/edge-recanary-20261113/RECANARY-REPORT
 | 4 — **PENDING, gated execution** | Calibrate, then review the retained 100 | After cases, thresholds and evidence preparation are fixed, independently assess the ten cases with all six axes and report disagreements. Canary any newly introduced worker/launcher or evidence-adapter path end to end before using it in a batch. Cover the existing 100 only after calibration passes. Preserve historical bytes; re-review adds coverage depth, not new reviewed occurrences. |
 | 5 — **PENDING; upstream fixes/releases where needed** | Correct and verify affected assertions and nodes | File each finding, identify its maintained owner, retain before/after proposals, add regressions, regenerate a new candidate and independently re-assess affected occurrences. Include [#56](https://github.com/CultureBotAI/EdgeMech/issues/56), [#70](https://github.com/CultureBotAI/EdgeMech/issues/70), [#72](https://github.com/CultureBotAI/EdgeMech/issues/72) and proof of existing fixes [#71](https://github.com/CultureBotAI/EdgeMech/issues/71)/[#73](https://github.com/CultureBotAI/EdgeMech/issues/73). A merged source PR is distinct from a verified corrected graph release. |
 
-**Recommended continuation:** finish the reviewed #130 correction PRs through separately approved merges, then assemble versioned predicate/node authority and DOI/snippet proofs before freezing a new evidence package for two separate reviewers. Reconcile ontology versions before assessing #75/#87; an old local snapshot cannot stand in for the frozen or maintained version. Prepare #102 in parallel for authenticated retrieval. Reuse the 100 retained occurrences as the first correction-focused cohort; do not expand to the remaining 9,900 until evidence, modeling and reviewer-calibration gates in the plan are met. #130 now supplies the bounded independent candidate-byte correction demonstration required by [#119](https://github.com/CultureBotAI/EdgeMech/issues/119); this does not establish a graph release or satisfy the remaining gates. Work within the retained 100 can continue while expansion remains gated.
+The November plan used the retained 100 as the first correction cohort. The November 20 restart changed the production order. The versioned evidence, modeling and reviewer-calibration requirements still apply.
 
 ## Source, ontology and regression follow-ups
 

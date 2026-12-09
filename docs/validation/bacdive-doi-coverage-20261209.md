@@ -1,0 +1,66 @@
+# BacDive DOI coverage in the frozen graph
+
+Of the 17,637,435 occurrences in the September merged graph, **4,346,068** have an explicit strain locator that leads to a BacDive record with at least one bibliographic DOI. These are candidates for paper inspection. Every occurrence still needs a decision about whether a particular paper supports its exact assertion.
+
+## Download accounting
+
+The M5 catalogue covers all 99,392 strain records in the frozen BacDive JSON. It preserves each literal DOI, character offsets, escaped JSON Pointer and local reference owner. A second implementation reconstructed each row from the original download, including 883,541 field-to-reference links. The readback checked the SQLite contents and source digest and found 184,064 distinct case-normalized token strings.
+
+| Raw field | Literal DOI occurrences | Interpretation |
+| --- | ---: | --- |
+| Strain record DOI | 99,392 | Version of a database record |
+| Reference entry | 173,899 | Reference for the record or a field when explicitly linked |
+| Linked bibliography | 57,456 | Publication associated with a strain record |
+| Free text | 2 | Untyped candidates, one of which is a numeric ratio |
+
+Two further fields bring the count to 330,751 DOI-shaped starts. Strain 688 has an empty suffix and strain 140652 has whitespace in its suffix. The machine-readable supplemental receipt preserves both originals, their pointers, their source PMIDs and separately attributed DOI leads. [Strain 688 publication metadata](https://openalex.org/W2006917758) · [Strain 140652 publisher record](https://apsjournals.apsnet.org/doi/10.1094/MPMI-19-0181)
+
+## Release lookup
+
+The lookup retains each original occurrence ID, release row number, explicit BacDive strain ID and locator role. It uses exact strain endpoints and strain URLs in the publications field. Shared papers and repeated source tokens retain separate locators. This method can run locally without a provider request per edge.
+
+| Release occurrence group | Count |
+| --- | ---: |
+| Explicit strain ID, raw record found, bibliographic DOI available | 4,346,068 |
+| Explicit strain ID, raw record found, no reference or linked-bibliography DOI | 38,584 |
+| Explicit strain ID absent from this download | 1,171 |
+| No explicit locator in the three inspected fields | 13,251,612 |
+| **Total before ontology exclusions** | **17,637,435** |
+
+The 8,707,014 explicit locators on 4,385,823 occurrences name 100,161 different strain IDs. All 99,392 raw strain records are reachable. All 1,171 occurrences involving the 769 missing IDs name BacDive as their primary source. Of those, 1,170 use `METPO:2000517` and one uses `METPO:2000518`. The reachable references and linked bibliography contain 84,671 distinct literal DOI keys. Occurrences with no explicit locator may still be traceable through the generating transform, another identifier or a different source family. [Missing-ID source check](../../scripts/adhoc/trace_missing_bacdive_sources_20261209.py)
+
+## Field and paper check
+
+Across the [25 previously prepared occurrences](bacdive-citation-preparation-20261208.md), 106 DOI locators comprise 25 record-version identifiers, 77 record-context leads, two field-linked references and two references linked to name-only leads. All 25 remained queued on readback.
+
+One field-linked reference belongs to BacDive 140893. The original graph assertion links collection accession KACC 16954 to taxon 1743261 using `subclass_of`. The paper identifies KACC 16954 and JCM 30862 as deposits of the type strain of *Lysobacter terricola*. The check replayed the literal type-strain sentence in the PubMed abstract at character offsets 1704–1763. The numeric taxon ID comes from the database field. Choosing the appropriate edge relation and endpoint categories requires the graph's version-bound node definitions. This evidence preparation contributed zero production reviews. [Kim et al., DOI 10.1099/ijsem.0.000893](https://doi.org/10.1099/ijsem.0.000893) · [PubMed abstract](https://pubmed.ncbi.nlm.nih.gov/26763907/)
+
+## Graph scope and historical review
+
+All 882 census partitions and the original merged edge member passed hash verification. The release acceptance receipt identifies the configuration and all 14 admitted ontology and ontology-stub input files by byte count and SHA-256. We checked their bytes and reconciled their subject, predicate, object and primary-source tuples to the release. The resulting counts depend on the review policy.
+
+| Exclusion rule on those four-field matches | Excluded | Retained |
+| --- | ---: | ---: |
+| Subclass only | 1,401,323 | 16,236,112 |
+| Subclass and part–whole (`part_of` and `has_part`) | 1,436,336 | 16,201,099 |
+| All 36 predicates found in the ontology inputs | 1,592,683 | 16,044,752 |
+
+The later M5 ontology-key export missed 862 matches, including 61 subclass and 457 part-of occurrences. Another 2,007,969 subclass occurrences in the release fall outside the admitted ontology tuple matches. A global predicate exclusion would discard these along with ontology hierarchy. A four-field match establishes that an admitted ontology input contains the tuple. It can coexist with provenance from other generating inputs.
+
+Of 1,287 historical candidate IDs, 593 matched release occurrence IDs and 694 were absent by exact ID. We separately recovered the ten historical quotation-pilot assessments from exact original row bytes, row numbers and hashes. Seven of those ten were absent from the candidate list itself. The earlier 593 count therefore cannot define the previously assessed queue. Freeze a baseline cutoff and qualify prior assessments against immutable source rows. [Historical quote replay](../../scripts/adhoc/verify_historical_quote_release_20261209.py)
+
+## Reproduction
+
+Private run products are under `~/agent-work/EdgeMech/doi-and-scope-20261209/`. The DOI catalogue was created on M5. The audit Mac built the release lookup from verified inventory partitions, and M5 independently regenerated it from the original release TSV. Both the saved Parquet and the catalogue join receipt were byte-identical across machines. Each path ran a real pilot and reopened its persisted results before expansion. [M5 release reader](../../scripts/adhoc/derive_bacdive_bridge_from_release_20261209.py)
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Source BacDive JSON | `57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2` |
+| Merged graph edge member | `e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a` |
+| Full DOI catalogue | `06c23fde6361dfb83cb9223b1f9db2ae0c3bfa8e9e95b049471630813663c8f8` |
+| Release locator Parquet, both Macs | `802ffc64ff19a39f94a0dfc0a1294f0e708be6f85360f0d2319b4c48baffda1b` |
+| Catalogue-to-release summary, both Macs | `51f635746768809882e42e8186219a71cbe6205a6580ab76f0a11ef2cdec9dd7` |
+| Release ontology input verification | `667070867f17dec5b1e3d1d4394dc99409e1b315d9bc4379fc2dbd69d053f908` |
+| 25-occurrence DOI bundle | `8f27c8018198497e7bb685d71bda5d554e732aee5291bbd66e0a5e0e56b20bd5` |
+
+Use the [catalogue writer](../../scripts/adhoc/catalog_bacdive_dois_20261209.py) with `--raw`, `--output` and `--phase canary|full`. Run its [independent verifier](../../scripts/adhoc/verify_bacdive_doi_catalog_20261209.py) with the same source and phase and the saved `--catalog`. Retain the verifier receipt alongside the SQLite file so the two malformed source fields remain accessible. The [release lookup](../../scripts/adhoc/bridge_release_bacdive_locators_20261209.py) takes the pinned inventory manifest, an output directory and an optional single partition. The [join summary](../../scripts/adhoc/summarize_bacdive_locator_join_20261209.py) reads the lookup and catalogue. The [field binder](../../scripts/adhoc/bind_bacdive_doi_leads_20261209.py) and [paper replay](../../scripts/adhoc/replay_kacc16954_paper_20261209.py) reproduce the bounded 25-case and single-paper results.
