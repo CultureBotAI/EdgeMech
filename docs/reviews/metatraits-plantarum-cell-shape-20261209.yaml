@@ -1,0 +1,110 @@
+status: evidence_preparation_pending_independent_native_review
+issue: https://github.com/CultureBotAI/EdgeMech/issues/333
+scientific_review_credit: 0
+calibration_credit: 0
+production_credit: 0
+
+occurrence:
+  release: "KG-Microbe 20260929"
+  manifest_sha256: f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2
+  ordinal: 649340
+  scope: eligible
+  scope_manifest_sha256: cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8
+  occurrence_id: urn:kg-microbe:occurrence:v1:04477fa37f3917a23206c877b0a03a2a464e6a32a263b308e5ce1f2363e4d6a1
+  row_sha256_including_lf: 83030d27e384dec17299e840571297dfcb6b29559d87f3294bf0deda94c26c92
+  subject: "NCBITaxon:1590"
+  predicate: "biolink:has_phenotype"
+  relation: "RO:0002200"
+  object: "METPO:1000666"
+  primary_knowledge_source: "infores:metatraits"
+  has_percentage: "0.0"
+  publications: ""
+
+preparation_assessments:
+  claim:
+    category: CONTRADICTED_AS_STATED
+    scope: >-
+      The statement assessed is the qualified MetaTraits observation. The species has
+      cells with a shape, a broad biological observation supported by microscopy.
+      Interpreting the released 0.0 as a percentage from this source contradicts its
+      recorded distribution. A species-wide prevalence cannot be inferred.
+  literature:
+    category: PARTIAL
+    scope: >-
+      The primary paper reports rod-shaped wild-type cells of this species. It supports
+      the presence of the morphology in the cells observed. It supplies neither the
+      database denominator nor a species-wide distribution. The DOI was independently
+      retrieved during preparation and the release publications field is empty.
+  relation:
+    category: INCORRECT
+    scope: >-
+      The direction from organism to phenotype is intelligible. In the bound Biolink
+      4.4.2 model, has phenotype has domain biological entity and range phenotypic
+      feature. The subject is a taxonomic class under named thing and the object
+      is a phenotypic quality under organism attribute. These asserted endpoint
+      categories fail the formal domain/range test. The edge also loses which shape
+      its percentage measures.
+  subject_node:
+    category: CORRECT
+    scope: >-
+      The released species node NCBITaxon:1590 is labeled Lactiplantibacillus plantarum
+      and categorized as OrganismTaxon. It matches the rank and name of the source
+      summary. The paper uses the former combination Lactobacillus plantarum.
+      Experimental observations concern the studied cells.
+  object_node:
+    category: INCORRECT
+    scope: >-
+      METPO:1000666 is accurately labeled cell shape and represented as OntologyClass
+      and PhenotypicQuality. Its meaning is the general quality. It does not identify
+      the source's winning shape. The same release contains the more specific rod
+      shaped term METPO:1000681. The minority oval-shaped observations remain relevant.
+  source_fidelity:
+    category: CONTRADICTED
+    scope: >-
+      Against the hash-identified, retained NCBI MetaTraits species summary, the
+      frozen edge loses the categorical values and carries an unsupported zero.
+      Finalized producer row 2014457 already contains 0.0; the release preserves it.
+      The historical finalization receipt omits the species-summary filename and
+      checksum. Exact generating raw-file lineage is therefore unresolved.
+
+evidence:
+  retained_raw:
+    filename: ncbi_species_summary.jsonl.gz
+    encoding: plain JSON Lines despite its filename
+    sha256: 1881360fb0ae1f28bdbd7d307ed0f7815044b0aa8ad0d769e0ee68f64d431ce7
+    line_one_based: 25023
+    tax_name: Lactiplantibacillus plantarum
+    field: cell shape
+    majority_label: "rod-shaped: (99%)"
+    observations: 70
+    databases: 4
+    percentages: {rod-shaped: 98.57, oval-shaped: 1.43}
+    individual_reference_ids: unavailable_in_this_summary_field
+  primary_paper:
+    doi: 10.3389/fmicb.2019.00713
+    url: https://doi.org/10.3389/fmicb.2019.00713
+    pmid: 31031721
+    pmcid: PMC6473061
+    snippet: "rod-shaped and well-separated cells observed for wild type (WT) cells"
+    locator: Body section 13 in document order, first direct paragraph, referring to figure 2A.
+    search: LBNL CBORG Valency, organism and morphology query.
+    source: https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2019.00713/xml/nlm
+    xml_sha256: f2962d85c2df78047c527416402568c14c31a37b71a43e55119340899cad5e22
+    license: CC BY 4.0
+  definitions:
+    biolink: "4.4.2"
+    model_and_mappings_sha256: 2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f
+    biolink_url: https://github.com/biolink/biolink-model/blob/v4.4.2/biolink-model.yaml
+    metpo_version: https://w3id.org/metpo/releases/2026-06-12/metpo.json
+    metpo_sha256: fbef7ad9b436b28c59d142876eac3d98ffcf1777edab33a67e35fabd841d391a
+    check: The general and rod-shaped terms agree with the released node labels and definitions.
+
+follow_up: >-
+  KG-Microbe PR 1849 merged a categorical-header fix on 2026-11-15. Verify the selected
+  observation against a named, finalized successor graph. Preserve the September row,
+  its provenance and the raw minority observation. Adjudicate the modeling and
+  percent-bearing statement separately.
+upstream_fix: https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/1849
+replay:
+  command: uv run --frozen python scripts/adhoc/trace_plantarum_cell_shape_20261209.py KG_MICROBE_ROOT ARTICLE_XML
+  evidence_json_sha256: f9d8cdff6aaa9a15bbdd45a732b171e8c93056e080c3abacd0d0cd0e35893cbd
