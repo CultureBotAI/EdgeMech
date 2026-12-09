@@ -29,6 +29,8 @@ The lookup retains each original occurrence ID, release row number, explicit Bac
 
 The 8,707,014 explicit locators on 4,385,823 occurrences name 100,161 different strain IDs. All 99,392 raw strain records are reachable. All 1,171 occurrences involving the 769 missing IDs name BacDive as their primary source. Of those, 1,170 use `METPO:2000517` and one uses `METPO:2000518`. The reachable references and linked bibliography contain 84,671 distinct literal DOI keys. Occurrences with no explicit locator may still be traceable through the generating transform, another identifier or a different source family. [Missing-ID source check](../../scripts/adhoc/trace_missing_bacdive_sources_20261209.py)
 
+A follow-up resolved all 769 missing IDs in the actual MediaDive input used for this release. Each affected occurrence matched exactly one MediaDive transform row, including the same BacDive record URL. The other 26 admitted edge files had zero matching rows. The MediaDive source is available for citation even though the frozen BacDive JSON lacks those records. [Aggregate source audit](https://github.com/CultureBotAI/EdgeMech/pull/314)
+
 ## Field and paper check
 
 Across the [25 previously prepared occurrences](bacdive-citation-preparation-20261208.md), 106 DOI locators comprise 25 record-version identifiers, 77 record-context leads, two field-linked references and two references linked to name-only leads. All 25 remained queued on readback.
