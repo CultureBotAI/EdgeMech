@@ -27,7 +27,7 @@ def test_deterministic_utf8_and_gzip(roster):
         roster.line_bytes(["10.1234/a\nb"])
 
 
-def test_roster_must_reject_nonpaper_role(roster):
+def test_roster_must_reject_roles_outside_reference_and_bibliography(roster):
     def parquet(roles):
         out = pa.BufferOutputStream()
         pq.write_table(pa.table({"role": roles, "normalized_doi": ["10.1234/a"] * len(roles)}), out)

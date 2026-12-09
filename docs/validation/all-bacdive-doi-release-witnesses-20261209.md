@@ -1,6 +1,6 @@
-# A release witness for every typed BacDive paper DOI mention
+# A release witness for each typed BacDive reference and bibliography DOI
 
-The private index identifies the raw field and an eligible release occurrence for all **231,355 typed reference and bibliography DOI mentions** in the retained download. These mentions have 84,671 distinct normalized DOI keys across 98,450 strain records. A separate witness table covers all 99,392 raw records, including the 942 without a typed paper DOI. The previous coverage census counted 4,346,068 eligible occurrences with explicit BacDive bibliography. This index supplies traceable examples within that population. It adds zero assessed claims or production reviews.
+The private index identifies the raw field and an eligible release occurrence for all **231,355 typed reference and bibliography DOI mentions** in the retained download. These mentions have **84,671 distinct normalized DOI keys** across 98,450 strain records. Of these keys, **46,260 identify versioned StrainInfo datasets**. The remaining 38,411 have unclassified resource types under this check. A separate witness table covers all 99,392 raw records, including the 942 without a typed reference or bibliography DOI. The previous coverage census counted 4,346,068 eligible occurrences with explicit BacDive bibliography. This index supplies traceable examples within that population and adds zero assessed claims or production reviews.
 
 | Raw source scope | Mentions | What is retained |
 | --- | ---: | --- |
@@ -31,7 +31,7 @@ The original catalogue and bridge preserve the complete download roles and four 
 
 ## Portable DOI key roster
 
-The complete sorted roster fits in a 285,713-byte gzip file. It contains 84,671 normalized DOI keys from typed reference and bibliography fields, one UTF-8 key per LF-terminated line. The 83,013 accession-derived paper keys from [#393](https://github.com/CultureBotAI/EdgeMech/pull/393) are all present. The additional 1,658 are absent from that accession subset. Repeated source mentions and their distinct roles remain available in the Parquet.
+The complete sorted roster fits in a 285,713-byte gzip file. It contains 84,671 normalized DOI keys from typed reference and bibliography fields, one UTF-8 key per LF-terminated line. It includes all 83,013 accession-derived bibliographic DOI keys and 1,658 more keys outside that subset. Repeated source mentions and their distinct roles remain available in the Parquet. [Accession lookup and role counts](https://github.com/CultureBotAI/EdgeMech/pull/393)
 
 Run `scripts/adhoc/export_typed_bacdive_doi_roster_20261209.py` with `--phase pilot`, its verified mentions Parquet and independent verification receipt, the original catalogue, the #393 accession roster and a private output directory. Reopen `typed-doi-keys.txt.gz` and its `verification.json` before using `--phase full` with the corresponding full inputs. The exporter compares decompressed bytes directly with the original SQLite projection sorted using binary collation and verifies subset containment by key membership. Gzip uses an empty filename and timestamp zero.
 
@@ -41,3 +41,32 @@ Run `scripts/adhoc/export_typed_bacdive_doi_roster_20261209.py` with `--phase pi
 | UTF-8 text | 2,012,639 | `7d897fe8105aec48345c8914241f2feb990e5a34e8af5d0ab6c30a40989ee082` |
 
 Independent SQLite CLI readback reproduces the UTF-8 digest. The private full verification receipt SHA-256 is `ee7b878f127969ff0b9f6d77b22a23b2638e9a6adf1cd34f07c399453bf8bf9f`.
+
+## DOI resource types
+
+StrainInfo registers dataset DOIs for versioned individual strain records. In the frozen normalized roster, the exact pattern is `^10\.60712/si-id[0-9]+\.[0-9]+$`. For example, the original BacDive field at `/497/Reference/10/doi~1url` cites `10.60712/SI-ID49303.1`. DataCite registers this as a dataset with title “StrainInfo SI-ID 49303.1.” The resource assigned the DOI determines its type. The reference field’s label can describe the database as a whole. [DOI naming convention](https://doi.org/10.1093/database/baaf059) · [DataCite dataset registration](https://api.datacite.org/dois/10.60712/si-id49303.1)
+
+| Source population | Typed DOI keys | Versioned StrainInfo datasets | Remaining resource types unclassified |
+| --- | ---: | ---: | ---: |
+| Complete September BacDive roster | 84,671 | 46,260 | 38,411 |
+| Accession-derived subset | 83,013 | 44,863 | 38,150 |
+| Outside the accession-derived subset | 1,658 | 1,397 | 261 |
+
+The last column can include articles, datasets from other sources and other resources. Verifying a paper or its support for an edge remains a separate review. Each key still has the original literal, field role and occurrence witnesses.
+
+Reproduce the counts using the original gzip and its verification receipt, the frozen SQLite catalog, the #393 `all-unique-keys.json`, and the saved DataCite control response (SHA-256 `f7d6cfbcb79584e7b4d60d427395281116576892718c02115683662b866f3f68`).
+
+```sh
+umask 077
+python scripts/adhoc/qualify_bacdive_doi_resource_types_20261209.py \
+  --phase canary --roster "$ROSTER" --roster-receipt "$ROSTER_READBACK" \
+  --catalog "$CATALOG" --accessions "$ACCESSION_KEYS" \
+  --datacite "$DATACITE_CONTROL_JSON" --out "$PRIVATE_OUT/canary.json"
+```
+
+The canary selects the verified dataset key in both source populations. Reopen the saved result, then run the same command with `--phase full` and `--out "$PRIVATE_OUT/full.json"`. The full pass compares the entire decompressed roster to the independent SQLite projection, checks exact containment of the accession subset and records per-class key digests. It does not require a lookup request for each DOI.
+
+| Resource-type receipt | SHA-256 |
+| --- | --- |
+| One dataset DOI | `ebd7cf0ed527bb4a1b4f57fd5078f3ebe00a6e65792e53e9ab5049c845ec19e0` |
+| Complete roster and accession subset | `73a8d18fbd0389223742a212b38abac1d20c8263d0984b7f4e5eb0ba689c248e` |

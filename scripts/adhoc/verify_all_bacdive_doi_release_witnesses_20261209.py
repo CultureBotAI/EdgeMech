@@ -33,7 +33,7 @@ from verify_bacdive_citation_sidecars_20261208 import iter_records, same_json
 from verify_bacdive_doi_catalog_20261209 import source_rows
 
 PILOT_DOI = "10.1099/ijsem.0.000893"
-PAPER_ROLES = {"reference_doi", "bibliography_doi"}
+TYPED_REFERENCE_ROLES = {"reference_doi", "bibliography_doi"}
 SOURCE_COLS = ("pointer", "role", "raw_token", "start_char", "end_char", "normalized_doi",
                "reference_pointer", "reference_id", "raw_reference_id_json")
 ROLES = ("subject", "publications", "object")
@@ -65,7 +65,7 @@ def original_records(raw_path, phase, mentions):
         raw_ids = {p: raw_id for p, _, raw_id, _ in refs}
         expected = []
         for ptr, role, token, start, end, doi, ref, ref_id in obs:
-            if role in PAPER_ROLES and (phase == "full" or doi == PILOT_DOI):
+            if role in TYPED_REFERENCE_ROLES and (phase == "full" or doi == PILOT_DOI):
                 expected.append((strain, ptr, role, token, start, end, doi, ref, ref_id,
                                  raw_ids.get(ref)))
                 keys.add(doi)

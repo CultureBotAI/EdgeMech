@@ -1,6 +1,6 @@
 # BacDive DOI coverage in the frozen graph
 
-Of the 17,637,435 occurrences in the September merged graph, **4,346,068** have an explicit strain locator that leads to a BacDive record with at least one bibliographic DOI. These are candidates for paper inspection. Every occurrence still needs a decision about whether a particular paper supports its exact assertion.
+Of the 17,637,435 occurrences in the September merged graph, **4,346,068** have an explicit strain locator that leads to a BacDive record with at least one bibliographic DOI. Those DOIs identify several kinds of resources, including individual strain datasets. The source location establishes citation availability. Determining whether a particular paper supports an assertion requires individual review. [Typed DOI roster and resource types](all-bacdive-doi-release-witnesses-20261209.md)
 
 ## Download accounting
 
