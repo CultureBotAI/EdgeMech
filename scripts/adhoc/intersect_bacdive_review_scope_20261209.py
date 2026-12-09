@@ -116,7 +116,8 @@ def coverage(values):
     return totals
 
 
-def run(scope, bridge, catalog, gross, output, partition=None):
+def verified_coverage(scope, bridge, catalog, gross, partition=None):
+    """Return per-ordinal flags and their reconciled aggregate from the same verified bytes."""
     accepted = json.loads(checked(gross, GROSS_JOIN))
     mask, first, last, manifest = eligibility(scope, partition)
     if (
@@ -183,6 +184,11 @@ def run(scope, bridge, catalog, gross, output, partition=None):
         "scientific_review_credit": 0,
         "meaning": "Counts of exact released record locators and record-level DOI leads. Paper support and scientific assessment require separate review.",
     }
+    return mask, flags, summary
+
+
+def run(scope, bridge, catalog, gross, output, partition=None):
+    _, _, summary = verified_coverage(scope, bridge, catalog, gross, partition)
     encoded = (json.dumps(summary, sort_keys=True, indent=2) + "\n").encode()
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:
         draft = Path(directory) / "summary.json"
