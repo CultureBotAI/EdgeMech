@@ -54,6 +54,8 @@ def id_disposition(cell):
 
 
 def plan(args, *, on_candidate=None):
+    canary_ordinal = getattr(args, "canary_ordinal", ORDINAL)
+    canary_sources = {ORDINAL: (10902, str(BACDIVE_ID)), 16788016: (1084, "411")}
     source = source_fields(args.microbedecoder)
     policy = json.loads(checked(args.join_policy, POLICY))
     if policy["source_sha256"] != CSV_SHA or policy["source_records"] != len(source):
@@ -95,7 +97,7 @@ def plan(args, *, on_candidate=None):
         columns = header.decode().rstrip("\r\n").split("\t")
         for ordinal, raw in enumerate(handle, 1):
             hasher.update(raw)
-            if args.phase == "canary" and ordinal != ORDINAL:
+            if args.phase == "canary" and ordinal != canary_ordinal:
                 continue
             if not raw.startswith(b"lpsn:") or b"\tbiolink:close_match\tncbi.assembly:" not in raw:
                 continue
@@ -138,7 +140,7 @@ def plan(args, *, on_candidate=None):
                 counts["single_id_with_prior_graph_or_locator_signal"] += 1
             if on_candidate is not None:
                 on_candidate(ordinal, raw, n, lpsn, assembly[1], int(cell), strain)
-            if args.phase == "canary" and (n, cell) != (10902, str(BACDIVE_ID)):
+            if args.phase == "canary" and (n, cell) != canary_sources[canary_ordinal]:
                 raise ValueError("Single real canary differs")
     if (ordinal, hasher.hexdigest()) != (RELEASE_ROWS, MEMBER):
         raise ValueError("Original release member differs")

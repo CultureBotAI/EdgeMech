@@ -8,6 +8,7 @@ and source-record tables. This measures citation availability, not paper support
 import argparse
 import gzip
 import json
+import re
 import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -25,6 +26,10 @@ from prepare_bacdive_citation_20261208 import digest, save_once
 from summarize_bacdive_locator_join_20261209 import CATALOG, CATALOG_READBACK, MEMBER, RAW, RELEASE
 from verify_bacdive_citation_sidecars_20261208 import iter_records, nested_entries, raw_accessions
 
+TYPED_SOURCE_ROLES = {"reference_doi", "bibliography_doi"}
+STRAININFO_DATASET = re.compile(r"10\.60712/si-id[0-9]+\.[0-9]+")
+FR12_ORDINAL = 16788016
+
 
 def tokens(value, delimiter):
     """Compare unchanged identifier tokens; do not infer a match from spelling or a missing value."""
@@ -36,6 +41,13 @@ def tokens(value, delimiter):
 def record_witness(db, index, raw, exceptions):
     """Keep every typed observation on its original record. Other lexical candidates stay separate."""
     mentions = typed_mentions(db, raw, index)
+    for mention in mentions:
+        if mention["role"] == "record_doi":
+            mention["resource_type"] = "bacdive_record_version"
+        elif STRAININFO_DATASET.fullmatch(mention["normalized_doi"]):
+            mention["resource_type"] = "straininfo_strain_dataset"
+        else:
+            mention["resource_type"] = "unclassified_by_inventory"
     for item in exceptions:
         if raw_pointer(raw, index, item["pointer"]) != item["raw_value"]:
             raise ValueError("Malformed DOI field does not match the raw record")
@@ -83,6 +95,35 @@ def strain_context(raw, index, assembly, native_strain):
     }
 
 
+def verify_frozen_strain_identity(raw, index, assembly):
+    """Reopen the two distinct deposits and designations in the original download."""
+    expected = {408: ("DSM 11985", "FR-12"), 411: ("DSM 12489", "FR-11")}
+    deposit, designation = expected[raw["General"]["BacDive-ID"]]
+    identity = strain_context(raw, index, assembly, f"{deposit};{designation}")
+    if identity["shared_deposit_tokens"] != [deposit] or identity["shared_designation_tokens"] != [
+        designation
+    ]:
+        raise ValueError("Frozen strain identifiers differ for the FR-12 review")
+    return identity
+
+
+def fr12_correction(seen, native_strain, witnesses):
+    """Bind the one corrected source row and keep the independent paper separate from its DOI fields."""
+    if (seen.get(408), seen.get(411)) != ([488], [497]) or set(witnesses) != {408, 411}:
+        raise ValueError("Expected two separately identified frozen strain records")
+    if not {"FR-12", "DSM 11985"} <= tokens(native_strain, ";"):
+        raise ValueError("FR-12 native source identifiers changed")
+    return {
+        "reported_join": "contradicted",
+        "corrected_bacdive_id": 408,
+        "reported_record_identity": witnesses[411],
+        "corrected_record_identity": witnesses[408],
+        "independent_article_doi": "10.1099/ijsem.0.006067",
+        "independent_article_pmid": "37787393",
+        "independent_article_extent": "indexed abstract",
+    }
+
+
 def inventory(args):
     grouped = defaultdict(list)
     native_strains = {}
@@ -124,6 +165,17 @@ def inventory(args):
     for record in verifier["malformed_doi_fields"]:
         exceptions[(record["record_index"], record["bacdive_id"])].append(record)
     source_records, seen = {}, defaultdict(list)
+    fr12 = next((r for r in grouped.get(411, []) if r["ordinal"] == FR12_ORDINAL), None)
+    checked_ids = set(grouped)
+    if fr12 is not None:
+        if (fr12["lpsn"], fr12["native_row"], fr12["assembly"]) != (
+            "8392",
+            1084,
+            "GCF_027923525.1",
+        ):
+            raise ValueError("FR-12 occurrence no longer matches its documented source")
+        checked_ids.add(408)
+    identity_witnesses = {}
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(checked(args.catalog, CATALOG))
         db.execute("PRAGMA query_only=ON")
@@ -131,16 +183,20 @@ def inventory(args):
         for index, bacdive_id in db.execute(
             "SELECT record_index,bacdive_id FROM records ORDER BY record_index"
         ):
-            if bacdive_id in grouped:
+            if bacdive_id in checked_ids:
                 indexed[bacdive_id].append(index)
         for index, raw in iter_records(args.raw_bacdive):
             bacdive_id = raw["General"]["BacDive-ID"]
-            if bacdive_id not in grouped:
+            if bacdive_id not in checked_ids:
                 continue
             seen[bacdive_id].append(index)
             source_records[index] = record_witness(db, index, raw, exceptions[index, bacdive_id])
+            if fr12 is not None and bacdive_id in {408, 411}:
+                identity_witnesses[bacdive_id] = verify_frozen_strain_identity(
+                    raw, index, fr12["assembly"]
+                )
             if indexed[bacdive_id] == [index]:
-                for row in grouped[bacdive_id]:
+                for row in grouped.get(bacdive_id, []):
                     row["strain_context"] = strain_context(
                         raw, index, row["assembly"], native_strains[row["native_row"]]
                     )
@@ -151,59 +207,88 @@ def inventory(args):
 
     rows, counts = [], Counter()
     distinct_keys = set()
+    used_citation_records = set()
     for bacdive_id, matches in grouped.items():
         indices = seen.get(bacdive_id, [])
         resolution = {0: "absent", 1: "unique"}.get(len(indices), "ambiguous")
-        paper_keys = set()
+        typed_keys = set()
         if resolution == "unique":
-            paper_keys = {
+            typed_keys = {
                 m["normalized_doi"]
                 for m in source_records[indices[0]]["typed_mentions"]
-                if m["role"] in {"reference_doi", "bibliography_doi"}
+                if m["role"] in TYPED_SOURCE_ROLES
             }
-            distinct_keys.update(paper_keys)
+            distinct_keys.update(typed_keys)
         for row in matches:
             row.update(
                 bacdive_id=bacdive_id, raw_record_indices=indices, raw_record_resolution=resolution
             )
+            citation_indices = indices if resolution == "unique" else []
+            row["citation_record_basis"] = (
+                "unassessed_native_id" if citation_indices else "unresolved_native_id"
+            )
+            if row is fr12:
+                row["citation_record_basis"] = "reviewed_strain_correction"
+                citation_indices = seen[408]
+                row["strain_link_review"] = fr12_correction(
+                    seen, native_strains[1084], identity_witnesses
+                )
+                counts["reviewed_strain_corrections"] += 1
+            row["citation_record_indices"] = citation_indices
+            used_citation_records.update(citation_indices)
             rows.append(row)
             counts[resolution + "_raw_record_occurrences"] += 1
-            if paper_keys:
-                counts["occurrences_with_typed_record_paper_doi"] += 1
+            if typed_keys:
+                counts["occurrences_with_typed_doi_on_reported_record"] += 1
                 context = row["strain_context"]
                 if context["shared_deposit_tokens"]:
-                    counts["with_paper_and_literal_shared_deposit"] += 1
+                    counts["with_typed_doi_and_literal_shared_deposit"] += 1
                 if context["raw_sequence_block_assembly_pointers"]:
-                    counts["with_paper_and_literal_raw_assembly"] += 1
+                    counts["with_typed_doi_and_literal_raw_assembly"] += 1
                 if (
                     context["shared_deposit_tokens"]
                     and context["raw_sequence_block_assembly_pointers"]
                 ):
-                    counts["with_paper_and_both_literal_checks"] += 1
+                    counts["with_typed_doi_and_both_literal_checks"] += 1
     if len(rows) != cohort["eligible_dispositions"]["single_decimal_bacdive_id"]:
         raise ValueError("Candidate occurrences were lost")
-    roles = Counter(m["role"] for rec in source_records.values() for m in rec["typed_mentions"])
+    reported_records = [rec for rec in source_records.values() if rec["bacdive_id"] in grouped]
+    roles = Counter(m["role"] for rec in reported_records for m in rec["typed_mentions"])
+    citation_keys = {
+        m["normalized_doi"]
+        for i in used_citation_records
+        for m in source_records[i]["typed_mentions"]
+        if m["role"] in TYPED_SOURCE_ROLES
+    }
     return {
-        "format": "edgemech-microbedecoder-assembly-record-dois/v1",
+        "format": "edgemech-microbedecoder-assembly-record-dois/v2",
         "cohort": cohort,
         "raw_sha256": RAW,
         "catalog_sha256": CATALOG,
         "catalog_verifier_sha256": CATALOG_READBACK,
         "counts": dict(counts),
         "record_totals": {
-            "referenced_raw_records": len(source_records),
+            "referenced_raw_records": len(reported_records),
             "typed_mentions_by_role": dict(roles),
             "untyped_text_candidates": sum(
-                len(r["untyped_text_candidates"]) for r in source_records.values()
+                len(r["untyped_text_candidates"]) for r in reported_records
             ),
-            "malformed_fields": sum(len(r["malformed_fields"]) for r in source_records.values()),
+            "malformed_fields": sum(len(r["malformed_fields"]) for r in reported_records),
             "native_ids_used_by_multiple_occurrences": sum(len(v) > 1 for v in grouped.values()),
         },
-        "distinct_typed_paper_keys_among_unique_records": len(distinct_keys),
+        "reported_record_reference_keys": len(distinct_keys),
+        "reported_record_straininfo_dataset_keys": sum(
+            bool(STRAININFO_DATASET.fullmatch(k)) for k in distinct_keys
+        ),
+        "citation_record_reference_keys": len(citation_keys),
+        "citation_record_straininfo_dataset_keys": sum(
+            bool(STRAININFO_DATASET.fullmatch(k)) for k in citation_keys
+        ),
+        "citation_records_used": len(used_citation_records),
         "release_occurrences": sorted(rows, key=lambda row: row["ordinal"]),
         "bacdive_source_records": [source_records[index] for index in sorted(source_records)],
-        "citation_scope": "Bibliography of a raw BacDive record named by an exact native source row. "
-        "Literal deposit or assembly signals are separately recorded; paper support is unassessed.",
+        "citation_scope": "Use citation_record_indices for record-context references. raw_record_indices "
+        "preserves the native ID even when contradicted. Resource type and support require separate checks.",
         "scientific_credit": 0,
         "calibration_credit": 0,
         "production_credit": 0,
@@ -224,6 +309,9 @@ if __name__ == "__main__":
     ):
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--phase", choices=("canary", "full"), required=True)
+    parser.add_argument(
+        "--canary-ordinal", type=int, choices=(8143194, FR12_ORDINAL), default=8143194
+    )
     args = parser.parse_args()
     result = inventory(args)
     payload = json.dumps(result, sort_keys=True, separators=(",", ":")).encode()

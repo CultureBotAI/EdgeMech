@@ -39,6 +39,7 @@ def test_repeated_id_does_not_transfer_strain_or_paper_support(cohort, tmp_path,
             "Sequence information": {"a/b": "GCF_1.2"},
             "Name and taxonomic classification": [{"strain designation": "DSM 1"}],
             "Reference": [{"@id": 3, "doi/url": "10.1/X"}],
+            "archive": "10.60712/SI-ID7.12",
             "note": "10.1/T",
             "invalid": "unresolved",
         }
@@ -68,6 +69,17 @@ def test_repeated_id_does_not_transfer_strain_or_paper_support(cohort, tmp_path,
                     0,
                 ),
                 ("/0/note", "text_candidate", "10.1/T", "10.1/t", 0, 6, None, None, 0),
+                (
+                    "/0/archive",
+                    "bibliography_doi",
+                    "10.60712/SI-ID7.12",
+                    "10.60712/si-id7.12",
+                    0,
+                    18,
+                    None,
+                    None,
+                    0,
+                ),
                 ("/3/record", "record_doi", "10.1/R", "10.1/r", 0, 6, None, None, 3),
             ],
         )
@@ -110,12 +122,22 @@ def test_repeated_id_does_not_transfer_strain_or_paper_support(cohort, tmp_path,
     assert b["deposit_field_matches"] == {"/0/External links/0/culture collection no.": ["DSM 2"]}
     assert all("strain_context" not in r for r in rows[2:4])
     assert [r["raw_record_resolution"] for r in rows[2:4]] == ["ambiguous", "absent"]
-    assert result["counts"]["occurrences_with_typed_record_paper_doi"] == 2
-    assert result["distinct_typed_paper_keys_among_unique_records"] == 1
+    assert result["counts"]["occurrences_with_typed_doi_on_reported_record"] == 2
+    assert result["reported_record_reference_keys"] == result["citation_record_reference_keys"] == 2
+    assert (
+        result["reported_record_straininfo_dataset_keys"]
+        == result["citation_record_straininfo_dataset_keys"]
+        == 1
+    )
+    assert [r["citation_record_indices"] for r in rows] == [[0], [0], [], [], [3]]
+    assert {m["resource_type"] for m in result["bacdive_source_records"][0]["typed_mentions"]} == {
+        "straininfo_strain_dataset",
+        "unclassified_by_inventory",
+    }
     assert result["record_totals"] == {
         "native_ids_used_by_multiple_occurrences": 1,
         "referenced_raw_records": 4,
-        "typed_mentions_by_role": {"reference_doi": 1, "record_doi": 1},
+        "typed_mentions_by_role": {"reference_doi": 1, "record_doi": 1, "bibliography_doi": 1},
         "untyped_text_candidates": 1,
         "malformed_fields": 1,
     }
@@ -132,3 +154,29 @@ def test_repeated_id_does_not_transfer_strain_or_paper_support(cohort, tmp_path,
     raw[1]["General"]["BacDive-ID"] = 0
     with pytest.raises(ValueError, match="multiplicities"):
         cohort.inventory(args)
+
+
+def test_corrected_join_requires_distinct_deposits_and_native_identity(cohort):
+    def original(identifier, index, deposit, designation):
+        raw = {
+            "General": {"BacDive-ID": identifier},
+            "External links": {"culture collection no.": deposit},
+            "Name and taxonomic classification": {"strain designation": designation},
+        }
+        return cohort.verify_frozen_strain_identity(raw, index, "GCF_027923525.1")
+
+    witnesses = {
+        408: original(408, 488, "DSM 11985", "FR-12"),
+        411: original(411, 497, "DSM 12489", "FR-11"),
+    }
+    indices = {408: [488], 411: [497]}
+    result = cohort.fr12_correction(indices, "DSM 11985; FR-12", witnesses)
+    assert result["reported_join"] == "contradicted"
+    assert result["corrected_bacdive_id"] == 408
+    assert result["independent_article_doi"] == "10.1099/ijsem.0.006067"
+    with pytest.raises(ValueError, match="Frozen strain identifiers"):
+        original(411, 497, "DSM 11985", "FR-12")
+    with pytest.raises(ValueError, match="native source"):
+        cohort.fr12_correction(indices, "DSM 12489; FR-11", witnesses)
+    with pytest.raises(ValueError, match="separately identified"):
+        cohort.fr12_correction({**indices, 408: [488, 498]}, "DSM 11985; FR-12", witnesses)
