@@ -123,6 +123,16 @@ def test_single_case_reads_only_its_frozen_occurrence_and_preserves_phase_closur
     receipt = json.loads(capsys.readouterr().out)
     assert receipt["checked"] == 1 and receipt["dispositions"] == {"record_only": 1}
     assert set(receipt["sidecar_sha256"]) == {chosen["occurrence_id"]}
+    path = store / (token + ".json")
+    original = path.read_text()
+    for key, conflicting in [("review_status", "approved"), ("role", "numeric_lpsn_id_verified")]:
+        # A last-value-wins reader would still see the expected value for this key.
+        prefix = json.dumps(key) + ":"
+        path.write_text(original.replace(prefix, f"{prefix} {json.dumps(conflicting)}, {prefix}", 1))
+        with pytest.raises(ValueError, match=f"Duplicate JSON key in citation artifact: {key}"):
+            verifier.main()
+        assert not capsys.readouterr().out
+    path.write_text(original)
     for phase in ("canary", "batch"):
         monkeypatch.setattr(sys, "argv", [*argv, phase])
         with pytest.raises(ValueError, match="missing or extra sidecar"):

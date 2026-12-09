@@ -13,6 +13,8 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from bacdive_citation_json_20261208 import load_artifact_json
+
 RAW_SHA = "57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2"
 SAMPLE = "artifacts/edge-sample-review-20261112/"
 MANIFEST = SAMPLE + "manifest.jsonl"
@@ -52,7 +54,7 @@ def same_json(left, right):
 
 def read_selection(root, selected_path, phase, case=None):
     require((phase == "case") == (case is not None), "--case is required only for --phase case")
-    cases = json.loads(selected_path.read_bytes())
+    cases = load_artifact_json(selected_path.read_bytes())
     require(set(cases) == {"canary", "batch"}, "unexpected selected case structure")
     canary, batch = cases["canary"], cases["batch"]
     require(canary["occurrence_id"] == CANARY and len(batch) == 24, "unexpected selected cohorts")
@@ -344,8 +346,8 @@ def main():
         path = args.output_dir / (key.rsplit(":", 1)[1] + ".json")
         require(path.is_file() and not path.is_symlink(), f"expected regular sidecar: {path}")
         data = path.read_bytes()
-        saved = json.loads(data)
         try:
+            saved = load_artifact_json(data)
             check_saved(row, matches[graph_locator(row)], saved)
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"{key}: {exc}") from exc

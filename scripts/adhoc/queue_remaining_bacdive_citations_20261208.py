@@ -19,7 +19,11 @@ from bacdive_citation_cases_20261208 import (
     pinned_rows,
     select_cases,
 )
+from bacdive_citation_json_20261208 import load_artifact_json
 from prepare_bacdive_citation_20261208 import RAW_SHA, save_once
+
+# Hash the accepted revision's sorted occurrence-to-sidecar map, excluding replay timing.
+ACCEPTED_SIDECARS_SHA256 = "021edf8e1cef7f16328a28d066c86562087ae15b8f6daf35205fad480d99305c"
 
 
 def checked_sidecars(receipt, expected_ids):
@@ -30,6 +34,11 @@ def checked_sidecars(receipt, expected_ids):
         raise ValueError("Expected a completed 25-case batch readback with zero production credit")
     if receipt.get("raw_sha256") != RAW_SHA or receipt.get("manifest_sha256") != MANIFEST[3]:
         raise ValueError("Readback differs from the pinned BacDive or sample manifest digest")
+    dispositions = receipt.get("dispositions")
+    if dispositions != {"agreeing_field": 23, "record_only": 2} or any(
+        type(n) is not int for n in dispositions.values()
+    ):
+        raise ValueError("Unexpected disposition counts for the accepted batch")
     hashes = receipt.get("sidecar_sha256")
     if not isinstance(hashes, dict) or set(hashes) != expected_ids:
         raise ValueError("Readback sidecars differ from the frozen selected occurrence IDs")
@@ -37,7 +46,10 @@ def checked_sidecars(receipt, expected_ids):
         raise ValueError("Invalid sidecar SHA-256")
     if len(set(hashes.values())) != len(hashes):
         raise ValueError("Distinct selected occurrences require distinct sidecar digests")
-    return hashlib.sha256(json.dumps(hashes, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    mapping_digest = hashlib.sha256(json.dumps(hashes, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if mapping_digest != ACCEPTED_SIDECARS_SHA256:
+        raise ValueError("Sidecar digests differ from the accepted revision")
+    return mapping_digest
 
 
 def order_key(row):
@@ -74,5 +86,5 @@ if __name__ == "__main__":
     parser.add_argument("--readback", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(publish_queue(args.repo_root, json.loads(args.readback.read_bytes()), args.output),
+    print(json.dumps(publish_queue(args.repo_root, load_artifact_json(args.readback.read_bytes()), args.output),
                      sort_keys=True))

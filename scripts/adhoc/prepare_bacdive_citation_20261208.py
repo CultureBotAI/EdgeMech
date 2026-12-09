@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from bacdive_citation_cases_20261208 import MANIFEST, STRAIN_ID, select_cases
+from bacdive_citation_json_20261208 import load_artifact_json
 from edge_recanary_20261113.source_extract import array_records
 
 RAW_SHA = "57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2"
@@ -47,7 +48,7 @@ def save_once(path, data):
 
 def read_cases(path, root):
     data = path.read_bytes()
-    selection = json.loads(data)
+    selection = load_artifact_json(data)
     if encoded(selection) != encoded(select_cases(root)):
         raise ValueError("Selected occurrences differ from the verified frozen selection")
     return digest(data), [selection["canary"], *selection["batch"]]
@@ -227,7 +228,7 @@ def write(index_path, cases, case, directory, root):
     records = {r["occurrence_id"].rsplit(":", 1)[-1]: r for r in rows}
     if case not in records:
         raise ValueError("Occurrence outside frozen selection")
-    index = json.loads(index_path.read_bytes())
+    index = load_artifact_json(index_path.read_bytes())
     body = index["body"]
     if (digest(encoded(body)) != index["body_sha256"] or body["cases_sha256"] != sha
             or body["raw_sha256"] != RAW_SHA or body["manifest_sha256"] != MANIFEST[3]):

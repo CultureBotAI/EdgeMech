@@ -64,11 +64,12 @@ codex-work exec --sandbox read-only --skip-git-repo-check -C "$job_dir" \
     --json --output-schema "$job_dir/report-schema.json" -o "$job_dir/report.json" - \
     < "$job_dir/assignment.txt" > "$job_dir/events.jsonl" 2> "$job_dir/cli.log"
 test -s "$job_dir/report.json"
-if ! jq -e --rawfile ids "$job_dir/ids.txt" '
+if ! "$python" "$run_root/code/scripts/adhoc/bacdive_citation_json_20261208.py" < "$job_dir/report.json" |
+    jq -e --rawfile ids "$job_dir/ids.txt" '
     ($ids | split("\n") | map(select(length > 0)) | sort) as $requested
     | ([.checks[].case_id] | sort) == $requested
       and all(.checks[]; .result == "match" and (.basis | test("\\S")))
-' "$job_dir/report.json" >/dev/null; then
+' >/dev/null; then
     echo "Inspect the worker report for a discrepancy or incomplete readback: $job_dir/report.json" >&2
     exit 1
 fi
