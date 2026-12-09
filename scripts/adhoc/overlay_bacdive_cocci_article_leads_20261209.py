@@ -5,15 +5,20 @@ roster receipt and the separately inspected MOB10 source. Write a private
 one-ordinal or full lead receipt. The retained literal ledger stays intact.
 """
 import argparse
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 
 from check_bacdive_shape_keywords_20261209 import require
 from link_bacdive_cell_shape_citations_20261209 import checked, digest, encoded, save_once
 from match_ijsem_shape_source_rows_20261209 import COLLECTIONS, COMPILATION, deposits, original_doi
 from verify_mob10_3221149_paper_morphology_20261209 import BASELINE, PDF
-from verify_shape_raw_cross_reference_roster_20261209 import DIRECT, ORDINAL, PROJECTION, typed_targets
+from verify_shape_raw_cross_reference_roster_20261209 import (
+    DIRECT,
+    ORDINAL,
+    PROJECTION,
+    typed_targets,
+)
 
 PAPER = "bba75ff2a1f4388b12b3e1d26ddcf062a5d412853c9395677d9ca3a8bf84a137"
 HOLD = "absent_or_incompatible_literal_cell_shape"

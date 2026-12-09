@@ -28,8 +28,8 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def save_once(path, data):
-    """Publish a fully written file exclusively. A repeated identical publication is harmless."""
+def save_once(path, data, *, allow_existing_identical=True):
+    """Link a complete private file. Strict new-output callers reject every preexisting destination."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         tmp = Path(handle.name)
@@ -40,6 +40,8 @@ def save_once(path, data):
             try:
                 os.link(tmp, path)
             except FileExistsError:
+                if not allow_existing_identical:
+                    raise
                 if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
                     raise ValueError(f"Existing output differs or is not a regular file: {path}") from None
         finally:
