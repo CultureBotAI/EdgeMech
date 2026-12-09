@@ -7,7 +7,17 @@ raw BacDive download. The private receipt contains identifier and file hashes on
 import argparse
 from pathlib import Path
 
+from aggregate_release_accession_results_20261209 import BINDINGS
 from bacdive_citation_json_20261208 import load_artifact_json
+from compound_accession_citation_routes_20261209 import (
+    FINALIZER,
+    FINGERPRINT,
+    INVENTORY,
+    NAMESPACES,
+    READBACK,
+)
+from kg_microbe_curation.identity import occurrence_id
+from lookup_saved_accession_citations_20261209 import ACCEPTED
 from prepare_bacdive_citation_20261208 import digest, encoded, save_once
 from verify_bacdive_citation_sidecars_20261208 import iter_records
 from verify_release_accession_coverage_20261209 import require
@@ -15,6 +25,40 @@ from verify_release_accession_coverage_20261209 import require
 CURIE = "kgmicrobe.strain:IFO-3283-01"
 LITERAL = "IFO 3283-01"
 FIELD_DOI = "10.1093/nar/gkp612"
+
+
+EXPECTED_REPORT = "1b87aa6f921ac283c4c4e283c53200f960ef04c91d91596ea846141f5f40d247"
+AUTHORITIES = {
+    **BINDINGS,
+    "source_inventory": INVENTORY,
+    "inventory_readback": READBACK,
+    "classic_aggregate": ACCEPTED,
+    "namespaces": NAMESPACES,
+    "producer_finalizer": FINALIZER,
+    "producer_fingerprint": FINGERPRINT,
+}
+
+
+def confirm_identity(value, edge):
+    require(
+        value["phase"] == "canary" and value["bindings"] == AUTHORITIES, "Wrong phase or snapshot"
+    )
+    (row,) = value["occurrences"]
+    sha = digest(edge)
+    oid = occurrence_id(
+        manifest_sha256=AUTHORITIES["release_manifest_sha256"],
+        member="merged-kg_edges.tsv",
+        member_sha256=AUTHORITIES["edge_member_sha256"],
+        row_number=3001385,
+        row_sha256=sha,
+    )
+    require(
+        type(row["ordinal"]) is int
+        and row["ordinal"] == 3001385
+        and row["row_sha256"] == sha
+        and row["occurrence_id"] == oid,
+        "Wrong release occurrence identity",
+    )
 
 
 def source_line(path, ordinal):
@@ -43,6 +87,8 @@ def run(report, kg):
     release = kg / "data/merged/20260929"
     producer = kg / "data/transformed/bacdive"
     edge = source_line(release / "merged-kg_edges.tsv", 3001385)
+    confirm_identity(value, edge)
+    require(digest(raw) == EXPECTED_REPORT, "Unregistered complete pilot payload")
     require(
         digest(edge) == occurrence["row_sha256"] and edge.split(b"\t", 1)[0].decode() == CURIE,
         "Different release row",
@@ -120,7 +166,7 @@ def run(report, kg):
         "report_sha256": digest(raw),
         "release_row_sha256": digest(edge),
         "graph_row_hashes": checks,
-        "raw_bacdive_sha256": value["bindings"]["raw_sha256"],
+        "raw_bacdive_sha256": AUTHORITIES["raw_sha256"],
         "ordinal": 3001385,
         "scope": "collection_field_bibliographic_association",
         "scientific_review_credit": 0,

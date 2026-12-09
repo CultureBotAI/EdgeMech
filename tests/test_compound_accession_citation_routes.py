@@ -125,3 +125,40 @@ def test_registry_rejects_ambiguous_coll_codes_and_non_culture_codes(routes):
     prefixes = registry.projection(data)["prefixes"]
     assert set(prefixes) == {"IFO"}
     assert prefixes["IFO"]["coll_id"] == 1
+
+
+def test_pilot_rejects_rebound_snapshot_phase_id_and_bytes(routes):
+    check = importlib.import_module("verify_compound_designation_pilot_20261209")
+    line = b"synthetic release line\n"
+    sha = check.digest(line)
+    oid = check.occurrence_id(
+        manifest_sha256=check.AUTHORITIES["release_manifest_sha256"],
+        member="merged-kg_edges.tsv",
+        member_sha256=check.AUTHORITIES["edge_member_sha256"],
+        row_number=3001385,
+        row_sha256=sha,
+    )
+    value = {
+        "phase": "canary",
+        "bindings": dict(check.AUTHORITIES),
+        "occurrences": [{"ordinal": 3001385, "row_sha256": sha, "occurrence_id": oid}],
+    }
+    check.confirm_identity(value, line)
+    for key in check.AUTHORITIES:
+        altered = deepcopy(value)
+        altered["bindings"][key] = "b" * 64
+        with pytest.raises(ValueError):
+            check.confirm_identity(altered, line)
+    for key, replacement in (
+        ("ordinal", 3001386),
+        ("occurrence_id", "invented"),
+        ("row_sha256", "a" * 64),
+    ):
+        altered = deepcopy(value)
+        altered["occurrences"][0][key] = replacement
+        with pytest.raises(ValueError):
+            check.confirm_identity(altered, line)
+    with pytest.raises(ValueError):
+        check.confirm_identity(dict(value, phase="full"), line)
+    with pytest.raises(ValueError):
+        check.confirm_identity(value, line + b"changed")
