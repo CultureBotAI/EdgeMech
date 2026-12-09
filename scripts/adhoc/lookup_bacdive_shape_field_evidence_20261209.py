@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import os
+import stat
 import tempfile
 from pathlib import Path
 
@@ -43,10 +44,19 @@ def save_once(path, data):
         try:
             os.link(handle.name, path)
         except FileExistsError:
-            require(
-                not path.is_symlink() and path.is_file() and path.read_bytes() == data,
-                "Existing output differs or is not a regular file",
-            )
+            pass
+    # Check mode and content on the same opened file, including on idempotent replay.
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as exc:
+        raise ValueError("Cannot open a regular private output") from exc
+    try:
+        mode = os.fstat(fd).st_mode
+        require(stat.S_ISREG(mode) and not mode & 0o077, "Output must be a private regular file")
+        with os.fdopen(fd, "rb", closefd=False) as saved:
+            require(saved.read() == data, "Output bytes differ")
+    finally:
+        os.close(fd)
 
 
 def checked(path, pin):
@@ -171,7 +181,6 @@ def main():
     inventory = ShapeEvidence(args.inventory, args.build_receipt)
     data = encoded(inventory.lookup(args.ordinal, args.expected_occurrence_id))
     save_once(args.output, data)
-    checked(args.output, digest(data))
     print(digest(data))
 
 

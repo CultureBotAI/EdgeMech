@@ -174,3 +174,14 @@ def test_private_idempotent_publication(tmp_path):
     alias.symlink_to(output)
     with pytest.raises(ValueError):
         lookup.save_once(alias, b"first")
+
+
+@pytest.mark.parametrize("mode", [0o640, 0o644])
+def test_existing_matching_output_must_already_be_private(tmp_path, mode):
+    path = tmp_path / "public.json"
+    path.write_bytes(b"already here")
+    path.chmod(mode)
+    with pytest.raises(ValueError, match="private regular file"):
+        lookup.save_once(path, b"already here")
+    assert path.stat().st_mode & 0o777 == mode
+    assert path.read_bytes() == b"already here"
