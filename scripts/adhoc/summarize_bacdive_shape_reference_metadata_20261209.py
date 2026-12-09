@@ -98,6 +98,7 @@ def summarize(source, raw, ordinal):
         raise ValueError("Wrong partition, repeated occurrence or missing canary")
 
     field_types, key_sets, host_counts, resolutions = Counter(), Counter(), Counter(), Counter()
+    key_sets_with_hosts = Counter()
     ref_ids, connected, with_pmids, with_title, with_url = set(), set(), set(), set(), set()
     titles, title_author_pairs = set(), set()
     pmids_by_field, all_pmids = defaultdict(set), set()
@@ -135,6 +136,7 @@ def summarize(source, raw, ordinal):
                         ref_ids.add(info["reference_id"])
                         fields, found, hosts = metadata(entry)
                         key_sets[tuple(sorted(fields))] += 1
+                        key_sets_with_hosts[tuple(sorted(fields)), tuple(sorted(hosts))] += 1
                         field_types.update(fields.items())
                         host_counts.update(hosts)
                         fields_with_pmids.update(found.keys())
@@ -168,6 +170,9 @@ def summarize(source, raw, ordinal):
         "field_reference_links_by_resolution": dict(resolutions), "distinct_raw_reference_entries": entries,
         "distinct_bacdive_reference_ids": len(ref_ids), "reference_key_sets": [
             {"fields": keys, "entries": count} for keys, count in sorted(key_sets.items())],
+        "reference_key_sets_with_url_hosts": [
+            {"fields": keys, "url_fields_and_hosts": [{"field": k, "host": h} for k, h in hosts], "entries": count}
+            for (keys, hosts), count in sorted(key_sets_with_hosts.items())],
         "reference_field_types": [{"field": k, "json_type": t, "entries": n}
                                   for (k, t), n in sorted(field_types.items())],
         "absolute_http_urls_by_field_and_host": [{"field": k, "host": h, "values": n}
