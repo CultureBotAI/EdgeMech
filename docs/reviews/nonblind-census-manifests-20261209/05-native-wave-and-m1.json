@@ -1,0 +1,157 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "04-native-wave-canary.json",
+    "sha256": "1b6dc3fa252d16078a937b6e6ffa8acbf4cc041c09c76e992a1865bc34c1a3b5"
+  },
+  "entries": [
+    {
+      "ordinal": 6559515,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:44ab4a643be1756c25f7a97924a3491ae21a7ce409b751644b4113b905e099b6",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "nonblind-native-five-20261209/case-6559515/ASSESSMENT.json",
+        "sha256": "4685c62b3ac666fc17ed0df662c3ff470d6be986456207d2a29cc566c74a334d"
+      },
+      "native": {
+        "format": "edgemech-native-wave-literal-decisions/v1",
+        "independent_review": {
+          "path": "nonblind-native-five-20261209/case-6559515/INDEPENDENT-ACTUAL-ASSESSMENT-6559515-01.md",
+          "sha256": "656de90a6f281fbd1be8cd9d5581dacec4ad1b9560a903431bba3ebde356e3cd"
+        },
+        "registration": {
+          "path": "nonblind-native-five-20261209/case-6559515/REGISTRATION-6559515-01.json",
+          "sha256": "0873cf37da651fb6aec417ac011c25e4650ce2a6352815d95477bc80254adba5"
+        },
+        "row_pin_pointer": "/local_source_sha256/RELEASE-ROW.tsv",
+        "model": {
+          "path": "m5-shape-model-and-paper-20261209/model-full.json.gz",
+          "sha256": "8b9789d886f0ae14f92fbf5c48a67b6a6e1934326deaaebdad1f2d48ecc1dd52"
+        },
+        "model_row": "/rows/12201",
+        "model_outcomes": {
+          "strict_domain": "fails",
+          "strict_range": "fails",
+          "project_outcome": "accepted_under_house_rule"
+        }
+      }
+    },
+    {
+      "ordinal": 4391476,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:b84a934a70597dac2873e402d73a0c8a73788be4c5726dc9b9fc1ca61319d8a3",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "nonblind-native-five-20261209/case-4391476/ASSESSMENT.json",
+        "sha256": "a919f87c95f98b5b4d9d7b63d827049b6c75d771fb6bdea3941d95c294bed384"
+      },
+      "native": {
+        "format": "edgemech-native-wave-literal-decisions/v1",
+        "independent_review": {
+          "path": "nonblind-native-five-20261209/case-4391476/INDEPENDENT-ACTUAL-ASSESSMENT-4391476-01.md",
+          "sha256": "e0aee71dd266045cf05d15d23a432c1c194c1485d5068955b9abf833300d552c"
+        },
+        "registration": {
+          "path": "nonblind-native-five-20261209/case-4391476/REGISTRATION-4391476-01.json",
+          "sha256": "9dd5f229e7d0a9ea4c182ab4f848dec6c358847de6968cbe13240a0e86169b5d"
+        },
+        "row_pin_pointer": "/release/row_sha256_direct",
+        "model": {
+          "path": "m5-shape-model-and-paper-20261209/model-full.json.gz",
+          "sha256": "8b9789d886f0ae14f92fbf5c48a67b6a6e1934326deaaebdad1f2d48ecc1dd52"
+        },
+        "model_row": "/rows/7485",
+        "model_outcomes": {
+          "strict_domain": "fails",
+          "strict_range": "fails",
+          "project_outcome": "accepted_under_house_rule"
+        }
+      }
+    },
+    {
+      "ordinal": 3401987,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:328c5b3300fe2d273889399d23f492e443e8c838a51a0d0d89d17b550e2989cc",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "nonblind-native-five-20261209/case-3401987/ASSESSMENT.json",
+        "sha256": "084d9132c53083a1a46900f9fa56b0e37572dae8ae3793f187f2d9d66f77b4f1"
+      },
+      "native": {
+        "format": "edgemech-native-wave-literal-decisions/v1",
+        "independent_review": {
+          "path": "nonblind-native-five-20261209/case-3401987/INDEPENDENT-ACTUAL-ASSESSMENT-3401987-01.md",
+          "sha256": "4ef5cb9486fe2ec3a6435a46fcf8c1fa61123bfa12bb60f55ae730176cbd9814"
+        },
+        "registration": {
+          "path": "nonblind-native-five-20261209/case-3401987/REGISTRATION-3401987-01.json",
+          "sha256": "069eaaf474615cb1aa56a57a87d99cf009c6cbaaf07e8e7cf5e8075ceecc8a83"
+        },
+        "row_pin_pointer": "/retained_files_sha256/RELEASE-ROW.tsv",
+        "model": {
+          "path": "m5-shape-model-and-paper-20261209/model-full.json.gz",
+          "sha256": "8b9789d886f0ae14f92fbf5c48a67b6a6e1934326deaaebdad1f2d48ecc1dd52"
+        },
+        "model_row": "/rows/1446",
+        "model_outcomes": {
+          "strict_domain": "fails",
+          "strict_range": "fails",
+          "project_outcome": "accepted_under_house_rule"
+        }
+      }
+    },
+    {
+      "ordinal": 5826708,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:0c11c470a04e7ba099dbf0a7eab6cc3de3a6a59dc932df8097d82b06ba4e0f95",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "nonblind-native-five-20261209/case-5826708/ASSESSMENT.json",
+        "sha256": "03cde2bf60dd2fd2f3cdb693199069d09e2ae6bc6641acaf3067a5b0cefd3ef7"
+      },
+      "native": {
+        "format": "edgemech-native-wave-literal-decisions/v1",
+        "independent_review": {
+          "path": "nonblind-native-five-20261209/case-5826708/INDEPENDENT-ACTUAL-ASSESSMENT-5826708-01.md",
+          "sha256": "0722638ac4c67c5a03a376b6a954b2214191eec9a89de9caf8f3b8dcdcb974da"
+        },
+        "registration": {
+          "path": "nonblind-native-five-20261209/case-5826708/REGISTRATION-5826708-01.json",
+          "sha256": "b8fd50541a3e5b2ffb83323535735fe5d5e0f152ed0b14e12a87ad8ea0ad5c25"
+        },
+        "row_pin_pointer": "/source_files_sha256/RELEASE-ROW.tsv",
+        "model": {
+          "path": "m5-shape-model-and-paper-20261209/model-full.json.gz",
+          "sha256": "8b9789d886f0ae14f92fbf5c48a67b6a6e1934326deaaebdad1f2d48ecc1dd52"
+        },
+        "model_row": "/rows/9235",
+        "model_outcomes": {
+          "strict_domain": "fails",
+          "strict_range": "fails",
+          "project_outcome": "accepted_under_house_rule"
+        }
+      }
+    },
+    {
+      "ordinal": 4442630,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:08b20bc7c02a4f387eca91dbb4d57f6427e4103bdc026916ca57cd15e1415bd5",
+      "role": "M1 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "musae-313-deposit-4442630-20261209/ASSESSMENT.json",
+        "sha256": "8c330c9372ce248e13f3f1141fe0ef83ce95e2c2c2757785d0d3b1db622c4ea2"
+      },
+      "independent_readback": {
+        "path": "musae-313-deposit-4442630-20261209/INDEPENDENT-PASS.json",
+        "sha256": "207572268b94c223f1bd010f8537ce9787d46a1788d1958a7ddf7204ce0c60c1"
+      }
+    }
+  ]
+}
