@@ -1,0 +1,49 @@
+status: provisional_evidence_preparation
+ordinal: 3341761
+occurrence_id: urn:kg-microbe:occurrence:v1:8cbdfd0f1378b93de112842aff7311e9a6369d4f30bf60a6d312886fb0a20621
+biological_observation: Acidobacterium capsulatum type strain 161 has rod-shaped cells.
+subject: kgmicrobe.strain:bacdive_131
+object: METPO:1000681
+assessments:
+  claim:
+    category: SUPPORTED_AS_STATED
+    scope: The original eight-strain species description applies the rod-shape observation to its members and explicitly includes its type strain 161, deposited as JCM 7670. The verified abstract gives no separate strain-labelled measurement.
+  literature:
+    category: SUPPORTS
+    scope: Kishimoto and colleagues are the primary source. Eichorst and colleagues tabulate the same study. The rod-cell passage in the abstract of the BacDive field-cited paper concerns another isolate. Its full-text treatment of 161 is unresolved.
+  relation:
+    category: INCORRECT
+    scope: Biolink 4.4.2 maps has_phenotype exactly to RO:0002200. The assertion has the intended organism-to-shape direction. OrganismTaxon falls outside BiologicalEntity, and neither of the object's categories falls under PhenotypicFeature. KG-Microbe's documented taxon-to-phenotype-class convention accepts both endpoints.
+  subject_node:
+    category: CORRECT
+    scope: The release uniquely identifies BacDive 131, names strain 161 and assigns OrganismTaxon. This category covers strains and has a model definition. The released strain node lacks an individual description. JCM 7670 and DSM 11244 independently connect the label to the type-strain deposit.
+  object_node:
+    category: CORRECT
+    scope: METPO:1000681 is the defined rod-shaped child of cell shape. The released node's name and definition match the frozen ontology. OntologyClass and PhenotypicQuality describe the class and observed quality. Both categories have Biolink definitions.
+  source_fidelity:
+    category: NOT_ASSESSABLE
+    scope: The release matches all 13 finalized producer fields. Retained BacDive record 131 reports rod-shaped at the morphology field and links it to reference 22887. The generating raw download's identity remains uncertified.
+evidence:
+  primary:
+    doi: 10.1007/BF02106205
+    text: rod-shaped bacteria
+    locator: Publisher abstract, Abs1-content, sentences 2–3. The final sentence names strain 161 and JCM 7670.
+    extent: abstract_only
+  secondary:
+    doi: 10.1128/AEM.02140-06
+    text: Rod
+    locator: Table 1, Cell shape row, A. capsulatum column, footnote a and reference 33.
+    extent: full_text_table
+    underlying_source: 10.1007/BF02106205
+  field_cited:
+    doi: 10.1099/ijs.0.029629-0
+    text: Cells of this strain were long rods
+    locator: Abstract, opening isolate description, Europe PMC PMID 21460138. The antecedent is TPB6017.
+    extent: abstract_only_for_morphology
+    target_shape_support: unresolved
+primary_studies_underlying_positive_shape_evidence: 1
+blinded_review: false
+native_review_saved: false
+scientific_review_credit: 0
+calibration_credit: 0
+production_credit: 0
