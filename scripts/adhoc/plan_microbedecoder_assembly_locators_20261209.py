@@ -53,7 +53,7 @@ def id_disposition(cell):
     return "single_decimal_bacdive_id"
 
 
-def plan(args, *, on_candidate=None):
+def plan(args, *, on_candidate=None, on_eligible=None):
     canary_ordinal = getattr(args, "canary_ordinal", ORDINAL)
     canary_sources = {ORDINAL: (10902, str(BACDIVE_ID)), 16788016: (1084, "411")}
     source = source_fields(args.microbedecoder)
@@ -117,6 +117,8 @@ def plan(args, *, on_candidate=None):
                 counts["excluded_ontology"] += 1
                 continue
             counts["eligible"] += 1
+            if on_eligible is not None:
+                on_eligible(ordinal, raw, edge)
             record = RECORD.fullmatch(edge["source_record"])
             n = int(record[1]) if record else None
             if n not in source:
