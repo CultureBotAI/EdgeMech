@@ -21,7 +21,7 @@ Use the KG-Microbe Python environment. Set `KG` to the clean, pinned producer ch
 shasum -a 256 "$NEW_DIRECTORY/readback.json" "$NEW_DIRECTORY/producer/metatraits_gtdb/"{edges,nodes}.tsv
 ```
 
-The baseline revision is `eea874265c1a08d02aa84ed55f61350b30eb4407` and the candidate is `e3c92bd8aa4fcf985214f4b042e07de44631ad73`. The emitter consumes a four-column projection of the genuine metadata members and a single genuine summary field. The original baseline exercised the same accession, taxonomy and taxid columns it reads. The candidate also checks the species-parent column. The September original row SHA-256 is `c7749aca9b6248e80faf677d90db157f2053e61f18b16068dd310255776512b0`. The build guard is `750a2be31b966f79c77d979022526745d7cb84fccbcbc9653101ae4434263b9a`.
+The baseline revision is `eea874265c1a08d02aa84ed55f61350b30eb4407` and the candidate is `e3c92bd8aa4fcf985214f4b042e07de44631ad73`. Each receives the same four-column projection of the genuine metadata members and a single genuine summary field. The baseline reads the accession, taxonomy and taxid. The candidate also checks the species parent. Each run receives its own private copy of the authenticated NCBI taxdump and canonical GTDB mapping file. The September original row SHA-256 is `c7749aca9b6248e80faf677d90db157f2053e61f18b16068dd310255776512b0`. The build guard is `750a2be31b966f79c77d979022526745d7cb84fccbcbc9653101ae4434263b9a`.
 
 | SHA-256 | Baseline | Candidate |
 | --- | --- | --- |

@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from replay_wsm2073_gtdb_shape_20261209 import CANDIDATE, HEAD, SPECIES, check_output
+from replay_wsm2073_gtdb_shape_20261209 import (
+    CANDIDATE,
+    HEAD,
+    SPECIES,
+    check_output,
+    sha,
+    snapshot_auxiliary,
+)
 
 
 def tables(subject):
@@ -51,3 +58,19 @@ def test_percentage_node_semantics_and_extra_mappings_are_checked():
     result["edges"]["rows"].append(result["edges"]["rows"][0].copy())
     with pytest.raises(ValueError, match="number"):
         check_output(result, HEAD)
+
+
+def test_auxiliary_snapshot_is_independent_of_upstream_path_and_bytes(tmp_path):
+    original = tmp_path / "original"
+    scratch = tmp_path / "scratch"
+    original.write_bytes(b"pinned content")
+    snapshot_auxiliary(original, scratch, sha(b"pinned content"))
+    original.write_bytes(b"concurrent upstream rewrite")
+    assert scratch.read_bytes() == b"pinned content"
+    assert original.stat().st_ino != scratch.stat().st_ino
+    assert not scratch.is_symlink()
+    assert scratch.stat().st_mode & 0o777 == 0o600
+    with pytest.raises(FileExistsError):
+        snapshot_auxiliary(original, scratch, sha(b"concurrent upstream rewrite"))
+    with pytest.raises(ValueError, match="Wrong auxiliary"):
+        snapshot_auxiliary(original, tmp_path / "different", sha(b"pinned content"))

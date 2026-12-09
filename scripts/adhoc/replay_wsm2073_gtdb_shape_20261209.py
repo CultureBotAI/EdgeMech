@@ -136,6 +136,16 @@ def file_sha(path):
     return h.hexdigest()
 
 
+def snapshot_auxiliary(source, destination, pin):
+    """Copy to a new private regular file and authenticate the bytes the producer can open."""
+    with source.open("rb") as origin, os.fdopen(
+        os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
+    ) as target:
+        for block in iter(lambda: origin.read(2**20), b""):
+            target.write(block)
+    require(file_sha(destination) == pin, "Wrong auxiliary producer input")
+
+
 def check_output(tables, commit):
     """Check the complete one-edge identity and both declarations at the requested revision."""
     require(commit in {HEAD, CANDIDATE}, "Unknown producer revision")
@@ -205,16 +215,15 @@ def main():
     inputs.mkdir()
     (outputs / "gtdb").mkdir(parents=True)
     groups = isolate(source_data, inputs, evidence, pins)
-    linked = {
+    auxiliaries = {
         inputs / "taxdump.tar.gz": (
             source_data / "raw/taxdump.tar.gz",
             pins["taxdump.tar.gz"]["sha256"],
         ),
         outputs / "gtdb/edges.tsv": (source_data / "transformed/gtdb/edges.tsv", CANONICAL),
     }
-    for link, (source, pin) in linked.items():
-        require(file_sha(source) == pin, "Wrong auxiliary producer input")
-        link.symlink_to(source)
+    for destination, (source, pin) in auxiliaries.items():
+        snapshot_auxiliary(source, destination, pin)
     os.environ["KG_MICROBE_METPO_TEMPLATE_DIR"] = str(inputs)
     os.environ["KG_MICROBE_METPO_JSON"] = str(inputs / "metpo.json")
     sys.path.insert(0, str(kg))
@@ -231,8 +240,8 @@ def main():
     instance = child(input_dir=inputs, output_dir=outputs, use_multiprocessing=False)
     instance.run(show_status=False)
     code(kg, args.kg_commit)
-    for link, (_, pin) in linked.items():
-        require(file_sha(link) == pin, "Auxiliary input changed during native run")
+    for destination, (_, pin) in auxiliaries.items():
+        require(file_sha(destination) == pin, "Auxiliary input changed during native run")
     tables = {}
     for name, path in (("edges", instance.output_edge_file), ("nodes", instance.output_node_file)):
         raw = Path(path).read_bytes()
