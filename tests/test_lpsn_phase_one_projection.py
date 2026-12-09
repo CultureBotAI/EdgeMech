@@ -77,6 +77,26 @@ def test_source_hash_mismatch_rejected(inputs):
         reader.compare(args)
 
 
+def test_both_queries_consume_same_private_verified_snapshot(inputs, monkeypatch):
+    args, _ = inputs
+    query = reader.projection_rows
+    opened = []
+
+    def inspect_snapshot(cli, path, selector):
+        assert path != args.projection
+        for name, digest in reader.PINS.items():
+            member = path.parent / name
+            assert member.stat().st_mode & 0o777 == 0o400
+            assert reader.sha(member.read_bytes()) == digest
+        opened.append(path)
+        return query(cli, path, selector)
+
+    monkeypatch.setattr(reader, "projection_rows", inspect_snapshot)
+    reader.compare(args)
+    assert len(opened) == 2 and opened[0] == opened[1]
+    assert not opened[0].exists()
+
+
 def test_repeated_original_rejected(inputs):
     args, rows = inputs
     rows[2]["ordinal"] = rows[1]["ordinal"]

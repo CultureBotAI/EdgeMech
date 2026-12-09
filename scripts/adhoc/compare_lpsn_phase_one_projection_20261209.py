@@ -8,7 +8,10 @@ the output and reopens it. No paper, scientific assessment or credit is produced
 import argparse
 import hashlib
 import json
+import shutil
 import subprocess
+import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -68,19 +71,33 @@ def projection_rows(cli, path, selector):
 
 
 def compare(args):
-    for name, pin in PINS.items():
-        file_pin(getattr(args, name), pin)
-    final = json.loads(args.finalizer.read_bytes())
+    # Each parser opens only a private verified copy, including both DuckDB calls.
+    with tempfile.TemporaryDirectory(prefix="lpsn-projection-") as temporary:
+        root = Path(temporary)
+        for name, pin in PINS.items():
+            source = getattr(args, name).resolve(strict=True)
+            destination = root / name
+            if sys.platform == "darwin":
+                subprocess.run(["/bin/cp", "-c", source, destination], check=True)
+            else:
+                shutil.copyfile(source, destination)
+            destination.chmod(0o400)
+            file_pin(destination, pin)
+        return compare_snapshot(root, args)
+
+
+def compare_snapshot(root, args):
+    final = json.loads((root / "finalizer").read_bytes())
     require(final["tsv_quoting"] == "none", "Unexpected source TSV quoting")
     require(final["members"]["edges.tsv"]["sha256"] == PINS["producer"], "Wrong finalizer member")
-    selected = list(projection_rows(args.duckdb, args.projection, args.occurrence))
+    selected = list(projection_rows(args.duckdb, root / "projection", args.occurrence))
     require(len(selected) == 1, "Expected exactly one selected original in the LPSN projection")
     target = selected[0]
     assertion = tuple(target["fields"])
     produced = Counter()
     matched_rows = []
     ordinal_witness = None
-    with args.producer.open("rb") as source:
+    with (root / "producer").open("rb") as source:
         header = next(source).decode().rstrip("\r\n").split("\t")
         require(tuple(header) == FIELDS, "Unexpected producer header or field order")
         for ordinal, line in enumerate(source, 1):
@@ -108,7 +125,7 @@ def compare(args):
         projected = Counter()
         seen_ids = set()
         seen_ordinals = set()
-        for row in projection_rows(args.duckdb, args.projection, None):
+        for row in projection_rows(args.duckdb, root / "projection", None):
             projected[tuple(row["fields"])] += 1
             seen_ids.add(row["id"])
             seen_ordinals.add(row["ordinal"])
@@ -123,8 +140,6 @@ def compare(args):
             "projection_only_with_multiplicity": (projected - produced).total(),
             "selected_tuple_multiplicity_in_projection": projected[assertion],
         }
-    for name, pin in PINS.items():
-        file_pin(getattr(args, name), pin)
     return result
 
 
