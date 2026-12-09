@@ -6,15 +6,14 @@ The base-code comparison uses the same Python version as the release manifest.
 """
 import argparse
 import ast
-from collections import Counter, defaultdict
 import csv
 import hashlib
 import io
 import json
-from pathlib import Path
 import subprocess
 import sys
-
+from collections import Counter, defaultdict
+from pathlib import Path
 
 BASE = "1408e7099d039026d7611c240938d8e177753406"
 PACKAGE = "kg_microbe/transform_utils/bacdive"
@@ -111,8 +110,18 @@ def keyword_observation(raw, index, selected, field_aliases, keyword_aliases):
 def audit(args):
     from kg_microbe_curation.identity import occurrence_id
     from link_bacdive_cell_shape_citations_20261209 import (
-        FINALIZER, FINGERPRINT, RAW_SHA, RELEASE, SHEET, checked, digest, encoded, iter_records,
-        save_once, shape_terms)
+        FINALIZER,
+        FINGERPRINT,
+        RAW_SHA,
+        RELEASE,
+        SHEET,
+        checked,
+        digest,
+        encoded,
+        iter_records,
+        save_once,
+        shape_terms,
+    )
     path = args.kg
     index = checked(args.index / "occurrences.jsonl", INDEX)
     report = json.loads(checked(args.index / "summary.json", INDEX_SUMMARY))

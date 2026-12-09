@@ -16,6 +16,12 @@ The [reference metadata inventory](bacdive-cell-shape-reference-metadata-2026120
 
 All eleven records missing the morphology object contain a structured general keyword for the released shape. The historical producer code has a route for these keywords. The keyword carries no observation-specific paper citation; the available bytes leave open which route emitted the original row.
 
+## Review order on M5
+
+1. Choose an eligible occurrence outside the frozen calibration and prior-review lists. The existing preparation worker owns the first DOI-linked case. Save and reopen its raw field and reference pointers, release identity, organism-matched paper locator and access outcome.
+2. Reuse paper retrieval across occurrences with the same DOI. Once scientific calibration passes, assess each production edge separately against the exact strain and observation in the text, complete the six axes and verify the saved review. Prioritize the previously unreviewed occurrences before returning to the historical decisions with library access.
+3. Retain the other 8,465 occurrences in the queue. Search an individual strain's deposits and name for independent literature where collection or keyword evidence warrants it. Record an imported BacDive citation, an externally identified paper and unresolved access as distinct outcomes.
+
 ## Reproduction and receipts
 
 Run `scripts/adhoc/link_bacdive_cell_shape_citations_20261209.py` with the frozen KG checkout, scope, catalog and verifier. Run once with `--ordinal 4421356` and reopen its saved result before omitting the ordinal for the whole family. The independent reader is `scripts/adhoc/count_bacdive_shape_field_joins_20261209.py`. For M5, pass `--producer-root` with the historical finalization, fingerprint and METPO nodes, and stream the release's original producer TSV with `--producer-gzip-stdin`. Per-occurrence files are held privately. The registry can use an original release ordinal or occurrence identifier to address a row.

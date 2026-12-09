@@ -1,12 +1,11 @@
 """Synthetic checks for the eleven held cell-shape records in EdgeMech #345."""
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from check_bacdive_shape_keywords_20261209 import keyword_observation
-
 
 TARGET = {"bacdive_id": 42, "object": "term:shape"}
 
