@@ -12,7 +12,7 @@ from pathlib import Path
 from check_bacdive_shape_keywords_20261209 import require
 from link_bacdive_cell_shape_citations_20261209 import checked, digest, encoded, save_once
 from match_ijsem_shape_source_rows_20261209 import COLLECTIONS, COMPILATION, deposits, original_doi
-from verify_mob10_3221149_paper_morphology_20261209 import BASELINE
+from verify_mob10_3221149_paper_morphology_20261209 import BASELINE, PDF
 from verify_shape_raw_cross_reference_roster_20261209 import DIRECT, ORDINAL, PROJECTION, typed_targets
 
 PAPER = "bba75ff2a1f4388b12b3e1d26ddcf062a5d412853c9395677d9ca3a8bf84a137"
@@ -51,6 +51,16 @@ def proposal(row):
             "preexisting_raw_target_dois": sorted(raw_targets), "original_literal_disposition": HOLD}
 
 
+def attach_inspection(lead, paper):
+    lead["inspected_paper_pdf_sha256"] = None
+    lead["paper_inspection_receipt_sha256"] = None
+    if lead["ordinal"] == ORDINAL:
+        require(lead["occurrence_id"] == paper["occurrence_id"] and lead["normalized_doi"] == paper["doi"]
+                and paper["publisher_pdf_sha256"] == PDF, "Wrong paper, source receipt or occurrence attribution")
+        lead["inspected_paper_pdf_sha256"] = paper["publisher_pdf_sha256"]
+        lead["paper_inspection_receipt_sha256"] = PAPER
+
+
 def run(root, output, ordinal):
     require(output.resolve().is_relative_to(root.resolve()) and root.stat().st_mode & 0o077 == 0, "Private output required")
     baseline = json.loads(checked(root / "raw-only-crossref-pilot-3221149-v2.json", BASELINE))
@@ -74,10 +84,7 @@ def run(root, output, ordinal):
         forms[form] += 1
         lead = proposal(row)
         if lead:
-            lead["inspected_paper_sha256"] = PAPER if lead["ordinal"] == ORDINAL else None
-            if lead["ordinal"] == ORDINAL:
-                require(lead["occurrence_id"] == paper["occurrence_id"] and lead["normalized_doi"] == paper["doi"],
-                        "Wrong paper or occurrence attribution")
+            attach_inspection(lead, paper)
             accepted.append(lead)
     pairs = {(r["ordinal"], r["normalized_doi"]) for r in accepted}
     ords = {n for n, _ in pairs}
@@ -94,7 +101,7 @@ def run(root, output, ordinal):
               "overlap_511_original_dois": len(keys & prior_keys), "new_over_511_original_dois": len(keys - prior_keys),
               "combined_original_dois": len(prior_keys | keys), "overlap_3404_all_dois": len(keys & all_keys),
               "new_over_3404_all_dois": len(keys - all_keys), "combined_all_dois": len(all_keys | keys),
-              "paper_inspected_occurrences": sum(r["inspected_paper_sha256"] is not None for r in accepted),
+              "paper_inspected_occurrences": sum(r["inspected_paper_pdf_sha256"] is not None for r in accepted),
               "scientific_review_credit": 0, "calibration_credit": 0, "production_credit": 0, "leads": accepted}
     data = encoded(result)
     save_once(output, data)

@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from overlay_bacdive_cocci_article_leads_20261209 import HOLD, proposal
+from overlay_bacdive_cocci_article_leads_20261209 import HOLD, ORDINAL, PAPER, PDF, attach_inspection, proposal
 
 
 def row():
@@ -42,3 +42,16 @@ def test_competing_identities_accessions_and_raw_dois_stay_held():
     example["raw_cross_references_by_compiler_owner"] = {"r": [{"state": "unique_target", "targets": [
         {"doi_leads": [{"role": "reference_doi", "normalized_doi": "10.5555/b"}]}]}]}
     assert proposal(example) is None
+
+
+def test_inspection_marks_only_its_occurrence_and_separates_pdf_from_receipt():
+    article = {"occurrence_id": "o", "doi": "10.5555/mob", "publisher_pdf_sha256": PDF}
+    lead = {"ordinal": ORDINAL, "occurrence_id": "o", "normalized_doi": article["doi"]}
+    attach_inspection(lead, article)
+    assert lead["inspected_paper_pdf_sha256"] == PDF
+    assert lead["paper_inspection_receipt_sha256"] == PAPER
+    assert PDF != PAPER
+    lead["ordinal"] += 1
+    attach_inspection(lead, article)
+    assert lead["inspected_paper_pdf_sha256"] is None
+    assert lead["paper_inspection_receipt_sha256"] is None
