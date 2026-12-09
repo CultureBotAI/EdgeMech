@@ -1,0 +1,25 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "05-native-wave-and-m1.json",
+    "sha256": "ac0d36d783ee40f454950604dd384a23bb703516c0df2ae7544b6f131c9ca1da"
+  },
+  "entries": [
+    {
+      "ordinal": 6977093,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:baf8baa9ffbbdc7cec6dc55738b253b038d1d09b4b738370bf3b84681ef41044",
+      "role": "M1 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "saccharibacter-6977093-deposit-20261209/ASSESSMENT.json",
+        "sha256": "775ce7055529fce2a53ddcccd9585e2d8b47397203dd5328d90783b8a26dc40a"
+      },
+      "independent_readback": {
+        "path": "saccharibacter-6977093-deposit-20261209/INDEPENDENT-PASS.json",
+        "sha256": "5cf353db362fd5aeb2bc5e5da251c04f0761fa92638152c76fd1fa6992274081"
+      }
+    }
+  ]
+}
