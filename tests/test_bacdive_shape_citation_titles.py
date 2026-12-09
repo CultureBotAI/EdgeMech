@@ -28,3 +28,33 @@ def test_same_title_competing_dois_and_missing_title(monkeypatch):
     assert mod.classify("first species, revised.", titles["first species, revised."], first) == "matched_title_without_bibliographic_doi"
     assert mod.classify("", [], first) == "field_reference_without_title"
     assert mod.classify("another title", [], first) == "no_same_record_title_match"
+
+
+def test_queries_authenticated_bytes_after_catalog_path_is_replaced(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    mod = importlib.import_module("compare_bacdive_shape_citation_titles_20261209")
+    catalog = tmp_path / "catalog.sqlite"
+    with sqlite3.connect(catalog) as db:
+        db.execute("CREATE TABLE provenance(label TEXT)")
+        db.execute("INSERT INTO provenance VALUES('verified')")
+    monkeypatch.setattr(mod, "CATALOG", mod.digest(catalog.read_bytes()))
+    pairs = tmp_path / "pairs.jsonl"
+    pairs.write_text('{"row_number":1,"raw_record_indices":[0],"bacdive_id":12,"source_paths":[],"occurrence_id":"one"}\n')
+    monkeypatch.setattr(mod, "PAIRS", mod.digest(pairs.read_bytes()))
+    real_checked = mod.checked
+
+    def read_then_replace(path, pin):
+        data = real_checked(path, pin)
+        if path == catalog:
+            catalog.write_bytes(b"changed after verification")
+        return data
+
+    def inspect_snapshot(raw, index, db):
+        assert db.execute("SELECT label FROM provenance").fetchone() == ("verified",)
+        assert db.execute("PRAGMA query_only").fetchone() == (1,)
+        return {}
+
+    monkeypatch.setattr(mod, "checked", read_then_replace)
+    monkeypatch.setattr(mod, "bibliography", inspect_snapshot)
+    monkeypatch.setattr(mod, "iter_records", lambda path: [(0, {"General": {"BacDive-ID": 12}})])
+    assert mod.compare(tmp_path / "raw", pairs, catalog, 1)["selected_pairs"] == 1

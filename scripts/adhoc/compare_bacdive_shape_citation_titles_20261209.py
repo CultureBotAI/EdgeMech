@@ -19,8 +19,6 @@ from prepare_bacdive_citation_20261208 import digest, encoded, save_once
 from summarize_bacdive_shape_reference_metadata_20261209 import at, checked
 from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, nested_entries
 
-from edgemech.storage.parquet import file_hash
-
 PAIRS = "8487325980a7ef76357b3b8e246d492b9b1eb80d3015a0021278b22c67a87da7"
 
 
@@ -71,12 +69,14 @@ def compare(raw_path, pairs_path, catalog, ordinal):
         if ordinal is None or pair["row_number"] == ordinal:
             index, = pair["raw_record_indices"]
             selected[index].append(pair)
-    if not selected or file_hash(catalog) != CATALOG:
-        raise ValueError("Unknown ordinal or incorrect DOI catalog")
+    if not selected:
+        raise ValueError("Unknown ordinal")
     counts = Counter()
     discrepancies = []
     seen_records = set()
-    with closing(sqlite3.connect(catalog.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(checked(catalog, CATALOG))
+        db.execute("PRAGMA query_only=ON")
         for index, raw in iter_records(raw_path):
             if index not in selected:
                 continue
@@ -104,8 +104,8 @@ def compare(raw_path, pairs_path, catalog, ordinal):
                             "normalized_title_sha256": digest(title.encode()), "matched_bibliography": matches,
                             "status": outcome,
                         })
-    if seen_records != selected.keys() or file_hash(catalog) != CATALOG:
-        raise ValueError("Missing raw records or changed DOI catalog")
+    if seen_records != selected.keys():
+        raise ValueError("Missing raw records")
     return {
         "release_manifest_sha256": RELEASE_SHA256, "retained_raw_sha256": RAW_SHA,
         "catalog_sha256": CATALOG, "pairs_sha256": PAIRS, "requested_ordinal": ordinal,
