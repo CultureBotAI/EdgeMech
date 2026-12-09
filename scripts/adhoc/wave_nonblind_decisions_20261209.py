@@ -71,9 +71,18 @@ COMPLETED = {
 AXES = {"claim", "literature", "relation", "subject", "object", "source_fidelity"}
 
 
-def final_table(text, n, identifier, disposition=None):
+def final_table(text, n, identifier, *, report_format=FORMAT, disposition=None):
+    scoped = report_format == SCOPED_FORMAT
+    core.require(
+        report_format in {FORMAT, SCOPED_FORMAT} and scoped == (n in SCOPED_REPORTS),
+        "Unregistered review format for this occurrence",
+    )
+    core.require(
+        isinstance(disposition, dict) if scoped else disposition is None,
+        "Wrong type of independent disposition",
+    )
     title, verdict, *_ = text.split("\n\n")
-    if disposition is None:
+    if not scoped:
         core.require(
             title == f"# Independent actual assessment review: {n}"
             and re.search(
@@ -104,7 +113,7 @@ def final_table(text, n, identifier, disposition=None):
     actor = re.search(r"\bReviewer (/[^\s]+?)\.", verdict)
     core.require(actor, "Missing final independent reviewer")
     refs = {}
-    for name in FILES + (("NATIVE-FINAL.md",) if disposition is not None else ()):
+    for name in FILES + (("NATIVE-FINAL.md",) if scoped else ()):
         hits = re.findall(
             rf"^\|\s*{re.escape(name)}\s*\|\s*([a-f0-9]{{64}})\s*\|\s*$", text, re.MULTILINE
         )
@@ -300,6 +309,12 @@ def verify(root, entry, row, read):
     proof = entry["native"]
     n, identifier = core.identify(entry)
     scoped = proof["format"] == SCOPED_FORMAT
+    if scoped:
+        core.require(
+            isinstance(proof.get("independent_disposition"), dict)
+            and proof.get("decision_pointer") in ("/axes", "/decisions"),
+            "Scoped review requires a disposition map and an authored decision pointer",
+        )
     core.require(
         set(proof)
         == {
@@ -319,7 +334,13 @@ def verify(root, entry, row, read):
         "Unexpected native wave entry",
     )
     review = read(root, proof["independent_review"]).decode()
-    reviewer, table = final_table(review, n, identifier, proof.get("independent_disposition"))
+    reviewer, table = final_table(
+        review,
+        n,
+        identifier,
+        report_format=proof["format"],
+        disposition=proof.get("independent_disposition"),
+    )
     case_file = Path(entry["source"]["path"])
     core.require(
         case_file.name == "ASSESSMENT.json" and table[case_file.name] == entry["source"]["sha256"],

@@ -123,7 +123,9 @@ def test_process_hold_is_required_even_when_all_source_work_passed(monkeypatch):
         "scope_finding_sha256": wave.INPUT_SCOPE[n][1],
         "root_triage_sha256": wave.TRIAGE_SHA,
     }
-    actor, refs = wave.final_table(text, n, IDENTIFIER, disposition)
+    actor, refs = wave.final_table(
+        text, n, IDENTIFIER, report_format=wave.SCOPED_FORMAT, disposition=disposition
+    )
     assert actor == "independent" and len(refs) == 7
     for change in (
         {"unqualified_process_pass": True},
@@ -132,7 +134,38 @@ def test_process_hold_is_required_even_when_all_source_work_passed(monkeypatch):
         {"scope_finding_sha256": "0" * 64},
     ):
         with pytest.raises(ValueError, match="disposition"):
-            wave.final_table(text, n, IDENTIFIER, disposition | change)
+            wave.final_table(
+                text,
+                n,
+                IDENTIFIER,
+                report_format=wave.SCOPED_FORMAT,
+                disposition=disposition | change,
+            )
+
+
+@pytest.mark.parametrize("field", ["independent_disposition", "decision_pointer"])
+def test_scoped_entry_rejects_null_fields_before_reading_a_legacy_report(field):
+    proof = {
+        "format": wave.SCOPED_FORMAT,
+        "independent_disposition": {},
+        "decision_pointer": "/axes",
+    }
+    proof[field] = None
+    entry = {"ordinal": 6943894, "occurrence_id": IDENTIFIER, "native": proof}
+    with pytest.raises(ValueError, match="disposition map"):
+        wave.verify(None, entry, {}, lambda *_: pytest.fail("unqualified report read"))
+
+
+def test_scoped_authority_cannot_be_downgraded_to_six_file_legacy_review():
+    n = 6943894
+    text = (
+        f"# Independent actual assessment review: {n}\n\nReviewer /root/reader. {wave.PASS}\n\n"
+        f"{IDENTIFIER}\n" + "\n".join(f"| {name} | {'f' * 64} |" for name in wave.FILES)
+    )
+    with pytest.raises(ValueError, match="Unregistered review format"):
+        wave.final_table(text, n, IDENTIFIER)
+    with pytest.raises(ValueError, match="type of independent disposition"):
+        wave.final_table(text, n, IDENTIFIER, report_format=wave.SCOPED_FORMAT, disposition=None)
 
 
 def test_writer_hash_must_be_owned_by_the_named_artifact():
