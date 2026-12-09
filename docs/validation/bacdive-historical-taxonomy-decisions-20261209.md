@@ -30,5 +30,10 @@ Inspect the private canary for 6,505,244. Its occurrence ID is `urn:kg-microbe:o
 | --- | --- |
 | One release occurrence | `7156e5d1880475c0415d7259dbf0877ce48308dde3888bc775547e9cea3975be` |
 | 815 release occurrences | `9bcb1bcbdc068d4c6976960e9b395decf92e35222bd782d7b43784d29d59a20a` |
+| Independent readback of all 815 | `c700ec95ab0e7ba3ad6950555ec94a158bc29c042b194a231df2904887e1d4ba` |
+
+The independent verifier reads the original producer and merged TSV members and reconstructs each occurrence ID and eligibility bit. It reads the dated narrative paragraphs for the seven named strain decisions and the separate memo for the three wrong-parent rows. Lines 64–67 of that memo identify the direct strain and both deposits by original physical edge line. Across the 815 matched occurrences, the raw citation inventories contain 815 record DOI mentions, 402 reference DOI mentions and 112 bibliography DOI mentions. The two deposit rows each carry the originating record's citation inventory, so these are occurrence-level counts.
+
+To keep these ten prior reviews out of a search for unreviewed rows, combine their ordinals with the current assignment list and pass the combined list to the #410 reader as `--skip-file`. The original four-inventory index remains reproducible.
 
 The historical dispositions do not establish an exhaustive previously reviewed queue. Production and calibration credit added by this reconciliation are both zero. Upstream merged the resolver change after the September release. Its effects on a published successor graph require a release check. [Upstream repair](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/1401)
