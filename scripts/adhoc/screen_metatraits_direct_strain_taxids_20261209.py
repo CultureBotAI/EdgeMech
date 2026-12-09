@@ -24,7 +24,14 @@ TAXONOMY = {
     b"biolink:in_taxon",
     b"biolink:taxon_of",
 }
-MAPPING = {b"biolink:exact_match", b"biolink:close_match", b"biolink:same_as"}
+MAPPING = {
+    b"biolink:exact_match",
+    b"biolink:close_match",
+    b"biolink:broad_match",
+    b"biolink:narrow_match",
+    b"biolink:related_match",
+    b"biolink:same_as",
+}
 TYPED = {"reference_doi", "bibliography_doi"}
 IDENTITY_PREDICATES = TAXONOMY | MAPPING
 RAW_COUNT = 99392
@@ -189,10 +196,7 @@ def main():
                 any(n["level"] == "strain" for r in records[i] for n in r["numeric_fields"])
                 for i in taxonomy_ids
             ),
-            "taxonomic_or_mapping_candidates": [
-                {"taxid": i, "source_rows": taxonomy_ids[i], "owner": records[i][0]}
-                for i in candidates
-            ],
+            "taxonomic_or_mapping_ids_with_one_strain_owner_and_typed_key": len(candidates),
         }
         if args.taxid is not None:
             source[name]["selected_incident_source_rows"] = all_ids[args.taxid]

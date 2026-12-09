@@ -17,16 +17,18 @@ def test_only_exact_current_endpoints_and_identity_predicates(tmp_path):
         b"subject\tpredicate\tobject\toriginal_object\n"
         b"NCBITaxon:2\tbiolink:subclass_of\tNCBITaxon:2\tNCBITaxon:3\n"
         b"node:x\tbiolink:close_match\tNCBITaxon:1\t\n"
+        b"node:x\tbiolink:broad_match\tNCBITaxon:5\t\n"
+        b"NCBITaxon:6\tbiolink:narrow_match\tnode:x\t\n"
         b"node:x\tbiolink:related_to\tNCBITaxon:2\t\n"
         b"node:x\tbiolink:subclass_of\tNCBITaxon:02\t\n"
         b"kg:NCBITaxon:4\tbiolink:subclass_of\tN:1\t\n"
     )
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     all_ids, identity, stats = screen.count_targets(path, digest, None)
-    assert all_ids == {2: 2, 1: 1}
-    assert identity == {2: 1, 1: 1}
-    assert stats["taxonomic_or_mapping_source_rows_all"] == 4
-    assert stats["taxonomic_or_mapping_rows_with_selected_direct_endpoint"] == 2
+    assert all_ids == {2: 2, 1: 1, 5: 1, 6: 1}
+    assert identity == {2: 1, 1: 1, 5: 1, 6: 1}
+    assert stats["taxonomic_or_mapping_source_rows_all"] == 6
+    assert stats["taxonomic_or_mapping_rows_with_selected_direct_endpoint"] == 4
     assert screen.count_targets(path, digest, 1)[0] == {1: 1}
     with pytest.raises(ValueError, match="digest"):
         screen.count_targets(path, "0" * 64, 2)

@@ -5,9 +5,9 @@ Neither admitted producer supplied a direct NCBITaxon identifier on a taxonomy o
 | Original producer | Taxonomy or mapping rows | Rows with a direct NCBITaxon endpoint | Distinct direct taxon IDs on those rows | IDs with any BacDive strain-level assignment |
 | --- | ---: | ---: | ---: | ---: |
 | MetaTraits NCBI | 195 | 186 | 92 | 0 |
-| MetaTraits GTDB | 6,394 | 1,720 | 1,720 | 0 |
+| MetaTraits GTDB | 9,348 | 4,674 | 2,346 | 0 |
 
-The observed taxonomy or mapping predicates were `biolink:subclass_of` and `biolink:close_match`. A row with the same identifier in both endpoints is counted once. The screen compares the exact positive numeric part of each direct NCBITaxon identifier to the raw `General/NCBI tax id` field and its own `Matching level`. The original producer tables precede endpoint folding in the merge. This result therefore leaves open the status of identifiers introduced by the merge.
+The observed taxonomy or mapping predicates were `biolink:subclass_of`, `biolink:close_match` and `biolink:broad_match`. A row with the same identifier in both endpoints is counted once. The screen compares the exact positive numeric part of each direct NCBITaxon identifier to the raw `General/NCBI tax id` field and its own `Matching level`. The original producer tables precede endpoint folding in the merge. This result therefore leaves open the status of identifiers introduced by the merge.
 
 The single-identifier control was `NCBITaxon:1678136`, labeled *Lactobacillus sp. ATCC 15578* by the NCBI producer. Its 59 incident producer rows include zero taxonomy or mapping rows. One BacDive record, 161188, contains the identifier at `/84113/General/NCBI tax id/0/NCBI tax id`. The owning object specifies species rank. The record contains two distinct typed citation keys. Its accession-like display name and bibliography supply no source assertion of a strain-level numeric match.
 
@@ -30,9 +30,9 @@ screen() {
 }
 screen --taxid 1678136 > "$OUT/canary.json"
 cd "$OUT"
-echo '582959bba263121086a111c56004c2d3cef0e7d6d074343b352d37f547311462  canary.json' | shasum -a 256 -c -
+echo '5e1cfb688f2a89a9430fd8aaa03d4f324a588f0025118a294f5f4a6be83bb832  canary.json' | shasum -a 256 -c -
 cd - >/dev/null
 screen > "$OUT/full.json"
 cd "$OUT"
-echo 'a9ba94cbb874905ecd12517da1cf44ebe8ab16c34df3e4408b35fd12d60340e5  full.json' | shasum -a 256 -c -
+echo '99539a25d294bd278a076b382d705a5486c6a7a20ca9614756e4199f4bc595c9  full.json' | shasum -a 256 -c -
 ```
