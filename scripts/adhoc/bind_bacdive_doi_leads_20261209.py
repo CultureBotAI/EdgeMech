@@ -10,13 +10,44 @@ import json
 import re
 import sqlite3
 from collections import Counter
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from bacdive_citation_cases_20261208 import CANARY_ID
 from bacdive_citation_json_20261208 import load_artifact_json
 from prepare_bacdive_citation_20261208 import RAW_SHA, save_once
 from queue_remaining_bacdive_citations_20261208 import checked_sidecars
+
+# The independent raw-file replay on M5 accepted these immutable SQLite files.
+CATALOG_SHA256 = {
+    "canary": "8e3c2d538b97b9a71f1b91f71542df4e47d4a20af3f77887f8b05e186a44008e",
+    "full": "06c23fde6361dfb83cb9223b1f9db2ae0c3bfa8e9e95b049471630813663c8f8",
+}
+
+
+@contextmanager
+def verified_catalog(catalog, phase):
+    if not catalog.is_file() or catalog.is_symlink():
+        raise ValueError("Expected a regular catalogue file")
+    identity = catalog.stat()
+    with catalog.open("rb") as stream:
+        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+    accepted = [phase] if phase == "full" else ["canary", "full"]
+    source_phase = next((name for name in accepted if CATALOG_SHA256[name] == actual), None)
+    if source_phase is None:
+        raise ValueError("Catalogue digest differs from independent raw-file readback")
+    with closing(sqlite3.connect(catalog.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+        db.execute("BEGIN")
+        metadata = dict(db.execute("SELECT key,value FROM metadata"))
+        checks = {"schema_version": "1", "raw_sha256": RAW_SHA, "scientific_review_credit": "0", "phase": source_phase}
+        if any(metadata.get(key) != value for key, value in checks.items()):
+            raise ValueError("Wrong DOI catalogue metadata")
+        yield db, actual, source_phase
+    after = catalog.stat()
+    if (identity.st_ino, identity.st_dev) != (after.st_ino, after.st_dev):
+        raise ValueError("Catalogue replaced during readback")
+    if identity.st_size != after.st_size or identity.st_ctime_ns != after.st_ctime_ns:
+        raise ValueError("Catalogue changed during readback")
 
 
 def reference_owners(sidecar, kind):
@@ -77,14 +108,7 @@ def bind(catalog, receipt, sidecars, phase, output):
     ids = [CANARY_ID] if phase == "canary" else sorted(digests)
     cases = []
     counts = Counter()
-    with closing(sqlite3.connect(catalog.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        metadata = dict(db.execute("SELECT key,value FROM metadata"))
-        if (metadata.get("schema_version"), metadata.get("raw_sha256"),
-                metadata.get("scientific_review_credit")) != ("1", RAW_SHA, "0"):
-            raise ValueError("Wrong DOI catalogue schema, source or credit")
-        if metadata.get("phase") not in ({"full", "canary"} if phase == "canary" else {"full"}):
-            raise ValueError("Incomplete DOI catalogue for requested phase")
-        db.execute("BEGIN")
+    with verified_catalog(catalog, phase) as (db, catalog_sha, catalog_phase):
         for occurrence in ids:
             content = (sidecars / (occurrence.rsplit(":", 1)[1] + ".json")).read_bytes()
             if hashlib.sha256(content).hexdigest() != digests[occurrence]:
@@ -98,6 +122,7 @@ def bind(catalog, receipt, sidecars, phase, output):
                           "release_binding": sidecar["release_binding"], "review_status": sidecar["review_status"],
                           "doi_locators": leads})
     bundle = {"phase": phase, "raw_sha256": RAW_SHA, "accepted_sidecars_sha256": accepted,
+              "catalog_sha256": catalog_sha, "catalog_phase": catalog_phase,
               "scientific_review_credit": 0, "association_counts": dict(counts), "cases": cases}
     data = (json.dumps(bundle, sort_keys=True, ensure_ascii=False) + "\n").encode()
     save_once(output, data)

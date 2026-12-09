@@ -18,6 +18,38 @@ import pyarrow as pa
 
 ROLES = ("record_doi", "reference_doi", "bibliography_doi", "text_candidate")
 RAW = "57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2"
+CATALOG = "06c23fde6361dfb83cb9223b1f9db2ae0c3bfa8e9e95b049471630813663c8f8"
+CATALOG_READBACK = "1ae7b69465c191bb9dffff6b5897349ebc796f114c9873a3ae7a2d40fae4ae41"
+RELEASE = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
+MEMBER = "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a"
+INVENTORY = "01a89d9db03cdd37b3e7d3483a16e8a3748fe1c60e1b356bf11d6f7790099a3c"
+RELEASE_ROWS = 17_637_435
+# Separately measured on M1 from frozen census shards and on M5 from the original TSV.
+# The physical Parquets match byte for byte. Each build has its own provenance manifest.
+PHASES = {
+    "canary": {
+        "partition_index": 300,
+        "partition_count": 1,
+        "first_row": 6_000_001,
+        "last_row": 6_020_000,
+        "parquet": "f3a31087a140d37979778d5a2ad56cb88d4fc4a59f86b113817f894908f29f9a",
+        "manifests": (
+            "24ac42942e03d3369f1f560b0c24385f3d41cfaec6b7df747e3772e8e9d69746",
+            "9ac6e1f31334227eb6ed9c07a3da41594b1b69e3ea3b42e516548ca975fdb8c8",
+        ),
+    },
+    "full": {
+        "partition_index": None,
+        "partition_count": 882,
+        "first_row": 1,
+        "last_row": RELEASE_ROWS,
+        "parquet": "802ffc64ff19a39f94a0dfc0a1294f0e708be6f85360f0d2319b4c48baffda1b",
+        "manifests": (
+            "fc04ce94cd0c342ca57f42528c62e5d3e5ee4ad4278f766eb217885a998a9fad",
+            "d51bebc003e6a4610a9010edddaf2c5c288b4947833a42b335b1e911d3b93624",
+        ),
+    },
+}
 
 
 def file_hash(path):
@@ -76,18 +108,30 @@ def catalog_counts(db, ids):
     return table, dict(**record_count, **doi_count, roles=role_counts)
 
 
-def summarize(bridge, catalog, receipt, out):
+def summarize(bridge, catalog, receipt, out, phase):
     if out.exists():
         raise FileExistsError(out)
-    manifest = json.loads((bridge / "manifest.json").read_bytes())
-    checked = json.loads(receipt.read_bytes())
+    pin = PHASES[phase]
+    manifest_bytes = (bridge / "manifest.json").read_bytes()
+    if hashlib.sha256(manifest_bytes).hexdigest() not in pin["manifests"]:
+        raise ValueError(f"Unaccepted {phase} bridge manifest")
+    receipt_bytes = receipt.read_bytes()
+    if hashlib.sha256(receipt_bytes).hexdigest() != CATALOG_READBACK:
+        raise ValueError("Unaccepted full catalogue readback")
+    manifest = json.loads(manifest_bytes)
+    checked = json.loads(receipt_bytes)
     data = bridge / "locators.parquet"
     if (
         checked["verification"] != "passed"
         or checked["phase"] != "full"
         or checked["raw_sha256"] != RAW
-        or file_hash(catalog) != checked["catalog_sha256"]
-        or file_hash(data) != manifest["sha256"]
+        or checked["catalog_sha256"] != CATALOG
+        or file_hash(catalog) != CATALOG
+        or manifest["sha256"] != pin["parquet"]
+        or file_hash(data) != pin["parquet"]
+        or manifest["release_manifest_sha256"] != RELEASE
+        or manifest["edge_member_sha256"] != MEMBER
+        or manifest["counts"]["input_rows"] != pin["last_row"] - pin["first_row"] + 1
     ):
         raise ValueError("Input readback or SHA mismatch")
     with tempfile.TemporaryDirectory(prefix=".aggregate-", dir=out.parent) as stage:
@@ -110,10 +154,15 @@ def summarize(bridge, catalog, receipt, out):
             ):
                 raise ValueError("Invalid catalogue metadata")
             con.execute(
-                """CREATE TABLE edge_ids AS SELECT DISTINCT row_number,bacdive_id
+                """CREATE TABLE edge_ids AS SELECT DISTINCT occurrence_id,row_number,bacdive_id
                 FROM read_parquet(?)""",
                 [str(data)],
             )
+            # A retained occurrence ID identifies exactly one release row, in either direction.
+            mapping = con.execute("""SELECT count(*),count(DISTINCT row_number),count(DISTINCT occurrence_id)
+                FROM (SELECT DISTINCT occurrence_id,row_number FROM edge_ids)""").fetchone()
+            if len(set(mapping)) != 1:
+                raise ValueError("Occurrence IDs and release row numbers are not one-to-one")
             ids = con.execute("SELECT DISTINCT bacdive_id FROM edge_ids").fetchall()
             by_id, catalog_summary = catalog_counts(db, ids)
             con.register("raw", by_id)
@@ -136,10 +185,10 @@ def summarize(bridge, catalog, receipt, out):
             graph = db_row(
                 con,
                 f"""WITH classified AS (
-                SELECT row_number, count(*) AS n_strains, bool_or(n_raw IS NULL) AS missing,
+                SELECT occurrence_id, count(*) AS n_strains, bool_or(n_raw IS NULL) AS missing,
                   bool_or(n_raw IS NOT NULL) AS found, bool_or(n_raw>1) AS duplicate_record,
                   {role_flags}
-                FROM edge_ids LEFT JOIN raw USING(bacdive_id) GROUP BY row_number)
+                FROM edge_ids LEFT JOIN raw USING(bacdive_id) GROUP BY occurrence_id)
                 SELECT count(*) AS any_explicit_locator,
                     count(*) FILTER (WHERE n_strains=1) AS single_strain_id,
                     count(*) FILTER (WHERE n_strains>1) AS multiple_strain_ids,
@@ -166,6 +215,18 @@ def summarize(bridge, catalog, receipt, out):
     ):
         raise ValueError("Joined categories do not reconcile")
     summary = {
+        "phase": phase,
+        "source_identity": {
+            "release_manifest_sha256": RELEASE,
+            "edge_member_sha256": MEMBER,
+            "reference_inventory_sha256": INVENTORY,
+            "catalog_readback_sha256": CATALOG_READBACK,
+            "release_rows": RELEASE_ROWS,
+            "partition_index": pin["partition_index"],
+            "partition_count": pin["partition_count"],
+            "first_row": pin["first_row"],
+            "last_row": pin["last_row"],
+        },
         "locator_sha256": manifest["sha256"],
         "catalog_sha256": checked["catalog_sha256"],
         "raw_sha256": RAW,
@@ -200,6 +261,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("bridge", "catalog", "receipt", "out"):
         parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument("--phase", choices=tuple(PHASES), required=True)
     result = summarize(**vars(parser.parse_args()))
     print(
         json.dumps(

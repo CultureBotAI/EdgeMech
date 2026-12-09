@@ -142,7 +142,8 @@ def test_reject_changed_partition_and_inconsistent_identity(tmp_path):
     assert not out.exists()
 
 
-def test_join_aggregate_preserves_missing_and_ambiguous_raw_strains(tmp_path):
+@pytest.fixture
+def join_inputs(tmp_path, monkeypatch):
     path = SCRIPT.with_name("summarize_bacdive_locator_join_20261209.py")
     module_spec = importlib.util.spec_from_file_location("release_locator_aggregate", path)
     agg = importlib.util.module_from_spec(module_spec)
@@ -172,7 +173,33 @@ def test_join_aggregate_preserves_missing_and_ambiguous_raw_strains(tmp_path):
             )
         )
     )
-    result = agg.summarize(tmp_path / "bridge", dbpath, receipt, tmp_path / "counts.json")
+    folder = tmp_path / "bridge"
+    monkeypatch.setattr(agg, "RELEASE", "a" * 64)
+    monkeypatch.setattr(agg, "MEMBER", "b" * 64)
+    monkeypatch.setattr(agg, "RELEASE_ROWS", 4)
+    monkeypatch.setattr(agg, "INVENTORY", bridge.digest(manifest))
+    monkeypatch.setattr(agg, "CATALOG", bridge.digest(dbpath))
+    monkeypatch.setattr(agg, "CATALOG_READBACK", bridge.digest(receipt))
+    monkeypatch.setitem(
+        agg.PHASES,
+        "canary",
+        dict(
+            partition_index=0,
+            partition_count=1,
+            first_row=1,
+            last_row=4,
+            parquet=bridge.digest(folder / "locators.parquet"),
+            manifests=(bridge.digest(folder / "manifest.json"),),
+        ),
+    )
+    return agg, folder, dbpath, receipt, tmp_path / "counts.json"
+
+
+def test_join_aggregate_preserves_missing_and_ambiguous_raw_strains(join_inputs):
+    agg, folder, dbpath, receipt, out = join_inputs
+    result = agg.summarize(folder, dbpath, receipt, out, "canary")
+    assert result["phase"] == "canary"
+    assert result["source_identity"]["partition_index"] == 0
     assert result["strain_ids"] == dict(
         graph_strain_ids=4, missing_ids=2, unique_record_ids=1, duplicate_record_ids=1
     )
@@ -191,3 +218,43 @@ def test_join_aggregate_preserves_missing_and_ambiguous_raw_strains(tmp_path):
         raw["distinct_doi_keys"],
         raw["distinct_bibliographic_doi_keys"],
     ) == (3, 3, 2, 1)
+
+
+def test_reject_pilot_as_full(join_inputs):
+    agg, folder, dbpath, receipt, out = join_inputs
+    with pytest.raises(ValueError, match="Unaccepted full bridge"):
+        agg.summarize(folder, dbpath, receipt, out, "full")
+    assert not out.exists()
+
+
+def test_reject_same_size_bridge_and_self_declared_hash(join_inputs):
+    agg, folder, dbpath, receipt, out = join_inputs
+    data = folder / "locators.parquet"
+    blob = bytearray(data.read_bytes())
+    blob[len(blob) // 2] ^= 1
+    data.write_bytes(blob)
+    with pytest.raises(ValueError, match="Input readback or SHA"):
+        agg.summarize(folder, dbpath, receipt, out, "canary")
+    metadata = folder / "manifest.json"
+    changed = json.loads(metadata.read_bytes())
+    changed["sha256"] = bridge.digest(data)
+    metadata.write_text(json.dumps(changed))
+    with pytest.raises(ValueError, match="Unaccepted canary bridge"):
+        agg.summarize(folder, dbpath, receipt, out, "canary")
+    assert not out.exists()
+
+
+def test_refuse_duplicate_occurrence_identity_even_with_fixture_pin(join_inputs):
+    agg, folder, dbpath, receipt, out = join_inputs
+    data = folder / "locators.parquet"
+    rows = pq.read_table(data).to_pylist()
+    rows[-1]["occurrence_id"] = rows[0]["occurrence_id"]
+    pq.write_table(pa.Table.from_pylist(rows, schema=bridge.SCHEMA), data)
+    metadata = folder / "manifest.json"
+    changed = json.loads(metadata.read_bytes())
+    changed["sha256"] = bridge.digest(data)
+    metadata.write_text(json.dumps(changed))
+    agg.PHASES["canary"].update(manifests=(bridge.digest(metadata),), parquet=bridge.digest(data))
+    with pytest.raises(ValueError, match="not one-to-one"):
+        agg.summarize(folder, dbpath, receipt, out, "canary")
+    assert not out.exists()
