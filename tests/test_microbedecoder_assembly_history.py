@@ -47,6 +47,44 @@ def test_unbound_comment_cannot_establish_historical_decision(tmp_path, modules)
         h.read_decision(p)
 
 
+def test_corrections_compare_only_generation_metadata_separately(tmp_path, monkeypatch, modules):
+    history, _ = modules
+    legacy = {"format": "legacy", "rows": [{"case_sha256": "legacy-case", "release_ordinal": 1}]}
+    history_only = {
+        "format": "history-only",
+        "rows": [{"case_sha256": "new-case", "release_ordinal": 1}],
+    }
+    normalized = {"rows": [{"release_ordinal": 1}]}
+    monkeypatch.setattr(
+        history, "CORRECTION_CONTENT", history.digest(b'{"rows":[{"release_ordinal":1}]}\n')
+    )
+    path = tmp_path / "prior.json"
+
+    def encode(record):
+        return json.dumps(record).encode()
+
+    accepted = {history.digest(encode(record)) for record in (legacy, history_only)}
+    monkeypatch.setattr(history, "CORRECTION_BASELINES", accepted)
+    for record in (legacy, history_only):
+        path.write_bytes(encode(record))
+        assert history.read_corrections(path) == (history.digest(encode(record)), normalized)
+    history_only["rows"][0]["release_ordinal"] = 2
+    path.write_bytes(encode(history_only))
+    with pytest.raises(ValueError, match="unknown #422 baseline"):
+        history.read_corrections(path)
+    accepted.add(history.digest(path.read_bytes()))
+    with pytest.raises(ValueError, match="historical baseline content"):
+        history.read_corrections(path)
+
+
+def test_provisional_case_rejects_changed_historical_receipt(tmp_path, modules):
+    _, science = modules
+    history_path = tmp_path / "history-only.json"
+    history_path.write_text('{"eligible_minimum":488}')
+    with pytest.raises(ValueError, match="unrecognized historical receipt"):
+        science.packet(tmp_path, tmp_path, tmp_path, tmp_path, tmp_path, history_path)
+
+
 @pytest.fixture
 def report():
     rows = "".join(

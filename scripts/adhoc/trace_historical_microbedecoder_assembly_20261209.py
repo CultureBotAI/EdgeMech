@@ -34,6 +34,27 @@ RAW = "0c6ff730a108720a5d6972400f2bccf2eca8621713b62736abdf5df0fb188c95"
 SOURCE = f"sha256:{RAW}#record=10902"
 GTDB_RAW = "1650d3164666e5839c20ee15d82511909a5bbd5269035a7b564b9048dd777893"
 DECISION = "5da3544e6ee7672cc7d2c7bc3ef016db48a07384e18e08d8f57bd5fb22f03fd4"
+CORRECTION_BASELINES = {
+    "dc2f299477cc46180d6c845db3c59365d92ff669f9c798b72d91f57b68781ed5",
+    "9a9b61b007188adae69090f21358173e530eb5ee86beda7ea9e9956c0873737b",
+}
+CORRECTION_CONTENT = "162b565a61e00823d01f034bd605af1df1193f6c1d5f32677596f0a80d92db4a"
+
+
+def read_corrections(path):
+    """Authenticate a published #422 generation, then compare its historical fields."""
+    data = path.read_bytes()
+    sha = digest(data)
+    require(sha in CORRECTION_BASELINES, "unknown #422 baseline")
+    historical = json.loads(data)
+    del historical["format"]
+    for row in historical["rows"]:
+        del row["case_sha256"]
+    canonical = json.dumps(historical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    require(
+        digest((canonical + "\n").encode()) == CORRECTION_CONTENT, "historical baseline content"
+    )
+    return sha, historical
 
 
 def read_decision(path):
@@ -78,8 +99,12 @@ def members(asset, keys):
     return {k: one(v) for k, v in found.items()}
 
 
-def main(kg, evidence, decision_file, output):
+def main(kg, evidence, decision_file, output, corrections=None):
     pins = {}
+    corrections = (
+        corrections or evidence / "alpha-glucosidase-7526/history-alone/two-case-historical.json"
+    )
+    pins["two_september_corrections"], subs = read_corrections(corrections)
 
     def asset(role, path, sha):
         pins[role] = sha
@@ -298,14 +323,12 @@ def main(kg, evidence, decision_file, output):
         for r in taxonomy["rows"]
         if r["individual_producer_review"] is not None
     ]
-    subs = load(
-        "two_september_corrections",
-        evidence / "alpha-glucosidase-7526/two-case-precutoff-history-v1.json",
-        "9a9b61b007188adae69090f21358173e530eb5ee86beda7ea9e9956c0873737b",
-    )
     two = [(r["release_ordinal"], r["release_occurrence_id"]) for r in subs["rows"]]
     require(
         [len(older), len(ten), len(two)] == [600, 10, 2]
+        and subs["cutoff"] == previous["cutoff"]
+        and subs["manifest_sha256"] == MANIFEST
+        and subs["edge_member_sha256"] == pins["edge_member"]
         and not any(n == original or rid == oid(PAIR) for n, rid in older + ten + two),
         "historical overlap",
     )
@@ -314,9 +337,9 @@ def main(kg, evidence, decision_file, output):
         {
             "format": "edgemech-historical-assembly-retention/v1",
             "cutoff": previous["cutoff"],
-            "prior_eligible_minimum": 487,
+            "prior_eligible_minimum": subs["eligible_historical_minimum"],
             "increment": 1,
-            "eligible_minimum": 488,
+            "eligible_minimum": subs["eligible_historical_minimum"] + 1,
             "original": {
                 "ordinal": original,
                 "occurrence_id": oid(PAIR),
@@ -376,5 +399,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("kg", "evidence", "decision-file", "output"):
         p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument(
+        "--corrections", type=Path, help="Authenticated #422 baseline (defaults to history-only)."
+    )
     args = p.parse_args()
-    main(args.kg, args.evidence, args.decision_file, args.output)
+    main(args.kg, args.evidence, args.decision_file, args.output, args.corrections)

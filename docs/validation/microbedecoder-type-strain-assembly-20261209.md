@@ -19,15 +19,23 @@ The retained October 18 canonical build contains one edge for the exact endpoint
 
 ## Replay
 
-Use the EdgeMech environment and the private frozen inputs. `KG` is the retained KG checkout with its September merge and source archives. `EVIDENCE` holds the prior history/eligibility files. `SOURCES` holds the original OAI-PMH XML, NCBI metadata reports and October scan receipt. The original CC BY 4.0 PMC OAI response SHA-256 is `9fd5b3c34f040101e6323dcf557eb0c838141687ccb8924b279560e931cb9151`. The OAI response timestamp can change on retrieval; the verifier uses the saved original bytes.
+Use the EdgeMech environment and the private frozen inputs. `KG` is the retained KG checkout with its September merge and source archives. The historical replay needs the public decision, frozen KG and four historical inputs under `EVIDENCE`: the selected scope, four-inventory index, October named taxonomy rows and the history-only 487 baseline from #422.
 
 ```sh
 gh api repos/Knowledge-Graph-Hub/kg-microbe/issues/comments/5885443456 > "$SOURCES/public-decision.json"
 python scripts/adhoc/trace_historical_microbedecoder_assembly_20261209.py \
-  --kg "$KG" --evidence "$EVIDENCE" --decision-file "$SOURCES/public-decision.json" --output "$SOURCES/history.json"
-python scripts/adhoc/assess_microbedecoder_assembly_8143194_20261209.py \
-  --graph "$KG/data/merged/20260929" --model "$BIOLINK_442" --sources "$SOURCES" \
-  --bibliography "$STRAIN_ROUTE" --october "$OCTOBER_EXTRACT" --output "$SOURCES/provisional.json"
+  --kg "$KG" --evidence "$EVIDENCE" --decision-file "$SOURCES/public-decision.json" --output "$SOURCES/history-only.json"
 ```
 
-The historical and provisional receipts have distinct SHA-256 values, respectively `94e34c58c5f66864a9673cac9fb6b784baf78d139503f5035b90c0b46adf250b` and `101dc20e308412e19806910172527423824f27bce7956e2d742dc9c674e26739`. Their individual outputs and scientific source texts stay in the private evidence directory.
+The history-only baseline is `alpha-glucosidase-7526/history-alone/two-case-historical.json` under `EVIDENCE`. Its receipt for the new minimum of 488 has SHA-256 `5aa2b18e65eb4c16a36a5ce58db1bb9e68d168620346db458f1c0226d7f19abb`. To reproduce the earlier receipt, pass the original #422 overlay with `--corrections`. Both input generations must match their registered SHA-256 and the same historical content. They differ in their format and the hashes identifying individual case packets. [Historical baseline](https://github.com/CultureBotAI/EdgeMech/pull/422)
+
+The separate December assessment uses the original CC BY 4.0 PMC OAI response, NCBI metadata reports, the BacDive citation-route receipt and the October graph scan. The OAI response timestamp can change on retrieval. The retained XML SHA-256 is `9fd5b3c34f040101e6323dcf557eb0c838141687ccb8924b279560e931cb9151`. [BacDive citation route](https://github.com/CultureBotAI/EdgeMech/pull/424)
+
+```sh
+python scripts/adhoc/assess_microbedecoder_assembly_8143194_20261209.py \
+  --graph "$KG/data/merged/20260929" --model "$BIOLINK_442" --sources "$SOURCES" \
+  --bibliography "$STRAIN_ROUTE" --october "$OCTOBER_EXTRACT" \
+  --history "$SOURCES/history-only.json" --output "$SOURCES/provisional-independent-history.json"
+```
+
+The provisional receipt from the history-only path has SHA-256 `9af63f4e574404db4e833a1282181ccbdb9f9d3a0744c51f07bc8c6f9655f0d8`. For the earlier input generation the historical and provisional hashes are `94e34c58c5f66864a9673cac9fb6b784baf78d139503f5035b90c0b46adf250b` and `101dc20e308412e19806910172527423824f27bce7956e2d742dc9c674e26739`. Both paths preserve the same evidence, counts, six categories and zero credits. Each output records the digest of the historical predecessor actually supplied. Individual receipts and original sources are kept in the private evidence directory.

@@ -12,9 +12,19 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
-from trace_bacdive_corrected_enzyme_substrates_20261209 import MANIFEST, Pinned, one, require, save
+from trace_bacdive_corrected_enzyme_substrates_20261209 import (
+    MANIFEST,
+    Pinned,
+    digest,
+    one,
+    require,
+    save,
+)
 
-HISTORY = "94e34c58c5f66864a9673cac9fb6b784baf78d139503f5035b90c0b46adf250b"
+HISTORY_RECEIPTS = {
+    "5aa2b18e65eb4c16a36a5ce58db1bb9e68d168620346db458f1c0226d7f19abb",
+    "94e34c58c5f66864a9673cac9fb6b784baf78d139503f5035b90c0b46adf250b",
+}
 PAPER = "9fd5b3c34f040101e6323dcf557eb0c838141687ccb8924b279560e931cb9151"
 REPORT = "a77310952344de9681932b657cce878205ba3941d599d8382057393f82c64b3e"
 DATASETS = "f479cd2d08e73ea5aba5f93efb8ac7644dd2e12dd6af2c3e8e33a34e875fae42"
@@ -129,14 +139,17 @@ def assembly_evidence(report, dataset):
     }
 
 
-def packet(graph, model_path, sources, bibliography, october):
+def packet(graph, model_path, sources, bibliography, october, history_path=None):
     pins = {}
 
     def asset(role, path, sha):
         pins[role] = sha
         return Pinned(path, sha)
 
-    h = json.loads(asset("historical_receipt", sources / "history.json", HISTORY).read_bytes())
+    history_bytes = (history_path or sources / "history.json").read_bytes()
+    pins["historical_receipt"] = digest(history_bytes)
+    require(pins["historical_receipt"] in HISTORY_RECEIPTS, "unrecognized historical receipt")
+    h = json.loads(history_bytes)
     require(
         h["original"]["occurrence_id"] == OID
         and h["original"]["assertion"] == [TAXON, "biolink:close_match", ASSEMBLY]
@@ -354,5 +367,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("graph", "model", "sources", "bibliography", "october", "output"):
         p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument(
+        "--history", type=Path, help="Historical receipt if different from SOURCES/history.json"
+    )
     a = p.parse_args()
-    save(a.output, packet(a.graph, a.model, a.sources, a.bibliography, a.october))
+    save(a.output, packet(a.graph, a.model, a.sources, a.bibliography, a.october, a.history))
