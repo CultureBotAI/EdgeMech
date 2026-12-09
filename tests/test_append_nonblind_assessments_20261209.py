@@ -32,6 +32,7 @@ def entry(root):
         "occurrence_id": "urn:kg-microbe:occurrence:v1:" + "a" * 64,
         "row_sha256": "d" * 64,
         "origin": "M1",
+        "author": "original assessor",
         "review_mode": "individual nonblind assessment",
         "formal_scientific_credit": 0,
         "calibration_credit": 0,
@@ -144,17 +145,35 @@ def test_independent_m1_proof_requires_same_original_and_exact_source(append, tm
     }
     descriptor["independent_readback"] = stored(tmp_path, "approval.json", approval)
     assert append.source_decision(tmp_path, descriptor)[1] == axes
+    descriptor["independent_readback"] = stored(
+        tmp_path, "self.json", approval | {"independent_reviewer": "  ORIGINAL   ASSESSOR  "}
+    )
+    with pytest.raises(ValueError, match="distinct from its source author"):
+        append.source_decision(tmp_path, descriptor)
     descriptor["independent_readback"] = stored(tmp_path, "other.json", approval | {"ordinal": 13})
     with pytest.raises(ValueError, match="structured approval"):
         append.source_decision(tmp_path, descriptor)
 
 
 @pytest.mark.parametrize(
-    "error", ["wrong_scope", "wrong_row", "other_paragraph", "missing_hash", "pending"]
+    "error",
+    [
+        "wrong_scope",
+        "wrong_row",
+        "other_paragraph",
+        "missing_hash",
+        "pending",
+        "foreign_assessment",
+        "foreign_receipt",
+        "different_writer",
+        "self_review",
+    ],
 )
 def test_pending_or_unrelated_checkpoint_cannot_approve_case(append, tmp_path, error):
     descriptor, row, _ = entry(tmp_path)
-    row.update(blind_input=False, canonical_save=False, owner="worker")
+    row.update(origin="M5", blind_input=False, canonical_save=False, owner="worker")
+    if error == "foreign_assessment":
+        row["origin"] = "M1"
     row["axes"] = {
         k.replace("_node", ""): {
             "category": v["category"],
@@ -170,7 +189,8 @@ def test_pending_or_unrelated_checkpoint_cannot_approve_case(append, tmp_path, e
         {
             "original_ordinal": 12,
             "occurrence_id": row["occurrence_id"],
-            "owner": "worker",
+            "owner": "other worker" if error == "different_writer" else "worker",
+            "origin": "M1" if error == "foreign_receipt" else "M5",
             "blind_input": False,
             "canonical_save": False,
             "credits": {"formal_scientific": 0, "calibration": 0, "production": 0},
@@ -195,7 +215,31 @@ def test_pending_or_unrelated_checkpoint_cannot_approve_case(append, tmp_path, e
             "review_sha256": review,
         },
     )
+    if error in {"foreign_assessment", "foreign_receipt", "different_writer"}:
+        with pytest.raises(ValueError, match="origin|identity or role"):
+            append.source_decision(tmp_path, descriptor)
+        return
     assert append.source_decision(tmp_path, descriptor)[0] == row["row_sha256"]
+    if error == "self_review":
+        proof = {
+            "format": "edgemech-independent-nonblind-acceptance/v1",
+            "ordinal": 12,
+            "occurrence_id": row["occurrence_id"],
+            "verdict": "PASS",
+            "role": descriptor["role"],
+            "readback_sha256": receipt["sha256"],
+            "independent_review_sha256": review,
+            "assessment_sha256": source["sha256"],
+            "independent_reviewer": "second reviewer",
+        }
+        descriptor["native"]["approval"] = stored(tmp_path, "independent.json", proof)
+        assert append.source_decision(tmp_path, descriptor)[0] == row["row_sha256"]
+        descriptor["native"]["approval"] = stored(
+            tmp_path, "self.json", proof | {"independent_reviewer": " WORKER "}
+        )
+        with pytest.raises(ValueError, match="distinct from its source author"):
+            append.source_decision(tmp_path, descriptor)
+        return
     if error == "wrong_scope":
         text = text.replace("six axes/source/model/readback", "source acquisition")
     elif error == "wrong_row":

@@ -64,6 +64,14 @@ def source_id(doc):
     return core.identify({"ordinal": ordinal, "occurrence_id": doc["occurrence_id"]})
 
 
+def author_ids(row):
+    return {
+        " ".join(value.split()).casefold()
+        for key in ("owner", "author")
+        if isinstance(value := row.get(key), str) and value.strip()
+    }
+
+
 def independent_pass(text, row, entry, native=None):
     """Verify an explicit structured pass or one of the two archived approval formats."""
     n, identifier = source_id(row)
@@ -74,13 +82,21 @@ def independent_pass(text, row, entry, native=None):
         )
     if text.lstrip().startswith("{"):
         attestation = json.loads(text)
+        authors = author_ids(row)
+        reviewer = attestation.get("independent_reviewer")
+        core.require(
+            authors
+            and isinstance(reviewer, str)
+            and reviewer.strip()
+            and " ".join(reviewer.split()).casefold() not in authors,
+            "Structured acceptance requires an independent reviewer distinct from its source author",
+        )
         core.require(
             attestation["format"] == "edgemech-independent-nonblind-acceptance/v1"
             and attestation["verdict"] == "PASS"
             and source_id(attestation) == (n, identifier)
             and attestation["assessment_sha256"] == digest
             and attestation["role"] == entry["role"]
-            and bool(attestation["independent_reviewer"].strip())
             and (
                 native is None
                 or (
@@ -127,6 +143,9 @@ def verify_native(root, entry, row, data):
     core.require(
         row["blind_input"] is False
         and row["canonical_save"] is False
+        and all("origin" not in record or record["origin"] == "M5" for record in (row, readback))
+        and isinstance(readback.get("owner"), str)
+        and " ".join(readback["owner"].split()).casefold() in author_ids(row)
         and source_id(readback) == source_id(row),
         "M5 source/readback identity or role differs",
     )
@@ -176,6 +195,10 @@ def source_decision(root, entry):
     data = checked_file(root, entry["source"])
     doc = json.loads(data)
     row = core.at_pointer(doc, entry["case_pointer"])
+    core.require(
+        "origin" not in doc or doc["origin"] == ("M5" if native else "M1"),
+        "Declared source origin contradicts the assessment role",
+    )
     core.require(source_id(row) == core.identify(entry), "Manifest and source identity disagree")
     initial.zero_credits(row, "formal_scientific_credit")
     declared = row.get("supersedes_sha256", row.get("predecessor_sha256"))
