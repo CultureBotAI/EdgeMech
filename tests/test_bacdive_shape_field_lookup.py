@@ -160,3 +160,17 @@ def test_offset_cardinality_order_and_integer_identity():
             lookup.offsets(invalid, 1)
     with pytest.raises(ValueError):
         lookup.offsets(one, 2)
+
+
+def test_private_idempotent_publication(tmp_path):
+    output = tmp_path / "private" / "proof.json"
+    lookup.save_once(output, b"first")
+    assert output.stat().st_mode & 0o777 == 0o600
+    lookup.save_once(output, b"first")
+    with pytest.raises(ValueError):
+        lookup.save_once(output, b"replacement")
+    assert output.read_bytes() == b"first"
+    alias = output.parent / "alias.json"
+    alias.symlink_to(output)
+    with pytest.raises(ValueError):
+        lookup.save_once(alias, b"first")

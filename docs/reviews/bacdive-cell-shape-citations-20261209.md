@@ -24,7 +24,7 @@ The [September build verification](https://github.com/CultureBotAI/EdgeMech/pull
 
 Set `FIELD_INVENTORY` to the directory containing the verified full `summary.json` and `occurrences.jsonl`, and `BUILD_RECEIPT` to the full `whole-file.json`. Use the EdgeMech Python environment and choose a private output path. The expected occurrence ID is optional.
 
-The existing M5 registration places both sources under `~/agent-work/EdgeMech/doi-and-scope-20261209/`. The inventory directory is `bacdive-shape-field-m5-v2/` and the build receipt is `m5-historical-source-and-shape-20261209/whole-file.json`. Use a checkout containing the reader.
+The existing M5 registration places both sources under `~/agent-work/EdgeMech/doi-and-scope-20261209/`. The inventory directory is `bacdive-shape-field-m5-v2/` and the build receipt is `m5-historical-source-and-shape-20261209/whole-file.json`. The reader can also run as a single copied script using a Python environment containing the pinned CLAW `kg_microbe_curation.identity` module. Its other imports are from the standard library.
 
 ```sh
 python scripts/adhoc/lookup_bacdive_shape_field_evidence_20261209.py \
@@ -37,6 +37,8 @@ python scripts/adhoc/lookup_bacdive_shape_field_evidence_20261209.py \
 For repeated lookups from Python, instantiate `ShapeEvidence(inventory_directory, build_receipt)` with two paths and call `.lookup(ordinal, expected_occurrence_id)`. The reader authenticates the 18,659,935-byte JSONL once and indexes the offsets in memory. It reads the selected row from those verified bytes and preserves an empty observation list for each of the eleven held rows. The output covers matched structured fields and their references. Graph publication literals, unlinked strain bibliography and keyword evidence belong to their separate sources. A curator still needs the paper and its claim-matched passage to assess support.
 
 The saved result for control 4,421,356 matched its independent raw-field and producer readback. Its SHA-256 is `fd1915f2acfff21ee86330dd2ea84d9c8231c1f64c97392976fb2c1f0f522e88`. The subsequent lookup for 3,442,723 matched its saved occurrence and its primary DOI, with SHA-256 `aaa4c845fd310b52f5c28246c1f6da8e5a346636c437976b3b9c6abb7d5bf620`. Both outputs carry zero review credits. [Second occurrence](https://github.com/CultureBotAI/EdgeMech/pull/408)
+
+The single-file reader also reopened occurrence 3,225,222. Two morphology objects share its shape value. The first points to reference 23233, which carries DOI `10.1099/ijs.0.02064-0`. The second points to reference 118210, whose saved entry contains no typed DOI. The private receipt preserving both owners has SHA-256 `35ddb325ad48efe36fc81a945103358f515b8bc8d7cd0ea2c7add1eac3aa9db4`.
 
 ## Review order on M5
 

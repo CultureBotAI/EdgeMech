@@ -5,12 +5,14 @@ build receipt. Output is one private evidence packet. No assessment categories a
 """
 
 import argparse
+import hashlib
 import io
 import json
+import os
+import tempfile
 from pathlib import Path
 
 from kg_microbe_curation.identity import occurrence_id
-from prepare_bacdive_citation_20261208 import digest, encoded, save_once
 
 SUMMARY = "b9178a0aab0164714b4b8a007f2218189bd42fff693e9cffbb402162f6fb07e7"
 ROWS = "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514"
@@ -21,6 +23,30 @@ MEMBER = "merged-kg_edges.tsv"
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode()
+
+
+def save_once(path, data):
+    """Publish a complete private file; an identical existing receipt can be reopened."""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent) as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+        try:
+            os.link(handle.name, path)
+        except FileExistsError:
+            require(
+                not path.is_symlink() and path.is_file() and path.read_bytes() == data,
+                "Existing output differs or is not a regular file",
+            )
 
 
 def checked(path, pin):
