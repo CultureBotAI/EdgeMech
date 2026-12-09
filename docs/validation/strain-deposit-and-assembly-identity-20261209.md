@@ -37,3 +37,20 @@ The Yang paper appears in the raw bibliography of BacDive 10501. The two assembl
 | 7,750,710 | `2c0fd1001e6c869a70188aa2b59fb1ba9d28ff19cc0693778272993fedfbe2bd` |
 
 M1 reopened the primary PDF, the indexed abstract and both selected assembly records from local storage. The library registered all four locally. The transfer attempts returned exit 2, with Drive publication pending. The September release manifest SHA-256 was `f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2`.
+
+## Verify the public DOI appendix
+
+Use the original raw BacDive JSON, the frozen DOI catalogue and the three private assessments listed above. The exporter validates the bytes and checks the release occurrence and BacDive record identity in each assessment. The following commands run the one-case check and then compare the full replay against the published TSV. Use a private scratch directory for the outputs.
+
+```sh
+set -eu
+exporter=scripts/adhoc/export_identity_assessment_dois_20261209.py
+"$EDGE_PYTHON" "$exporter" --phase canary --raw "$BACDIVE_RAW" --catalog "$CATALOG" \
+  --assessment "$ASSESSMENT_3076423" > "$PRIVATE/first.tsv"
+test "$(shasum -a 256 "$PRIVATE/first.tsv" | cut -d ' ' -f 1)" = \
+  6c115647e5705e3f32b444f2ef2422ef2c5c790c28962706e9ae483b765b31a3
+"$EDGE_PYTHON" "$exporter" --phase full --raw "$BACDIVE_RAW" --catalog "$CATALOG" \
+  --assessment "$ASSESSMENT_3076423" --assessment "$ASSESSMENT_7682713" \
+  --assessment "$ASSESSMENT_7750710" > "$PRIVATE/all.tsv"
+cmp "$PRIVATE/all.tsv" docs/validation/strain-deposit-and-assembly-identity-dois-20261209.tsv
+```
