@@ -22,6 +22,14 @@ The assembly subjects are OrganismTaxon nodes and their objects are Genome nodes
 
 In the retained October 18 graph the two cases have the directional `assembly → biolink:in_taxon → taxon` edge with `RO:0002162`. Original native rows 15,348 and 15,362 survive on October edge ordinals 16,896,827 and 16,094,543, respectively. The October comparison verifies the correction in that specific artifact. Public release verification is tracked separately. [Original graph comparison](https://github.com/CultureBotAI/EdgeMech/pull/435) · [Upstream correction](https://github.com/Knowledge-Graph-Hub/kg-microbe/issues/1433)
 
+The two assessed native CSV records also carry a contradictory `NCBI_Species` value. The same problem occurs on the separately reviewed edge 7,961,832. The frozen source ID, versioned assembly, strain evidence and produced predicate are traceable. The source-fidelity judgments above apply to those fields. The literal species-name values below are **contradicted** by the corresponding NCBI assembly records. Use the verified assembly and strain evidence for the organism assessment. [Source discrepancy #467](https://github.com/CultureBotAI/EdgeMech/issues/467) · [Separate third assembly case](https://github.com/CultureBotAI/EdgeMech/pull/465)
+
+| Original edge | Native record | Literal `NCBI_Species` | Organism on the same assembly or its verified versioned partner |
+| ---: | ---: | --- | --- |
+| 7,682,713 | 15,348 | *Peribacillus simplex* | *Xanthomonas boreopolis* |
+| 7,750,710 | 15,362 | *Chlamydia trachomatis* | *Afipia carboxydohydrogena* |
+| 7,961,832 | 20,503 | *Salmonella enterica* | *Affinundibacterium amnicola* |
+
 | Original ordinal | BacDive ID | Raw array index | Bibliography DOI mentions | Reference DOI mentions | Record-version DOI mentions |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 3,076,423 | 10501 | 10463 | 5 | 5 | 1 |
@@ -53,4 +61,20 @@ test "$(shasum -a 256 "$PRIVATE/first.tsv" | cut -d ' ' -f 1)" = \
   --assessment "$ASSESSMENT_3076423" --assessment "$ASSESSMENT_7682713" \
   --assessment "$ASSESSMENT_7750710" > "$PRIVATE/all.tsv"
 cmp "$PRIVATE/all.tsv" docs/validation/strain-deposit-and-assembly-identity-dois-20261209.tsv
+```
+
+To reproduce the source-label comparison, use the original CSV and the three original NCBI Datasets responses keyed by the assembly accessions. The checker verifies each input hash and checks the native assembly against the accession or explicit GenBank partner in the same registry record.
+
+```sh
+set -eu
+checker=scripts/adhoc/check_native_assembly_species_fields_20261209.py
+"$EDGE_PYTHON" "$checker" --phase canary --csv "$NATIVE_CSV" \
+  --registry "$NCBI_014654535_1" > "$PRIVATE/label-canary.tsv"
+test "$(shasum -a 256 "$PRIVATE/label-canary.tsv" | cut -d ' ' -f 1)" = \
+  ea0639f526fc5457c5226cdb6060ad3c7c5e2580c2cdcc4d26a9fc6577fd5a8c
+"$EDGE_PYTHON" "$checker" --phase full --csv "$NATIVE_CSV" \
+  --registry "$NCBI_014654535_1" --registry "$NCBI_039539845_1" \
+  --registry "$NCBI_014284275_1" > "$PRIVATE/labels.tsv"
+test "$(shasum -a 256 "$PRIVATE/labels.tsv" | cut -d ' ' -f 1)" = \
+  be11fb06ae4b005fe18c869edc143df63065a21a0f090f43d7f52591e8496668
 ```
