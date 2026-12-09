@@ -55,7 +55,11 @@ def id_disposition(cell):
 
 def plan(args, *, on_candidate=None):
     canary_ordinal = getattr(args, "canary_ordinal", ORDINAL)
-    canary_sources = {ORDINAL: (10902, str(BACDIVE_ID)), 16788016: (1084, "411")}
+    canary_sources = {
+        ORDINAL: (10902, str(BACDIVE_ID)),
+        16788016: (1084, "411"),
+        7702178: (339, "13192"),
+    }
     source = source_fields(args.microbedecoder)
     policy = json.loads(checked(args.join_policy, POLICY))
     if policy["source_sha256"] != CSV_SHA or policy["source_records"] != len(source):

@@ -29,6 +29,12 @@ from verify_bacdive_citation_sidecars_20261208 import iter_records, nested_entri
 TYPED_SOURCE_ROLES = {"reference_doi", "bibliography_doi"}
 STRAININFO_DATASET = re.compile(r"10\.60712/si-id[0-9]+\.[0-9]+")
 FR12_ORDINAL = 16788016
+NRRL_ORDINAL = 7702178
+NRRL_ROW_SHA = "9a0838d06c78f0ea383211c8fae35bd46eb506a7b366020bebfd3a3d25c43a8d"
+NRRL_DEPOSITS = {
+    13191: {"DSM 40103", "JCM 4014", "NBRC 13344", "NRRL B-2194"},
+    13192: {"DSM 43889", "JCM 6095", "NBRC 14455", "NRRL B-16252"},
+}
 
 
 def tokens(value, delimiter):
@@ -124,12 +130,58 @@ def fr12_correction(seen, native_strain, witnesses):
     }
 
 
+def verify_nrrl_source(ordinal, row_sha, native_row, lpsn, assembly, reported_id, strain):
+    """Keep the correction confined to the reviewed source and original occurrence."""
+    if (ordinal, row_sha, native_row, lpsn, assembly, reported_id) != (
+        NRRL_ORDINAL,
+        NRRL_ROW_SHA,
+        339,
+        "17238",
+        "GCF_000718005.1",
+        13192,
+    ):
+        raise ValueError("The reviewed NRRL source occurrence differs")
+    deposits = tokens(strain, ";")
+    if not NRRL_DEPOSITS[13191] <= deposits or deposits & NRRL_DEPOSITS[13192]:
+        raise ValueError("The named NRRL source deposits differ")
+
+
+def nrrl_identity(raw, index):
+    """Reopen the distinct deposits on the two frozen raw records of the synonymized species."""
+    identifier = raw["General"]["BacDive-ID"]
+    # Search for both identifier groups to catch a record claiming the conflicting deposits.
+    both = NRRL_DEPOSITS[13191] | NRRL_DEPOSITS[13192]
+    witness = strain_context(raw, index, "GCF_000718005.1", ";".join(sorted(both)))
+    if set(witness["shared_deposit_tokens"]) != NRRL_DEPOSITS[identifier]:
+        raise ValueError("The raw NRRL, DSM, JCM or NBRC deposit identity differs")
+    return witness
+
+
+def nrrl_correction(seen, witnesses):
+    if (seen.get(13191), seen.get(13192)) != ([12948], [12956]) or set(witnesses) != {13191, 13192}:
+        raise ValueError("Expected separate, unique raw records for the two reviewed NRRL strains")
+    return {
+        "reported_join": "contradicted",
+        "corrected_bacdive_id": 13191,
+        "reported_record_identity": witnesses[13192],
+        "corrected_record_identity": witnesses[13191],
+        "independent_article_doi": "10.1099/ijsem.0.005075",
+        "independent_article_extent": "p. 10, distinct type-strain deposits of heterotypic synonyms",
+        "assembly_report_url": "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/GCF_000718005.1/dataset_report",
+        "reviewed_assembly_report_sha256": "1ed6e13f0b99750bc302950f182922c20b3c0375071b94e4182d415ed680a4b0",
+        "assembly_strain": "NRRL B-2194",
+        "biosample": "SAMN02645219",
+    }
+
+
 def inventory(args):
     grouped = defaultdict(list)
     native_strains = {}
 
     def collect(ordinal, source_bytes, native_row, lpsn, assembly, bacdive_id, strain):
         row_sha = digest(source_bytes)
+        if ordinal == NRRL_ORDINAL:
+            verify_nrrl_source(ordinal, row_sha, native_row, lpsn, assembly, bacdive_id, strain)
         grouped[bacdive_id].append(
             {
                 "ordinal": ordinal,
@@ -167,6 +219,11 @@ def inventory(args):
     source_records, seen = {}, defaultdict(list)
     fr12 = next((r for r in grouped.get(411, []) if r["ordinal"] == FR12_ORDINAL), None)
     checked_ids = set(grouped)
+    nrrl = next((r for r in grouped.get(13192, []) if r["ordinal"] == NRRL_ORDINAL), None)
+    if getattr(args, "phase", None) == "full" and nrrl is None:
+        raise ValueError("Full cohort lacks the reviewed NRRL source occurrence")
+    if nrrl is not None:
+        checked_ids.add(13191)
     if fr12 is not None:
         if (fr12["lpsn"], fr12["native_row"], fr12["assembly"]) != (
             "8392",
@@ -176,6 +233,7 @@ def inventory(args):
             raise ValueError("FR-12 occurrence no longer matches its documented source")
         checked_ids.add(408)
     identity_witnesses = {}
+    nrrl_witnesses = {}
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(checked(args.catalog, CATALOG))
         db.execute("PRAGMA query_only=ON")
@@ -191,6 +249,8 @@ def inventory(args):
                 continue
             seen[bacdive_id].append(index)
             source_records[index] = record_witness(db, index, raw, exceptions[index, bacdive_id])
+            if nrrl is not None and bacdive_id in NRRL_DEPOSITS:
+                nrrl_witnesses[bacdive_id] = nrrl_identity(raw, index)
             if fr12 is not None and bacdive_id in {408, 411}:
                 identity_witnesses[bacdive_id] = verify_frozen_strain_identity(
                     raw, index, fr12["assembly"]
@@ -234,6 +294,11 @@ def inventory(args):
                     seen, native_strains[1084], identity_witnesses
                 )
                 counts["reviewed_strain_corrections"] += 1
+            elif row is nrrl:
+                row["strain_link_review"] = nrrl_correction(seen, nrrl_witnesses)
+                citation_indices = seen[13191]
+                row["citation_record_basis"] = "reviewed_strain_correction"
+                counts["reviewed_strain_corrections"] += 1
             row["citation_record_indices"] = citation_indices
             used_citation_records.update(citation_indices)
             rows.append(row)
@@ -261,7 +326,7 @@ def inventory(args):
         if m["role"] in TYPED_SOURCE_ROLES
     }
     return {
-        "format": "edgemech-microbedecoder-assembly-record-dois/v2",
+        "format": "edgemech-microbedecoder-assembly-record-dois/v3",
         "cohort": cohort,
         "raw_sha256": RAW,
         "catalog_sha256": CATALOG,
@@ -310,7 +375,7 @@ if __name__ == "__main__":
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--phase", choices=("canary", "full"), required=True)
     parser.add_argument(
-        "--canary-ordinal", type=int, choices=(8143194, FR12_ORDINAL), default=8143194
+        "--canary-ordinal", type=int, choices=(8143194, FR12_ORDINAL, NRRL_ORDINAL), default=8143194
     )
     args = parser.parse_args()
     result = inventory(args)
