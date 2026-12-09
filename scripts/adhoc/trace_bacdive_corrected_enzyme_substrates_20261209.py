@@ -82,7 +82,7 @@ class Inputs:
     kg: Path
     archive: Path
     evidence: Path
-    scientific: Path
+    scientific: Path | None = None
 
     def asset(self, path, sha, sources):
         # The archive and science directories may be nested under the other two.
@@ -92,7 +92,7 @@ class Inputs:
             ("evidence", self.evidence),
             ("kg", self.kg),
         ):
-            if path.is_relative_to(root):
+            if root is not None and path.is_relative_to(root):
                 role = f"{label}/{path.relative_to(root).as_posix()}"
                 require(role not in sources or sources[role] == sha, "conflicting source role")
                 sources[role] = sha
@@ -475,17 +475,27 @@ def save(path, payload):
     print(path, digest(data))
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ordinal", type=int, choices=CASES)
     parser.add_argument("output", type=Path)
-    for option in ("kg", "archive", "evidence", "scientific"):
+    for option in ("kg", "archive", "evidence"):
         parser.add_argument("--" + option, type=Path, required=True)
-    args = parser.parse_args()
+    parser.add_argument(
+        "--scientific", type=Path, help="Also reopen the later private 7526 assessment"
+    )
+    args = parser.parse_args(argv)
     inputs = Inputs(
-        *(getattr(args, k).resolve() for k in ("kg", "archive", "evidence", "scientific"))
+        args.kg.resolve(),
+        args.archive.resolve(),
+        args.evidence.resolve(),
+        args.scientific.resolve() if args.scientific else None,
     )
     packet = historical(args.ordinal, inputs)
-    if args.ordinal == 7526:
+    if args.ordinal == 7526 and inputs.scientific is not None:
         scientific(packet, inputs)
     save(args.output, packet)
+
+
+if __name__ == "__main__":
+    main()

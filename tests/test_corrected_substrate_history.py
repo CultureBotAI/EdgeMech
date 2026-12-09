@@ -77,10 +77,39 @@ def test_output_failure_cannot_leave_a_partial_destination(tmp_path, trace, monk
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("kind", ["original", "portable"])
+@pytest.mark.parametrize("kind", ["original", "portable", "historical"])
 def test_both_generations_reject_unpinned_case_bytes(tmp_path, trace, kind):
     summary = importlib.import_module("summarize_bacdive_corrected_enzyme_history_20261209")
     path = tmp_path / "case.json"
     path.write_bytes(b'{"sample":"dummy"}')
     with pytest.raises(ValueError):
         summary.summarize([path, path], kind)
+
+
+def test_normal_cli_historical_control_needs_no_scientific_input(trace, tmp_path, monkeypatch):
+    def history(ordinal, inputs):
+        assert ordinal == 7526
+        assert inputs.scientific is None
+        sources = {}
+        inputs.asset(inputs.evidence / "past.json", "a" * 64, sources)
+        return {"ordinal": ordinal, "sources": list(sources)}
+
+    monkeypatch.setattr(trace, "historical", history)
+    monkeypatch.setattr(trace, "scientific", lambda *_: pytest.fail("post-cutoff source opened"))
+    output = tmp_path / "history.json"
+    trace.main(
+        [
+            "7526",
+            str(output),
+            "--kg",
+            str(tmp_path / "kg"),
+            "--archive",
+            str(tmp_path / "archive"),
+            "--evidence",
+            str(tmp_path / "evidence"),
+        ]
+    )
+    assert trace.json.loads(output.read_bytes()) == {
+        "ordinal": 7526,
+        "sources": ["evidence/past.json"],
+    }

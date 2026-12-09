@@ -19,6 +19,10 @@ VERSIONS = {
         "3cdc3ea717df9417716003ca4d1efde747178960738352593b1d3ea58a1cc388",
         "9b7bef9e9f97eddb39933458c66ae997ab1631a348fef20b54235be506f6f3d6",
     ),
+    "historical": (
+        "6c089fd2d96bc47ca5b71bd90d1b73169679c47b75fbe4f445fec8e67740534a",
+        "9b7bef9e9f97eddb39933458c66ae997ab1631a348fef20b54235be506f6f3d6",
+    ),
 }
 
 
@@ -59,7 +63,7 @@ def summarize(paths, generation):
         raise ValueError("original release ordinals")
     return {
         "format": "edgemech-finite-historical-corrections/"
-        + ("v1" if generation == "original" else "v2"),
+        + {"original": "v1", "portable": "v2", "historical": "history-only-v1"}[generation],
         "manifest_sha256": MANIFEST,
         "edge_member_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
         "cutoff": "2026-11-20T05:26:45Z",
