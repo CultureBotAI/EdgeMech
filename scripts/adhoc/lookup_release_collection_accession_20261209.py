@@ -16,12 +16,12 @@ from lookup_release_bacdive_citations_20261209 import open_lookup, record_citati
 from prepare_bacdive_citation_20261208 import save_once
 from verify_bacdive_citation_sidecars_20261208 import accession_slug, iter_records, raw_accessions
 
-# Only collection + integer forms encode reversibly under the producer's space-to-hyphen rule.
 ACCESSION = re.compile(r"[A-Z][A-Z0-9]* [1-9][0-9]*", re.ASCII)
+REMOVE_PUNCTUATION = str.maketrans("", "", '()"')
 
 
 def graph_endpoints(reader, ordinal, accession):
-    if not ACCESSION.fullmatch(accession):
+    if not ACCESSION.fullmatch(accession) or len(accession) <= 3:
         raise ValueError("Expected one exact collection accession with a positive integer number")
     curie = "kgmicrobe.strain:" + accession_slug(accession)
     shard = bisect_left(reader.ends, ordinal)
@@ -35,14 +35,15 @@ def graph_endpoints(reader, ordinal, accession):
     return curie, matches
 
 
-def matches(field, accession):
-    """Preserve token indices and Unicode character offsets in the original scalar."""
+def matches(field, encoded):
+    """Replay both collection cleaning stages in the pinned KG-Microbe producer."""
     start = 0
     for i, segment in enumerate(field.split(",")):
         literal = segment.strip()
-        if literal == accession:
+        slug = literal.translate(REMOVE_PUNCTUATION).strip().replace(" ", "-").replace(":", "-")
+        if slug == encoded:
             position = start + len(segment) - len(segment.lstrip())
-            yield {"token_index": i, "character_span": [position, position + len(literal)]}
+            yield literal, {"token_index": i, "character_span": [position, position + len(literal)]}
         start += len(segment) + 1
 
 
@@ -110,12 +111,27 @@ def reference_links(index, raw_record, owner_pointer, owner, citations):
     return links
 
 
-def accession_route(db, records, malformed, accession, direct_ids):
+def accession_route(db, records, malformed, accession, endpoint_roles, direct_locators):
     candidates = []
+    alternatives = []
+    encoded = accession_slug(accession)
     for index, record in records:
         fields = []
         for ptr, text, owner in raw_accessions(record, index):
-            tokens = list(matches(text, accession))
+            tokens = []
+            for literal, location in matches(text, encoded):
+                if literal == accession:
+                    tokens.append(location)
+                else:
+                    alternatives.append(
+                        dict(
+                            record_index=index,
+                            bacdive_id=record["General"]["BacDive-ID"],
+                            collection_field_pointer=ptr,
+                            source_token=literal,
+                            **location,
+                        )
+                    )
             if tokens:
                 fields.append((ptr, owner, tokens))
         if not fields:
@@ -156,13 +172,37 @@ def accession_route(db, records, malformed, accession, direct_ids):
                 "record_malformed_doi_leads": citations["malformed_source_doi_leads"],
             }
         )
-    resolution = "unmatched"
+    candidate_ids = {c["bacdive_id"] for c in candidates}
+    overlap = []
+    for locator in direct_locators:
+        role = locator["release_field"]
+        context = (
+            "same_endpoint"
+            if role in endpoint_roles
+            else "publication_source"
+            if role == "publications"
+            else "opposite_endpoint"
+        )
+        overlap.append(
+            dict(
+                **locator,
+                role_relative_to_accession=context,
+                id_among_exact_candidates=locator["bacdive_id"] in candidate_ids,
+            )
+        )
+    resolution = "producer_encoding_only" if alternatives else "unmatched"
     selected = None
     if candidates:
         if len(candidates) > 1 or len(candidates[0]["catalogue_indices_for_bacdive_id"]) > 1:
             resolution = "ambiguous_raw_records"
-        elif direct_ids and direct_ids != {candidates[0]["bacdive_id"]}:
-            resolution = "conflicts_with_explicit_locator"
+        elif any(row["record_index"] != candidates[0]["record_index"] for row in alternatives):
+            resolution = "ambiguous_producer_encoding"
+        elif any(
+            row["role_relative_to_accession"] == "same_endpoint"
+            and not row["id_among_exact_candidates"]
+            for row in overlap
+        ):
+            resolution = "conflicts_with_same_endpoint_locator"
         else:
             resolution = "unique_exact_accession"
             selected = candidates[0]["record_pointer"]
@@ -170,6 +210,8 @@ def accession_route(db, records, malformed, accession, direct_ids):
         "resolution": resolution,
         "selected_record_pointer": selected,
         "candidate_records": candidates,
+        "producer_encoding_alternatives": alternatives,
+        "explicit_locator_overlap": overlap,
     }
 
 
@@ -178,8 +220,14 @@ def run(reader, raw, ordinal, expected_id, accession):
     if explicit["scope_disposition"] != "eligible":
         raise ValueError("Accession pilot requires an eligible release occurrence")
     curie, roles = graph_endpoints(reader, ordinal, accession)
-    direct_ids = {x["bacdive_id"] for x in explicit["release_locators"]}
-    route = accession_route(reader.db, iter_records(raw), reader.malformed, accession, direct_ids)
+    route = accession_route(
+        reader.db,
+        iter_records(raw),
+        reader.malformed,
+        accession,
+        roles,
+        explicit["release_locators"],
+    )
     return {
         "format": "edgemech-release-accession-citations/v1",
         "frozen_release_lookup": explicit,

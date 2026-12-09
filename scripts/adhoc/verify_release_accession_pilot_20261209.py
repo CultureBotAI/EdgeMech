@@ -11,12 +11,23 @@ import json
 import re
 from pathlib import Path
 
+from bacdive_citation_json_20261208 import load_artifact_json
 from prepare_bacdive_citation_20261208 import save_once
 from verify_bacdive_doi_catalog_20261209 import iter_records, source_rows
 
 TOKEN = "KACC 16954"
 STRAIN = 140893
 DIRECT_REPORT = "b6d60f5ec7f95534e627ff6bb60441dd34d112058ac92f4e5d5d26bb1fbff3c6"
+OUTER_KEYS = {
+    "format",
+    "graph_accession",
+    "collection_token",
+    "matching_endpoint_roles",
+    "evidence_extent",
+    "scientific_review_credit",
+    "frozen_release_lookup",
+    "accession_route",
+}
 
 
 def require(value, message):
@@ -40,21 +51,27 @@ def independently_find_tokens(index, record):
         value = obj.get("culture collection no.")
         if isinstance(value, str):
             for span in re.finditer(r"[^,]+", value):
-                if span.group().strip() == TOKEN:
-                    start = value.index(TOKEN, span.start(), span.end())
+                raw_token = span.group().strip()
+                cleaned = re.sub(r'[()"]', "", raw_token).strip()
+                if re.sub("[ :]", "-", cleaned) == "KACC-16954":
+                    start = value.index(raw_token, span.start(), span.end())
                     yield (
                         owner_ptr,
                         obj,
+                        raw_token,
                         {
                             "token_index": value.count(",", 0, start),
-                            "character_span": [start, start + len(TOKEN)],
+                            "character_span": [start, start + len(raw_token)],
                         },
                     )
 
 
 def verify(raw_path, report_path):
     data = report_path.read_bytes()
-    report = json.loads(data)
+    report = load_artifact_json(data)
+    require(
+        type(report) is dict and set(report) == OUTER_KEYS, "Unexpected accession report fields"
+    )
     direct_bytes = (
         json.dumps(report["frozen_release_lookup"], indent=2, sort_keys=True, ensure_ascii=False)
         + "\n"
@@ -83,12 +100,23 @@ def verify(raw_path, report_path):
         and type(report["scientific_review_credit"]) is int,
         "Saved accession route identity or evidence scope differs",
     )
-    source_hits, record_indices = [], []
+    source_hits, record_indices, alternatives = [], [], []
     for index, record in iter_records(raw_path):
         if record["General"]["BacDive-ID"] == STRAIN:
             record_indices.append(index)
-        for owner_ptr, owner, token in independently_find_tokens(index, record):
-            source_hits.append((index, record, owner_ptr, owner, token))
+        for owner_ptr, owner, raw_token, token in independently_find_tokens(index, record):
+            if raw_token == TOKEN:
+                source_hits.append((index, record, owner_ptr, owner, token))
+            else:
+                alternatives.append(
+                    dict(
+                        record_index=index,
+                        bacdive_id=record["General"]["BacDive-ID"],
+                        collection_field_pointer=owner_ptr + "/culture collection no.",
+                        source_token=raw_token,
+                        **token,
+                    )
+                )
     require(
         len(source_hits) == 1 and len(record_indices) == 1,
         "Accession or strain ID is ambiguous in the frozen source",
@@ -168,9 +196,15 @@ def verify(raw_path, report_path):
         "matched_collection_fields": [field],
     }
     expected = {
-        "resolution": "unique_exact_accession",
-        "selected_record_pointer": f"/{index}",
+        "resolution": "ambiguous_producer_encoding"
+        if any(a["record_index"] != index for a in alternatives)
+        else "unique_exact_accession",
+        "selected_record_pointer": None
+        if any(a["record_index"] != index for a in alternatives)
+        else f"/{index}",
         "candidate_records": [candidate],
+        "producer_encoding_alternatives": alternatives,
+        "explicit_locator_overlap": [],
     }
     require(
         json.dumps(report["accession_route"], sort_keys=True)
@@ -183,6 +217,8 @@ def verify(raw_path, report_path):
         "raw_sha256": report["frozen_release_lookup"]["raw_bacdive_sha256"],
         "report_sha256": hashlib.sha256(data).hexdigest(),
         "matched_records": len(record_indices),
+        "other_source_spellings": len(alternatives),
+        "resolution": expected["resolution"],
         "matched_collection_fields": 1,
         "record_doi_observations": len(expected_dois),
         "collection_linked_reference_doi_observations": len(linked),
