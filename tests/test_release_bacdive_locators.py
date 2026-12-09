@@ -258,3 +258,24 @@ def test_refuse_duplicate_occurrence_identity_even_with_fixture_pin(join_inputs)
     with pytest.raises(ValueError, match="not one-to-one"):
         agg.summarize(folder, dbpath, receipt, out, "canary")
     assert not out.exists()
+
+
+def test_join_queries_verified_copies_if_source_paths_are_replaced(join_inputs, monkeypatch):
+    agg, folder, dbpath, receipt, out = join_inputs
+    originals = {dbpath, folder / "locators.parquet"}
+    replaced = set()
+    copy = agg.shutil.copyfile
+
+    def copy_then_replace(source, destination):
+        copy(source, destination)
+        replacement = source.with_suffix(".replacement")
+        replacement.write_bytes(b"other source revision")
+        replacement.replace(source)
+        replaced.add(source)
+
+    monkeypatch.setattr(agg.shutil, "copyfile", copy_then_replace)
+    result = agg.summarize(folder, dbpath, receipt, out, "canary")
+    assert replaced == originals
+    assert all(path.read_bytes() == b"other source revision" for path in replaced)
+    assert result["catalog_reachable_from_explicit_ids"]["raw_doi_occurrences"] == 3
+    assert json.loads(out.read_bytes()) == result

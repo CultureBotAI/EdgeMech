@@ -56,3 +56,47 @@ def test_transform_identity_recipe_on_frozen_cohorts(monkeypatch):
     monkeypatch.syspath_prepend(str(repo / "scripts" / "adhoc"))
     helper = importlib.import_module("reconcile_historical_candidate_origins_20261209")
     assert len(helper.transform_rows(repo)) == 100
+
+
+def test_projection_queries_the_hashed_ledger_bytes(monkeypatch, tmp_path):
+    import json
+    import sqlite3
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+    helper = importlib.import_module("reconcile_historical_candidate_origins_20261209")
+    files = tmp_path / "wave"
+    files.mkdir()
+
+    def write_json(name, document):
+        raw = json.dumps(document).encode()
+        (files / name).write_bytes(raw)
+        return hashlib.sha256(raw).hexdigest()
+
+    row = "source row\n"
+    row_sha = hashlib.sha256(row.encode()).hexdigest()
+    ledger = files / "consolidated-ledger-1.sqlite"
+    with sqlite3.connect(ledger) as db:
+        db.execute("CREATE TABLE occurrences(occurrence_id,row_number,row_sha256,source_row)")
+        db.execute("INSERT INTO occurrences VALUES (?,?,?,?)", ("projected", 1, row_sha, row))
+    receipt = {"consolidated_ledger_sha256": hashlib.sha256(ledger.read_bytes()).hexdigest()}
+    for key, filename, oid in (("authoritative_full", "authoritative-full-snapshot", "original"),
+                               ("storage_projection", "storage-projection", "projected")):
+        receipt[key + "_bundle_sha256"] = write_json(
+            f"{filename}-bundle-1.json", {"decisions": [{"occurrence_id": oid}]})
+    wave_sha = write_json("campaign-verification-receipt.json",receipt)
+    monkeypatch.setattr(helper,"WAVES",{1:("wave",wave_sha)})
+    pinned = helper.pinned
+
+    def replace_after_hash(path, expected):
+        raw = pinned(path, expected)
+        if path == ledger:
+            replacement = files / "replacement.sqlite"
+            replacement.write_bytes(b"replacement after hash")
+            replacement.replace(ledger)
+        return raw
+
+    monkeypatch.setattr(helper, "pinned", replace_after_hash)
+    aliases, originals = helper.waves(tmp_path)
+    assert ledger.read_bytes() == b"replacement after hash"
+    assert aliases == {"projected": (row.encode(), 1, 1, row_sha)}
+    assert originals == {1: {"original"}}

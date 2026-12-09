@@ -51,8 +51,10 @@ def waves(workspace):
             require(len(docs[key]) == n, "Nonunique historical bundle identities")
         originals[n] = docs["authoritative_full"]
         path = root / f"consolidated-ledger-{n}.sqlite"
-        pinned(path, receipt["consolidated_ledger_sha256"])
-        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+        # Each ledger is under 4 MiB. Query the verified byte image without reopening its source path.
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.deserialize(pinned(path, receipt["consolidated_ledger_sha256"]))
+            db.execute("PRAGMA query_only=ON")
             rows = db.execute("SELECT occurrence_id, row_number, row_sha256, source_row FROM occurrences")
             local = set()
             for oid, number, row_hash, source_row in rows:

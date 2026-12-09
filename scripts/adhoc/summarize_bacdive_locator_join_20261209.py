@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sqlite3
 import tempfile
 from contextlib import closing
@@ -55,6 +56,15 @@ PHASES = {
 def file_hash(path):
     with path.open("rb") as reader:
         return hashlib.file_digest(reader, "sha256").hexdigest()
+
+
+def checked_snapshot(source, destination, expected):
+    """Query only copies whose complete bytes have been verified in the private staging directory."""
+    shutil.copyfile(source, destination)
+    destination.chmod(0o400)
+    if file_hash(destination) != expected:
+        raise ValueError(f"Input readback or SHA mismatch for {source.name}")
+    return destination
 
 
 def db_row(db, sql):
@@ -126,23 +136,24 @@ def summarize(bridge, catalog, receipt, out, phase):
         or checked["phase"] != "full"
         or checked["raw_sha256"] != RAW
         or checked["catalog_sha256"] != CATALOG
-        or file_hash(catalog) != CATALOG
         or manifest["sha256"] != pin["parquet"]
-        or file_hash(data) != pin["parquet"]
         or manifest["release_manifest_sha256"] != RELEASE
         or manifest["edge_member_sha256"] != MEMBER
         or manifest["counts"]["input_rows"] != pin["last_row"] - pin["first_row"] + 1
     ):
         raise ValueError("Input readback or SHA mismatch")
     with tempfile.TemporaryDirectory(prefix=".aggregate-", dir=out.parent) as stage:
+        stage = Path(stage)
+        private_catalog = checked_snapshot(catalog, stage / "catalog.sqlite", CATALOG)
+        private_data = checked_snapshot(data, stage / "locators.parquet", pin["parquet"])
         with (
             closing(
                 duckdb.connect(
-                    str(Path(stage) / "aggregate.duckdb"),
+                    str(stage / "aggregate.duckdb"),
                     config={"memory_limit": "768MB", "threads": "2"},
                 )
             ) as con,
-            closing(sqlite3.connect(catalog.resolve().as_uri() + "?mode=ro", uri=True)) as db,
+            closing(sqlite3.connect(private_catalog.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db,
         ):
             db.execute("BEGIN")
             db.execute("PRAGMA temp_store=MEMORY")
@@ -156,7 +167,7 @@ def summarize(bridge, catalog, receipt, out, phase):
             con.execute(
                 """CREATE TABLE edge_ids AS SELECT DISTINCT occurrence_id,row_number,bacdive_id
                 FROM read_parquet(?)""",
-                [str(data)],
+                [str(private_data)],
             )
             # A retained occurrence ID identifies exactly one release row, in either direction.
             mapping = con.execute("""SELECT count(*),count(DISTINCT row_number),count(DISTINCT occurrence_id)
