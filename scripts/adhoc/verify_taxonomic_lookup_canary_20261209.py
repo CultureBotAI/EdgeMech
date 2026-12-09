@@ -7,6 +7,7 @@ No biological values or source-row text are written.
 """
 
 import argparse
+import hashlib
 import json
 import zlib
 from bisect import bisect_left
@@ -16,6 +17,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 from lookup_release_bacdive_citations_20261209 import CENSUS, SCOPE, checked
+from prepare_bacdive_citation_20261208 import save_once
 from summarize_bacdive_locator_join_20261209 import PHASES, RAW
 from verify_bacdive_doi_catalog_20261209 import iter_records, source_rows
 
@@ -25,6 +27,20 @@ EXPECTED_ORDINAL = 4_421_370
 EXPECTED_ID = "urn:kg-microbe:occurrence:v1:d2e4938c296a373f1079d353a0de98429432739e45bb5c30cee928440979aca0"
 IDENTIFIERS = {"NCBITaxon:1743261", "kgmicrobe.strain:bacdive_140893",
                "kgmicrobe.strain:KACC-16954", "kgmicrobe.strain:JCM-30862"}
+# These pins are independent of the report under test. The row digest is
+# recomputed directly from the original census bytes in the selection step.
+PROVENANCE = {
+    "row_sha256": "8407c398bc9405a9666a4e16e6c7f847722e8b67eab01cc83a2925ed9f24dc56",
+    "census_partition_sha256": "4dac6f5d5736faddfa2d69e68d7b5e3883d8d9050547da48826e0b164dd1ba84",
+    "release_manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+    "edge_member_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "census_manifest_sha256": "a2b8353349816fd067ab3a7112fd1c2f5ee9c02971591ea52f31e9b981cbdd2e",
+    "scope_manifest_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+    "raw_bacdive_sha256": "57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2",
+    "catalog_sha256": "06c23fde6361dfb83cb9223b1f9db2ae0c3bfa8e9e95b049471630813663c8f8",
+    "catalog_verifier_sha256": "1ae7b69465c191bb9dffff6b5897349ebc796f114c9873a3ae7a2d40fae4ae41",
+}
+LOCATORS = [dict(release_field=role, token_index=0, bacdive_id=STRAIN) for role in ("subject", "publications")]
 
 
 def select(bridge, census_directory, scope_directory):
@@ -55,19 +71,34 @@ def select(bridge, census_directory, scope_directory):
         subject, predicate, obj = (fields[n] for n in columns)
         if (predicate in {"biolink:subclass_of", "biolink:same_as", "biolink:exact_match"}
                 and subject in IDENTIFIERS and obj in IDENTIFIERS):
+            publications = fields[census["source"]["header"].index("publications")]
+            if ((ordinal, oid) != (EXPECTED_ORDINAL, EXPECTED_ID)
+                    or hashlib.sha256(row["source_row"]).hexdigest() != PROVENANCE["row_sha256"]
+                    or part["sha256"] != PROVENANCE["census_partition_sha256"]
+                    or subject != "kgmicrobe.strain:bacdive_140893" or "bacdive" in obj.lower()
+                    or publications != "https://bacdive.dsmz.de/strain/140893"):
+                raise ValueError("Positive control identity or explicit locator differs in original source row")
             return dict(ordinal=ordinal, occurrence_id=oid, predicate=predicate, bacdive_id=STRAIN)
     raise ValueError("No eligible explicit taxonomic assertion between the frozen identifiers")
 
 
-def verify(raw, output):
-    report = json.loads(output.read_bytes())
-    if ((report["ordinal"], report["occurrence_id"]) != (EXPECTED_ORDINAL, EXPECTED_ID)
+def verify_identity(report):
+    if (any(report.get(k) != v for k, v in PROVENANCE.items())
+            or (report["ordinal"], report["occurrence_id"]) != (EXPECTED_ORDINAL, EXPECTED_ID)
             or (report["scope_disposition"], report["record_resolution"], report["scientific_review_credit"])
             != ("eligible", "all_ids_have_raw_records", 0)
-            or {loc["bacdive_id"] for loc in report["release_locators"]} != {STRAIN}
+            or type(report["scientific_review_credit"]) is not int
+            or report["evidence_extent"] != "record_level_citation_leads"
+            or Counter(json.dumps(loc, sort_keys=True) for loc in report["release_locators"])
+            != Counter(json.dumps(loc, sort_keys=True) for loc in LOCATORS)
             or report["unresolved_release_inputs"]
             or [s["bacdive_id"] for s in report["strains"]] != [STRAIN]):
         raise ValueError("Unexpected positive lookup selection")
+
+
+def verify(raw, output):
+    report = json.loads(output.read_bytes())
+    verify_identity(report)
     records = report["strains"][0]["records"]
     if len(records) != 1 or report["strains"][0]["resolution"] != "unique_raw_record":
         raise ValueError("Expected one target strain record")
@@ -113,6 +144,10 @@ if __name__ == "__main__":
     replay = modes.add_parser("verify")
     replay.add_argument("--raw", type=Path, required=True)
     replay.add_argument("--lookup", type=Path, required=True)
+    replay.add_argument("--receipt", type=Path, help="Save an independent, private no-clobber replay receipt")
     args = parser.parse_args()
     result = (select(args.bridge, args.census, args.scope) if args.mode == "select" else verify(args.raw, args.lookup))
-    print(json.dumps(result, sort_keys=True))
+    serialized = json.dumps(result, sort_keys=True)
+    if args.mode == "verify" and args.receipt:
+        save_once(args.receipt, (serialized + "\n").encode())
+    print(serialized)

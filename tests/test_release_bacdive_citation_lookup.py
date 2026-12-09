@@ -37,14 +37,15 @@ def snapshot(monkeypatch, tmp_path):
                                      (2, 23, "10.9876/ 123", "10.9876/other")]:
         ref = "/2/Reference/1" if index == 2 else None
         pointer = ref + "/doi~1url" if ref else "/1/External links/literature/0/DOI"
-        anchor = dict(owner_pointer="/2/field", ref_pointer="/2/field/@ref", raw_reference_id=9)
+        anchors = [dict(owner_pointer=f"/2/field/{i}", ref_pointer=f"/2/field/{i}/@ref", raw_reference_id=9)
+                   for i in range(4)]
         malformed.append(dict(record_index=index, bacdive_id=strain, pointer=pointer,
                               role="reference_doi" if ref else "bibliography_doi", start_char=0, raw_value=raw,
                               disposition="suffix_starts_with_delimiter" if ref else "empty_suffix",
                               source_pmid=str(200 + index), source_reference_id="9" if ref else None,
                               source_reference_pointer=ref, same_id_reference_pointers=[ref] if ref else [],
-                              field_reference_links=[anchor] if ref else [], attributed_doi=lead,
-                              attribution_url="https://example.org",
+                              field_reference_links=anchors if ref else [], attributed_doi=lead,
+                              attribution_url=f"https://example.org/publication/{index}",
                               attribution_status="external_bibliographic_lead"))
     proof.write_text(json.dumps(dict(verification="passed", phase="full", catalog_sha256=lookup.CATALOG,
                                      raw_sha256=lookup.RAW, malformed_doi_fields=malformed)))
@@ -131,8 +132,14 @@ def test_malformed_frozen_attribution_shapes_and_independent_call_results(snapsh
         assert (second["role"], second["source_pmid"], second["source_reference_id"],
                 second["source_reference_pointer"], second["same_id_reference_pointers"]) == (
                     "reference_doi", "202", "9", "/2/Reference/1", ["/2/Reference/1"])
-        assert second["field_reference_links"] == [dict(owner_pointer="/2/field", ref_pointer="/2/field/@ref",
-                                                       raw_reference_id=9)]
+        assert second["field_reference_links"] == [
+            dict(owner_pointer=f"/2/field/{i}", ref_pointer=f"/2/field/{i}/@ref", raw_reference_id=9)
+            for i in range(4)]
+        assert (first["pointer"], first["disposition"], first["attribution_url"]) == (
+            "/1/External links/literature/0/DOI", "empty_suffix", "https://example.org/publication/1")
+        assert (second["pointer"], second["disposition"], second["attribution_url"]) == (
+            "/2/Reference/1/doi~1url", "suffix_starts_with_delimiter", "https://example.org/publication/2")
+        assert result["scientific_review_credit"] == 0
         first["attributed_doi"] = "10.0000/changed"
         second["field_reference_links"][0]["ref_pointer"] = "/changed"
         second["same_id_reference_pointers"].clear()
@@ -168,3 +175,22 @@ def test_reject_modified_input_even_with_same_path(snapshot, filename):
     path.write_bytes(path.read_bytes() + b" ")
     with pytest.raises(ValueError, match="Unexpected SHA-256"), lookup.open_lookup(*inputs) as reader:
         reader.lookup(1)
+
+
+def test_positive_replay_guards_identity_each_source_pin_and_exact_locator_multiset(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+    verifier = importlib.import_module("verify_taxonomic_lookup_canary_20261209")
+    subj = dict(release_field="subject", token_index=0, bacdive_id=140893)
+    pub = dict(release_field="publications", token_index=0, bacdive_id=140893)
+    control = dict(**verifier.PROVENANCE, ordinal=4_421_370, occurrence_id=verifier.EXPECTED_ID,
+                   scope_disposition="eligible", record_resolution="all_ids_have_raw_records", scientific_review_credit=0,
+                   evidence_extent="record_level_citation_leads", release_locators=[pub, subj],
+                   unresolved_release_inputs=[], strains=[dict(bacdive_id=140893)])
+    verifier.verify_identity(control)
+    for name in verifier.PROVENANCE:
+        with pytest.raises(ValueError, match="positive lookup selection"):
+            verifier.verify_identity({**control, name: "0" * 64})
+    for locators in ([subj], [subj, pub, pub], [subj, subj], [subj, {**pub, "token_index": 1}],
+                     [pub, {**subj, "bacdive_id": 12}], [subj, {**pub, "token_index": False}]):
+        with pytest.raises(ValueError, match="positive lookup selection"):
+            verifier.verify_identity({**control, "release_locators": locators})
