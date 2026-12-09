@@ -23,5 +23,8 @@ Run `scripts/adhoc/bacdive_doi_release_witnesses_20261209.py --help` for the inp
 | mentions.parquet | `515883fb3cd763eedd9a39d7454dd2978851161b53480a4572ce982f3f3e2f92` | `c5de277273e2ac143f2423a2eec985ab8ea28274ff43028c53391385be3eb0fa` |
 | witnesses.parquet | `7643f3a0f00b4ca616e12da8092f027a7b3e567a2a307714a5f1e8fd2628e69d` | `0e17b1d3d6e9d9d6465ca0cda051a3faaf050adda1132e709b369377c75c55bc` |
 | manifest.json | `6f41e56ade10286deaf71c9fb8c82cd077c803ce66d3d64c9901a94f9f5a3e70` | `89b8c8ecf7001752a3b79f6e5ce720922f6dc2d80895bfae226a29b3120251a6` |
+| Independent raw and release readback | `48595b0626fd67900d570a60102b013077b2e0305dd062d4685871b115b57c8d` | `1bf2800aa286b647b0ea364477506a8389d52b4737afb174ca4b0fb7afa9b70d` |
+
+The [independent verifier](../../scripts/adhoc/verify_all_bacdive_doi_release_witnesses_20261209.py) reopens the original BacDive JSON, the 17,637,435-row graph TSV and the release eligibility bitmaps. It reconstructs raw DOI positions and reference identifiers and selects the preferred eligible graph occurrence for each strain directly from those inputs. Run it with the writer's phase and output directory, the original source paths and a new private output file. Both pilot and full receipts passed this check.
 
 The original catalogue and bridge preserve the complete download roles and four million eligible occurrence links for further joins. [BacDive DOI inventory](bacdive-doi-coverage-20261209.md) and [explicit-locator review scope](https://github.com/CultureBotAI/EdgeMech/pull/316).
