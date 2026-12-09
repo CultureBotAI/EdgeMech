@@ -1,6 +1,6 @@
 # Historical transform assessments and September release provenance
 
-The November 12–13 assessment ledger contains 100 transform occurrences. The September release used different producer files for 94 of them. For the other six, the LPSN API file matches the November byte and row counts, and its November content digest remains unknown. The release baseline gains zero historical assessments from this check. The earlier graph-triple comparison found 14 without a September match, 66 with one, and 20 with multiple matches. [Historical crosswalk](https://github.com/CultureBotAI/EdgeMech/pull/308) and [cutoff attestation](https://github.com/CultureBotAI/EdgeMech/pull/382).
+Of the 100 November 12–13 assessments, 94 name producer directories where the November 9 and 10 file-size observations differ from the September merge inputs. The other six name LPSN API. Its recorded size and row count match September, and its November content digest remains unknown. The retained receipts do not establish which exact November producer bytes reached each sampled assessment through the intermediate Parquet files. The release baseline gains zero historical assessments. The earlier graph-triple comparison found 14 without a September match, 66 with one, and 20 with multiple matches. [Historical crosswalk](https://github.com/CultureBotAI/EdgeMech/pull/308) and [cutoff attestation](https://github.com/CultureBotAI/EdgeMech/pull/382).
 
 ## One complete historical occurrence
 
@@ -8,7 +8,7 @@ Canary 14 in the first retained assessment links an LPSN identifier to an NCBI t
 
 The September merge admission binds the LPSN producer before and after the merge. Its successful run names the same source-admission envelope, exact configuration, graph manifest and edge-member digest. The taxonomy triple occurs once in that producer at one-based ordinal 8,503 and once in the released graph at eligible ordinal 8,167,948. All eight producer fields agree with the retained case, including its blank publications field. All 17 overlapping retained and release fields agree. The other 13 of the 30 release columns are absent from the retained source record. Retrospectively enriched references are separate from the producer fields. A second reader recovered the release occurrence ID and digest from the frozen census, read the original producer bytes, and verified the scope bit. [Selected release scope](https://github.com/CultureBotAI/EdgeMech/pull/315).
 
-The November source profile counted 156,157 LPSN rows with zero ontology overlap. Two contemporary observations of the materializer's source path record 17,971,411 bytes. September's admitted member contains 156,204 rows and 17,976,373 bytes. The retained November source identity therefore differs from the September producer, even though the three row projections agree. The two occurrence IDs, separate physical and computed ordinals, hashes, field comparisons and historical verdict are in the private canary.
+The November source profile counted 156,157 LPSN rows with zero ontology overlap. Two contemporary observations of the materializer's source path record 17,971,411 bytes. September's admitted member contains 156,204 rows and 17,976,373 bytes. These observations establish that the November path held a different file from the September producer. The exact input bytes behind the sampled historical assessment remain unverified. The two occurrence IDs, separate physical and computed ordinals, hashes, field comparisons and historical verdict are in the private canary.
 
 ## Producer inventory for all 100 retained occurrences
 
@@ -30,7 +30,9 @@ The November 9 directory inventory and November 10 file observation agree on byt
 | prego_habitat | 10 | 237,745 | 237,745 | 60,385,450 | 58,546,315 | Different |
 | rhea_mappings | 6 | 437,141 | 227,297 | 78,474,354 | 27,913,469 | Different |
 
-The November inventory and materialization receipts do not record historical per-producer content hashes. At the time of sampling, the assessment metadata explicitly recorded that the large input files had been identified by filenames, sizes and modification times. A dated digest or immutable copy tied to the November run would test whether the LPSN API member is bit-identical. To transfer an assessment, a separate row-level witness would still need to bind the historical occurrence, the producing row and the exact eligible original release occurrence, including the treatment of duplicates. A version-to-version occurrence map could also document specific unchanged rows in the other twelve sources.
+The November inventory and materialization receipts do not record historical per-producer content hashes. The November 9 materializer produced `non_ontology_edges.parquet`. A separate worker consolidation produced `non_ontology_transform_edge_reviews_all_16.37M.parquet`, the review-input filename recorded by the November 12 sample. The two stages report the same 16,365,641 rows. The sample metadata says that input SHA-256 values were never computed. These links establish filenames and counts through the review stages. An immutable handoff would be needed to attribute those producer bytes to each November assessment. [Review finding #404](https://github.com/CultureBotAI/EdgeMech/issues/404).
+
+A dated digest or immutable copy tied to that handoff would test whether the LPSN API member is bit-identical. To transfer an assessment, a separate row-level witness would still need to bind the historical occurrence, the producing row and the exact eligible original release occurrence, including the treatment of duplicates. A version-to-version occurrence map could also document specific unchanged rows in the other twelve sources.
 
 ## Reproduction
 
@@ -40,5 +42,5 @@ Run `trace_lpsn_historical_lineage_20261209.py` with its listed historical and r
 | --- | --- |
 | LPSN case | `60165b24048aa0c2869a635ecda095827cd4b84089c3f9d4b32dfa08d5de3ac1` |
 | Independent census and producer readback | `8593d5af8a45d52901bd99c9514b5fde2c5133705e1ecd25d95aa801045fbfe2` |
-| LPSN-only metadata inventory | `588a9ce46e1be2e59ba937c062544e5d54c30e8f445b1055ce3920aed2169724` |
-| All 13 producer inventories | `1aa7562e8ce97ac1f81197b4648e103f28ce71145b0cb5fec974380583a5bcde` |
+| LPSN-only metadata inventory, including the Parquet handoff | `b505c0d2a91761f13da70421ae9497ba917266616798ce6dd4a0d2c7d800f085` |
+| All 13 producer inventories, including the Parquet handoff | `6711320be69ae91483ec6a2276f7d81e12840ee4598cfff00ba7adf844f23e63` |

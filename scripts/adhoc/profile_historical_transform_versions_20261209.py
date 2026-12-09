@@ -5,6 +5,7 @@ September merge/finalizer receipts. Saves an aggregate, creditless JSON receipt.
 """
 
 import argparse
+import json
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -14,15 +15,19 @@ from attest_historical_bundle_cutoff_20261209 import doc
 from prepare_bacdive_citation_20261208 import encoded, save_once
 from trace_lpsn_historical_lineage_20261209 import (
     AUDITED_INPUTS,
+    MATERIALIZATION,
+    META,
     NEXT_DAY,
     PRIOR,
     RUN,
     TRANSFORM_PROFILE,
+    git_file,
     only,
 )
 from verify_historical_quote_release_20261209 import SOURCE_SHA, require
 
 EARLY = "0e174ad1260f0b15d9a33de581e758f8db8fefa472de60a3328b89f5b8f08c53"
+CONSOLIDATION = "5268308f34bd62bed4a9f23f96e40b02da9183211dd8cd7ad858d27b62cadd4d"
 FULL_PRODUCERS = 13
 SOURCES = {"prego_habitat": "prego"}
 
@@ -33,6 +38,20 @@ def class_for(historical_size, historical_count, current_member, current_count):
     if historical_count != current_count:
         return "different_reported_row_counts"
     return "unknown_equal_size_and_row_count"
+
+
+def sampling_handoff(materialized, consolidated, sample):
+    first = Path(materialized["non_ontology_edges_parquet"])
+    final = Path(consolidated["final_parquet_path"])
+    require(first.parent == final.parent and first.name != final.name, "Parquet stages differ from registered layout")
+    require(sample["input_files"]["review"] == final.name, "Historical sample names a different review product")
+    require(materialized["total_strict_non_ontology_rows"] == consolidated["global_totals"]["total_rows"],
+            "Consolidation row counts disagree")
+    return {"materialized_output": first.name, "distinct_consolidated_output": final.name,
+            "named_sample_review_input": sample["input_files"]["review"],
+            "reported_rows_at_both_stages": consolidated["global_totals"]["total_rows"],
+            "sample_input_identity_limitation": sample["input_identity_limitation"],
+            "intermediate_parquet_byte_lineage_certified": False}
 
 
 def read_source(name, daily, later, profile, admitted_before, admitted_after, args):
@@ -64,6 +83,11 @@ def read_source(name, daily, later, profile, admitted_before, admitted_after, ar
 
 
 def summarize(args):
+    handoff = sampling_handoff(
+        doc(args.history / "phase1-materialization-receipt.json", MATERIALIZATION),
+        doc(args.history / "m5-non-ontology-review-final-summary.json", CONSOLIDATION),
+        json.loads(git_file(args.repo, "sampling-metadata.json", META)),
+    )
     early = doc(args.history / "m5-kg-microbe-transforms-summary.json", EARLY)["roots"]["kg-microbe"]["transform_dirs"]
     later = doc(args.history / "m5-metatraits-prego-and-mtimes.json", NEXT_DAY)["transformed_edges_mtimes"]
     profiles = doc(args.history / "phase1-transform-summary.json", TRANSFORM_PROFILE)["transform_profiles"]
@@ -93,17 +117,21 @@ def summarize(args):
         categories[row["identity"]] += row["historical_assessments"]
     return {"phase": args.phase, "source_snapshots": rows, "producer_counts": dict(Counter(r["identity"] for r in rows)),
             "historical_assessment_counts": dict(categories),
+            "membership_basis": "Producer directory named on the retained assessment",
+            "historical_sampling_handoff": handoff,
             "historical_member_digest_evidence": "The pinned November metadata records size, mtime and profile counts.",
             "new_baseline_qualifications": 0, "new_scientific_reviews": 0,
             "pins": {"november_9_source_inventory": EARLY, "november_10_source_inventory": NEXT_DAY,
                      "november_profile": TRANSFORM_PROFILE, "historical_full_roster": PRIOR,
-                     "release_manifest": SOURCE_SHA, "merge_run": RUN, "source_admission": AUDITED_INPUTS}}
+                     "release_manifest": SOURCE_SHA, "merge_run": RUN, "source_admission": AUDITED_INPUTS,
+                     "materialization": MATERIALIZATION, "consolidation": CONSOLIDATION, "sample_metadata": META}}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     for name in ("history", "kg", "attempt", "evidence", "out"):
         ap.add_argument("--" + name, required=True, type=Path)
+    ap.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
     ap.add_argument("--phase", choices=("pilot", "full"), required=True)
     args = ap.parse_args()
     save_once(args.out, encoded(summarize(args)))

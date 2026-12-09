@@ -48,3 +48,15 @@ def test_identical_projection_preserves_each_occurrence_and_validates_stream(aud
 def test_snapshot_differences_and_equal_metadata_remain_distinct(audit, size, count, expected):
     module = importlib.import_module("profile_historical_transform_versions_20261209")
     assert module.class_for(size, count, {"bytes": 10, "sha256": "f" * 64}, 9) == expected
+
+
+def test_matching_paths_and_counts_do_not_certify_parquet_handoff(audit):
+    module = importlib.import_module("profile_historical_transform_versions_20261209")
+    observed = {"non_ontology_edges_parquet": "/workspace/materialized.parquet", "total_strict_non_ontology_rows": 50}
+    final = {"final_parquet_path": "/workspace/review.parquet", "global_totals": {"total_rows": 50}}
+    sample = {"input_files": {"review": "review.parquet"}, "input_identity_limitation": "No input SHA"}
+    receipt = module.sampling_handoff(observed, final, sample)
+    assert receipt["materialized_output"] != receipt["named_sample_review_input"]
+    assert receipt["intermediate_parquet_byte_lineage_certified"] is False
+    with pytest.raises(ValueError, match="different review product"):
+        module.sampling_handoff(observed, final, sample | {"input_files": {"review": "another.parquet"}})
