@@ -1,0 +1,18 @@
+{
+  "contains_issue_333_zero_row": true,
+  "counts": {
+    "eligible": 16044752,
+    "excluded": 1592683,
+    "generic_shape": 10601,
+    "literal_zero": 10601,
+    "other_percentage": 0
+  },
+  "member_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "object": "METPO:1000666",
+  "partition": null,
+  "percentage_literal": "0.0",
+  "predicate": "biolink:has_phenotype",
+  "scientific_review_credit": 0,
+  "scope_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+  "source": "infores:metatraits"
+}
