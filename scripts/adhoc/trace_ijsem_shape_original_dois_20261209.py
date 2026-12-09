@@ -21,6 +21,7 @@ from count_bacdive_shape_paper_reuse_20261209 import (
     occurrence_pairs,
 )
 from match_ijsem_shape_source_rows_20261209 import COMPILATION, DATASET_SHA, Compilation
+from verified_bacdive_catalog_20261209 import verified_catalog
 from verify_bacdive_citation_sidecars_20261208 import iter_records, nested_entries, raw_accessions
 
 CATALOG = "06c23fde6361dfb83cb9223b1f9db2ae0c3bfa8e9e95b049471630813663c8f8"
@@ -179,12 +180,9 @@ def run(inventory, raw, catalog_path, dataset_stream, ordinal, output):
         raise FileExistsError(output)
     cohort = selected_occurrences(inventory, ordinal)
     compilation = Compilation.read(dataset_stream)
-    with catalog_path.open("rb") as handle:
-        if hashlib.file_digest(handle, "sha256").hexdigest() != CATALOG:
-            raise ValueError("Wrong frozen DOI catalogue")
     rows = []
     seen = set()
-    with sqlite3.connect(catalog_path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True) as db:
+    with verified_catalog(catalog_path, CATALOG) as db:
         db.row_factory = sqlite3.Row
         for idx, record in iter_records(raw):
             if idx in cohort:
