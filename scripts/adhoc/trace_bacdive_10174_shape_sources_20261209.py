@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from prepare_bacdive_citation_20261208 import encoded, save_once
-from verify_bacdive_citation_sidecars_20261208 import iter_records
+from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 
 INVENTORY_SHA = "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514"
 ORDINAL = 3063547
@@ -77,6 +77,8 @@ def trace(raw_path, inventory_path, source):
     ]
     return {
         "occurrence_id": edge["occurrence_id"], "ordinal": ORDINAL, "row_sha256": edge["row_sha256"],
+        "retained_raw_sha256": RAW_SHA, "observation_inventory_sha256": INVENTORY_SHA,
+        "generating_raw_version_certified": False,
         "object": edge["object"], "producer_rows": edge["producer_rows"], "bacdive_id": edge["bacdive_id"],
         "bacdive_species": classification["species"], "bacdive_designation": classification["strain designation"],
         "bacdive_deposits": raw_deposits, "shared_collection_accessions": common, "compilation_source_row": source,
