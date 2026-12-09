@@ -1,0 +1,40 @@
+"""An exact historical projection and byte-compatible release do not certify derivation."""
+
+import importlib
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def audit(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    return importlib.import_module("trace_lpsn_historical_lineage_20261209")
+
+
+def test_source_fields_preserve_blank_and_absent_values(audit):
+    historic = {"subject": "a", "publications": "", "enriched_record_dois": "fictional"}
+    producer = {"subject": "a", "publications": "", "agent_type": "automated_agent"}
+    released = producer | {"publications": "PMID:4", "source_record": "foo"}
+    checked = audit.compare(historic, producer, released)
+    assert checked["retained_release_source_columns_compared"] == ["publications", "subject"]
+    assert checked["retained_release_source_columns_differing"] == ["publications"]
+    assert checked["producer_release_columns_differing"] == ["publications"]
+    assert checked["retained_producer_columns_differing"] == ["agent_type"]
+    assert checked["release_columns_absent_in_retained_record"] == ["agent_type", "source_record"]
+    assert checked["nonempty_release_columns_outside_producer"] == ["source_record"]
+
+
+def test_identical_projection_preserves_each_occurrence_and_validates_stream(audit, tmp_path):
+    path = tmp_path / "edges.tsv"
+    line = b"a\tp\tb\t\n"
+    data = b"subject\tpredicate\tobject\tpublications\n" + line * 2
+    path.write_bytes(data)
+    member = {"sha256": audit.digest(data), "rows": 2, "bytes": len(data)}
+    _, _, matches = audit.matching_rows(path, member, ("a", "p", "b"))
+    assert [r[0] for r in matches] == [1, 2]
+    assert all(r[1] == audit.digest(line) and r[2]["publications"] == "" for r in matches)
+    with pytest.raises(ValueError, match="exactly one"):
+        audit.only(matches)
+    with pytest.raises(ValueError, match="byte identity"):
+        audit.matching_rows(path, member | {"sha256": "0" * 64}, ("a", "p", "b"))
