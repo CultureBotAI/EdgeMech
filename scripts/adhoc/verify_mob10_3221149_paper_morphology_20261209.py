@@ -6,8 +6,8 @@ assessed. Exact paper locators are saved privately.
 """
 import argparse
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 from check_bacdive_shape_keywords_20261209 import edge_rows, require
 from link_bacdive_cell_shape_citations_20261209 import RELEASE, checked, digest, encoded, save_once
