@@ -1,5 +1,7 @@
 status: evidence_preparation_pending_independent_native_review
 issue: https://github.com/CultureBotAI/EdgeMech/issues/333
+scope_review: https://github.com/CultureBotAI/EdgeMech/issues/338
+supersedes_preparation_sha256: af4550927c7ec96e4188419eb72b5d1398ea6805382b5dab969a42df7f490b6f
 scientific_review_credit: 0
 calibration_credit: 0
 production_credit: 0
@@ -22,12 +24,13 @@ occurrence:
 
 preparation_assessments:
   claim:
-    category: CONTRADICTED_AS_STATED
+    category: INSUFFICIENT_EVIDENCE
     scope: >-
-      The statement assessed is the qualified MetaTraits observation. The species has
-      cells with a shape, a broad biological observation supported by microscopy.
-      Interpreting the released 0.0 as a percentage from this source contradicts its
-      recorded distribution. A species-wide prevalence cannot be inferred.
+      The assessed claim includes the released percentage. Wild-type microscopy
+      supports the presence of a cell shape. Neither the paper nor a release-bound
+      source defines and measures the zero percentage for this occurrence. The
+      positive categorical distribution in the separately retained summary raises
+      a discrepancy. The qualified claim remains unresolved.
   literature:
     category: PARTIAL
     scope: >-
@@ -49,7 +52,8 @@ preparation_assessments:
     scope: >-
       The released species node NCBITaxon:1590 is labeled Lactiplantibacillus plantarum
       and categorized as OrganismTaxon. It matches the rank and name of the source
-      summary. The paper uses the former combination Lactobacillus plantarum.
+      summary. The released synonym field includes the paper's former combination
+      Lactobacillus plantarum.
       Experimental observations concern the studied cells.
   object_node:
     category: INCORRECT
@@ -59,13 +63,21 @@ preparation_assessments:
       the source's winning shape. The same release contains the more specific rod
       shaped term METPO:1000681. The minority oval-shaped observations remain relevant.
   source_fidelity:
-    category: CONTRADICTED
+    category: NOT_ASSESSABLE
     scope: >-
-      Against the hash-identified, retained NCBI MetaTraits species summary, the
-      frozen edge loses the categorical values and carries an unsupported zero.
-      Finalized producer row 2014457 already contains 0.0; the release preserves it.
+      This axis assesses fidelity to the exact raw input used for the release.
       The historical finalization receipt omits the species-summary filename and
-      checksum. Exact generating raw-file lineage is therefore unresolved.
+      checksum. Finalized producer row 2014457 and the release agree on the literal
+      zero. The separately retained species summary gives a positive categorical
+      distribution and has no Boolean true field. Exact generating-input fidelity
+      remains unresolved.
+
+verified_scope:
+  producer_to_release: identical_target_identifiers_and_percentage_literal
+  retained_summary_to_release: generic_object_and_zero_differ_from_retained_categorical_distribution
+  exact_generating_raw_summary: unbound
+  paper_supports_presence_of_morphology: true
+  paper_measures_released_percentage: false
 
 evidence:
   retained_raw:

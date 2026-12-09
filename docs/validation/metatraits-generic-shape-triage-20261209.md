@@ -10,3 +10,5 @@ The September 29 release contains 10,601 eligible occurrences with primary sourc
 The original TSV and eligibility bitmaps were verified against their SHA-256 digests. The pilot includes the documented issue row. Its aggregate was saved and reopened before the full run. The full aggregate counts each matching release ordinal once. [Replay script](../../scripts/adhoc/count_metatraits_cell_shape_20261209.py) · [Full aggregate](metatraits-generic-shape-counts-20261209.json)
 
 Pilot aggregate SHA-256 `8b24ac384d54879623060d601b009367c984a6f648cffd4ac3b14d47d513c96e`. Full aggregate SHA-256 `e9e951ab5fc217ae0c7991de281d802d9a0e40950b45199c6c1a504f60d849c3`.
+
+A separate SQL count over the original TSV reproduced 63 of 63 zero-valued matches in the pilot and 10,601 of 10,601 in the release. It uses a source-specific eligibility proof and reads the literal percentage as text. Only the plantarum case has an individual retained-summary and primary-paper comparison here. [Independent SQL check](../../scripts/adhoc/verify_metatraits_shape_sql_20261209.py)

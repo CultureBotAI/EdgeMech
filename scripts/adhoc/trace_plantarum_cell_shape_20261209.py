@@ -66,6 +66,9 @@ def graph(kg, release):
     selected_nodes = scan(directory / node, members[node]["sha256"], lambda _, r: r.startswith(ids))
     nodes = {r.split(b"\t", 1)[0].decode(): r.decode().split("\t")[1:4] for _, r in selected_nodes}
     check(len(selected_nodes) == len(nodes) == len(ids), "Expected three unique nomenclature/model nodes")
+    [subject] = [r for _, r in selected_nodes if r.startswith(ids[0])]
+    check(b"Lactobacillus plantarum" in subject.split(b"\t")[6].split(b"|"),
+          "Released taxon synonym does not match the organism in the paper")
     return {"ordinal": ORDINAL, "occurrence_id": oid, "row_sha256": row_sha,
             "edge_member_sha256": sha, "node_member_sha256": members[node]["sha256"],
             "fields": {k: cols[k] for k in ("subject", "predicate", "object", "relation",
@@ -140,6 +143,25 @@ def paper(path):
     return {"doi": PAPER, "xml_sha256": sha, **matches[0]}
 
 
+def check_assessment_scope(packet, evidence):
+    """Guard this percentage-qualified occurrence against scope inflation (#338)."""
+    axes = packet["preparation_assessments"]
+    scopes = packet["verified_scope"]
+    source = evidence["metatraits"]
+    check(source["producer_percentage"] == evidence["release"]["fields"]["has_percentage"] == "0.0"
+          and scopes["producer_to_release"] == "identical_target_identifiers_and_percentage_literal",
+          "Finalized producer to release comparison differs")
+    check(not source["raw_name_recorded_in_finalizer"] and scopes["exact_generating_raw_summary"] == "unbound",
+          "Inspect any newly available generating input before changing the assessment")
+    check(axes["source_fidelity"]["category"] == "NOT_ASSESSABLE",
+          "Unbound generating input cannot resolve release-scoped source fidelity")
+    check(evidence["paper"]["snippet"] == QUOTE and scopes["paper_measures_released_percentage"] is False
+          and axes["literature"]["category"] == "PARTIAL",
+          "The observed morphology provides partial paper evidence for the qualified claim")
+    check(axes["claim"]["category"] == "INSUFFICIENT_EVIDENCE",
+          "Partial paper and unbound generating input cannot resolve the released percentage")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kg_root", type=Path)
@@ -165,4 +187,5 @@ if __name__ == "__main__":
               for axis, categories in CATEGORIES.items()), "Unexpected preparation axes")
     check(all(packet[key] == 0 for key in ("scientific_review_credit", "calibration_credit",
                                            "production_credit")), "Unexpected scientific credit")
+    check_assessment_scope(packet, evidence)
     print(encoded, end="")
