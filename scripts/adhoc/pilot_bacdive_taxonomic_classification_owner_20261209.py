@@ -5,14 +5,13 @@ JSON, frozen eligibility mask and DOI catalog. The private output separates the
 uncited numeric assignment, the species field's cited owner, and bibliography.
 """
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
 
 from bacdive_shape_references_20261209 import _key, _owner_refs, _reference_entries
 from check_bacdive_shape_keywords_20261209 import edge_rows, require
-from edgemech.storage.parquet import file_hash
 from kg_microbe_curation.identity import occurrence_id
 from link_bacdive_cell_shape_citations_20261209 import (
     CATALOG, FINALIZER, FINGERPRINT, RAW_SHA, RELEASE, SCOPE, VERIFIER, checked, digest,
@@ -22,6 +21,15 @@ ORDINAL, PRODUCER_ORDINAL, NODE_ORDINAL = 3451221, 760958, 9235
 INDEX, BID, NCBI = 56102, 133200, 1856322
 CLASSIFICATION = "Name and taxonomic classification"
 REGISTRY = "10.1099/ijsem.0.004332"
+
+
+@contextmanager
+def verified_catalog(path, expected):
+    """Query exactly the bytes that passed the digest check, even if the path changes."""
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(checked(path, expected))
+        db.execute("PRAGMA query_only=ON")
+        yield db
 
 
 def resolve(raw, db, target_name):
@@ -80,9 +88,9 @@ def main(args):
             node[b"id"] == curie and node[b"category"] == b"biolink:OrganismTaxon", "Graph identities differ")
     catalog = args.private / "doi-full.sqlite"
     checked_receipt = json.loads(checked(args.private / "doi-full-readback-v2.json", VERIFIER))
-    require(file_hash(catalog) == checked_receipt["catalog_sha256"] == CATALOG and
+    require(checked_receipt["catalog_sha256"] == CATALOG and
             checked_receipt["raw_sha256"] == RAW_SHA, "Catalog verification differs")
-    with closing(sqlite3.connect(catalog.as_uri() + "?immutable=1&mode=ro", uri=True)) as db:
+    with verified_catalog(catalog, CATALOG) as db:
         require(db.execute("SELECT record_index FROM records WHERE bacdive_id=?", (BID,)).fetchall() == [(INDEX,)],
                 "Ambiguous strain in retained catalog")
         sources = [resolve(raw, db, node[b"name"]) for index, raw in iter_records(args.kg / "data/raw/bacdive_strains.json")
