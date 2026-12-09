@@ -36,6 +36,8 @@ python scripts/adhoc/check_bacdive_shape_model_cohort_20261209.py \
 
 After reopening the pilot, use the same invocation with `--full` in place of `--ordinal 4421356` and separate output paths. The pilot reproduces the two historical allowance diagnostics and both node bindings from [#345](../reviews/bacdive-140893-project-convention-20261209.json). The independent readback verifies every original occurrence against the pinned inventory, recomputes aggregate counts, and checks the measured one-case and full audit file digests.
 
+For any other single ordinal, supply the audit digest from an independent trusted record via the readback option `--expected-sha256`.
+
 | SHA-256 | Artifact |
 | --- | --- |
 | `b8dceab788b586703e99265542897af132fef77d01da9c7a66916a05d3034d7b` | One-case audit |

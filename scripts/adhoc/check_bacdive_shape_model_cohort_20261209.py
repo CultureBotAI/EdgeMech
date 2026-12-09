@@ -15,13 +15,15 @@ KNOWN_OUTPUT = {
 }
 
 
-def readback(path, inventory):
+def readback(path, inventory, expected_sha256=None):
     content = path.read_bytes()
     result = json.loads(content)
     rows = result["rows"]
     ordinal = result["selected_ordinal"]
-    if ordinal in KNOWN_OUTPUT:
-        require(digest(content) == KNOWN_OUTPUT[ordinal], "Persisted release audit differs from the measured bytes")
+    expected = KNOWN_OUTPUT.get(ordinal, expected_sha256)
+    require(expected is not None, "Supply an independent expected SHA-256 for this unregistered ordinal")
+    require(digest(content) == expected and (expected_sha256 is None or expected_sha256 == expected),
+            "Persisted release audit differs from the measured bytes")
     sources = (json.loads(line) for line in checked(inventory, INVENTORY).splitlines())
     selected = [r for r in sources if ordinal is None or r["row_number"] == ordinal]
     expected = [(r["row_number"], r["occurrence_id"], r["row_sha256"], r["object"], r["relation"]) for r in selected]
@@ -76,8 +78,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("input", "inventory", "output"):
         parser.add_argument("--" + key, required=True, type=Path)
+    parser.add_argument("--expected-sha256", help="Independently measured audit digest for an unregistered ordinal")
     args = parser.parse_args()
-    receipt = encoded(readback(args.input, args.inventory))
+    receipt = encoded(readback(args.input, args.inventory, args.expected_sha256))
     save_once(args.output, receipt)
     require(args.output.read_bytes() == receipt, "Aggregate readback differs")
     print(digest(receipt))

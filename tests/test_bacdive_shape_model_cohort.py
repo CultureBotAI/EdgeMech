@@ -52,3 +52,12 @@ def test_reopened_population_requires_its_measured_bytes(tmp_path):
     artifact.write_text('{"rows":[],"selected_ordinal":null}')
     with pytest.raises(ValueError, match="measured bytes"):
         readback(artifact, tmp_path / "unused-inventory")
+
+
+def test_unregistered_ordinal_cannot_choose_its_own_digest(tmp_path):
+    artifact = tmp_path / "other.json"
+    artifact.write_text('{"rows":[],"selected_ordinal":3154309,"expected_sha256":"supplied-by-artifact"}')
+    with pytest.raises(ValueError, match="independent expected"):
+        readback(artifact, tmp_path / "unused-inventory")
+    with pytest.raises(ValueError, match="measured bytes"):
+        readback(artifact, tmp_path / "unused-inventory", "0" * 64)
