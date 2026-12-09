@@ -134,3 +134,15 @@ def test_deposits_must_precede_the_next_species_description(monkeypatch):
         else:
             with pytest.raises(ValueError):
                 check.primary_locations(b"pdf")
+
+
+def test_node_header_binds_names_and_categories():
+    import check_wsm2073_shape_compilation_20261209 as check
+
+    header = (
+        b"id\tcategory\tname\tdescription\txref\tprovided_by\tsynonym\tdeprecated\tsame_as"
+        b"\tattribute_type_evidence\tattribute_type_rationale\tattribute_type_source\thas_attribute_type\n"
+    )
+    assert check.node_header(header)[:3] == ["id", "category", "name"]
+    with pytest.raises(ValueError):
+        check.node_header(header.replace(b"category\tname", b"name\tcategory"))

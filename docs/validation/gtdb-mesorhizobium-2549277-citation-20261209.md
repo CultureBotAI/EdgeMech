@@ -61,5 +61,5 @@ curl -fsSL https://ndownloader.figshare.com/files/6994457 |
     --primary-pdf "$PRIMARY_PDF" --field "$FIELD" \
     --model "$B/shape-model-cohort/final/full.json" \
     --nodes "$KG_DATA/merged/20260929/merged-kg_nodes.tsv" > "$OUT/shape-review.json"
-echo "4d369b9e5a6026d51ff6a61bfb38ab3a45bbc11e24b5bca684da27ca6231d3d9  $OUT/shape-review.json" | shasum -a 256 -c -
+echo "eb3da4970239b1c2b6b46588d9972feeb608528a28c8ce861e63ec9a394e33e0  $OUT/shape-review.json" | shasum -a 256 -c -
 ```

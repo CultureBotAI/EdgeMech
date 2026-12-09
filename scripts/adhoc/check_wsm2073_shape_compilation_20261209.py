@@ -25,6 +25,7 @@ PRIMARY = "10.1099/ijs.0.005728-0"
 PDF_SHA = "6414c60a02a940f0518a257e82491d99ad8c0a0945b7df02c3940d7d78f53100"
 FIELD_SHA = "3b33ce0591433e980f86f987b9c12909c1c7fb22afc5c263fc4fcbfbd019b8cb"
 MODEL_SHA = "67dc410eb11f4d1d3455230e2573cc211195930681b7a1f40c51f3bcd352f74c"
+NODE_HEADER_SHA = "e7bb637583fa4a3b67a9ab19e231cfe45e03419de6d6e645c504c3a06c96f1dc"
 OCCURRENCE = (
     "urn:kg-microbe:occurrence:v1:dc3aea4ef35f48aa15b7a0e60e2f79bf6e5d758578311811bd69bc184b949f32"
 )
@@ -90,6 +91,10 @@ def primary_locations(pdf):
     }
 
 
+def node_header(raw):
+    return checked(raw, NODE_HEADER_SHA).decode().rstrip("\r\n").split("\t")
+
+
 def release_assessment(field, model, nodes):
     inventory = json.loads(checked(field, FIELD_SHA))["inventory_row"]
     require(
@@ -117,7 +122,7 @@ def release_assessment(field, model, nodes):
         members[n] = side, digest
     originals = {}
     with nodes.open("rb") as handle:
-        header = next(handle).decode().rstrip("\r\n").split("\t")
+        header = node_header(next(handle))
         for n, line in enumerate(handle, 1):
             if n in members:
                 side, digest = members[n]
@@ -129,6 +134,10 @@ def release_assessment(field, model, nodes):
                     )
                 )
                 originals[side] = {k: node[k] for k in ("id", "name", "category")}
+                require(
+                    node["category"].split("|") == row[side]["categories"],
+                    "Node categories differ from the frozen model result",
+                )
             if n == max(members):
                 break
     require(
@@ -142,6 +151,7 @@ def release_assessment(field, model, nodes):
         "row_sha256": row["row_sha256"],
         "producer_rows": inventory["producer_rows"],
         "nodes": originals,
+        "node_member_header_sha256": NODE_HEADER_SHA,
         "node_members": {side: row[side]["members"] for side in ("subject", "object")},
         "model_result_sha256": MODEL_SHA,
         "field_evidence_sha256": FIELD_SHA,
