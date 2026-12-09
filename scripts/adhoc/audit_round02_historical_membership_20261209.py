@@ -33,6 +33,7 @@ PRIVATE_PINS = {
     "historical-source-time-224/full.json": "261f06ef982376c50c948b5351f3ce865dc39c359a27ce854487656e48eedbd9",
     "historical-transform-lineage-224/producer-inventory-v2.json": "6711320be69ae91483ec6a2276f7d81e12840ee4598cfff00ba7adf844f23e63",
 }
+AXES = {"claim", "literature", "relation", "subject_node", "object_node", "source_fidelity"}
 
 
 def authority(condition, description):
@@ -70,6 +71,63 @@ def unique(rows, key):
         authority(value not in found, f"duplicate {key}")
         found[value] = row
     return found
+
+
+def submitted_assessment(data, reviewer, case, oid):
+    packet = json.loads(data)
+    authority(
+        (packet["reviewer"], packet["case_id"], packet["occurrence_id"], packet["mode"])
+        == (reviewer, case, oid, "round"),
+        "packet attribution",
+    )
+    assessments = unique(packet["assessments"], "axis")
+    authority(
+        assessments.keys() == AXES
+        and all(
+            re.fullmatch("[0-9a-f]{64}", a["authored_assessment_sha256"]) and a["category"]
+            for a in assessments.values()
+        ),
+        "authored axes",
+    )
+    authority(
+        type(packet["kg_admissions"]) is int
+        and packet["kg_admissions"] == 0
+        and packet["canonical_persistence_asserted"] is False,
+        "source admissions and persistence",
+    )
+    return {
+        "reviewer": reviewer,
+        "sha256": sha(data),
+        "authored_axes": len(assessments),
+        "completion": packet["completion"],
+    }
+
+
+def transform_comparison(sample_row, crosswalk_row):
+    """Use the observed triple multiplicity only within the authenticated transform-only crosswalk."""
+    authority(
+        (
+            sample_row["occurrence_id"],
+            sample_row["row_number"],
+            sample_row["transform_row_number"],
+            sample_row["origin_transform"],
+        )
+        == (
+            crosswalk_row["transform_id"],
+            crosswalk_row["global_number"],
+            crosswalk_row["transform_number"],
+            crosswalk_row["origin"],
+        ),
+        "transform row coordinates",
+    )
+    authority(crosswalk_row["classification"] == "transform_lineage_only", "release lineage")
+    n = crosswalk_row["same_triple_release_rows"]
+    authority(type(n) is int and n >= 0, "invalid triple match count")
+    return {
+        "same_triple_release_matches": n,
+        "same_triple_class": "none" if n == 0 else "one" if n == 1 else "multiple",
+        "certified_release_lineage": False,
+    }
 
 
 def run(phase, private_dir):
@@ -124,57 +182,23 @@ def run(phase, private_dir):
         key, oid = case["case_id"], case["occurrence_id"]
         m, t = manifest[oid], transform_by_id[oid]
         authority(oid in ledgers[FIRST if key.startswith("first-") else FRESH], "sample membership")
-        authority(
-            (m["row_number"], m["transform_row_number"], m["origin_transform"])
-            == (t["global_number"], t["transform_number"], t["origin"]),
-            "transform row coordinates",
-        )
-        authority(t["classification"] == "transform_lineage_only", "release lineage")
+        comparison = transform_comparison(m, t)
         submissions = []
         for reviewer in reviewers:
             data = git("show", f"{ROUND}:{PACKETS}/{reviewer}-{key}.json")
-            packet = json.loads(data)
-            authority(
-                (packet["reviewer"], packet["case_id"], packet["occurrence_id"], packet["mode"])
-                == (reviewer, key, oid, "round"),
-                "packet attribution",
-            )
-            assessments = unique(packet["assessments"], "axis")
-            authority(
-                len(assessments) == 6
-                and all(
-                    re.fullmatch("[0-9a-f]{64}", a["authored_assessment_sha256"]) and a["category"]
-                    for a in assessments.values()
-                ),
-                "authored axes",
-            )
-            authority(
-                packet["kg_admissions"] == 0 and packet["canonical_persistence_asserted"] is False,
-                "source admissions and persistence",
-            )
-            submissions.append(
-                {
-                    "reviewer": reviewer,
-                    "sha256": sha(data),
-                    "authored_axes": len(assessments),
-                    "completion": packet["completion"],
-                }
-            )
-        n = t["same_triple_release_rows"]
+            submissions.append(submitted_assessment(data, reviewer, key, oid))
         result.append(
             {
                 "case": key,
                 "original_transform_id": oid,
                 "submissions": submissions,
-                "same_triple_release_matches": n,
+                **comparison,
                 "producer_snapshot": producer_by_origin[t["origin"]]["identity"],
-                "same_triple_class": "none" if n == 0 else "one" if n == 1 else "multiple",
                 "exact_id_overlap_600": oid in history_id,
                 "exact_id_overlap_475": oid in eligible,
                 "origin": t["origin"],
                 "transform_local_row": t["transform_number"],
                 "sampling_global_row": t["global_number"],
-                "certified_release_lineage": False,
             }
         )
     return {

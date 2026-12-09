@@ -34,6 +34,12 @@ The November inventory and materialization receipts do not record historical per
 
 A dated digest or immutable copy tied to that handoff would test whether the LPSN API member is bit-identical. To transfer an assessment, a separate row-level witness would still need to bind the historical occurrence, the producing row and the exact eligible original release occurrence, including the treatment of duplicates. A version-to-version occurrence map could also document specific unchanged rows in the other twelve sources.
 
+## November 16 calibration submissions
+
+Two reviewers submitted six categorical judgments apiece for each of ten transform occurrences, giving 20 submissions and 120 authored judgments. All ten identifiers already occur among the November 12–13 individual assessments. The two source and scientific ledger pairs contain 50 distinct identifiers each and share none. The remaining 9,900 of the 10,000 sample identifiers have no individual decision in those ledgers. The calibration archive records zero canonical saves. [Original calibration results](https://github.com/CultureBotAI/EdgeMech/blob/d75359fb80020d6e634932ddd4e6f4d32f387822/docs/validation/m5-calibration-round02-results-20261116.md) · [Calibration archive](https://github.com/CultureBotAI/EdgeMech/pull/167).
+
+Seven of the ten cases have one September row with the same subject, predicate and object. Each of the other three has two. The first seven still lack a historical producer-to-release row witness. For the other three, triple equality also leaves the choice between two physical release rows unresolved. All ten name producer directories whose November 9–10 observed file sizes differ from September. The missing Parquet handoff described above applies to all ten. **This November calibration adds zero verified eligible release occurrences.**
+
 ## Reproduction
 
 Run `trace_lpsn_historical_lineage_20261209.py` with its listed historical and release inputs. Reopen the resulting canary with `verify_lpsn_historical_lineage_20261209.py` and the original release census and scope. Run `profile_historical_transform_versions_20261209.py` with `--phase pilot`, check its LPSN metadata against the verified case, then use `--phase full` on the same inputs. Each command takes an explicit private output path and preserves existing receipts. None reads literature or dispatches scientific jobs.
@@ -44,3 +50,7 @@ Run `trace_lpsn_historical_lineage_20261209.py` with its listed historical and r
 | Independent census and producer readback | `8593d5af8a45d52901bd99c9514b5fde2c5133705e1ecd25d95aa801045fbfe2` |
 | LPSN-only metadata inventory, including the Parquet handoff | `b505c0d2a91761f13da70421ae9497ba917266616798ce6dd4a0d2c7d800f085` |
 | All 13 producer inventories, including the Parquet handoff | `6711320be69ae91483ec6a2276f7d81e12840ee4598cfff00ba7adf844f23e63` |
+| Round-two first case, two submitted reviewer packets | `4ae4cd4fc9f63fd784ba7a70b895359bebf1f57a953e81fa4bd455acb1c728b2` |
+| Round-two ten cases, twenty submitted reviewer packets | `b6ed4dae0448233b235400f74c0b49ac2951e16a1094a742e0d468d6f6975221` |
+
+For the calibration check, run `scripts/adhoc/audit_round02_historical_membership_20261209.py` from an EdgeMech checkout containing the [sample commit](https://github.com/CultureBotAI/EdgeMech/commit/f841b1dff874e78d1a14075413be6a92c90f1378) and the [round-two commit](https://github.com/CultureBotAI/EdgeMech/commit/d75359fb80020d6e634932ddd4e6f4d32f387822). Supply `--private-inputs` with the directory containing the three receipts pinned by the script. Run `--phase canary` first, check its saved SHA-256 above, then run `--phase full` with the same inputs. Use a fresh private `--output` path for each run.
