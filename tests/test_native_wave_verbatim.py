@@ -87,6 +87,88 @@ def test_both_containers_rejected():
         wave.literal_decisions(source() | {"axes": {}})
 
 
+@pytest.mark.parametrize("location,label_field", [("axes", "decision"), ("decisions", "category")])
+def test_scoped_reader_preserves_source_location_and_exact_labels(location, label_field):
+    record = source()["decisions"]
+    for item in record.values():
+        item[label_field] = item.pop("decision")
+    document = {location: record}
+    result = wave.literal_decisions(document, "/" + location)
+    assert result["claim"] == LABELS["claim"]
+    with pytest.raises(ValueError, match="pointer"):
+        wave.literal_decisions(document, "/other")
+
+
+def test_process_hold_is_required_even_when_all_source_work_passed(monkeypatch):
+    n = 5986435
+    text = (
+        f"# Independent actual assessment readback, original {n}\n\n"
+        "Reviewer /root/independent. PASS for evidence.\n\n"
+        f"{IDENTIFIER} Startup scope caveat remains\n"
+        + "\n".join(f"| {name} | {'f' * 64} |" for name in (*wave.FILES, "NATIVE-FINAL.md"))
+    )
+    monkeypatch.setitem(
+        wave.SCOPED_REPORTS,
+        n,
+        (
+            wave.core.sha(text.encode()),
+            "unqualified_input_isolation_process_hold",
+            "Startup scope caveat remains",
+        ),
+    )
+    disposition = {
+        "own_case_evidence_artifacts_and_native_terminal": "PASS",
+        "unqualified_process_pass": False,
+        "process_disposition": "unqualified_input_isolation_process_hold",
+        "scope_finding_sha256": wave.INPUT_SCOPE[n][1],
+        "root_triage_sha256": wave.TRIAGE_SHA,
+    }
+    actor, refs = wave.final_table(
+        text, n, IDENTIFIER, report_format=wave.SCOPED_FORMAT, disposition=disposition
+    )
+    assert actor == "independent" and len(refs) == 7
+    for change in (
+        {"unqualified_process_pass": True},
+        {"unqualified_process_pass": 0},
+        {"process_disposition": "PASS"},
+        {"scope_finding_sha256": "0" * 64},
+    ):
+        with pytest.raises(ValueError, match="disposition"):
+            wave.final_table(
+                text,
+                n,
+                IDENTIFIER,
+                report_format=wave.SCOPED_FORMAT,
+                disposition=disposition | change,
+            )
+
+
+@pytest.mark.parametrize("ordinal", [6594951, 6943894])
+@pytest.mark.parametrize("field", ["independent_disposition", "decision_pointer"])
+def test_scoped_entry_rejects_null_fields_before_reading_a_legacy_report(ordinal, field):
+    proof = {
+        "format": wave.SCOPED_FORMAT,
+        "independent_disposition": {},
+        "decision_pointer": "/axes",
+    }
+    proof[field] = None
+    entry = {"ordinal": ordinal, "occurrence_id": IDENTIFIER, "native": proof}
+    with pytest.raises(ValueError, match="disposition map"):
+        wave.verify(None, entry, {}, lambda *_: pytest.fail("unqualified report read"))
+
+
+@pytest.mark.parametrize("n", [6594951, 6943894])
+def test_scoped_authority_cannot_be_downgraded_to_six_file_legacy_review(n):
+    text = (
+        f"# Independent actual assessment review: {n}\n\nReviewer /root/reader. {wave.PASS}\n\n"
+        f"{IDENTIFIER}\n" + "\n".join(f"| {name} | {'f' * 64} |" for name in wave.FILES)
+    )
+    with pytest.raises(ValueError, match="Unregistered review format"):
+        wave.final_table(text, n, IDENTIFIER)
+    with pytest.raises(ValueError, match="type of independent disposition"):
+        wave.final_table(text, n, IDENTIFIER, report_format=wave.SCOPED_FORMAT, disposition=None)
+
+
 def test_writer_hash_must_be_owned_by_the_named_artifact():
     expected = {name: str(i) * 64 for i, name in enumerate(wave.FILES)}
     filenames = wave.FILES[:4]

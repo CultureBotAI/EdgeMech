@@ -204,7 +204,7 @@ def source_decision(root, entry):
     core.require(source_id(row) == core.identify(entry), "Manifest and source identity disagree")
     if native and entry["native"].get("format") == parallel.FORMAT:
         return parallel.verify(root, entry, row, data, checked_file)
-    if native and entry["native"].get("format") == wave.FORMAT:
+    if native and entry["native"].get("format") in {wave.FORMAT, wave.SCOPED_FORMAT}:
         return wave.verify(root, entry, row, checked_file)
     initial.zero_credits(row, "formal_scientific_credit")
     declared = row.get("supersedes_sha256", row.get("predecessor_sha256"))
@@ -277,7 +277,8 @@ def apply_version(ledger, anchored, entry, axes):
         )
     else:
         core.require(entry["supersedes_sha256"] is None, "Superseded original is absent")
-    wave_entry = entry.get("native", {}).get("format") == wave.FORMAT
+    proof = entry.get("native", {})
+    wave_entry = proof.get("format") in {wave.FORMAT, wave.SCOPED_FORMAT}
     literal = wave_entry and not all(v in core.CATEGORIES[k] for k, v in axes.items())
     insert = core.add_version if literal else core.add
     insert(
@@ -286,11 +287,13 @@ def apply_version(ledger, anchored, entry, axes):
         axes,
         entry["source"]["path"],
         digest,
-        entry["case_pointer"] + ("/decisions" if literal else "/axes"),
+        entry["case_pointer"] + proof.get("decision_pointer", "/decisions" if literal else "/axes"),
         entry["supersedes_sha256"],
     )
     version = ledger[number]["versions"][-1]
     version["assessment_role"] = entry["role"]
+    if proof.get("format") == wave.SCOPED_FORMAT:
+        version["independent_disposition"] = proof["independent_disposition"]
     if literal:
         version["category_vocabulary"] = "native_authored_verbatim"
     for name in ("native", "independent_readback", "source_predecessor"):
@@ -360,8 +363,7 @@ def run(args):
             ),
             "eligible_total": audit["summary"]["eligible_total"],
             "current_categories": {
-                axis: Counter(v["categories"][axis] for v in standard)
-                for axis in core.CATEGORIES
+                axis: Counter(v["categories"][axis] for v in standard) for axis in core.CATEGORIES
             },
             **literal_summary,
             "new_formal_scientific_credit": 0,

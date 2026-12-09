@@ -1,0 +1,51 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "06-s877-deposit.json",
+    "sha256": "ee71d55978364f837d7838dd0fa08e5ff743f7f3a364ca10cafe1c3ad3ac66a1"
+  },
+  "entries": [
+    {
+      "ordinal": 6977070,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:d49529175d675f0bdf1ebdcb9136f2fc11fd6b9153c143bc1cd9500e83f14ea3",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "nonblind-native-four-and-deposit-20261209/case-6977070/ASSESSMENT.json",
+        "sha256": "1e469bea6dfa6a93579990a0528d9b849f4497d2c69ac072f6c1e9ebdd6cce15"
+      },
+      "native": {
+        "format": "edgemech-native-wave-scoped-decisions/v1",
+        "independent_review": {
+          "path": "nonblind-native-four-and-deposit-20261209/case-6977070/INDEPENDENT-ACTUAL-ASSESSMENT-6977070-01.md",
+          "sha256": "e2c5b7e0472e2820163435c50155c61d80bc741db3d090815f742272ae93e637"
+        },
+        "registration": {
+          "path": "nonblind-native-four-and-deposit-20261209/REGISTRATION-6977070-01.json",
+          "sha256": "f81c8d2dc279297d2fb5b7a714a7ac18928b0837f444f8d9cdcebe956bcb2cab"
+        },
+        "decision_pointer": "/decisions",
+        "row_pin_pointer": "/release/edge/sha256",
+        "model": {
+          "path": "m5-shape-model-and-paper-20261209/model-full.json.gz",
+          "sha256": "8b9789d886f0ae14f92fbf5c48a67b6a6e1934326deaaebdad1f2d48ecc1dd52"
+        },
+        "model_row": "/rows/14584",
+        "model_outcomes": {
+          "strict_domain": "fails",
+          "strict_range": "fails",
+          "project_outcome": "accepted_under_house_rule"
+        },
+        "independent_disposition": {
+          "own_case_evidence_artifacts_and_native_terminal": "PASS",
+          "unqualified_process_pass": false,
+          "process_disposition": "unqualified_input_isolation_process_hold",
+          "scope_finding_sha256": "3c5cb147d5808ad1b9cbe75237b5560eaa572f8e274c40a91c85703e923a602f",
+          "root_triage_sha256": "956463845851fa501c69478c011cdccd24e309ff7ce64b83ff768f68002f3f82"
+        }
+      }
+    }
+  ]
+}
