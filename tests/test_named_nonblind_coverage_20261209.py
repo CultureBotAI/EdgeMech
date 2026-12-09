@@ -96,3 +96,44 @@ def test_private_repeat_rejects_exposed_or_conflicting_output(census, tmp_path):
     with pytest.raises(ValueError, match="private"):
         census.private_readback(output, b"stable")
     assert output.read_bytes() == b"stable"
+
+
+def test_json_pointer_root_and_empty_member_are_distinct(census):
+    doc = {"": "empty member", "a/b": [{"~": "nested"}]}
+    assert census.at_pointer(doc, "") is doc
+    assert census.at_pointer(doc, "/") == "empty member"
+    assert census.at_pointer(doc, "/a~1b/0/~0") == "nested"
+    with pytest.raises(KeyError):
+        census.at_pointer(vector(), "/")
+
+
+def test_source_replay_resolves_component_and_preserves_five_axes(census, tmp_path):
+    import json
+
+    ledger = {}
+    row = {"ordinal": 7, "occurrence_id": "urn:kg-microbe:occurrence:v1:" + "a" * 64}
+    old = vector()
+    new = old | {"source_fidelity": "SUPPORTED"}
+    files = {
+        "old.json": old,
+        "new.json": {
+            "source_fidelity": {
+                "category": new["source_fidelity"],
+                "previous_category": old["source_fidelity"],
+            }
+        },
+    }
+    pins = {}
+    for name, value in files.items():
+        raw = json.dumps(value).encode()
+        (tmp_path / name).write_bytes(raw)
+        pins[name] = census.sha(raw)
+    census.add(ledger, row, old, "old.json", pins["old.json"], "")
+    census.add(ledger, row, new, "new.json", pins["new.json"], "/source_fidelity", pins["old.json"])
+    census.verify_version_sources(ledger, tmp_path, None, None)
+    ledger[7]["versions"][-1]["categories"]["relation"] = "INCORRECT"
+    with pytest.raises(ValueError, match="axis pointer differs"):
+        census.verify_version_sources(ledger, tmp_path, None, None)
+    ledger[7]["versions"][0]["axis_pointer"] = "/"
+    with pytest.raises(KeyError):
+        census.verify_version_sources(ledger, tmp_path, None, None)

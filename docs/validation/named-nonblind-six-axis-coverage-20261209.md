@@ -17,6 +17,8 @@ The check reads the 2,787,420,483-byte September edge file through EOF. For ever
 
 ## Reproduce the private readback
 
+The verifier reopens the pinned documents and resolves all 63 saved JSON pointers. One pointer identifies the root of a detached document. Two identify a single revised axis and bind the five inherited categories to the preceding packet. [Pointer verification finding](https://github.com/CultureBotAI/EdgeMech/issues/495)
+
 Use the project Python environment with its pinned CLAW package. Set `B` to the retained private evidence root, `RELEASE` to the September 29 merged directory, and `OUT` to a fresh private result directory. Set `PLANTARUM` to the earlier [species-summary packet](https://github.com/CultureBotAI/EdgeMech/blob/b013c4d/docs/reviews/metatraits-plantarum-cell-shape-20261209.yaml) and `FILAMENT` to the [authored packet](https://github.com/CultureBotAI/EdgeMech/blob/260f501/docs/reviews/bacdive-133098-filament-arrangement-20261209.yaml) named in the original readback. The command verifies both packet hashes. Keep the ledger in the private evidence store.
 
 ```bash
@@ -29,9 +31,9 @@ check() {
     --filament-packet "$FILAMENT" "$@"
 }
 check --canary --out "$OUT/canary.json"
-(cd "$OUT" && echo '9482cd0c2177d6487285edaa0b135b1088e36abe2a12fc9aeba2c6f1f43a2e67  canary.json' | shasum -a 256 -c -)
+(cd "$OUT" && echo '4a54967a1df518a57417d927e04d8b5648dcef29ed3c27bc60754e5bf17e5b6b  canary.json' | shasum -a 256 -c -)
 jq -e '(.rows | length) == 1 and (.rows[0].category_changes | length) == 1' "$OUT/canary.json"
 check --out "$OUT/full.json"
-(cd "$OUT" && echo '73cf4d63afb539ec5aca9af9055db903e9fee1190f4134bacaf2fc3874803b53  full.json' | shasum -a 256 -c -)
+(cd "$OUT" && echo '8794f94b714a3b22d17679729cc201436be0cbdfd95d23c930efae77f7e23eb1  full.json' | shasum -a 256 -c -)
 jq -e --slurpfile c "$OUT/canary.json" '(.rows | map(select(.ordinal == $c[0].rows[0].ordinal))) == $c[0].rows' "$OUT/full.json"
 ```

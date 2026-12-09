@@ -248,7 +248,7 @@ def collect_decisions(root, plant_prior, filament_packet, pilot):
                 detached,
                 DETACHED,
                 next(s["sha256"] for s in sources if s["file"] == DETACHED),
-                "/",
+                "",
             )
         add(ledger, row, row[key], name, digest, f"{prefix}/{key}", predecessor)
     require(
@@ -256,6 +256,52 @@ def collect_decisions(root, plant_prior, filament_packet, pilot):
         "One occurrence ID has multiple ordinals",
     )
     return ledger, dict(source_types)
+
+
+def at_pointer(document, pointer):
+    if pointer == "":
+        return document
+    require(pointer.startswith("/"), "Invalid JSON pointer")
+    for token in pointer[1:].split("/"):
+        require(not re.search(r"~(?![01])", token), "Invalid JSON pointer escape")
+        token = token.replace("~1", "/").replace("~0", "~")
+        if isinstance(document, list):
+            require(re.fullmatch(r"0|[1-9][0-9]*", token), "Invalid JSON pointer array index")
+            document = document[int(token)]
+        else:
+            document = document[token]
+    return document
+
+
+def verify_version_sources(ledger, root, plant_prior, filament_packet):
+    """Resolve every stored pointer against the same authenticated document it names."""
+    published = {
+        "published Plantarum predecessor": plant_prior,
+        "published filament assessment": filament_packet,
+    }
+    documents = {}
+    for case in ledger.values():
+        by_digest = {}
+        for version in case["versions"]:
+            name, digest = version["source"], version["sha256"]
+            if (name, digest) not in documents:
+                data = pinned(published.get(name, root / name), digest)
+                documents[name, digest] = (
+                    yaml.safe_load(data) if name in published else json.loads(data)
+                )
+            target = at_pointer(documents[name, digest], version["axis_pointer"])
+            if version["axis_pointer"] == "/source_fidelity":
+                previous = by_digest[version["predecessor_sha256"]]
+                require(
+                    target["previous_category"] == previous["source_fidelity"],
+                    "Wrong prior fidelity",
+                )
+                target = {**previous, "source_fidelity": target["category"]}
+            require(
+                categories(target) == version["categories"],
+                "Stored axis pointer differs from source",
+            )
+            by_digest[digest] = version["categories"]
 
 
 def historical_pairs(root):
@@ -309,6 +355,7 @@ def run(args):
     ledger, source_types = collect_decisions(
         args.root, args.plantarum_predecessor, args.filament_packet, args.canary
     )
+    verify_version_sources(ledger, args.root, args.plantarum_predecessor, args.filament_packet)
     hist = historical_pairs(args.root)
     prior_ids = set(hist.values())
     frozen = set(pinned(args.root / FROZEN, FROZEN_SHA).decode().splitlines())
