@@ -38,3 +38,13 @@ def test_identical_projection_preserves_each_occurrence_and_validates_stream(aud
         audit.only(matches)
     with pytest.raises(ValueError, match="byte identity"):
         audit.matching_rows(path, member | {"sha256": "0" * 64}, ("a", "p", "b"))
+
+
+@pytest.mark.parametrize(
+    ("size", "count", "expected"),
+    [(11, 9, "different_bytes"), (10, 8, "different_reported_row_counts"),
+     (10, 9, "unknown_equal_size_and_row_count")],
+)
+def test_snapshot_differences_and_equal_metadata_remain_distinct(audit, size, count, expected):
+    module = importlib.import_module("profile_historical_transform_versions_20261209")
+    assert module.class_for(size, count, {"bytes": 10, "sha256": "f" * 64}, 9) == expected
