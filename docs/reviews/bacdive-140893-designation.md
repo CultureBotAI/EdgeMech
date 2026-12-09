@@ -32,7 +32,7 @@ For that last row the exact collection field `/63805/External links/culture coll
 
 The [checked specification](bacdive-140893-node-name-candidate.json) binds the release manifest, node ordinal, ID, source name and exact old/new row hashes, including the line ending. The private candidate changes the local designation from `5GH218-14` to `5GH18-14` within the name. All 12 other TSV fields, including the node ID, match byte for byte. The original node and edge members retain their published hashes. Scientific approval, calibration and production credit remain pending.
 
-To reproduce the name trace, run each command using the same pinned raw and merged inputs. The third argument to the candidate writer must be a fresh file path outside the release directory. The verifier reopens that file, reconstructs the candidate independently from the original release row and checks both graph-member hashes.
+To reproduce the name trace, run each command using the same pinned raw and merged inputs. Choose a private candidate path outside the release directory. The writer stages a complete file before publishing it. Repeating the write accepts a byte-identical candidate and preserves any conflicting file. The verifier reopens the candidate, reconstructs it independently from the original release row and checks both graph-member hashes.
 
 ```sh
 python scripts/adhoc/trace_kacc16954_designations_20261209.py raw "$BACDIVE_JSON"

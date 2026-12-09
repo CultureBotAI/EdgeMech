@@ -6,9 +6,9 @@ Read the pinned release and tracked correction spec. Write only a new private ca
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 
+from prepare_bacdive_citation_20261208 import save_once
 from trace_kacc16954_designations_20261209 import BACDIVE_NODE, MANIFEST_SHA
 
 SPEC = Path(__file__).resolve().parents[2] / "docs/reviews/bacdive-140893-node-name-candidate.json"
@@ -30,8 +30,20 @@ def checked_candidate(original, columns, spec):
     return candidate
 
 
+def persist_or_verify(mode, output, expected):
+    if mode == "write":
+        save_once(output, expected)
+    if output.is_symlink() or not output.is_file():
+        raise ValueError("Expected a regular private candidate file")
+    actual = output.read_bytes()
+    if actual != expected:
+        raise ValueError("Persisted candidate differs from the reconstructed name-only change")
+    return actual
+
+
 def make_or_check(mode, directory, output):
-    directory, output = directory.resolve(), output.resolve()
+    directory = directory.resolve()
+    output = output.parent.resolve() / output.name
     if output.is_relative_to(directory):
         raise ValueError("Choose a private candidate path outside the release directory")
     spec = json.loads(SPEC.read_bytes())
@@ -61,13 +73,7 @@ def make_or_check(mode, directory, output):
         edge_sha = hashlib.file_digest(source, "sha256").hexdigest()
     if edge_sha != members[edges]["sha256"]:
         raise ValueError("Unexpected edge release member")
-    if mode == "write":
-        fd = os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        with os.fdopen(fd, "wb") as destination:
-            destination.write(expected)
-    actual = output.read_bytes()
-    if actual != expected:
-        raise ValueError("Persisted candidate differs from the reconstructed name-only change")
+    actual = persist_or_verify(mode, output, expected)
     return {
         "status": spec["status"], "ordinal": spec["ordinal"], "id": spec["id"],
         "manifest_sha256": MANIFEST_SHA, "node_member_sha256": sha.hexdigest(),
