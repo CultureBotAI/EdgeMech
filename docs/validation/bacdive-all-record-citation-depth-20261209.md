@@ -32,15 +32,25 @@ The canary reopened with SHA-256 `903f537b7b7ea5045fa7c159b11e42c906d6db2a1f0d8a
 
 Replace `--ordinal 4421370` with `--all` and use a fresh output path for the aggregate. Its SHA-256 is `b93bcde1245d2c0ec1c7d57a69904dcca8b1098665646dbc97d28ae2f45683bb`. Use `--ordinal N` to see a different eligible occurrence's linked IDs and normalized keys by role. Use `--bacdive-id N` for a single strain, including IDs absent from the download. The source and full result retain the release, raw, catalog, Parquet and scope-manifest identities.
 
-An independent SQLite and DuckDB calculation deduplicated the Parquet by ordinal and strain, grouped the original typed keys, and reconstructed every row of the table. Its full JSON SHA-256 is `4d81e35f1504b114be2d8b137c270cdb4fad3671c2b3b2e6b08e01173e394f5a` with DuckDB CLI 0.10.2. The canary used the same SQL, replacing `NULL` below with `4421370`.
+An independent SQLite and DuckDB calculation deduplicated the Parquet by ordinal and strain, grouped the original typed keys, and reconstructed every row of the table. Its full JSON SHA-256 is `4d81e35f1504b114be2d8b137c270cdb4fad3671c2b3b2e6b08e01173e394f5a` with DuckDB CLI 0.10.2. Run the block with `PHASE=canary` first and inspect its saved result. Then rerun with `PHASE=full`. Set `OUT` to your existing private output directory. Each phase creates a new, separate directory and fails if its destination already exists.
 
 ```sh
+(
+set -euC
 umask 077
+case "$PHASE" in
+  canary) ordinal=4421370 ;;
+  full) ordinal=NULL ;;
+  *) exit 2 ;;
+esac
+run_dir="$OUT/depth-sql-$PHASE"
+mkdir -m 700 "$run_dir"
 sqlite3 -readonly -header -csv "$PRIVATE/doi-full.sqlite" \
-  "SELECT r.bacdive_id, d.normalized_doi FROM records r LEFT JOIN doi_occurrences d ON d.record_index=r.record_index AND d.role IN ('reference_doi','bibliography_doi')" > "$OUT/typed-keys.csv"
+  "SELECT r.bacdive_id, d.normalized_doi FROM records r LEFT JOIN doi_occurrences d ON d.record_index=r.record_index AND d.role IN ('reference_doi','bibliography_doi')" > "$run_dir/typed-keys.csv"
 duckdb -batch -bail -json -cmd "
   CREATE VIEW source_bridge AS SELECT row_number,bacdive_id FROM read_parquet('$PRIVATE/bridge-full/locators.parquet');
-  CREATE VIEW source_keys AS SELECT * FROM read_csv('$OUT/typed-keys.csv',header=true,columns={'bacdive_id':'BIGINT','normalized_doi':'VARCHAR'});
-  CREATE VIEW selection AS SELECT NULL::BIGINT AS ordinal;" ':memory:' \
-  < scripts/adhoc/verify_bacdive_record_depth_counts_20261209.sql > "$OUT/independent.json"
+  CREATE VIEW source_keys AS SELECT * FROM read_csv('$run_dir/typed-keys.csv',header=true,columns={'bacdive_id':'BIGINT','normalized_doi':'VARCHAR'});
+  CREATE VIEW selection AS SELECT $ordinal::BIGINT AS ordinal;" ':memory:' \
+  < scripts/adhoc/verify_bacdive_record_depth_counts_20261209.sql > "$run_dir/independent.json"
+)
 ```
