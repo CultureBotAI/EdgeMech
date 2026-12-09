@@ -48,4 +48,28 @@ The independent verifier reads the original producer and merged TSV members and 
 
 To keep these ten prior reviews out of a search for unreviewed rows, combine their ordinals with the current assignment list and pass the combined list to the #410 reader as `--skip-file`. The original four-inventory index remains reproducible.
 
-The historical dispositions do not establish an exhaustive previously reviewed queue. Production and calibration credit added by this reconciliation are both zero. Upstream merged the resolver change after the September release. Its effects on a published successor graph require a release check. [Upstream repair](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/1401)
+The historical dispositions do not establish an exhaustive previously reviewed queue. Production and calibration credit added by this reconciliation are both zero.
+
+## October 18 canonical graph
+
+The October 12 resolver fix is present in the canonical graph built on M5 on October 18 at 11:56:34 UTC. The BacDive strain, CCOS 2103 and DSM 116161 each retain one `biolink:OrganismTaxon` node. The strain now reads `bacdive_175523 strain of Moorella carbonis Böer et al. 2024`. All three rejected parent edges to `NCBITaxon:216400` are absent, with no replacement NCBI subclass parent for these three subjects. Both strain-to-deposit `biolink:close_match` edges survive at October ordinals 6,500,285 and 6,500,286. The reader hashed the complete canonical graph (3,440,986 nodes, 17,927,641 edges) against its embedded manifest and the complete retained BacDive producer (298,588 nodes, 4,454,892 edges) against its finalization receipt. The build records `bcfa6bf5b-dirty`, canonical `merge.yaml`, and a BacDive code fingerprint matching the retained producer receipt. Exact reconstruction of the dirty checkout remains unverified. As of December 9, the public index still listed March 7, 2025 as the latest published release. The November 16 BactoTraits correction is a separate change. [October fix](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/1401) · [Canonical archive inventory](https://github.com/Knowledge-Graph-Hub/kg-microbe/blob/caa1bdbe5824443873df54ad03d25977041257fa/docs/OPEN_ISSUES_RELEASE_TRIAGE_20261026.md) · [Public release index](https://github.com/Knowledge-Graph-Hub/kg-microbe/releases) · [November BactoTraits verification](https://github.com/CultureBotAI/EdgeMech/issues/143)
+
+| October artifact or private readback | SHA-256 |
+| --- | --- |
+| Canonical archive | `3d529dd0024843f9278ecfbfc8703413061ef9c4c7474805ecec03aa8cfdfd4c` |
+| Embedded manifest | `20f6113edd39e29ff99787d545686411b74e3be7c9e167ea5f4b4d73249850c1` |
+| Retained BacDive finalization receipt | `e41f0d932c1d946df26df7e4cebe287ba615220cf99b24a39b1bf276ceab8460` |
+| One strain | `e5b9a406d3a99fe946dc52fe2184dec9453b3cd2b682af911023ae4a7cd3e751` |
+| Strain and both deposits | `35c73f0dd0ac39fae30f9bc8685a3a294af4f52fce241a4a7e5570635e83858a` |
+
+Run the following from the EdgeMech checkout on the audit Mac. Select a private output directory and use fresh filenames. The remote Python process streams the pinned archive and producer in place, returning only the selected identifiers, labels, links and checksums. Verify the first saved digest against the table before invoking the same command with `--phase full` and a new output filename.
+
+```sh
+private_dir="$HOME/agent-work/EdgeMech/doi-and-scope-20261209/taxonomy-cache-review"
+umask 077
+set -C
+ssh -o BatchMode=yes marcins-MacBook-Pro-3.local \
+  'nice -n 10 /usr/bin/python3 -I -B - --phase canary --repo /Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/kg-microbe' \
+  < scripts/adhoc/read_october18_taxonomic_parent_artifact_20261209.py > "$private_dir/oct18-canary.json"
+shasum -a 256 "$private_dir/oct18-canary.json"
+```
