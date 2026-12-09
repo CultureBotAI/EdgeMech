@@ -2,9 +2,9 @@
 
 Every one of the 14,061 September assembly occurrences in the [corrected BacDive source-row inventory](microbedecoder-assembly-record-citations-20261209.md) has the same LPSN review article in its linked strain record. For **951 occurrences**, all other typed reference and bibliography DOI keys, if present, identify StrainInfo strain datasets. The other 13,110 occurrences have at least one additional DOI key of unclassified resource type. Each count uses original release occurrences and the reviewed strain correction.
 
-The article describes how LPSN records names, explains taxonomic relationships and provides source references. Its deposited body has six top-level sections and 28 paragraphs. A search of the section titles, paragraphs, table cells and captions found zero literal GenBank or RefSeq assembly accession identifiers. A curator following only this DOI still needs another source to establish the membership of a specific assembly. The measured scan covers text in the deposited body. It does not evaluate linked website records, figure images, supplementary material or other publications. [Parte et al., full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC7723251/)
+The article describes how LPSN records names, explains taxonomic relationships and provides source references. Its deposited body has six top-level sections and 28 paragraphs. A search of the section titles, paragraphs, table cells and captions found zero literal GenBank or RefSeq assembly accession identifiers. Evaluating a particular assembly requires checking specific sources, which can include a previously located paper or an assembly record. Website entries, figure images and supplementary material fall outside this body-text scan. [Parte et al., full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC7723251/)
 
-The private source-retrieval list stores the 951 original ordinals, occurrence identities, exact versioned assemblies and corrected raw-record indices. Intersect the list with the historical and live reservation inventories before assigning cases. An earlier individually assessed occurrence can appear in this source-depth list. No scientific or production review credit was assigned.
+The private list records a gap in these typed BacDive fields for 951 original occurrences. The number that still require acquiring a paper is unknown. At ordinal 8,143,194, a separate assessment already located and inspected the OBBP genome article. When supplied, the reader binds the assessment to the exact occurrence and versioned assembly and returns its paper DOI. Before acquiring anything, check external-source assessments and the literature catalog. Use the historical and live reservation inventories separately to determine assignment order. No scientific or production credit was awarded by this lookup. [Existing OBBP assessment](https://github.com/CultureBotAI/EdgeMech/pull/425) · [OBBP primary paper](https://doi.org/10.1128/mra.00076-23)
 
 ## Reproduce the result
 
@@ -13,7 +13,7 @@ Use the version 2 inventory from [PR 427](https://github.com/CultureBotAI/EdgeMe
 ```sh
 python scripts/adhoc/identify_assembly_database_only_citations_20261209.py \
   --inventory "$FULL_INVENTORY" --article "$PMC_OAI_XML" \
-  --phase canary --out "$PRIVATE_DIR/canary.json"
+  --known-primary-assessment "$OBBP_ASSESSMENT" --phase canary --out "$PRIVATE_DIR/canary.json"
 ```
 
-Reopen the canary and confirm ordinal 8,143,194 and raw record index 91,996. Run the same command with `--phase full` and a separate destination. The persisted canary had SHA-256 `1d4a6e0911a91ce9bb2dab37c42f82aef4f3246855eca86666a6c353c1a626bc`. The complete result had SHA-256 `e32ac2f4596997c075fef50f4bc163fb3bf3ac2174758334301b624d8381bc36`.
+Reopen the canary and confirm ordinal 8,143,194, raw record index 91,996 and the independently located primary DOI `10.1128/mra.00076-23`. Omitting the optional prior assessment performs only the source-field comparison. Run the same command with `--phase full` and a separate destination. With the OBBP assessment, the persisted canary had SHA-256 `0da6c24a4a6dc4da1aacff9c76e3c0e5586d4ae5c3876c950cd6f97cf913e019`, and the full result had SHA-256 `9852916c222c2c0188bde39e5ac437b17be2654561ffafe44e63031c58d97374`.

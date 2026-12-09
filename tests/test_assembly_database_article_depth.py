@@ -59,7 +59,23 @@ def test_retrieval_queue_uses_corrected_record_and_keeps_other_unclassified_keys
     answer = depth.assess(
         original, {"literal_assembly_accessions": ["GCF_1.10", "GCF_2.1"]}, "full"
     )
-    assert [r["ordinal"] for r in answer["source_retrieval_queue"]] == [1]
+    assert [r["ordinal"] for r in answer["source_field_gap_occurrences"]] == [1]
+    assert answer["outstanding_acquisition_count"] is None
+    prior = {
+        "ordinal": 1,
+        "occurrence_id": "1",
+        "identity": {
+            "versioned_assembly": {"assembly": "GCF_1.1"},
+            "primary_article": {"doi": "10.1/elsewhere", "pmcid": "PMC1", "locator": "table 1"},
+        },
+    }
+    reused = depth.assess(original, {"literal_assembly_accessions": []}, "full", prior)
+    assert reused["source_field_gap_occurrences"] == answer["source_field_gap_occurrences"]
+    assert reused["independently_located_primary_examples"][0]["doi"] == "10.1/elsewhere"
+    assert reused["outstanding_acquisition_count"] is None
+    prior["identity"]["versioned_assembly"]["assembly"] = "GCF_1.10"
+    with pytest.raises(ValueError, match="different assembly"):
+        depth.assess(original, {"literal_assembly_accessions": []}, "full", prior)
     assert answer["counts"] == {
         "eligible_occurrences_examined": 3,
         "cites_lpsn_article": 2,
