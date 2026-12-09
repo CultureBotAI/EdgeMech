@@ -1,0 +1,39 @@
+status: provisional_evidence_preparation
+review_method: nonblind_single_occurrence_assessment_update
+ordinal: 3296293
+occurrence_id: urn:kg-microbe:occurrence:v1:56ced05231bd2dec5a0ae952fbe23f82250f6b2e77007f95c6bc7c39d6ea50d5
+previous_packet: bacdive-13-3296293-shape-20261209.yaml
+previous_packet_sha256: 276d47d790246b17da1076a6c7ffc218626d3e9182f8867558b34dde61b4df9e
+historical_build_source: https://github.com/CultureBotAI/EdgeMech/blob/7bec5dd371b88763984d666ec1b2dd1c7575b86d/docs/validation/september-bacdive-generating-input-20261209.md
+input_sha256:
+  original_readback: 12a99133e1374771298e47056e49b0bd49d7bab4e57414da75764dce8b15f99b
+  field_replay: 798a3daec0bdcde16abaef72de22fa891c8d1db7bdb496ca811a2d6982ccebef
+  historical_build_full: e4b17c1e363b905b83cfd3109418daa9808cd2507dee5fef48d5c2361c252cff
+producer_member_sha256: 94ad93a5f610338a9eaf6df4cfd5114779e54d9b9a82197fd9b029c94f3e0591
+release_member_sha256: e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a
+source_fidelity:
+  supersedes: NOT_ASSESSABLE
+  category: SUPPORTED
+  scope: >-
+    The September 29 rebuild's before and after snapshots identify the same BacDive input.
+    The command and runtime code identify the input actually read, the log records transform
+    completion, and merge admission binds the finalized producer to the released graph.
+    In that input BacDive 13's cell-shape field is ellipsoidal and cites local reference 23233.
+    Producer row 607802 and release row 3296293 preserve its specific shape. This supports
+    faithful representation of this shape assertion in the historical release.
+  citation_limit: >-
+    The raw reference carries the ahead-of-print DOI recorded in the earlier packet.
+    Its unrelated redirect persists. The paper's corrected DOI remains an external,
+    title- and deposit-matched citation for this field. The release row itself cites BacDive.
+  build_evidence_limit: >-
+    The conclusion uses the archived guard snapshots, runtime code and execution and merge
+    receipts. The December audit did not observe a September operating-system file-open event.
+inherited_axes: [claim, literature, relation, subject_node, object_node]
+native_limit: >-
+  The biological observation is supported, while the original relation is incorrect under
+  strict Biolink. That pair of independent provisional judgments cannot be saved together
+  as a supported-as-stated claim in the current native review contract.
+scientific_review_credit: 0
+calibration_credit: 0
+production_credit: 0
+native_review_saved: false

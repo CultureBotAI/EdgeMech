@@ -1,0 +1,107 @@
+status: provisional_evidence_preparation
+review_method: nonblind_single_occurrence_assessment
+scientific_review_credit: 0
+calibration_credit: 0
+production_credit: 0
+native_review_saved: false
+biological_observation: The original species description reports ellipsoidal cells for the Acetobacter malorum type strain LMG 1746, also deposited as DSM 14337.
+
+release:
+  name: KG-Microbe 20260929
+  manifest_sha256: f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2
+  ordinal: 3296293
+  row_sha256: 5c2b77549206ba4d0c727f72076c68bf884ec02da29ad9b60c013aeabefc7604
+  occurrence_id: urn:kg-microbe:occurrence:v1:56ced05231bd2dec5a0ae952fbe23f82250f6b2e77007f95c6bc7c39d6ea50d5
+  eligible: true
+  subject: kgmicrobe.strain:bacdive_13
+  predicate: biolink:has_phenotype
+  object: METPO:1000673
+  relation: RO:0002200
+  primary_knowledge_source: infores:bacdive
+  publications: https://bacdive.dsmz.de/strain/13
+
+assessments:
+  claim:
+    category: SUPPORTED_AS_STATED
+    scope: The reported cell outline is supported for this studied strain. The description covers one A. malorum isolate and does not establish its frequency across the species.
+  literature:
+    category: SUPPORTS
+    scope: The original paper identifies LMG 1746 in Table 1 and describes its cell outline in the formal species description. The type-strain sentence links the DSM deposit. The adjacent A. cerevisiae description belongs to a different species.
+  relation:
+    category: INCORRECT
+    scope: >-
+      The direction and the RO exact mapping express the intended taxon-to-shape observation.
+      Strict Biolink 4.4.2 requires a BiologicalEntity subject and a PhenotypicFeature object.
+      The released subject and object categories fail these respective inheritance tests.
+      The release checker accepts both through its documented taxon-to-phenotype convention.
+      The appropriate replacement or reification remains open.
+  subject_node:
+    category: CORRECT
+    scope: >-
+      BacDive record 13 lists both collection accessions. The released display name points to
+      NCBITaxon:1307910, which identifies A. malorum DSM 14337 and links to this type-strain
+      record. OrganismTaxon includes strains in the bound Biolink version. The generated
+      name is opaque and the node lacks descriptive text. Its identifier and category
+      nevertheless resolve this particular strain.
+  object_node:
+    category: CORRECT
+    scope: The released ellipsoidal class is a METPO cell-shape descendant. Its label and definition match the versioned ontology. Both assigned categories are defined, and the term captures the specific outline in the paper.
+  source_fidelity:
+    category: NOT_ASSESSABLE
+    scope: >-
+      The retained field and its local reference belong to the same morphology entry.
+      Its value agrees with the finalized producer and release rows. The frozen artifacts
+      do not certify which raw download generated that producer. Exact historical raw
+      fidelity remains unresolved. The field's printed DOI also needs the occurrence-specific
+      bibliographic correction below.
+
+bacdive:
+  record_id: 13
+  species: Acetobacter malorum
+  deposits: [DSM 14337, LMG 1746]
+  raw_json_sha256: 57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2
+  field_pointer: /94/Morphology/cell morphology/0/cell shape
+  ref_pointer: /94/Morphology/cell morphology/0/@ref
+  reference_id: 23233
+  raw_value: ellipsoidal
+  collection_pointer: /94/External links/culture collection no.
+  title_pointer: /94/Reference/3/title
+  literal_doi_pointer: /94/Reference/3/doi~1url
+  literal_printed_doi: 10.1099/ijs.0.02064-0
+  observed_unrelated_redirect_doi: 10.1099/00207713-52-5-1603
+  title_and_deposit_matched_doi: 10.1099/00207713-52-5-1551
+  overlay: https://github.com/CultureBotAI/EdgeMech/pull/368
+  overlay_sha256: 7f7a50cccdd64b514b639b1a4f163ecf461e2edb6d6718874c7061a7b91b1ea9
+  producer_ordinal: 607802
+  producer_row_sha256: 79e7a85a4f5e3f7215b54765d1abc5da17313d5a8100d60a6bd74f232edf4451
+  producer_finalization_sha256: 149e31f40cbec682e80752e6e19f5fac8e4767e96af28846e5e8fad843db8725
+  generating_raw_version_certified: false
+
+authorities:
+  model_version: 4.4.2
+  model_cohort_sha256: 67dc410eb11f4d1d3455230e2573cc211195930681b7a1f40c51f3bcd352f74c
+  schema_sha256: 2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f
+  metpo_version: https://w3id.org/metpo/releases/2026-06-12/metpo.json
+  metpo_sha256: fbef7ad9b436b28c59d142876eac3d98ffcf1777edab33a67e35fabd841d391a
+  subject_node_ordinal: 206819
+  subject_node_sha256: a9016dabb449948558f50f9906ed82c650a930f11a253766b413522ac389384b
+  taxonomy: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=1307910
+  object_node_ordinal: 1288
+  object_node_sha256: 665e8e16ccfa3d4ec9e2c8c5e77210e6c7f8f8eb2f9e87a06adab80a16fc6f73
+
+paper:
+  authors: [I. Cleenwerck, K. Vandemeulebroecke, D. Janssens, J. Swings]
+  title: Re-examination of the genus Acetobacter, with descriptions of Acetobacter cerevisiae sp. nov. and Acetobacter malorum sp. nov.
+  citation: International Journal of Systematic and Evolutionary Microbiology 52 (2002), 1551–1558.
+  doi: 10.1099/00207713-52-5-1551
+  pmid: '12361257'
+  deposited_copy: https://repository.tudelft.nl/file/File_19382b60-596f-4fd7-89b7-bab1040b1f3f
+  pdf_sha256: d98ec1ca9bb78a5ecf2e754663307d9cc70d2fca3368d61322ddf2afa3517397
+  pdf_bytes: 418914
+  native_neutral_readback_sha256: 39e9387bc61420fc62f356b79823555426a8717bd3905e7ac87b10f64678d8ff
+  examined_by: M5 neutral source worker and a separate M1 nonblind preparer independently inspected the same deposited paper.
+  strain_locator: Table 1, p. 1552, A. malorum group, LMG 1746. Type-strain sentence, p. 1558, left column, gives the DSM equivalence.
+  comparison_locator: Table 3, p. 1555, caption taxon key, entry 2 gives one A. malorum strain.
+  shape_locator: Formal description of A. malorum, p. 1557, right column, first cell-description sentence after the etymology.
+  outline_word_in_paper: ellipsoidal
+  proof_limit: The public preparation gives the single outline term and printed locators. Native quotation reservation and formal proof admission remain unverified.
