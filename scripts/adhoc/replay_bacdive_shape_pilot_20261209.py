@@ -8,11 +8,11 @@ import argparse
 import csv
 import hashlib
 import json
-import sqlite3
 import zlib
 from pathlib import Path
 
 from prepare_bacdive_citation_20261208 import encoded, save_once
+from verified_bacdive_catalog_20261209 import verified_catalog
 from verify_bacdive_citation_sidecars_20261208 import iter_records
 
 ORDINAL = 4_421_356
@@ -114,7 +114,7 @@ def verify(kg, scope_dir, catalogue):
     i, citation = refs[0]
     owner = f"/{record_index}/Morphology/cell morphology"
     entry = f"/{record_index}/Reference/{i}"
-    with sqlite3.connect(pinned(catalogue, CATALOG).resolve().as_uri() + "?mode=ro&immutable=1", uri=True) as db:
+    with verified_catalog(catalogue, CATALOG) as db:
         meta = dict(db.execute("SELECT key, value FROM metadata"))
         require(meta["phase"] == "full" and meta["raw_sha256"] == RAW, "Catalogue input mismatch")
         require(db.execute("SELECT record_index FROM records WHERE bacdive_id=140893").fetchall() == [(record_index,)],

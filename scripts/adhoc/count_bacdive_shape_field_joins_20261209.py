@@ -9,7 +9,6 @@ import argparse
 import csv
 import json
 import re
-import sqlite3
 import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -26,6 +25,7 @@ from replay_bacdive_shape_pilot_20261209 import (
     require,
     sha,
 )
+from verified_bacdive_catalog_20261209 import verified_catalog
 from verify_bacdive_citation_sidecars_20261208 import iter_records
 
 
@@ -121,8 +121,7 @@ def uncatalogued_owner(owner, by_id):
 
 
 def field_dois(catalog):
-    conn = sqlite3.connect(pinned(catalog, CATALOG).resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
-    with conn:
+    with verified_catalog(catalog, CATALOG) as conn:
         meta = dict(conn.execute("SELECT key, value FROM metadata"))
         require((meta["phase"], meta["raw_sha256"]) == ("full", RAW), "Unexpected catalogue lineage")
         rows = dict(conn.execute("SELECT record_index, bacdive_id FROM records"))
@@ -147,7 +146,6 @@ def field_dois(catalog):
             state = ("missing_reference" if not multiplicity else "ambiguous_reference" if multiplicity>1
                      else "literal_bibliographic_doi" if doi is not None else "unique_reference_without_literal_doi")
             owner_states[i, owner].add(state)
-    conn.close()
     return rows, by_owner, owner_states
 
 
