@@ -29,7 +29,7 @@ def exact(value):
 
 def deposit(token, delimiter):
     parts = token.strip().split(delimiter, 1)
-    if len(parts) != 2 or parts[0] not in COLLECTIONS:
+    if len(parts) != 2 or not re.fullmatch(r"[A-Z][A-Z0-9]{1,11}", parts[0]):
         return None
     code = parts[1].strip()
     if not re.fullmatch(r"(?=[A-Z0-9./-]*\d)[A-Z0-9][A-Z0-9./-]*", code):
@@ -40,6 +40,14 @@ def deposit(token, delimiter):
 def deposits(value, source):
     sep, delim = ("|", "=") if source else (",", " ")
     return {d for token in value.split(sep) if (d := deposit(token, delim))}
+
+
+def collections(accessions):
+    grouped = defaultdict(set)
+    for accession in accessions:
+        collection, code = accession.split(" ", 1)
+        grouped[collection].add(code)
+    return grouped
 
 
 def original_doi(literal):
@@ -68,7 +76,8 @@ class Compilation:
         for number, fields in rows:
             self.rows[number] = fields
             for code in deposits(fields["culture collection codes"], True):
-                self.by_deposit[code].add(number)
+                if code.split(" ", 1)[0] in COLLECTIONS:
+                    self.by_deposit[code].add(number)
             self.by_name[(self.species(fields), exact(fields["strain name"]))].add(number)
 
     @staticmethod
@@ -89,6 +98,7 @@ class Compilation:
 
     def match(self, species, designation, raw_deposits, raw_shapes):
         accessions = set().union(*(deposits(x, False) for x in raw_deposits))
+        raw_collections = collections(accessions)
         candidates = set().union(*(self.by_deposit.get(x, ()) for x in accessions))
         identity = exact(species), exact(designation)
         if all(identity):
@@ -96,9 +106,18 @@ class Compilation:
         evidence = []
         for number in sorted(candidates):
             fields = self.rows[number]
-            shared = sorted(accessions & deposits(fields["culture collection codes"], True))
+            source_accessions = deposits(fields["culture collection codes"], True)
+            dataset_collections = collections(source_accessions)
+            shared = sorted(x for x in accessions & source_accessions if x.split(" ", 1)[0] in COLLECTIONS)
+            conflicts = [
+                {"collection": prefix, "raw_codes": sorted(raw_collections[prefix]),
+                 "dataset_codes": sorted(dataset_collections[prefix])}
+                for prefix in sorted(raw_collections.keys() & dataset_collections.keys())
+                if raw_collections[prefix].isdisjoint(dataset_collections[prefix])
+            ]
             evidence.append({
                 "data_row": number, "fields": fields, "matching_deposits": shared,
+                "conflicting_collection_accessions": conflicts,
                 "same_taxon_name": bool(identity[0] and self.species(fields) == identity[0]),
                 "same_designation": bool(identity[1] and exact(fields["strain name"]) == identity[1]),
             })
@@ -108,6 +127,8 @@ class Compilation:
             return "competing_source_rows", evidence, None
         item, = evidence
         fields, shared = item["fields"], item["matching_deposits"]
+        if item["conflicting_collection_accessions"]:
+            return "conflicting_collection_accessions", evidence, None
         if (identity[1] and exact(fields["strain name"]) and not item["same_designation"]):
             return "conflicting_strain_designation", evidence, None
         if not ((shared and item["same_designation"] and item["same_taxon_name"])

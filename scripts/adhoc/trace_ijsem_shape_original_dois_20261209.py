@@ -147,24 +147,29 @@ def trace(row, leads, index, record, citations, compilation):
 def summarize(rows):
     states = Counter()
     cross_states = Counter()
-    corroborated = matched = literal_originals = 0
+    corroborated = matched = literal_originals = has_literal = literal_only = 0
     dois = set()
     for row in rows:
         states[row["disposition"]] += 1
         doi = row["computed_original_article_doi"]
         links = [x for values in row["raw_cross_references_by_compiler_owner"].values() for x in values]
         cross_states.update({x["state"] for x in links})
+        literal_dois = {c["normalized_doi"] for x in links if x["state"] == "unique_target"
+                        for t in x["targets"] for c in t["doi_leads"]}
+        has_literal += bool(literal_dois)
+        literal_only += bool(literal_dois) and doi is None
         if doi is not None:
             matched += 1
             dois.add(doi)
             corroborated += bool(row["separate_same_record_bibliography_for_computed_doi"])
-            literal_originals += any(c["normalized_doi"] == doi for x in links if x["state"] == "unique_target"
-                                     for t in x["targets"] for c in t["doi_leads"])
+            literal_originals += doi in literal_dois
     return {
         "occurrences": len(rows), "dispositions": dict(states), "matched_original_doi_occurrences": matched,
         "distinct_computed_original_dois": len(dois), "same_record_corroborated_occurrences": corroborated,
         "raw_cross_reference_states_by_occurrence_nonexclusive": dict(cross_states),
         "resolved_raw_cross_reference_to_computed_original_occurrences": literal_originals,
+        "resolved_raw_cross_reference_with_typed_doi_occurrences": has_literal,
+        "resolved_raw_cross_reference_with_typed_doi_and_no_computed_doi_occurrences": literal_only,
         "scientific_review_credit": 0, "calibration_credit": 0, "production_credit": 0,
     }
 
