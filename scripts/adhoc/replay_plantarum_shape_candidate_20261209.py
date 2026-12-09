@@ -7,6 +7,7 @@ checkout. The private output contains the one-field input, native TSVs and a rea
 import argparse
 import csv
 import hashlib
+import io
 import json
 import os
 import subprocess
@@ -16,9 +17,11 @@ from pathlib import Path
 
 KG_HEAD = "eea874265c1a08d02aa84ed55f61350b30eb4407"
 RELEASE_MANIFEST = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
+EDGE_HEADER = "38e530c8a3e72dfbc088628b1270528467df55f010bac09dce9c854155b6b844"
 RELEASE_ROW = "83030d27e384dec17299e840571297dfcb6b29559d87f3294bf0deda94c26c92"
 SOURCE = "1881360fb0ae1f28bdbd7d307ed0f7815044b0aa8ad0d769e0ee68f64d431ce7"
 SOURCE_LINE = "862c791bdf9df53d8a5d78b129aaf1efa82835d5a0cb4da8a82dab820109be17"
+NODE_HEADER = "0604cdfbcc9fdc122da6154ea79a7c434e12b501f91650f57297164edd2cd3d9"
 NODE_LINE = "ca193c3c9ac1438ca3b0e8b79d2f6db3a6e54c94605b494dd147b384ef759082"
 METPO = {
     "metpo.json": "fbef7ad9b436b28c59d142876eac3d98ffcf1777edab33a67e35fabd841d391a",
@@ -27,6 +30,8 @@ METPO = {
 }
 TAXON = "NCBITaxon:1590"
 NAME = "Lactiplantibacillus plantarum"
+NATIVE_EDGES = "2b37dc258a50bc0a8873985ec9ec4b855f810c91e2754ac3d0d883895ae014b4"
+NATIVE_NODES = "261f05ed03a37681b033f57ab6d09a378edf460183564eeff31b2cf0246e3fd3"
 
 
 def require(condition, message):
@@ -36,6 +41,13 @@ def require(condition, message):
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def native_rows(path, expected):
+    snapshot = path.read_bytes()
+    require(sha(snapshot) == expected, f"Different native producer output: {path.name}")
+    with io.StringIO(snapshot.decode("utf-8"), newline="") as stream:
+        return list(csv.DictReader(stream, delimiter="\t"))
 
 
 def check_code(kg):
@@ -54,6 +66,7 @@ def original_edge(kg):
     )
     with (directory / "merged-kg_edges.tsv").open("rb") as source:
         header = next(source)
+        require(sha(header) == EDGE_HEADER, "Different original edge header")
         row = next(islice(source, 649339, 649340))
     require(sha(row) == RELEASE_ROW, "Different original release row")
     return dict(
@@ -63,6 +76,18 @@ def original_edge(kg):
             strict=True,
         )
     )
+
+
+def taxon_input(kg):
+    with (kg / "data/transformed/ontologies/ncbitaxon_nodes.tsv").open("rb") as taxonomy:
+        header = next(taxonomy)
+        require(sha(header) == NODE_HEADER, "Different original taxonomy header")
+        (node,) = (row for row in taxonomy if row.startswith(TAXON.encode() + b"\t"))
+    require(
+        sha(node) == NODE_LINE and node.rstrip(b"\r\n").split(b"\t")[2].decode() == NAME,
+        "Different original taxon row",
+    )
+    return header + node
 
 
 def shape_input(kg, destination):
@@ -84,14 +109,7 @@ def shape_input(kg, destination):
     record["summaries"] = [shape]
     (destination / "ncbi_species_summary.jsonl").write_text(json.dumps(record) + "\n")
 
-    with (kg / "data/transformed/ontologies/ncbitaxon_nodes.tsv").open("rb") as taxonomy:
-        header = next(taxonomy)
-        (node,) = (row for row in taxonomy if row.startswith(TAXON.encode() + b"\t"))
-    require(
-        sha(node) == NODE_LINE and node.split(b"\t")[2].decode() == NAME,
-        "Different original taxon row",
-    )
-    (destination / "ncbitaxon_nodes.tsv").write_bytes(header + node)
+    (destination / "ncbitaxon_nodes.tsv").write_bytes(taxon_input(kg))
     for name, expected in METPO.items():
         data = (kg / "data/raw" / name).read_bytes()
         require(sha(data) == expected, f"Different METPO input: {name}")
@@ -125,27 +143,16 @@ def main():
     )
     producer.run(show_status=False)
     check_code(kg)
-    edges = producer.output_edge_file
-    nodes = producer.output_node_file
-    with edges.open(newline="") as stream:
-        rows = list(csv.DictReader(stream, delimiter="\t"))
-    with nodes.open(newline="") as stream:
-        labels = [
-            {k: row[k] for k in ("id", "name", "category")}
-            for row in csv.DictReader(stream, delimiter="\t")
-        ]
-    expected_edge = "2b37dc258a50bc0a8873985ec9ec4b855f810c91e2754ac3d0d883895ae014b4"
-    expected_nodes = "261f05ed03a37681b033f57ab6d09a378edf460183564eeff31b2cf0246e3fd3"
-    edges_sha = sha(edges.read_bytes())
-    nodes_sha = sha(nodes.read_bytes())
-    require(
-        (edges_sha, nodes_sha) == (expected_edge, expected_nodes),
-        "Native candidate differs from first actual replay",
-    )
+    rows = native_rows(producer.output_edge_file, NATIVE_EDGES)
+    labels = [
+        {key: row[key] for key in ("id", "name", "category")}
+        for row in native_rows(producer.output_node_file, NATIVE_NODES)
+    ]
     result = {
         "format": "edgemech-plantarum-single-field-producer/1",
         "original_release_ordinal": 649340,
         "original_release_manifest_sha256": RELEASE_MANIFEST,
+        "original_edge_header_sha256": EDGE_HEADER,
         "original_release_row_sha256": RELEASE_ROW,
         "original_edge": original,
         "source_sha256": SOURCE,
@@ -157,9 +164,10 @@ def main():
         "producer_module_sha256": sha(module.read_bytes()),
         "ontology_sha256": METPO,
         "ncbitaxon_row_sha256": NODE_LINE,
+        "ncbitaxon_header_sha256": NODE_HEADER,
         "projected_input_sha256": sha((inputs / "ncbi_species_summary.jsonl").read_bytes()),
-        "producer_nodes_sha256": nodes_sha,
-        "producer_edges_sha256": edges_sha,
+        "producer_nodes_sha256": NATIVE_NODES,
+        "producer_edges_sha256": NATIVE_EDGES,
         "nodes": labels,
         "edges": rows,
         "all_source_release_verified": False,
