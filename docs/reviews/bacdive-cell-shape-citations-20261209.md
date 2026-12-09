@@ -26,6 +26,7 @@ Run `scripts/adhoc/link_bacdive_cell_shape_citations_20261209.py` with the froze
 | M1 and M5 complete occurrence file | `a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514` |
 | M1 and M5 complete summary | `b9178a0aab0164714b4b8a007f2218189bd42fff693e9cffbb402162f6fb07e7` |
 | M5 full independent file readback | `e6434cf66d518045370010c74a3d58307a39f6356a45ed543886285796d636f7` |
+| M5 coordinator registration with the evidence-preparation worker | `534373886078389a9fb0b30bd86488dbeda2ee11dd393df46d1e21d0a406ab15` |
 | Independent catalog-first aggregate | `0f1685416e8e0dc3a23f0c2944b997f3df9976fd73a81600e77abd093f236554` |
 | Eleven retained keyword cases, aggregate | `5b343c92259e73bb77f536bda520dd7af2f34d56420fdda3724479b0d7527b22` |
 | Provisional six-axis assessment replay after review | `5ccd623debc776e459bde05f9b25deda510d71d31ac1ed35fb941eb11c285eab` |
