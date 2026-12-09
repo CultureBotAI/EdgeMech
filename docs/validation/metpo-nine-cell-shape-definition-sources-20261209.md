@@ -1,0 +1,23 @@
+# Nine METPO cell-shape classes lack textual definitions
+
+The nine classes cover 323 of the 15,576 released BacDive cell-shape occurrences in the model audit. Each class lacks a textual definition in the KG-Microbe ontology snapshot, the June 12 METPO release, and the December 8 METPO main branch export. The definition field is also blank for every class in the committed template and the public curator sheet read on December 9. All nine have a BacDive related synonym. Those synonyms identify source terminology and carry no claim about an individual strain. [Published METPO release](https://github.com/berkeleybop/metpo/releases/tag/2026-06-12) · [December export](https://github.com/berkeleybop/metpo/blob/38e5b4ad79be1021e3833d518d3862dddd89e51b/metpo.json) · [Template](https://github.com/berkeleybop/metpo/blob/38e5b4ad79be1021e3833d518d3862dddd89e51b/src/templates/metpo_sheet.tsv) · [Public curator sheet](https://docs.google.com/spreadsheets/d/1_Lr-9_5QHi8QLvRyTZFSciUhzGKD4DbUObyTpJ16_RU/edit?gid=0)
+
+| METPO ID | Class label | Release occurrences | BacDive related synonym | Additional related synonyms, by source | Template definition-source field |
+|---|---|---:|---|---|---|
+| 1000669 | crescent shaped | 1 | crescent-shaped | — | PATO:0002007 |
+| 1000670 | curved shaped | 45 | curved-shaped | BactoTraits `S_curved_spiral` | PATO:0002007 and CMPO:0000365 |
+| 1000672 | dumbbell shaped | 2 | dumbbell-shaped | BactoTraits `S_star_dumbbell_pleomorphic` | Blank |
+| 1000674 | filament shaped | 106 | filament-shaped | BactoTraits `S_filament`, Madin `filament` | OMP:0000072 |
+| 1000675 | flask shaped | 51 | flask-shaped | Madin `flask` | Blank |
+| 1000676 | helical shaped | 13 | helical-shaped | — | PATO:0000404 |
+| 1000682 | spore shaped | 7 | spore-shaped | — | Blank |
+| 1000683 | sphere shaped | 23 | sphere-shaped | BactoTraits `S_sphere` | OMP:0007100 |
+| 1000684 | spiral shaped | 75 | spiral-shaped | BactoTraits `S_curved_spiral`, Madin `spiral` | OMP:0000124 |
+
+The three ontology snapshots agree on these labels, class types, definition status and 17 source-attributed `hasRelatedSynonym` assertions. For example, the same BactoTraits string appears under both curved shaped and spiral shaped. Six template rows give external references in the definition-source field. The frozen PATO source identifies PATO:0002007 as “convex 3-D shape” and PATO:0000404 as “coiled.” These references justify retaining a link to the source vocabulary. A METPO textual definition or an equivalence assertion would require separate evidence. [BactoTraits vocabulary source](https://ordar.otelo.univ-lorraine.fr/files/ORDAR-53/BactoTraits_databaseV2_Jun2022.csv) · [Madin trait vocabulary](https://github.com/jmadin/bacteria_archaea_traits) · [BacDive](https://bacdive.dsmz.de/) · [PATO release](http://purl.obolibrary.org/obo/pato/releases/2025-05-14/pato.owl)
+
+## Reproduction and version bounds
+
+The latest published METPO release observed on December 9 was `2026-06-12`, tag commit `930639b983ec36735e92bd923c5f3858d093a037`. Its repository JSON, the KG-Microbe copy and the December main export all declare the June 12 version IRI and have three different file hashes. The checker verifies each input independently and retains those distinctions. It compares all selected template fields, including the synonym columns for the four data sources, with the corresponding rows from the public curator sheet. Each of the nine live responses has its own byte pin and query URL. [Edition at the release tag](https://github.com/berkeleybop/metpo/blob/930639b983ec36735e92bd923c5f3858d093a037/metpo.json) · [METPO source and build instructions](https://github.com/berkeleybop/metpo/blob/38e5b4ad79be1021e3833d518d3862dddd89e51b/README.md)
+
+Run `scripts/adhoc/compare_metpo_shape_term_sources_20261209.py` with `--kg` pointing to the KG-Microbe checkout, `--cohort` to the original 15,576-row model report, `--sources` to the source directory and `--output` to a private JSON filename. The source directory contains the tagged JSON as `release-20260612.json`, the December export as `current-public.json`, the template as `current-template.tsv`, and the nine responses as `sheet-v2-<numeric ID>.csv`. Add `--first` for the independent one-occurrence crescent-shaped check. That pilot was saved and reopened before checking the other eight identifiers. Its SHA-256 was `449f1f421d2ee19e75199e609e96ddfdc6ec0ae7342d992bf904a2338b8b6e97`. The full comparison SHA-256 was `60a1dded51e7a465a4eaec91d0f797dc6155b9a6bf2b260d51a1f506acee4a77`. This audit adds zero scientific, calibration or production reviews.
