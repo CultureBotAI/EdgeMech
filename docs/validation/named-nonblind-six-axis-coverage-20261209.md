@@ -90,3 +90,37 @@ append_manifest 02-independent-m1.json f05b2e54f457c20b610eb11f123d24014c44b4132
 (cd "$APPEND_OUT" && echo 'a62251ce3cd096452c9eeee2b38b6c0650acf759dbddd6e954b7391374aae551  full.json' | shasum -a 256 -c -)
 jq -e --slurpfile c "$APPEND_OUT/canary.json" '(.rows | map(select(.ordinal == 4381744))) == $c[0].rows and .summary.distinct_six_axis == 47 and .summary.union_with_historical_minimum == 534' "$APPEND_OUT/full.json"
 ```
+
+## Which relation results can be compared?
+
+The 47-original ledger records **36 primary relation judgments of incorrect, nine correct and two unresolved**. Reviewers assessed different questions. The companion reader reopens the authored relation at its recorded file digest and JSON pointer. It applies the following interpretations to those specific versions. A new version with an unreviewed basis remains unknown. [Aggregation issue #508](https://github.com/CultureBotAI/EdgeMech/issues/508)
+
+| Basis for the authored primary category | Correct | Incorrect | Unresolved |
+|---|---:|---:|---:|
+| Strict endpoint signature in the release model, including class-specific slot constraints | 0 | 14 | 0 |
+| Endpoint signature together with the asserted substrate or assay context | 0 | 2 | 0 |
+| Meaning of the asserted concept mapping or taxonomic relationship | 9 | 19 | 0 |
+| Taxonomic class interpretation unresolved | 0 | 0 | 2 |
+| Basis unspecified at the authored relation pointer | 0 | 1 | 0 |
+
+Separately, **12** of these originals occur in the authenticated September BacDive shape-model audit. All 12 fail the strict domain and strict range and all 12 pass the project's taxon-to-phenotype convention. The other 35 lie outside that audit. The independent checker has a different population from the 14 primary judgments based on strict endpoint typing. A separate comparison original, 4,442,647, reports *correct* under the project convention. Original 4,381,744 reports *incorrect* under strict Biolink. They agree on both strict failures and on project acceptance. The comparison adds zero members to this 47-original snapshot. Formal admissions remain zero. [Version-bound model audit](https://github.com/CultureBotAI/EdgeMech/pull/378)
+
+Use the private `B` above, the exact filament packet shipped in PR 408 and a new private output directory. The comparison file is optional and excluded from all counters. Supply the independently accepted ledger SHA when working on a successor.
+
+```bash
+set -eu
+umask 077
+mkdir -m 700 "$RELATION_OUT"
+relation_basis() {
+  python scripts/adhoc/nonblind_relation_basis_20261209.py \
+    --root "$B" --ledger "$B/nonblind-assessment-coverage-20261209/append-full-505.json" \
+    --ledger-sha256 a62251ce3cd096452c9eeee2b38b6c0650acf759dbddd6e954b7391374aae551 \
+    --filament-packet "$FILAMENT" "$@"
+}
+relation_basis --ordinal 4381744 --out "$RELATION_OUT/canary.json"
+(cd "$RELATION_OUT" && echo '5b4008b1cafc2207c1df993395d52b1b89d0ff700ced82966398c811e60f984f  canary.json' | shasum -a 256 -c -)
+jq -e '.rows[0].reported_primary_basis == "strict_endpoint_signature" and .rows[0].project_result == "accepted_under_house_rule"' "$RELATION_OUT/canary.json"
+relation_basis --comparison "$B/food-cell-shape-wave-20261209/native-five/case-4442647/parallel-six-axis/ASSESSMENT.json" --out "$RELATION_OUT/full.json"
+(cd "$RELATION_OUT" && echo '5c836c2c5c3cf1f275213f889f4bb510a0fdac6ccb0507a2cab9fbe5b6e71b24  full.json' | shasum -a 256 -c -)
+jq -e --slurpfile c "$RELATION_OUT/canary.json" '[.rows[] | select(.ordinal==4381744)] == $c[0].rows and (.rows|length)==47 and .separate_comparison.adds_to_census==false' "$RELATION_OUT/full.json"
+```
