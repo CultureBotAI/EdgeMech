@@ -1,7 +1,7 @@
 """Count source-ID candidates for the September taxon-to-versioned-assembly route.
 
-EdgeMech, 2026-12-09. Read the authenticated TSV, scope bitmaps and CSV; output
-only counts. There is no per-strain lookup, DOI join, scientific review or network I/O.
+EdgeMech, 2026-12-09. Read the authenticated TSV, scope bitmaps and source CSV.
+The standalone canary identifies its verified row. The full plan reports counts.
 """
 
 import argparse
@@ -17,6 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from check_microbedecoder_assembly_bacdive_20261209 import BACDIVE_ID, CSV_SHA, ORDINAL
+from kg_microbe_curation.identity import occurrence_id
 from lookup_release_bacdive_citations_20261209 import SCOPE, checked, locate
 from prepare_bacdive_citation_20261208 import digest, encoded, save_once
 from summarize_bacdive_locator_join_20261209 import MEMBER, RELEASE, RELEASE_ROWS
@@ -26,6 +27,20 @@ from edgemech.evidence_campaign import references
 POLICY = "51c802a0650833d92d43707fd3705f1bba8d7b90f1e2a9a34b68b9562acab044"
 ASSEMBLY = re.compile(r"ncbi\.assembly:(GC[AF]_[0-9]+\.[0-9]+)")
 RECORD = re.compile(rf"sha256:{CSV_SHA}#record=([1-9][0-9]*)")
+FR12_ORDINAL = 16788016
+NRRL_ORDINAL = 7702178
+CANARY_SOURCES = {
+    ORDINAL: (10902, str(BACDIVE_ID)),
+    FR12_ORDINAL: (1084, "411"),
+    NRRL_ORDINAL: (339, "13192"),
+}
+
+
+def add_plan_selection(parser):
+    parser.add_argument("--phase", choices=("canary", "full"), required=True)
+    parser.add_argument(
+        "--canary-ordinal", type=int, choices=tuple(CANARY_SOURCES), default=ORDINAL
+    )
 
 
 def source_fields(path):
@@ -53,9 +68,9 @@ def id_disposition(cell):
     return "single_decimal_bacdive_id"
 
 
-def plan(args, *, on_candidate=None):
+def plan(args, *, on_candidate=None, include_canary_binding=False):
     canary_ordinal = getattr(args, "canary_ordinal", ORDINAL)
-    canary_sources = {ORDINAL: (10902, str(BACDIVE_ID)), 16788016: (1084, "411")}
+    observed = None
     source = source_fields(args.microbedecoder)
     policy = json.loads(checked(args.join_policy, POLICY))
     if policy["source_sha256"] != CSV_SHA or policy["source_records"] != len(source):
@@ -140,15 +155,34 @@ def plan(args, *, on_candidate=None):
                 counts["single_id_with_prior_graph_or_locator_signal"] += 1
             if on_candidate is not None:
                 on_candidate(ordinal, raw, n, lpsn, assembly[1], int(cell), strain)
-            if args.phase == "canary" and (n, cell) != canary_sources[canary_ordinal]:
+            if args.phase == "canary" and (n, cell) != CANARY_SOURCES[canary_ordinal]:
                 raise ValueError("Single real canary differs")
+            if args.phase == "canary" and include_canary_binding:
+                row_hash = digest(raw)
+                observed = {
+                    "ordinal": ordinal,
+                    "row_sha256": row_hash,
+                    "release_manifest_sha256": RELEASE,
+                    "occurrence_id": occurrence_id(
+                        manifest_sha256=RELEASE,
+                        member="merged-kg_edges.tsv",
+                        member_sha256=MEMBER,
+                        row_number=ordinal,
+                        row_sha256=row_hash,
+                    ),
+                    "source_record": edge["source_record"],
+                    "native_row": n,
+                    "reported_bacdive_id": int(cell),
+                    "lpsn": edge["subject"],
+                    "assembly": edge["object"],
+                }
     if (ordinal, hasher.hexdigest()) != (RELEASE_ROWS, MEMBER):
         raise ValueError("Original release member differs")
     if sum(dispositions.values()) != counts["eligible"] or (
         args.phase == "canary" and len(candidates) != 1
     ):
         raise ValueError("Inconsistent candidate counts")
-    return dict(
+    result = dict(
         phase=args.phase,
         original_edge_member_sha256=MEMBER,
         selected_scope_sha256=SCOPE,
@@ -165,15 +199,22 @@ def plan(args, *, on_candidate=None):
         calibration_credit=0,
         production_credit=0,
     )
+    if observed is not None:
+        result["observed_occurrence"] = observed
+    return result
 
 
-if __name__ == "__main__":
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("scope", "edges", "microbedecoder", "join-policy", "out"):
         parser.add_argument("--" + option, type=Path, required=True)
-    parser.add_argument("--phase", choices=("canary", "full"), required=True)
-    args = parser.parse_args()
-    data = encoded(plan(args))
+    add_plan_selection(parser)
+    return parser
+
+
+if __name__ == "__main__":
+    args = argument_parser().parse_args()
+    data = encoded(plan(args, include_canary_binding=True))
     save_once(args.out, data)
     if args.out.is_symlink() or args.out.read_bytes() != data or args.out.stat().st_mode & 0o077:
         raise ValueError("Private persisted plan differs")

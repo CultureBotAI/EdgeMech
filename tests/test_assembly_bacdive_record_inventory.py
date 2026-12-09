@@ -10,6 +10,72 @@ from types import SimpleNamespace
 import pytest
 
 
+@pytest.mark.parametrize(
+    "position,replacement",
+    [
+        (0, 7702179),
+        (1, "0" * 64),
+        (2, 340),
+        (3, "1"),
+        (4, "GCF_000718005.2"),
+        (5, 13191),
+        (6, "NRRL B-2194"),
+        (6, "DSM 40103; JCM 4014; NBRC 13344; NRRL B-2194; DSM 43889"),
+    ],
+)
+def test_nrrl_correction_binds_original_row_and_deposits(cohort, position, replacement):
+    inputs = [
+        7702178,
+        cohort.NRRL_ROW_SHA,
+        339,
+        "17238",
+        "GCF_000718005.1",
+        13192,
+        "DSM 40103; JCM 4014; NBRC 13344; NRRL B-2194",
+    ]
+    cohort.verify_nrrl_source(*inputs)
+    inputs[position] = replacement
+    with pytest.raises(ValueError):
+        cohort.verify_nrrl_source(*inputs)
+
+
+def test_nrrl_synonym_names_do_not_substitute_for_strain_identity(cohort):
+    name = {"species": "Actinoalloteichus cyanogriseus"}
+
+    def raw(identifier, deposits):
+        return {
+            "General": {"BacDive-ID": identifier},
+            "Name and taxonomic classification": name,
+            "External links": {"culture collection no.": ", ".join(sorted(deposits))},
+        }
+
+    good, different = cohort.NRRL_DEPOSITS[13191], cohort.NRRL_DEPOSITS[13192]
+    witnesses = {
+        13191: cohort.nrrl_identity(raw(13191, good), 12948),
+        13192: cohort.nrrl_identity(raw(13192, different), 12956),
+    }
+    indices = {13191: [12948], 13192: [12956]}
+    decision = cohort.nrrl_correction(indices, witnesses)
+    assert decision["corrected_bacdive_id"] == 13191
+    assert decision["reported_record_identity"]["deposit_field_matches"] == {
+        "/12956/External links/culture collection no.": sorted(different)
+    }
+    assert decision["corrected_record_identity"]["deposit_field_matches"] == {
+        "/12948/External links/culture collection no.": sorted(good)
+    }
+    for identifier, deposits in [
+        (13191, different),
+        (13192, good),
+        (13191, good | {"JCM 6095"}),
+        (13191, good - {"DSM 40103"}),
+    ]:
+        with pytest.raises(ValueError, match="deposit identity"):
+            cohort.nrrl_identity(raw(identifier, deposits), indices[identifier][0])
+    for changed in [{13191: [12948, 13000], 13192: [12956]}, {13191: [12956], 13192: [12948]}]:
+        with pytest.raises(ValueError, match="separate, unique"):
+            cohort.nrrl_correction(changed, witnesses)
+
+
 @pytest.fixture
 def cohort(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
