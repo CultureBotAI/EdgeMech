@@ -79,6 +79,20 @@ def count_final(cases, protocol):
     }
 
 
+def original_pair_readback(initial, saved):
+    roots = list(saved["original_roots"].values())
+    compared = [item["root"] for item in initial["original_seals"]]
+    parent = saved["parent_registration"]["sha256"]
+    require(parent and parent == initial["consumer_execution"]["sha256"],
+            "Original pair registration differs from comparison")
+    require(len(roots) == len(compared) == len(set(roots)) == 2
+            and all(isinstance(root, str) and root for root in roots)
+            and set(roots) == set(compared), "Original pair root set differs from comparison")
+    return {key: saved["current_readback"][key] for key in (
+        "exact_original_pairs_present", "exact_original_pair_files_present",
+        "authored_json_hash_and_review_id_matches", "pair_map_hash_and_byte_matches", "pair_absences")}
+
+
 def audit(sources):
     protocol, manifest = sources["protocol"], sources["manifest"]
     initial, acceptance = sources["initial"], sources["initial_acceptance"]
@@ -103,7 +117,6 @@ def audit(sources):
     critical = initial["critical_errors"]
     require(set(critical) == set(protocol["thresholds"]["critical_overclaims"]["classes"]),
             "Critical label classes differ")
-    readback = sources["saved_originals"]["current_readback"]
     return {
         "schema": "edgemech-registered-calibration-counts/1",
         "round_id": manifest["round_id"], "input_sha256": PINS,
@@ -115,9 +128,7 @@ def audit(sources):
             "disagreements": len(initial["disagreements"]), "critical_label_classes": critical,
         },
         "final": count_final(final_cases, protocol),
-        "original_pair_readback": {key: readback[key] for key in (
-            "exact_original_pairs_present", "exact_original_pair_files_present",
-            "authored_json_hash_and_review_id_matches", "pair_map_hash_and_byte_matches", "pair_absences")},
+        "original_pair_readback": original_pair_readback(initial, sources["saved_originals"]),
         "formal_gate_verdict_issued_by_this_audit": False,
         "calibration_credit": stage["calibration_credit"], "production_credit": stage["production_credit"],
     }

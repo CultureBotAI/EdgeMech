@@ -20,7 +20,7 @@ Both readers and the adjudicated matrix recorded directional literature in 0/7 p
 
 Each reader also resolved zero of ten cases on each of the five resolution axes. Both readers emitted zero labels in each of the five critical-overclaim classes. The final resolution counts imply the same empty denominators. An error rate cannot be estimated in an empty class. The single initial disagreement concerned literature. The scorecard cannot certify its evidence-based disposition, independent reviewer exposure, or 100% replay of the citations, quoted sources, definitions, packets and canonical artifacts. Same-model agreement measures reproducibility within this exercise.
 
-The retained readback covers twenty original canonical pairs, forty file digest/size matches and twenty authored identity matches. The separate technical record covers ten adjudicator pairs. The registered finalizer also requires compatible original CHECK receipts and exact exposure and citation bindings. This audit issues zero calibration or production credit.
+The retained readback covers twenty original canonical pairs, forty file digest/size matches and twenty authored identity matches. Its parent registration digest and both original reviewer roots match the accepted comparison. The separate technical record covers ten adjudicator pairs. The registered finalizer also requires compatible original CHECK receipts and exact exposure and citation bindings. This audit issues zero calibration or production credit.
 
 ## Reproduction
 

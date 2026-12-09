@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.adhoc.audit_registered_calibration_counts_20261209 import count_final, load_pinned
+from scripts.adhoc.audit_registered_calibration_counts_20261209 import count_final, load_pinned, original_pair_readback
 
 
 def fixture():
@@ -69,3 +69,23 @@ def test_pin_checked_before_parse(tmp_path: Path):
     path.write_bytes(b"changed")
     with pytest.raises(ValueError, match="digest"):
         load_pinned(path, digest)
+
+
+def test_original_pair_readback_requires_same_registration_and_distinct_original_roots():
+    initial = {"consumer_execution": {"sha256": "a" * 64}, "original_seals": [{"root": "left"}, {"root": "right"}]}
+    counts = {"exact_original_pairs_present": 20, "exact_original_pair_files_present": 40,
+              "authored_json_hash_and_review_id_matches": 20, "pair_map_hash_and_byte_matches": 40, "pair_absences": 0}
+    saved = {"parent_registration": {"sha256": "a" * 64}, "original_roots": {"b": "right", "a": "left"},
+             "current_readback": counts}
+    assert original_pair_readback(initial, saved) == counts
+    saved["parent_registration"]["sha256"] = "b" * 64
+    with pytest.raises(ValueError, match="registration"):
+        original_pair_readback(initial, saved)
+    saved["parent_registration"]["sha256"] = "a" * 64
+    saved["original_roots"]["b"] = "other"
+    with pytest.raises(ValueError, match="root set"):
+        original_pair_readback(initial, saved)
+    saved["original_roots"]["b"] = "left"
+    initial["original_seals"][1]["root"] = "left"
+    with pytest.raises(ValueError, match="root set"):
+        original_pair_readback(initial, saved)
