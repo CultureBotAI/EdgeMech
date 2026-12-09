@@ -171,9 +171,10 @@ def compare(old, new):
         return row["subject"], row["object"], row["primary_knowledge_source"], row["source_record"]
 
     original_keys = Counter(key(row) for row in old["rows"])
-    results, counts = [], Counter()
+    results, counts, cardinalities = [], Counter(), Counter()
     for row in old["rows"]:
         matches = by_pair[frozenset((row["subject"], row["object"]))]
+        cardinalities[len(matches)] += 1
         revised = [
             r
             for r in matches
@@ -199,6 +200,10 @@ def compare(old, new):
         "september": {k: v for k, v in old.items() if k != "rows"},
         "october": {k: v for k, v in new.items() if k != "rows"},
         "counts": dict(counts),
+        "october_pair_cardinalities": [
+            {"rows_on_same_endpoints": n, "original_occurrences": count}
+            for n, count in sorted(cardinalities.items())
+        ],
         "original_occurrences": len(results),
         "results": results,
         "biological_membership_assessed": False,

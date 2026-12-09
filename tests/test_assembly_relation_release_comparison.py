@@ -49,6 +49,20 @@ def test_symmetric_pair_lookup_requires_direction_relation_and_native_row(reader
     assert counts([old, old], [revised]) == {"ambiguous_original_binding": 2}
     assert counts([old], [revised, revised]) == {"other_or_ambiguous_retained_binding": 1}
     assert counts([old], [{**revised, "subject": "ncbi.assembly:GCF_1.10"}]) == {"pair_absent": 1}
+    # A different native source also asserting the revised relationship does not
+    # invalidate the first binding, but the endpoint pair is then no longer unique.
+    result = reader.compare(
+        {"phase": "full", "rows": [old]},
+        {
+            "phase": "full",
+            "member_sha256": reader.OCT_EDGES,
+            "rows": [revised, {**revised, "source_record": "source-row-2"}],
+        },
+    )
+    assert result["counts"] == {"verified_direction_relation_and_source_row": 1}
+    assert result["october_pair_cardinalities"] == [
+        {"rows_on_same_endpoints": 2, "original_occurrences": 1}
+    ]
 
 
 def test_comparison_rejects_modified_projection(reader, tmp_path):
