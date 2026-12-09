@@ -6,7 +6,13 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from verify_september_bacdive_build_input_20261209 import RAW, RAW_BYTES, RAW_NAME, check_admission, input_guard
+from verify_september_bacdive_build_input_20261209 import (
+    RAW,
+    RAW_BYTES,
+    RAW_NAME,
+    check_admission,
+    input_guard,
+)
 
 
 def guards():
