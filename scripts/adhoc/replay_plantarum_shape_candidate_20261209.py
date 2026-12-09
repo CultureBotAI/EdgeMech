@@ -176,9 +176,11 @@ def main():
         "production_credit": 0,
     }
     target = run / "readback.json"
-    target.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
-    require(json.loads(target.read_bytes()) == result, "Cannot reopen producer readback")
-    print(sha(target.read_bytes()), target.name)
+    serialized = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode()
+    target.write_bytes(serialized)
+    saved = target.read_bytes()
+    require(saved == serialized, "Cannot reopen producer readback")
+    print(sha(saved), target.name)
 
 
 if __name__ == "__main__":
