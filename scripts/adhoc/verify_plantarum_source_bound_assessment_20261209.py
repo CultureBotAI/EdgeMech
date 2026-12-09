@@ -7,6 +7,9 @@ MetaTraits species file and publication XML. Output is one private JSON readback
 import argparse
 import hashlib
 import json
+import os
+import stat
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
@@ -56,6 +59,57 @@ def shape_at(path, locator):
     summary = selected["summaries"][locator["shape_index"]]
     check(summary["name"] == "cell shape", "Wrong source field")
     return summary
+
+
+def verify_article_metadata(article, evidence, previous, passage):
+    """Check the actual citing paragraph, its figure target and the article-level license."""
+    section = passage["body_section_in_document_order"]
+    offset = passage["direct_paragraph"]
+    paragraph = article.findall(".//body//sec")[section - 1].findall("p")[offset - 1]
+    links = [
+        ref for ref in paragraph.findall(".//xref[@ref-type='fig']") if ref.text == "Figure 2A"
+    ]
+    check(len(links) == 1 and QUOTE in "".join(paragraph.itertext()), "Wrong figure paragraph")
+    figure = links[0].get("rid")
+    check(len(article.findall(f".//fig[@id='{figure}']")) == 1, "Missing article figure")
+    expected = {
+        "body_section_in_document_order": section,
+        "direct_paragraph": offset,
+        "figure_id": figure,
+        "panel": links[0].text,
+    }
+    check(evidence["locator"] == expected, "Published figure or paragraph locator differs")
+    license_node = article.find(".//article-meta/permissions/license")
+    check(license_node is not None, "Missing article license")
+    url = license_node.get("{http://www.w3.org/1999/xlink}href")
+    check(
+        url == "http://creativecommons.org/licenses/by/4.0/" and previous["license"] == "CC BY 4.0",
+        "Article license differs from predecessor",
+    )
+    provenance = {
+        "route": "independently_retrieved_primary_article",
+        "publisher_xml": previous["source"],
+        "license": previous["license"],
+        "license_url": url,
+    }
+    check(evidence["paper_provenance"] == provenance, "Publication attribution or license differs")
+
+
+def save_readback(path, payload):
+    """Read back the same private regular file, including on an identical retry."""
+    save_once(path, payload)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        original = os.fstat(stream.fileno())
+        check(
+            stat.S_ISREG(original.st_mode) and stat.S_IMODE(original.st_mode) == 0o600,
+            "Private readback must be a regular file with mode 0600",
+        )
+        check(stream.read() == payload, "Saved readback differs")
+        current = path.lstat()
+        check(
+            os.path.samestat(original, current) and original.st_mode == current.st_mode,
+            "Readback file changed during verification",
+        )
 
 
 def validate_packet(packet, prior, case, location, shape, passage):
@@ -147,6 +201,10 @@ def run(args):
     )
     shape = shape_at(args.raw, location["species_summary"])
     passage = paper(args.article_xml)
+    article = ET.fromstring(pinned(args.article_xml, passage["xml_sha256"]))
+    verify_article_metadata(
+        article, packet["evidence"], prior["evidence"]["primary_paper"], passage
+    )
     validate_packet(packet, prior, case, location, shape, passage)
     result = {
         "format": "edgemech-plantarum-source-bound-readback/v1",
@@ -159,8 +217,7 @@ def run(args):
         "assessment": packet,
     }
     payload = encoded(result)
-    save_once(args.out, payload)
-    check(args.out.read_bytes() == payload, "Saved readback differs")
+    save_readback(args.out, payload)
     return digest(payload)
 
 

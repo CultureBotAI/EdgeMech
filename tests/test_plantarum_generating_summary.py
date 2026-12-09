@@ -1,6 +1,7 @@
 """Check that a source-fidelity successor stays bound to its observation and paper (#333)."""
 
 import importlib
+import xml.etree.ElementTree as ET
 from copy import deepcopy
 from pathlib import Path
 
@@ -92,3 +93,45 @@ def test_misbound_or_promoted_assessment_fails(example, change):
         packet["production_credit"] = 1
     with pytest.raises(ValueError):
         review.validate_packet(packet, prior, case, location, shape, passage)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("panel", "Figure 2B"),
+        ("figure_id", "F4"),
+        ("direct_paragraph", 2),
+        ("license", "CC0"),
+        ("publisher_xml", "https://example.test/other"),
+        ("license_url", "http://creativecommons.org/publicdomain/zero/1.0/"),
+    ],
+)
+def test_rejects_false_publication_metadata(example, field, value):
+    review, packet, prior, *_ = example
+    evidence = packet["evidence"]
+    section = (
+        "<sec><p>" + review.QUOTE + ' (<xref ref-type="fig" rid="F2">Figure 2A</xref>).</p></sec>'
+    )
+    article = ET.fromstring(
+        '<article xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><permissions>'
+        '<license xlink:href="http://creativecommons.org/licenses/by/4.0/"/></permissions></article-meta></front>'
+        "<body>" + "<sec/>" * 12 + section + '<fig id="F2"/></body></article>'
+    )
+    passage = {"body_section_in_document_order": 13, "direct_paragraph": 1}
+    previous = prior["evidence"]["primary_paper"]
+    review.verify_article_metadata(article, evidence, previous, passage)
+    owner = evidence["locator"] if field in evidence["locator"] else evidence["paper_provenance"]
+    owner[field] = value
+    with pytest.raises(ValueError):
+        review.verify_article_metadata(article, evidence, previous, passage)
+
+
+def test_identical_retry_keeps_private_output(example, tmp_path):
+    review = example[0]
+    output = tmp_path / "readback.json"
+    review.save_readback(output, b"test")
+    review.save_readback(output, b"test")
+    output.chmod(0o644)
+    with pytest.raises(ValueError, match="0600"):
+        review.save_readback(output, b"test")
+    assert output.read_bytes() == b"test"
