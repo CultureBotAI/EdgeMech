@@ -35,15 +35,17 @@ Across the [25 previously prepared occurrences](bacdive-citation-preparation-202
 
 One field-linked reference belongs to BacDive 140893. The original graph assertion links collection accession KACC 16954 to taxon 1743261 using `subclass_of`. The paper identifies KACC 16954 and JCM 30862 as deposits of the type strain of *Lysobacter terricola*. The check replayed the literal type-strain sentence in the PubMed abstract at character offsets 1704–1763. The numeric taxon ID comes from the database field. Choosing the appropriate edge relation and endpoint categories requires the graph's version-bound node definitions. This evidence preparation contributed zero production reviews. [Kim et al., DOI 10.1099/ijsem.0.000893](https://doi.org/10.1099/ijsem.0.000893) · [PubMed abstract](https://pubmed.ncbi.nlm.nih.gov/26763907/)
 
+The merged release contains this same assertion at edge row 3,019,806 and labels both endpoints `biolink:OrganismTaxon`. Biolink 4.4.2 permits this category for strains and subspecies, but its `subclass_of` slot declares `ontology class` as its domain and range. KG-Microbe explicitly adopted the strain hierarchy as a project modeling exception. An independent reviewer can therefore record the supported identity, the documented local convention, and the strict domain/range mismatch separately. The two snapshots agree on the inspected fields. Their individual occurrence IDs still lack producer-to-release lineage. [Frozen KG-Microbe modeling decision](https://github.com/Knowledge-Graph-Hub/kg-microbe/blob/1408e7099d039026d7611c240938d8e177753406/docs/BIOLINK_4_4_2_REVALIDATION.md#taxon-hierarchy-convention) · [Biolink 4.4.2 definition](https://github.com/biolink/biolink-model/blob/v4.4.2/biolink-model.yaml) · [Upstream tracking issue](https://github.com/Knowledge-Graph-Hub/kg-microbe/issues/834)
+
 ## Graph scope and historical review
 
-All 882 census partitions and the original merged edge member passed hash verification. The release acceptance receipt identifies the configuration and all 14 admitted ontology and ontology-stub input files by byte count and SHA-256. We checked their bytes and reconciled their subject, predicate, object and primary-source tuples to the release. The resulting counts depend on the review policy.
+All 882 census partitions and the original merged edge member passed hash verification. The release acceptance receipt identifies the configuration and all 14 admitted ontology and ontology-stub input files by byte count and SHA-256. On December 9 the user selected the broad scope rule. Exclude all occurrences whose subject, predicate, object and primary knowledge source match one of these ontology tuples, even when another transform also contains it. The final row of the table gives the campaign scope.
 
 | Exclusion rule on those four-field matches | Excluded | Retained |
 | --- | ---: | ---: |
 | Subclass only | 1,401,323 | 16,236,112 |
 | Subclass and part–whole (`part_of` and `has_part`) | 1,436,336 | 16,201,099 |
-| All 36 predicates found in the ontology inputs | 1,592,683 | 16,044,752 |
+| **Selected: all 36 predicates found in the ontology inputs** | **1,592,683** | **16,044,752** |
 
 The later M5 ontology-key export missed 862 matches, including 61 subclass and 457 part-of occurrences. Another 2,007,969 subclass occurrences in the release fall outside the admitted ontology tuple matches. A global predicate exclusion would discard these along with ontology hierarchy. A four-field match establishes that an admitted ontology input contains the tuple. It can coexist with provenance from other generating inputs.
 
