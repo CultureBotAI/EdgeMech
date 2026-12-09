@@ -24,6 +24,8 @@ The [September build verification](https://github.com/CultureBotAI/EdgeMech/pull
 
 Set `FIELD_INVENTORY` to the directory containing the verified full `summary.json` and `occurrences.jsonl`, and `BUILD_RECEIPT` to the full `whole-file.json`. Use the EdgeMech Python environment and choose a private output path. The expected occurrence ID is optional.
 
+The existing M5 registration places both sources under `~/agent-work/EdgeMech/doi-and-scope-20261209/`. The inventory directory is `bacdive-shape-field-m5-v2/` and the build receipt is `m5-historical-source-and-shape-20261209/whole-file.json`. Use a checkout containing the reader.
+
 ```sh
 python scripts/adhoc/lookup_bacdive_shape_field_evidence_20261209.py \
   --inventory "$FIELD_INVENTORY" --build-receipt "$BUILD_RECEIPT" \
