@@ -7,10 +7,12 @@ and an aggregate receipt. Each eligible row remains in the scientific review que
 
 import argparse
 import csv
+import gzip
 import hashlib
 import json
 import re
 import sqlite3
+import sys
 import zlib
 from bisect import bisect_left
 from collections import Counter, defaultdict
@@ -43,11 +45,11 @@ def checked(path, expected):
     return data
 
 
-def shape_terms(kg, finalizer):
+def shape_terms(kg, producer_root, finalizer):
     sheet = checked(kg / "data/raw/metpo_sheet.tsv", SHEET)
     source_path = "data/transformed/ontologies/metpo_nodes.tsv"
     [node_pin] = [r["sha256"] for r in finalizer["inputs"] if r["path"].endswith("/" + source_path)]
-    node_data = checked(kg / source_path, node_pin)
+    node_data = checked(producer_root / source_path, node_pin)
     nodes = {r["id"]: r for r in csv.DictReader(StringIO(node_data.decode()), delimiter="\t")}
     terms, aliases = set(), {}
     for row in csv.DictReader(StringIO(sheet.decode()), delimiter="\t"):
@@ -85,58 +87,58 @@ def is_eligible(mask, number):
     return bool(bitmap[pos // 8] & (1 << (pos % 8)))
 
 
-def scan_edges(path, sha, terms, *, ordinal=None):
+def scan_edges(stream, header, sha, terms, *, ordinal=None):
     """Yield projected candidates; exhausting the iterator authenticates the whole member."""
-    h = hashlib.sha256()
-    with path.open("rb") as stream:
-        header = stream.readline()
-        h.update(header)
-        columns = header.rstrip(b"\r\n").split(b"\t")
-        if columns[:5] != [b"subject", b"predicate", b"object", b"relation", b"primary_knowledge_source"]:
-            raise ValueError("Unexpected TSV schema")
-        for number, raw in enumerate(stream, 1):
-            h.update(raw)
-            if (ordinal is not None and number != ordinal) or FILTER not in raw:
-                continue
-            cells = raw.rstrip(b"\r\n").split(b"\t")
-            if cells[1] == b"biolink:has_phenotype" and cells[2] in terms and cells[4] == b"infores:bacdive":
-                yield number, raw, dict(zip(columns, cells, strict=True))
+    h = hashlib.sha256(header)
+    columns = header.rstrip(b"\r\n").split(b"\t")
+    if columns[:5] != [b"subject", b"predicate", b"object", b"relation", b"primary_knowledge_source"]:
+        raise ValueError("Unexpected TSV schema")
+    for number, raw in enumerate(stream, 1):
+        h.update(raw)
+        if (ordinal is not None and number != ordinal) or FILTER not in raw:
+            continue
+        cells = raw.rstrip(b"\r\n").split(b"\t")
+        if cells[1] == b"biolink:has_phenotype" and cells[2] in terms and cells[4] == b"infores:bacdive":
+            yield number, raw, dict(zip(columns, cells, strict=True))
     if h.hexdigest() != sha:
-        raise ValueError(f"Original TSV differs: {path.name}")
+        raise ValueError("Original TSV differs")
 
 
-def scan_release(kg, config, directory, terms, ordinal):
+def scan_release(kg, config, directory, terms, ordinal, schema):
     member = "merged-kg_edges.tsv"
     spec = config["members"][member]
     member_sha = spec["sha256"]
     eligibility = masks(directory, member_sha)
-    source = kg / "data/transformed/bacdive/edges.tsv"
-    with source.open("rb") as stream:
-        schema = stream.readline().rstrip(b"\r\n").split(b"\t")
     selected = []
     excluded = 0
     path = kg / "data/merged/20260929" / member
-    for n, raw, fields in scan_edges(path, member_sha, terms, ordinal=ordinal):
-        if not is_eligible(eligibility, n):
-            excluded += 1
-            continue
-        strain = PREFIX.fullmatch(fields[b"subject"])
-        row_sha = digest(raw)
-        selected.append({
-            "row_number": n, "row_sha256": row_sha,
-            "occurrence_id": occurrence_id(manifest_sha256=RELEASE, member=member, member_sha256=member_sha,
-                                           row_number=n, row_sha256=row_sha),
-            "bacdive_id": int(strain[1]) if strain else None, "object": fields[b"object"].decode(),
-            "producer_projection_sha256": digest(b"\t".join(fields[k] for k in schema)),
-        })
+    with path.open("rb") as stream:
+        for n, raw, fields in scan_edges(stream, stream.readline(), member_sha, terms, ordinal=ordinal):
+            if not is_eligible(eligibility, n):
+                excluded += 1
+                continue
+            strain = PREFIX.fullmatch(fields[b"subject"])
+            row_sha = digest(raw)
+            selected.append({
+                "row_number": n, "row_sha256": row_sha,
+                "occurrence_id": occurrence_id(manifest_sha256=RELEASE, member=member, member_sha256=member_sha,
+                                               row_number=n, row_sha256=row_sha),
+                "bacdive_id": int(strain[1]) if strain else None, "object": fields[b"object"].decode(),
+                "relation": fields[b"relation"].decode(),
+                "producer_projection_sha256": digest(b"\t".join(fields[k] for k in schema)),
+            })
     if ordinal is not None and not selected:
         raise ValueError("Selected ordinal is outside the eligible cell-shape family")
-    return selected, excluded, schema
+    return selected, excluded
 
 
-def field_disposition(producer_rows, observations):
+def field_disposition(relation, producer_rows, raw_hit_count, observations):
+    if relation != "RO:0002200":
+        return "noncanonical_relation"
     if len(producer_rows) != 1:
         return "producer_row_missing_or_ambiguous"
+    if raw_hit_count != 1:
+        return "strain_missing_or_ambiguous"
     if not observations:
         return "no_exact_matching_shape_field"
     if any(has_linked_literal(o) for o in observations):
@@ -144,9 +146,10 @@ def field_disposition(producer_rows, observations):
     return "shape_field_without_unique_literal_bibliographic_doi"
 
 
-def index_citations(kg, scope, catalog, verifier, ordinal, output):
+def index_citations(kg, scope, catalog, verifier, ordinal, output, *, producer_root=None, gzip_stream=None):
     release = json.loads(checked(kg / "data/merged/20260929/manifest.json", RELEASE))
-    source = kg / "data/transformed/bacdive"
+    producer_root = producer_root or kg
+    source = producer_root / "data/transformed/bacdive"
     finalizer = json.loads(checked(source / "source_finalization.json", FINALIZER))
     fingerprint = json.loads(checked(source / "source_fingerprint.json", FINGERPRINT))
     for part in release["provenance"]["configured_source_markers"]["bacdive"].split():
@@ -154,14 +157,17 @@ def index_citations(kg, scope, catalog, verifier, ordinal, output):
         full_sha = fingerprint["schema"]["digest"] if name == "schema" else fingerprint[name]
         if not full_sha.startswith(short_sha):
             raise ValueError("BacDive producer marker differs")
-    terms, aliases = shape_terms(kg, finalizer)
-    selected, excluded, schema = scan_release(kg, release, scope, terms, ordinal)
-    wanted = {r["producer_projection_sha256"] for r in selected}
+    terms, aliases = shape_terms(kg, producer_root, finalizer)
     producer = defaultdict(list)
-    for number, raw, fields in scan_edges(source / "edges.tsv", finalizer["members"]["edges.tsv"]["sha256"], terms):
-        key = digest(b"\t".join(fields[k] for k in schema))
-        if key in wanted:
-            producer[key].append({"row_number": number, "sha256": digest(raw)})
+    with (gzip.GzipFile(fileobj=gzip_stream) if gzip_stream is not None else (source / "edges.tsv").open("rb")) as stream:
+        header = stream.readline()
+        schema = header.rstrip(b"\r\n").split(b"\t")
+        selected, excluded = scan_release(kg, release, scope, terms, ordinal, schema)
+        wanted = {r["producer_projection_sha256"] for r in selected}
+        for number, raw, fields in scan_edges(stream, header, finalizer["members"]["edges.tsv"]["sha256"], terms):
+            key = digest(b"\t".join(fields[k] for k in schema))
+            if key in wanted:
+                producer[key].append({"row_number": number, "sha256": digest(raw)})
     bids = {r["bacdive_id"] for r in selected if r["bacdive_id"] is not None}
     verified = json.loads(checked(verifier, VERIFIER))
     if (verified["catalog_sha256"], verified["raw_sha256"]) != (CATALOG, RAW_SHA) or file_hash(catalog) != CATALOG:
@@ -187,9 +193,7 @@ def index_citations(kg, scope, catalog, verifier, ordinal, output):
         rows = producer[row["producer_projection_sha256"]]
         hits = raw_hits[row["bacdive_id"]]
         shapes = hits[0][1].get(row["object"], []) if len(hits) == 1 else []
-        reason = field_disposition(rows, shapes)
-        if len(hits) != 1 and len(rows) == 1:
-            reason = "strain_missing_or_ambiguous"
+        reason = field_disposition(row["relation"], rows, len(hits), shapes)
         if reason == "shape_field_with_linked_bibliographic_doi":
             for shape in shapes:
                 for link in shape["reference_links"]:
@@ -227,5 +231,10 @@ if __name__ == "__main__":
     for name in ("kg", "scope", "catalog", "verifier", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--ordinal", type=int, help="Choose a single eligible original ordinal before the full run")
+    parser.add_argument("--producer-root", type=Path, help="Historical KG root supplying finalized inputs")
+    parser.add_argument("--producer-gzip-stdin", action="store_true",
+                        help="Stream the original producer TSV as gzip on stdin to avoid a second disk copy")
     args = parser.parse_args()
-    print(json.dumps(index_citations(args.kg, args.scope, args.catalog, args.verifier, args.ordinal, args.output)))
+    print(json.dumps(index_citations(args.kg, args.scope, args.catalog, args.verifier, args.ordinal, args.output,
+                                     producer_root=args.producer_root,
+                                     gzip_stream=sys.stdin.buffer if args.producer_gzip_stdin else None)))
