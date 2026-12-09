@@ -1,0 +1,27 @@
+{
+  "reference_id": 23233,
+  "printed_ahead_of_print_doi": "10.1099/ijs.0.02064-0",
+  "indexed_article": {
+    "title": "Re-examination of the genus Acetobacter, with descriptions of Acetobacter cerevisiae sp. nov. and Acetobacter malorum sp. nov.",
+    "doi": "10.1099/00207713-52-5-1551",
+    "pmid": "12361257",
+    "type_strain_accessions_by_species": {
+      "Acetobacter cerevisiae": ["LMG 1625", "DSM 14362", "NCIB 8894", "ATCC 23765"],
+      "Acetobacter malorum": ["LMG 1746", "DSM 14337"]
+    },
+    "public_record": "https://pubmed.ncbi.nlm.nih.gov/12361257/",
+    "pubmed_xml_sha256": "b0f4ab72a87250c2ebfe043bab2b4fccf891301479b094790c0b63ce857b03d2",
+    "original_paper_pdf_sha256": "d98ec1ca9bb78a5ecf2e754663307d9cc70d2fca3368d61322ddf2afa3517397"
+  },
+  "observed_redirect": {
+    "observed_utc": "2026-12-09T11:02:30Z",
+    "status": 301,
+    "target_doi": "10.1099/00207713-52-5-1603",
+    "target_title": "Pseudonocardia spinosispora sp. nov., isolated from Korean soil.",
+    "target_pages": "1603-1608",
+    "publisher_landing_http_status": 403,
+    "crossref_record_sha256": "2ed48d56a2af3f3bdd8b93fcfc86b4b89e3a1d1de7dd63be1229e335614766e1",
+    "access_receipt_sha256": "9d6a586a7077d98300531a315674401710813968b38ccd7923e0f9b5a3a39377"
+  },
+  "neutral_readback_sha256": "b09c01751647fc6024ecf6749f4178daa8d4b469218c7b246e4239a00679b56c"
+}
