@@ -70,6 +70,8 @@ def test_strain_context_preserves_species_observation_uncertainty():
     result = verifier.decision(example(), {"global_prior_union": 100, "original_eligible": 170})
     assert result["candidate_union_including_this_one"] == 101
     assert "unresolved" in result["native_species_observation_strain_owner"]
+    assert result["possible_native_observation_donor_count"] is None
+    assert result["retained_gtdb_cluster_assembly_count"] == 17
     assert result["raw_field_paper_read"] is False
     assert result["scientific_review_credit"] == 0
 

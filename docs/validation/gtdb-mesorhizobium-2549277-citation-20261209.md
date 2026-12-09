@@ -2,7 +2,7 @@
 
 The released subject `NCBITaxon:754035` identifies *Mesorhizobium australicum* WSM2073. BacDive record 133469 identifies this taxon at strain rank and names deposits LMG 24608, HAMBI 3006 and WSM 2073. The frozen GTDB metadata independently names WSM2073 for the same taxid and pairs the versioned assemblies GCF_000230995.2 and GCA_000230995.3. This gives one previously uncovered original a strain-record citation lead. The candidate union increases from 4,571,856 to **4,571,857 of 16,044,752**, leaving 11,472,895 outside the measured routes. [Earlier union](https://github.com/CultureBotAI/EdgeMech/pull/484) · [Direct-ID screen](https://github.com/CultureBotAI/EdgeMech/pull/489)
 
-The release emits a generic cell-shape term, METPO:1000666, at 0.0 percent. The admitted GTDB MetaTraits summary names the **species** and reports one rod-shaped observation at 100 percent, on source line 32,428, summary index 118. Its species cluster contains 17 distinct assembly accessions and 17 NCBI taxids. The summary gives no strain or assembly for the observation. The WSM2073 endpoint has independent strain identity, while the strain responsible for the original observation remains unresolved. [Historical input proof](https://github.com/CultureBotAI/EdgeMech/pull/473)
+The release emits a generic cell-shape term, METPO:1000666, at 0.0 percent. The admitted GTDB MetaTraits summary names the **species** and reports one rod-shaped observation at 100 percent, on source line 32,428, summary index 118. The retained GTDB metadata lists 17 distinct assembly accessions and 17 NCBI taxids for that species cluster. The set of possible observation donors is unknown. The summary gives no strain or assembly for the observation. The WSM2073 endpoint has independent strain identity, while the strain responsible for the original observation remains unresolved. [Historical input proof](https://github.com/CultureBotAI/EdgeMech/pull/473)
 
 Three citation scopes apply to this original.
 
@@ -38,7 +38,7 @@ python "$S/verify_gtdb_metatraits_2549277_context_20261209.py" \
   --selection "$OUT/selection.json" \
   --scope-screen "$B/direct-strain-taxid-metatraits-20261209/full-post490.json" > "$OUT/verified.json"
 cd "$OUT"
-echo '07b4b811f94784dcc2c776adff53146c8f1a25b0bf20c2f945e9e96904fc67bb  verified.json' | shasum -a 256 -c -
+echo 'db7496fb5c2868efd6d194cc05c91b1501c9a54c750c0605a53593bf034e107b  verified.json' | shasum -a 256 -c -
 ```
 
-The source selection, one original and crossed-source receipt have SHA-256 digests `227f44be6b2d3f4f06c20c039f8682ef8582de31f0eb8b48e0ab8b3dc265e34b`, `b0baaab98932c2ddbbe85fb55518a0e35f251c6946374feae019b96b91d0f45e` and `07b4b811f94784dcc2c776adff53146c8f1a25b0bf20c2f945e9e96904fc67bb`. All individual materials remain local. The check adds no other GTDB member or source record to the union.
+The source selection, one original and crossed-source receipt have SHA-256 digests `227f44be6b2d3f4f06c20c039f8682ef8582de31f0eb8b48e0ab8b3dc265e34b`, `b0baaab98932c2ddbbe85fb55518a0e35f251c6946374feae019b96b91d0f45e` and `db7496fb5c2868efd6d194cc05c91b1501c9a54c750c0605a53593bf034e107b`. All individual materials remain local. The check adds no other GTDB member or source record to the union.
