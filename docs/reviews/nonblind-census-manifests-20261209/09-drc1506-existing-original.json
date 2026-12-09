@@ -1,0 +1,25 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "08-native-scoped-remainder.json",
+    "sha256": "15d4eeef1efd086f09e06395f45caf2485190d33cce26e7375a700113808d880"
+  },
+  "entries": [
+    {
+      "ordinal": 4391476,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:b84a934a70597dac2873e402d73a0c8a73788be4c5726dc9b9fc1ca61319d8a3",
+      "role": "M1 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": "a919f87c95f98b5b4d9d7b63d827049b6c75d771fb6bdea3941d95c294bed384",
+      "source": {
+        "path": "drc1506-4391476-full-paper-successor-20261209/ASSESSMENT-v2.json",
+        "sha256": "61241696f4bb9451f1ba0dec442e025181b968ea42b52859aa3af81996659fcd"
+      },
+      "independent_readback": {
+        "path": "drc1506-4391476-full-paper-successor-20261209/INDEPENDENT-PASS.json",
+        "sha256": "ede056ee8cd9cb5d69634e37e7c6ddb0dbc9a468cd504ba2b8780c19dc5ebc54"
+      }
+    }
+  ]
+}
