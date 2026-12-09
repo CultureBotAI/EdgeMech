@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
 recursive-include conf *.yaml
+include docs/reviews/bacdive-133098-filament-arrangement-20261209.yaml
