@@ -61,3 +61,32 @@ extension --out "$EXT/full.json"
 (cd "$EXT" && echo '646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d  full.json' | shasum -a 256 -c -)
 jq -e --slurpfile c "$EXT/canary.json" '.rows[0] == $c[0].rows[0] and .rows[1].origin == "M5" and .summary.distinct_six_axis == 45 and .summary.union_with_historical_minimum == 532' "$EXT/full.json"
 ```
+
+## Append further decisions
+
+Two manifests extend the frozen 45-case ledger. M5 original 4,381,744 passed independent review at checkpoint 343. M1 original 3,470,810 passed independent review after its author corrected the units for two passage offsets. The original and corrected M1 files identify one occurrence. Only the accepted revision enters this count. The updated lower bound is **47 distinct eligible six-axis assessments**, including 24 supported claims, 21 contradicted claims and two with insufficient evidence. One original overlaps the historical 488, giving **534 distinct originals assessed under either set of criteria**. The ten calibration identities and formal admission counts receive zero additions. [M1 locator correction](https://github.com/CultureBotAI/EdgeMech/issues/504)
+
+Use one new JSON manifest for each delivery. The [M5 example](../reviews/nonblind-census-manifests-20261209/01-native.json) pins an assessment, its native readback and the checkpoint that accepted the independent review. The [M1 example](../reviews/nonblind-census-manifests-20261209/02-independent-m1.json) includes the independently accepted assessment and its preserved, previously uncounted source predecessor. Supply the reviewed manifest hash and the hash of the last accepted manifest separately. For the first manifest, supply the frozen 45-case receipt as the previous hash. A future delivery can extend the chain in the same directory. Evidence paths are relative to the private evidence root. Manifests carry only identifiers, attribution and file references.
+
+The case pointer resolves to an object with the original ordinal, occurrence ID, physical row digest, six authored axes and explicit zero credit fields. An M1 decision can be recorded as authored, or as independently accepted with proof. An M5 entry requires the native writer readback and an independent acceptance for the same original and saved bytes. A structured acceptance may declare format `edgemech-independent-nonblind-acceptance/v1`, verdict `PASS`, the manifest role, an independent reviewer, ordinal, occurrence ID and assessment SHA-256. For a native assessment it must also bind the writer readback and independent review SHA-256. The reader also recognizes the two archived Markdown acceptance formats demonstrated here.
+
+To revise a previously counted original, name its current decision digest in the manifest's `supersedes_sha256` and in the authored source's `supersedes_sha256` or `predecessor_sha256`. The ledger keeps both versions and counts only the latest categories for that original. A previously uncounted source predecessor can be checked through `source_predecessor` while leaving the ledger predecessor null. The reader replays the authenticated chain, verifies the entire release member and each affected physical row and eligibility bit, and recomputes overlaps with both dated populations.
+
+```bash
+set -eu
+umask 077
+mkdir -m 700 "$APPEND_OUT"
+M=docs/reviews/nonblind-census-manifests-20261209
+append_manifest() {
+  python scripts/adhoc/append_nonblind_assessments_20261209.py \
+    --root "$B" --release "$RELEASE" --manifest "$M/$1" \
+    --manifest-sha256 "$2" --previous-sha256 "$3" --out "$APPEND_OUT/$4"
+}
+P=441c322a9f9c3b00f5421c31b9c726abb041bf116190854d2a86d54081d9f122
+append_manifest 01-native.json "$P" 646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d canary.json
+(cd "$APPEND_OUT" && echo '58f5278094e324e53c15b151a56f6cd5253f2e1f18070ac60b4203e18850d5e0  canary.json' | shasum -a 256 -c -)
+jq -e '(.rows | length) == 1 and .rows[0].ordinal == 4381744 and .summary.distinct_six_axis == 46' "$APPEND_OUT/canary.json"
+append_manifest 02-independent-m1.json f05b2e54f457c20b610eb11f123d24014c44b413248f17221ed24a06e1258a7b "$P" full.json
+(cd "$APPEND_OUT" && echo 'a62251ce3cd096452c9eeee2b38b6c0650acf759dbddd6e954b7391374aae551  full.json' | shasum -a 256 -c -)
+jq -e --slurpfile c "$APPEND_OUT/canary.json" '(.rows | map(select(.ordinal == 4381744))) == $c[0].rows and .summary.distinct_six_axis == 47 and .summary.union_with_historical_minimum == 534' "$APPEND_OUT/full.json"
+```
