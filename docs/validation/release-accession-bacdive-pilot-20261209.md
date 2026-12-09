@@ -5,6 +5,7 @@ Release row 3,019,806 has a `kgmicrobe.strain:KACC-16954` subject and no explici
 | Saved provenance | Pilot result |
 | --- | --- |
 | Original collection token | Record index 63,805, token 0, character interval `[0,10)` in `/63805/External links/culture collection no.` |
+| Other spellings that generate the same release accession | Zero across the frozen download, after replaying both collection-cleaning steps in the original producer. |
 | Collection-field reference | The enclosing object owns `/63805/External links/@ref`. Its identifier resolves uniquely to `/63805/Reference/1`. |
 | Publication DOI | `/63805/Reference/1/doi~1url` is the reference DOI. The linked bibliography also contains that DOI at another pointer. |
 | Whole-record bibliography | Four literal observations: two reference DOI observations, one other bibliography DOI observation and one BacDive version DOI. |
@@ -24,10 +25,12 @@ sh scripts/adhoc/run_release_accession_pilot_20261209.sh \
 | Verified file | SHA-256 |
 | --- | --- |
 | Frozen raw download | `57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2` |
-| Saved lookup | `0d5c35b15d6b7aa545d7b7262c0321eb9a0a3c94bd8944782ece15106f12cf31` |
-| Saved independent readback | `cf8229cdd5689fa6065c36c1527614bc4c52648dbe9bdd2ce94085b7b4f11e52` |
+| Saved lookup | `77c2a1f51bc13e0a6d0698dd143f450d4bec3a3214f56b86e797a77a02ea0f41` |
+| Saved independent readback | `199317460c97e954a800fd78e342c514af1477b47d4a354dad9663c9a64eedb3` |
 
-The [one-occurrence reader](../../scripts/adhoc/lookup_release_collection_accession_20261209.py) currently accepts an uppercase alphanumeric collection code, one space and a positive decimal number without leading zeroes. It checks the exact encoded accession on a release endpoint, then compares whole tokens in structured collection-number fields. It preserves repeated tokens, raw record indices, reference identifiers and all possible owners of a repeated reference ID. Multiple matching raw records, duplicate BacDive record identities or disagreement with an explicit BacDive ID leave the selected record empty. An ambiguous field reference retains its alternatives. The explicit locator route remains separately visible for the same occurrence.
+The reader currently accepts an uppercase alphanumeric collection code, one space and a positive decimal number without leading zeroes, subject to the original producer's minimum identifier length. It checks the encoded accession on a release endpoint and compares whole collection-number tokens. The producer removes double quotes and parentheses, trims surrounding whitespace, then encodes spaces and colons as hyphens. Other raw spellings that yield the same graph identifier retain their original pointers. The reader leaves the selected record empty if distinct records own the same identifier or a BacDive ID is duplicated. It preserves all candidate reference entries for a repeated field-reference identifier. [One-occurrence reader](../../scripts/adhoc/lookup_release_collection_accession_20261209.py) · [Original producer](https://github.com/Knowledge-Graph-Hub/kg-microbe/blob/1408e7099d039026d7611c240938d8e177753406/kg_microbe/transform_utils/bacdive/bacdive.py#L2357-L2365)
+
+Explicit BacDive locators retain their subject, object or publication role and token position even when the accession lookup is ambiguous. A different ID on the opposite endpoint or in the publications field can coexist with a unique accession mapping. The reader can report an identity conflict when two IDs are attributed to the same endpoint. Every result grants zero scientific credit. The independent pilot verifier also rejects duplicate JSON keys and unexpected top-level assertions before reading the source.
 
 ## Measuring the remaining population
 
