@@ -22,6 +22,14 @@ FILES = (
     "completion.json",
 )
 PASS = "PASS at actual STARTUP / SOURCE-BOUND ASSESSMENT / ARTIFACT / NATIVE-TERMINAL scope"
+COMPLETED = {
+    "assessment_saved_and_reopened",
+    "completed_one_private_nonblind_assessment",
+    "assessment_saved_and_author_readback_passed",
+    "completed_owner_local_assessment_and_readback",
+    "one_private_nonblind_assessment_saved",
+}
+AXES = {"claim", "literature", "relation", "subject", "object", "source_fidelity"}
 
 
 def final_table(text, n, identifier):
@@ -55,13 +63,32 @@ def json_values(doc):
         yield doc
 
 
-def check_credit(doc):
-    fields = doc.get("credit", doc.get("credits", doc))
-    for key in ("scientific_workflow", "calibration", "production"):
-        value = fields.get(key, fields.get(key + "_credit"))
-        core.require(type(value) is int and value == 0, "Nonzero or absent formal credit")
-    for record in (doc, fields):
-        for key in ("blind_input", "canonical_save", "canonical_SAVE"):
+def check_credit(doc, *, required=True):
+    records = [doc] + [doc[key] for key in ("credit", "credits") if key in doc]
+    core.require(
+        all(isinstance(record, dict) for record in records), "Invalid native credit object"
+    )
+    for key in ("scientific_workflow", "calibration", "production", "native_literal_proof"):
+        aliases = [key, key + "_credit"]
+        if key == "scientific_workflow":
+            aliases += ["formal_scientific", "formal_scientific_credit", "scientific_credit"]
+        values = [record[alias] for record in records for alias in aliases if alias in record]
+        core.require(
+            (values or not required or key == "native_literal_proof")
+            and all(type(value) is int and value == 0 for value in values),
+            f"Absent or conflicting native credit: {key}",
+        )
+    for record in records:
+        for key in (
+            "blind_input",
+            "canonical_save",
+            "canonical_SAVE",
+            "canonical_write",
+            "scientific_approval",
+            "calibration_admitted",
+            "production_admitted",
+            "native_literal_proof_admission",
+        ):
             core.require(key not in record or record[key] is False, "Wrong native workflow")
 
 
@@ -96,12 +123,50 @@ def check_session(owner, end, review):
         )
 
 
+def check_completed(end, table):
+    core.require(end["status"] in COMPLETED, "Native writer completion is not positive")
+    counts = [
+        end[key] for key in ("decision_count", "saved_decision_count", "axis_count") if key in end
+    ]
+    if "decisions_reopened" in end:
+        decisions = end["decisions_reopened"]
+        core.require(isinstance(decisions, list) and set(decisions) == AXES, "Wrong completed axes")
+        counts.append(len(decisions))
+    core.require(
+        counts and all(type(count) is int and count == 6 for count in counts),
+        "Incomplete native decisions",
+    )
+    for key in ("originals_assessed", "saved_assessment_count", "assessment_count"):
+        core.require(
+            key not in end or (type(end[key]) is int and end[key] == 1), "Wrong original count"
+        )
+    tables = [
+        end[key] for key in ("outputs_sha256", "artifacts_sha256", "file_sha256") if key in end
+    ]
+    if tables:
+        for files in tables:
+            core.require(
+                all(files[name] == table[name] for name in FILES[:-1]),
+                "Completion file hashes differ",
+            )
+    for key, name in (("assessment", "ASSESSMENT.json"), ("readback", "READBACK.json")):
+        if not tables or key + "_sha256" in end:
+            core.require(
+                end[key] == name and end[key + "_sha256"] == table[name], "Wrong completed artifact"
+            )
+        if isinstance(end.get(key), dict):
+            core.require(
+                end[key]["path"] == name and end[key]["sha256"] == table[name],
+                "Conflicting named completion pin",
+            )
+
+
 def literal_decisions(row):
     core.require(("axes" in row) != ("decisions" in row), "Expected one native decision map")
     standard = "axes" in row
     axes = row["axes"] if standard else row["decisions"]
     core.require(
-        set(axes) == {"claim", "literature", "relation", "subject", "object", "source_fidelity"},
+        set(axes) == AXES,
         "Missing native axis",
     )
     result = {}
@@ -196,8 +261,11 @@ def verify(root, entry, row, read):
         read(root, {"path": str(prior_dir / prior_note), "sha256": prior_sha})
     for doc in (reg, row, writer, end):
         check_credit(doc)
+    for doc in (owner, pins):
+        check_credit(doc, required=False)
     check_writer(writer, table)
     check_session(owner, end, review)
+    check_completed(end, table)
     model_ref = proof["model"]
     model = json.loads(gzip.decompress(read(root, model_ref)))
     target = core.at_pointer(model, proof["model_row"])

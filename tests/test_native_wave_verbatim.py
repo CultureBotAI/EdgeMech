@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 from pathlib import Path
 
@@ -99,6 +100,67 @@ def test_writer_hash_must_be_owned_by_the_named_artifact():
         wave.check_writer(writer, expected)
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"status": "failed"},
+        {"axis_count": 5},
+        {"axis_count": True},
+        {"assessment_count": 0},
+        {"decisions_reopened": ["claim"] * 6},
+        {"assessment_sha256": "f" * 64},
+        {"readback": {"path": "READBACK.json", "sha256": "f" * 64}},
+    ],
+)
+def test_completion_rejects_contradictory_embedded_assertions(change):
+    table = {name: str(i) * 64 for i, name in enumerate(wave.FILES)}
+    end = {
+        "status": "completed_one_private_nonblind_assessment",
+        "axis_count": 6,
+        "assessment_count": 1,
+        "artifacts_sha256": {name: table[name] for name in wave.FILES[:-1]},
+        "assessment": "ASSESSMENT.json",
+    }
+    wave.check_completed(end, table)
+    with pytest.raises((ValueError, KeyError)):
+        wave.check_completed(end | change, table)
+
+
+def test_two_file_completion_binds_both_named_file_hashes():
+    table = {name: str(i) * 64 for i, name in enumerate(wave.FILES)}
+    end = {
+        "status": "assessment_saved_and_author_readback_passed",
+        "saved_decision_count": 6,
+        "assessment": "ASSESSMENT.json",
+        "assessment_sha256": table["ASSESSMENT.json"],
+        "readback": "READBACK.json",
+        "readback_sha256": table["READBACK.json"],
+    }
+    wave.check_completed(end, table)
+    with pytest.raises(ValueError):
+        wave.check_completed(end | {"assessment_sha256": end["readback_sha256"]}, table)
+
+
+@pytest.mark.parametrize("invalid", [{"status": "failed"}, {"assessment_count": 0}])
+def test_refreshed_final_table_does_not_override_failed_writer(invalid):
+    text = review()
+    table = wave.final_table(text, 7, IDENTIFIER)[1]
+    end = {
+        "status": "completed_one_private_nonblind_assessment",
+        "axis_count": 6,
+        "assessment_count": 1,
+        "artifacts_sha256": {name: table[name] for name in wave.FILES[:-1]},
+        **invalid,
+    }
+    bytes_written = json.dumps(end).encode()
+    new_digest = wave.core.sha(bytes_written)
+    refreshed = text.replace(table["completion.json"], new_digest)
+    checked = wave.final_table(refreshed, 7, IDENTIFIER)[1]
+    assert checked["completion.json"] == new_digest
+    with pytest.raises(ValueError):
+        wave.check_completed(json.loads(bytes_written), checked)
+
+
 def test_swapped_session_identity_refused():
     thread, turn = "0" * 8 + "-1111-2222-3333-" + "4" * 12, "1" * 8 + "-2222-3333-4444-" + "5" * 12
     owner = {"native": {"thread": thread, "turn": turn}}
@@ -128,6 +190,25 @@ def test_terminal_verdict_and_exact_artifact_table(change):
         text = original.replace(wave.PASS, "HOLD pending review")
     with pytest.raises(ValueError):
         wave.final_table(text, 7, IDENTIFIER)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        {"production_credit": 1},
+        {"credit": {"production": 1}},
+        {"calibration": 1},
+        {"formal_scientific_credit": True},
+        {"native_literal_proof_credit": 1},
+        {"credit": {"canonical_SAVE": True}},
+        {"credit": []},
+    ],
+)
+def test_all_declared_credit_containers_are_checked(other):
+    doc = {"credits": {"scientific_workflow": 0, "calibration": 0, "production": 0}}
+    with pytest.raises(ValueError):
+        wave.check_credit(doc | other)
+    wave.check_credit(doc | {"credit": {"production": 0}, "production_credit": 0})
 
 
 @pytest.mark.parametrize("wrong", [True, False, 1, None])
