@@ -1,6 +1,7 @@
 """Check the restricted native synonym/deposit route and immutable base assignment boundary."""
 
 import importlib
+import stat
 from pathlib import Path
 
 import pytest
@@ -65,3 +66,29 @@ def test_overlay_does_not_change_a_preexisting_raw_record(module):
     }
     with pytest.raises(ValueError, match="Conflicting source record"):
         module.differential(base, {}, {module.SR4: {}}, {10: {"raw_index": 10, "bacdive_id": 8}})
+
+
+@pytest.mark.parametrize("mode", [0o640, 0o644])
+def test_preexisting_readable_output_is_refused_and_preserved(module, tmp_path, mode):
+    path = tmp_path / "supplement.json"
+    path.write_bytes(b"identical")
+    path.chmod(mode)
+    before = path.stat()
+    with pytest.raises(ValueError, match="private regular file"):
+        module.save_verified_private(path, b"identical")
+    after = path.stat()
+    assert (after.st_ino, after.st_mode, after.st_mtime_ns) == (
+        before.st_ino,
+        before.st_mode,
+        before.st_mtime_ns,
+    )
+    assert path.read_bytes() == b"identical"
+
+
+def test_new_and_identical_private_outputs_are_accepted(module, tmp_path):
+    path = tmp_path / "supplement.json"
+    module.save_verified_private(path, b"identical")
+    before = path.stat()
+    module.save_verified_private(path, b"identical")
+    assert path.stat().st_ino == before.st_ino
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600

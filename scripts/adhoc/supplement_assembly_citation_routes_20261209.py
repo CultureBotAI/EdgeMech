@@ -10,6 +10,8 @@ import csv
 import gzip
 import io
 import json
+import os
+import stat
 from bisect import bisect_left
 from pathlib import Path
 
@@ -353,6 +355,23 @@ def run(args):
     return result
 
 
+def save_verified_private(path, payload):
+    """Publish once and verify the bytes and private mode on the same regular-file descriptor."""
+    save_once(path, payload)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as saved:
+        info = os.fstat(saved.fileno())
+        require(
+            stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o600,
+            "Saved output must be a private regular file with mode 0600",
+        )
+        require(saved.read() == payload, "Saved output differs")
+        current = path.lstat()
+        require(
+            os.path.samestat(info, current) and current.st_mode == info.st_mode,
+            "Saved output changed during verification",
+        )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for opt in (
@@ -375,6 +394,5 @@ if __name__ == "__main__":
     if (args.phase == "canary") != (args.ordinal is not None):
         parser.error("Exactly one explicit ordinal is required for the canary only")
     payload = encoded(run(args))
-    save_once(args.out, payload)
-    require(args.out.read_bytes() == payload, "Saved output differs")
+    save_verified_private(args.out, payload)
     print(digest(payload))
