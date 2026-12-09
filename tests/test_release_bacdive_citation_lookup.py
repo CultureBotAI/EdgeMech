@@ -1,0 +1,145 @@
+"""Verify single-ordinal private citation lookup, integrity boundaries and source roles, 2026-12-09."""
+
+import importlib
+import json
+import sqlite3
+import zlib
+from contextlib import closing
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+
+@pytest.fixture
+def snapshot(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+    lookup = importlib.import_module("lookup_release_bacdive_citations_20261209")
+    writer = importlib.import_module("catalog_bacdive_dois_20261209")
+    catalog, proof = tmp_path / "db", tmp_path / "proof"
+    records = [
+        {"General": {"BacDive-ID": 12, "doi": "10.1234/data"},
+         "Reference": [{"@id": "002", "doi/url": "10.5678/Article"}, {"@id": 2}],
+         "index": {"DOI": "10.5678/article"}, "notes": "10.5678/ARTICLE 10.7777/555",
+         "field": {"@ref": [2, 2], "text": "never expose this string"}},
+        {"General": {"BacDive-ID": 12}},
+        {"General": {"BacDive-ID": 23}},
+    ]
+    with closing(sqlite3.connect(catalog)) as db:
+        db.executescript(writer.SCHEMA)
+        for i, record in enumerate(records):
+            writer.insert_record(db, i, record)
+        db.commit()
+    monkeypatch.setattr(lookup, "CATALOG", lookup.digest(catalog.read_bytes()))
+    malformed = []
+    for index, strain, raw, lead in [(1, 12, "10.4321/", "10.4321/elsewhere"),
+                                     (2, 23, "10.9876/ 123", "10.9876/other")]:
+        malformed.append(dict(record_index=index, bacdive_id=strain, pointer=f"/{index}/Reference/doi~1url",
+                              role="reference_doi", start_char=0, raw_value=raw, disposition="unparsed",
+                              source_pmid=str(200 + index), source_reference_id="9",
+                              source_reference_pointer=f"/{index}/Reference", same_id_reference_pointers=[],
+                              field_reference_links=[], attributed_doi=lead, attribution_url="https://example.org",
+                              attribution_status="external_bibliographic_lead"))
+    proof.write_text(json.dumps(dict(verification="passed", phase="full", catalog_sha256=lookup.CATALOG,
+                                     raw_sha256=lookup.RAW, malformed_doi_fields=malformed)))
+    monkeypatch.setattr(lookup, "CATALOG_READBACK", lookup.digest(proof.read_bytes()))
+    endpoint, pub = "kgmicrobe.strain:bacdive_", "https://bacdive.dsmz.de/strain/"
+    rows = [
+        (endpoint + "12", endpoint + "23", "|".join([pub + "12", " " + pub + "12 ", pub + "98"])),
+        ("example:A", "example:B", "unrelated|bacdive private unmatched text"),
+        ("example:C", endpoint + "99", pub + "9223372036854775808"),
+        (endpoint + "23", "example:D", ""),
+    ]
+    objects = []
+    for ordinal, fields in enumerate(rows, 1):
+        raw = ("\t".join(fields) + "\n").encode()
+        sha = lookup.digest(raw)
+        oid = lookup.occurrence_id(manifest_sha256=lookup.RELEASE, member="merged-kg_edges.tsv",
+                                   member_sha256=lookup.MEMBER, row_number=ordinal, row_sha256=sha)
+        objects.append(dict(row_number=ordinal, occurrence_id=oid, row_sha256=sha, source_row=raw))
+    parquet = tmp_path / "census.parquet"
+    pq.write_table(pa.Table.from_pylist(objects), parquet)
+    part = dict(first_row=1, last_row=len(rows), rows=len(rows), path=parquet.name,
+                sha256=lookup.digest(parquet.read_bytes()))
+    census = tmp_path / "census-manifest.json"
+    census.write_text(json.dumps(dict(source=dict(manifest_sha256=lookup.RELEASE,
+                                                 edge_member_sha256=lookup.MEMBER,
+                                                 header=["subject", "object", "publications"]),
+                                      partitions=[part])))
+    monkeypatch.setattr(lookup, "CENSUS", lookup.digest(census.read_bytes()))
+    bits = bytes([0b1101])
+    bitmap = tmp_path / "bits"
+    bitmap.write_bytes(zlib.compress(bits))
+    scope = tmp_path / "selected-scope-manifest.json"
+    scope.write_text(json.dumps(dict(phase="full", rule=lookup.RULE, release_manifest_sha256=lookup.RELEASE,
+                                     edge_member_sha256=lookup.MEMBER, partitions=[dict(
+                                         first=1, last=len(rows), index=0, file=bitmap.name,
+                                         sha256=lookup.digest(bitmap.read_bytes()), bitmap_sha256=lookup.digest(bits))])))
+    monkeypatch.setattr(lookup, "SCOPE", lookup.digest(scope.read_bytes()))
+    return lookup, (tmp_path, tmp_path, catalog, proof), [entry["occurrence_id"] for entry in objects]
+
+
+def test_multiple_locators_raw_records_and_ambiguous_references(snapshot):
+    lookup, inputs, ids = snapshot
+    with lookup.open_lookup(*inputs) as reader:
+        report = reader.lookup(1, ids[0])
+        assert reader.lookup(1) == report
+        assert reader.lookup(4)["record_resolution"] == "all_ids_have_raw_records"
+    assert (report["scope_disposition"], report["record_resolution"], report["scientific_review_credit"]) == (
+        "eligible", "mixed_found_and_missing_ids", 0)
+    assert [(p["release_field"], p["token_index"], p["bacdive_id"]) for p in report["release_locators"]] == [
+        ("subject", 0, 12), ("object", 0, 23), ("publications", 0, 12), ("publications", 1, 12),
+        ("publications", 2, 98)]
+    first, second, missing = report["strains"]
+    assert [first["resolution"], second["resolution"], missing["resolution"]] == [
+        "multiple_raw_records", "unique_raw_record", "missing_raw_record"]
+    a, b = first["records"]
+    c, = second["records"]
+    assert [a["record_pointer"], b["record_pointer"], c["record_pointer"]] == ["/0", "/1", "/2"]
+    observations = a["doi_occurrences"]
+    assert sorted(row["role"] for row in observations) == [
+        "bibliography_doi", "record_doi", "reference_doi", "text_candidate", "text_candidate"]
+    untyped = [x for x in observations if x["role"] == "text_candidate"]
+    assert untyped[0]["also_in_typed_doi_field"] and untyped[0]["raw_doi"] == "10.5678/ARTICLE"
+    assert not untyped[1]["also_in_typed_doi_field"] and "raw_doi" not in untyped[1]
+    assert [e["contains_literal_doi"] for e in a["doi_related_reference_entries"]] == [True, False]
+    assert [link["reference_id"] for link in a["record_internal_field_reference_links"]] == ["2", "2"]
+    assert all(word not in json.dumps(report) for word in ("never expose", "10.7777/555"))
+    assert a["malformed_source_doi_leads"] == []
+    for record, raw, lead in [(b, "10.4321/", "10.4321/elsewhere"), (c, "10.9876/ 123", "10.9876/other")]:
+        exc, = record["malformed_source_doi_leads"]
+        assert (exc["raw_value"], exc["attributed_doi"], exc["attribution_status"]) == (
+            raw, lead, "external_bibliographic_lead")
+        assert record["doi_occurrences"] == []
+
+
+def test_absent_locators_missing_ids_scope_and_id_guard(snapshot):
+    lookup, inputs, ids = snapshot
+    with lookup.open_lookup(*inputs) as reader:
+        excluded = reader.lookup(2, ids[1])
+        assert excluded["record_resolution"] == "no_explicit_locator"
+        assert excluded["scope_disposition"] == "excluded_ontology_tuple"
+        assert excluded["strains"] == []
+        assert excluded["unresolved_release_inputs"] == [
+            dict(release_field="publications", token_index=1, disposition="unrecognized_bacdive_locator")]
+        assert "private unmatched text" not in json.dumps(excluded)
+        absent = reader.lookup(3)
+        assert absent["record_resolution"] == "no_raw_record"
+        assert absent["unresolved_release_inputs"][0]["release_field"] == "publications"
+        assert absent["strains"] == [dict(bacdive_id=99, resolution="missing_raw_record", records=[])]
+        for n in (0, -1, 5, True):
+            with pytest.raises(ValueError, match="One-based"):
+                reader.lookup(n)
+        with pytest.raises(ValueError, match="binding mismatch"):
+            reader.lookup(1, ids[1])
+
+
+@pytest.mark.parametrize("filename", ["db", "proof", "census-manifest.json", "selected-scope-manifest.json",
+                                      "census.parquet", "bits"])
+def test_reject_modified_input_even_with_same_path(snapshot, filename):
+    lookup, inputs, _ = snapshot
+    path = inputs[0] / filename
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="Unexpected SHA-256"), lookup.open_lookup(*inputs) as reader:
+        reader.lookup(1)
