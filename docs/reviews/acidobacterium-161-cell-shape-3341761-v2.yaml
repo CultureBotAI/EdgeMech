@@ -1,0 +1,13 @@
+status: provisional_evidence_preparation
+version: 2
+ordinal: 3341761
+occurrence_id: urn:kg-microbe:occurrence:v1:8cbdfd0f1378b93de112842aff7311e9a6369d4f30bf60a6d312886fb0a20621
+previous_packet: acidobacterium-161-cell-shape-3341761.yaml
+previous_packet_sha256: e2324e5eaccad634db85834ded08dff812ba689abfc20b60d4275059752b4d5c
+previous_private_readback_sha256: b5bcbacecae56715268ccd57d205bb3fcc4163b0a38afa73354d96feb9e96a82
+september_build_readback_sha256: e4b17c1e363b905b83cfd3109418daa9808cd2507dee5fef48d5c2361c252cff
+assessment_updates:
+  source_fidelity:
+    category: SUPPORTED
+    scope: The protected September 29 BacDive download records rod-shaped cells for strain 161. Its historical cell-shape mapping and record-provenance writer reproduce the finalized producer row and the released occurrence. The emitted publication identifies BacDive record 131. The raw field points separately to reference 22887, whose inspected abstract describes the morphology of a different isolate.
+    extent: Single structured field, mapped edge and published record URL. The build guards identify the input file at transform boundaries. The replay does not identify which historical call emitted an individual row if two routes could emit the same edge.
