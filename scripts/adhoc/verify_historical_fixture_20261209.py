@@ -35,18 +35,23 @@ TIMING = "unknown_or_incomplete_declared_timing"
 
 
 def archived_fixture(checkout, expected):
-    head = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"], text=True).strip()
-    require(head == HISTORICAL, "Use the exact archived fixture revision")
-    for path, sha in SOURCE.items():
-        verify(git_blob(checkout, HISTORICAL, path), sha)
-        verify(git_blob(checkout, DISCOVERY, path), sha)
-        verify((checkout / path).read_bytes(), sha)
     with TemporaryDirectory() as temporary:
         root = Path(temporary) / "pytest"
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(checkout / "src"),
-                   PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTEST_ADDOPTS="")
-        subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", root,
-                        f"{TEST}::{TEST_NAME}"], cwd=checkout, env=env, check=True)
+        source = Path(temporary) / "source"
+        source.mkdir()
+        archive = Path(temporary) / "producer.tar"
+        # The 1.1 MiB source subset comes from immutable Git objects. No files in
+        # the caller's working tree participate in the historical test execution.
+        subprocess.run(["git", "-C", checkout, "archive", "-o", archive, HISTORICAL, "--",
+                        TEST, "pyproject.toml", "scripts/adhoc", "src/edgemech", "conf"], check=True)
+        subprocess.run(["tar", "-xf", archive, "-C", source], check=True)
+        for path, sha in SOURCE.items():
+            verify(git_blob(checkout, DISCOVERY, path), sha)
+            verify((source / path).read_bytes(), sha)
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(source / "src"),
+                   PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTEST_ADDOPTS="", PYTEST_PLUGINS="")
+        subprocess.run([sys.executable, "-m", "pytest", "-q", "--noconftest", "-p", "no:cacheprovider",
+                        "--basetemp", root, f"{TEST}::{TEST_NAME}"], cwd=source, env=env, check=True)
         [produced] = [p for p in root.glob("*/input.json") if not p.parent.is_symlink()]
         for name, content in expected.items():
             require((produced.parent / name).read_bytes() == content, f"Historical fixture differs for {name}")
