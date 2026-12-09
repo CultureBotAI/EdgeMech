@@ -28,3 +28,16 @@ Run `scripts/adhoc/bacdive_doi_release_witnesses_20261209.py --help` for the inp
 The [independent verifier](../../scripts/adhoc/verify_all_bacdive_doi_release_witnesses_20261209.py) reopens the original BacDive JSON, the 17,637,435-row graph TSV and the release eligibility bitmaps. It reconstructs raw DOI positions and reference identifiers and selects the preferred eligible graph occurrence for each strain directly from those inputs. Run it with the writer's phase and output directory, the original source paths and a new private output file. Both pilot and full receipts passed this check.
 
 The original catalogue and bridge preserve the complete download roles and four million eligible occurrence links for further joins. [BacDive DOI inventory](bacdive-doi-coverage-20261209.md) and [explicit-locator review scope](https://github.com/CultureBotAI/EdgeMech/pull/316).
+
+## Portable DOI key roster
+
+The complete sorted roster fits in a 285,713-byte gzip file. It contains 84,671 normalized DOI keys from typed reference and bibliography fields, one UTF-8 key per LF-terminated line. The 83,013 accession-derived paper keys from [#393](https://github.com/CultureBotAI/EdgeMech/pull/393) are all present. The additional 1,658 are absent from that accession subset. Repeated source mentions and their distinct roles remain available in the Parquet.
+
+Run `scripts/adhoc/export_typed_bacdive_doi_roster_20261209.py` with `--phase pilot`, its verified mentions Parquet and independent verification receipt, the original catalogue, the #393 accession roster and a private output directory. Reopen `typed-doi-keys.txt.gz` and its `verification.json` before using `--phase full` with the corresponding full inputs. The exporter compares decompressed bytes directly with the original SQLite projection sorted using binary collation and verifies subset containment by key membership. Gzip uses an empty filename and timestamp zero.
+
+| Complete roster | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Gzip | 285,713 | `82fadd10ca92289a5253388bc1f272c553f79f285f2bef344f79115d513237f0` |
+| UTF-8 text | 2,012,639 | `7d897fe8105aec48345c8914241f2feb990e5a34e8af5d0ab6c30a40989ee082` |
+
+Independent SQLite CLI readback reproduces the UTF-8 digest. The private full verification receipt SHA-256 is `ee7b878f127969ff0b9f6d77b22a23b2638e9a6adf1cd34f07c399453bf8bf9f`.
