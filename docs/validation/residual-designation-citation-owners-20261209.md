@@ -26,10 +26,12 @@ adjudicate() {
     --raw "$RAW/bacdive_strains.json" --gtdb "$RAW/gtdb" --gss "$RAW/lpsn_gss.csv" \
     --out "$PRIVATE/$1-v2.json"
 }
-adjudicate synonym-canary
-jq -e '.records[0]|.ordinal==8127022 and .other_gss_synonyms_with_same_target_and_type[0].record_no=="55458"' "$PRIVATE/synonym-canary-v2.json"
-adjudicate full
-jq '.decision_counts' "$PRIVATE/full-v2.json"
+adjudicate synonym-canary &&
+  printf '%s  %s\n' b33376d70146cd283b5fde955d9e2cc148d30de9b3c14ec20545c9885c31ef01 "$PRIVATE/synonym-canary-v2.json" | shasum -a 256 -c - &&
+  jq -e '.records[0]|.ordinal==8127022 and .other_gss_synonyms_with_same_target_and_type[0].record_no=="55458"' "$PRIVATE/synonym-canary-v2.json" &&
+  adjudicate full &&
+  printf '%s  %s\n' 10b7b52b384e960bc6d7deab9190353ec68f673df85a48ce2de05e9f3ef23927 "$PRIVATE/full-v2.json" | shasum -a 256 -c - &&
+  jq '.decision_counts' "$PRIVATE/full-v2.json"
 ```
 
 The scope is bibliographic ownership in the original source record. A reference DOI, bibliography DOI and database-record version DOI keep their original roles; relevance to the graph statement requires individual review. The cumulative DOI union and formal review counts are outside this roster.
