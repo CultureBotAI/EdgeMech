@@ -35,7 +35,7 @@ def source_fields(path):
         io.BytesIO(data), encoding="utf-8", errors="surrogateescape", newline=""
     ) as stream:
         for num, row in enumerate(csv.DictReader(stream), 1):
-            fields[num] = row["LPSN_ID"], row["GTDB_ID"], row["BacDive_ID"]
+            fields[num] = row["LPSN_ID"], row["GTDB_ID"], row["BacDive_ID"], row["Strain"]
     return fields
 
 
@@ -53,7 +53,9 @@ def id_disposition(cell):
     return "single_decimal_bacdive_id"
 
 
-def plan(args):
+def plan(args, *, on_candidate=None):
+    canary_ordinal = getattr(args, "canary_ordinal", ORDINAL)
+    canary_sources = {ORDINAL: (10902, str(BACDIVE_ID)), 16788016: (1084, "411")}
     source = source_fields(args.microbedecoder)
     policy = json.loads(checked(args.join_policy, POLICY))
     if policy["source_sha256"] != CSV_SHA or policy["source_records"] != len(source):
@@ -95,7 +97,7 @@ def plan(args):
         columns = header.decode().rstrip("\r\n").split("\t")
         for ordinal, raw in enumerate(handle, 1):
             hasher.update(raw)
-            if args.phase == "canary" and ordinal != ORDINAL:
+            if args.phase == "canary" and ordinal != canary_ordinal:
                 continue
             if not raw.startswith(b"lpsn:") or b"\tbiolink:close_match\tncbi.assembly:" not in raw:
                 continue
@@ -120,7 +122,7 @@ def plan(args):
             if n not in source:
                 dispositions["no_exact_native_row"] += 1
                 continue
-            lpsn, gtdb, cell = source[n]
+            lpsn, gtdb, cell, strain = source[n]
             if "lpsn:" + lpsn != edge["subject"] or not direct_token(gtdb, assembly[1]):
                 dispositions["taxon_or_assembly_literal_not_exact"] += 1
                 continue
@@ -136,7 +138,9 @@ def plan(args):
             direct, unparsed = locate(raw, columns)
             if graph or warnings or direct or unparsed:
                 counts["single_id_with_prior_graph_or_locator_signal"] += 1
-            if args.phase == "canary" and (n, cell) != (10902, str(BACDIVE_ID)):
+            if on_candidate is not None:
+                on_candidate(ordinal, raw, n, lpsn, assembly[1], int(cell), strain)
+            if args.phase == "canary" and (n, cell) != canary_sources[canary_ordinal]:
                 raise ValueError("Single real canary differs")
     if (ordinal, hasher.hexdigest()) != (RELEASE_ROWS, MEMBER):
         raise ValueError("Original release member differs")

@@ -61,17 +61,17 @@ def raw_pointer(raw, index, pointer):
     return value
 
 
-def typed_mentions(db, raw):
+def typed_mentions(db, raw, index=RECORD_INDEX):
     entries = []
     query = (
         "SELECT pointer,role,raw_token,normalized_doi,start_char,end_char,reference_pointer,reference_id "
         "FROM doi_occurrences WHERE record_index=? AND role IN "
         "('record_doi','reference_doi','bibliography_doi') ORDER BY pointer,start_char"
     )
-    for ptr, role, token, key, start, end, ref, ref_id in db.execute(query, (RECORD_INDEX,)):
-        if raw_pointer(raw, RECORD_INDEX, ptr)[start:end] != token:
+    for ptr, role, token, key, start, end, ref, ref_id in db.execute(query, (index,)):
+        if raw_pointer(raw, index, ptr)[start:end] != token:
             raise ValueError("DOI substring differs from original BacDive JSON")
-        entry = raw_pointer(raw, RECORD_INDEX, ref) if ref else {}
+        entry = raw_pointer(raw, index, ref) if ref else {}
         if ref and str(entry["@id"]) != ref_id:
             raise ValueError("Reference ID differs from source")
         entries.append(
@@ -89,16 +89,16 @@ def typed_mentions(db, raw):
     return entries
 
 
-def exact_assembly_pointers(data, path):
+def exact_assembly_pointers(data, path, accession=RAW_ASSEMBLY):
     if isinstance(data, dict):
         for key, child in data.items():
             yield from exact_assembly_pointers(
-                child, path + "/" + key.replace("~", "~0").replace("/", "~1")
+                child, path + "/" + key.replace("~", "~0").replace("/", "~1"), accession
             )
     elif isinstance(data, list):
         for i, child in enumerate(data):
-            yield from exact_assembly_pointers(child, path + "/" + str(i))
-    elif isinstance(data, str) and RAW_ASSEMBLY in re.findall(
+            yield from exact_assembly_pointers(child, path + "/" + str(i), accession)
+    elif isinstance(data, str) and accession in re.findall(
         r"(?<![A-Za-z0-9_])GC[AF]_[0-9]+\.[0-9]+(?![A-Za-z0-9_.])", data
     ):
         yield path
