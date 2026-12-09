@@ -63,3 +63,33 @@ def test_indirect_accession_requires_global_unique_record_and_exact_taxon(produc
     assert agreeing["disposition"] == "agreeing_field"
     assert [f["value"] for f in agreeing["fields"]] == ["CIP 8542, DSM 51449", 123]
     assert agreeing["fields"][1]["ref_ids"] == []
+
+
+@pytest.mark.parametrize("own_ref", [True, False])
+@pytest.mark.parametrize("nested_arrays", [True, False])
+def test_lpsn_name_lead_keeps_source_scope_and_own_reference(producer, own_ref, nested_arrays):
+    case = {**accession_case(), "predicate": "biolink:subclass_of",
+            "object": "lpsn:123", "object_label": "Example species"}
+    record = raw(9045, "DSM 51449")
+    lpsn = {"species": case["object_label"]}
+    if own_ref:
+        lpsn["@ref"] = 20215
+    record["Name and taxonomic classification"] = (
+        [None, {"@ref": 12, "LPSN": [None, lpsn]}] if nested_arrays else {"@ref": 12, "LPSN": lpsn}
+    )
+    reference = {"@id": 20215, "title": "LPSN reference"}
+    record["Reference"].append(reference)
+    indexed = producer.index_records([case], [record])
+    result = producer.make_sidecar(case, indexed)
+    assert result["disposition"] == "record_only" and result["fields"] == []
+    assert result["review_status"] == "queued" and result["production_credit"] == 0
+    parent = "/0/Name and taxonomic classification" + ("/1/LPSN/1" if nested_arrays else "/LPSN")
+    assert result["leads"] == [{
+        "role": "name_resolves_text_only", "pointer": parent + "/species",
+        "value": "Example species", "ref_owner_pointer": parent if own_ref else None,
+        "ref_ids": [20215] if own_ref else [],
+        "refs": [{"id": 20215, "entry": reference, "pointer": "/0/Reference/1"}] if own_ref else [],
+    }]
+    assert "leads" not in producer.make_sidecar({**case, "object_label": "Different name"}, indexed)
+    assert "leads" not in producer.make_sidecar(case, indexed + indexed)
+    assert "leads" not in producer.make_sidecar(accession_case(), indexed)

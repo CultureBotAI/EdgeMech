@@ -79,7 +79,7 @@ def extract_fields(record, prefix, node, key, base):
     for pointer, obj in objects(node, f"{prefix}/{base}"):
         if key not in obj or not source_id(obj[key]):
             continue
-        if key == "culture collection no." and not isinstance(obj[key], str):
+        if key in ("culture collection no.", "species") and not isinstance(obj[key], str):
             continue
         refs = obj.get("@ref", [])
         if not isinstance(refs, list):
@@ -92,6 +92,8 @@ def extract_fields(record, prefix, node, key, base):
             if source_id(entry.get("@id")) and str(entry["@id"]) in wanted
         ]
         field = {"pointer": f"{pointer}/{key}", "value": obj[key], "ref_ids": ref_ids, "refs": bound}
+        if key == "species":
+            field["ref_owner_pointer"] = pointer if ref_ids else None
         if key == "NCBI tax id" and "Matching level" in obj:
             field["matching_level"] = obj["Matching level"]
         fields.append(field)
@@ -101,10 +103,14 @@ def extract_fields(record, prefix, node, key, base):
 def index_records(rows, stream):
     direct = set()
     indirect = {}
+    lpsn_ids = set()
     for row in rows:
         subject = row["subject"]
         if STRAIN_ID.fullmatch(subject):
-            direct.add(int(subject.split("_")[-1]))
+            bid = int(subject.split("_")[-1])
+            direct.add(bid)
+            if row["object"].startswith("lpsn:"):
+                lpsn_ids.add(bid)
         elif subject == PREFIX + row["subject_label"].replace(" ", "-"):
             indirect[row["subject_label"]] = subject
 
@@ -123,13 +129,22 @@ def index_records(rows, stream):
             continue
         if type(bid) is not int or bid <= 0:
             raise ValueError(f"Accession match lacks a numeric BacDive ID at {prefix}")
-        output.append({
+        summary = {
             "record": {"bacdive_id": bid, "pointer": prefix, "doi": general.get("doi") or None,
                        "url": f"https://bacdive.dsmz.de/strain/{bid}"},
             "accession_joins": sorted(joins),
             "collections": extract_fields(raw, prefix, external, "culture collection no.", "External links"),
             "taxa": extract_fields(raw, prefix, general.get("NCBI tax id"), "NCBI tax id", "General/NCBI tax id"),
-        })
+        }
+        if bid in lpsn_ids:
+            classification_key = "Name and taxonomic classification"
+            species_fields = []
+            for base, classification in objects(raw.get(classification_key), classification_key):
+                species_fields.extend(extract_fields(
+                    raw, prefix, classification.get("LPSN"), "species", f"{base}/LPSN"
+                ))
+            summary["lpsn_species"] = species_fields
+        output.append(summary)
     return output
 
 
@@ -193,10 +208,16 @@ def make_sidecar(row, index):
     else:
         matches = [rec for rec in index if subject in rec["accession_joins"]]
     disposition, fields, reason = classify(row, matches)
-    return {"occurrence": row, "raw_sha256": RAW_SHA, "manifest_sha256": MANIFEST[3],
-            "review_status": "queued", "production_credit": 0, "release_binding": "unresolved",
-            "disposition": disposition, "reason": reason,
-            "records": [rec["record"] for rec in matches], "fields": fields}
+    sidecar = {"occurrence": row, "raw_sha256": RAW_SHA, "manifest_sha256": MANIFEST[3],
+               "review_status": "queued", "production_credit": 0, "release_binding": "unresolved",
+               "disposition": disposition, "reason": reason,
+               "records": [rec["record"] for rec in matches], "fields": fields}
+    if disposition == "record_only" and row["object"].startswith("lpsn:"):
+        leads = [dict(field, role="name_resolves_text_only") for field in matches[0]["lpsn_species"]
+                 if field["value"] == row.get("object_label") and field["value"].strip()]
+        if leads:
+            sidecar["leads"] = leads
+    return sidecar
 
 
 def write(index_path, cases, case, directory, root):

@@ -25,6 +25,19 @@ TRACKED = {
 CANARY = "urn:kg-microbe:occurrence:v1:a0d20a03ee2084cd2aa63d6669843075aae99c32241d8d1535f1306c6cf91823"
 SELECTION_SHA = "ad6e9d3df843f363fc4b0cd4449edcde1f503d710f9d151ab297c28f8a7cd476"
 STRAIN = "kgmicrobe.strain:"
+# Verifier-side interpretation for the persisted preparation format. A claim
+# about paper evidence, predicate validity or scientific review cannot pass as
+# the explanation for observing a database field, even when that field replays.
+REASONS = {
+    ("missing_source", "any"): "No exact strain ID or literal collection accession in this download",
+    ("ambiguous_join", "any"): "Multiple raw records match the strain locator",
+    ("agreeing_field", "collection"): "Raw field lists the exact collection accession",
+    ("conflicting_field", "collection"): "Single same-collection field contains a different accession",
+    ("record_only", "collection"): "Collection field did not establish the original accession",
+    ("agreeing_field", "ncbi"): "Structured NCBI identifier present; rank and relation require review",
+    ("record_only", "ncbi"): "No matching typed NCBI identifier",
+    ("record_only", "lpsn"): "Resolving the target LPSN identifier requires the versioned external crosswalk",
+}
 
 
 def require(condition, message):
@@ -37,7 +50,8 @@ def same_json(left, right):
     return json.dumps(left, sort_keys=True) == json.dumps(right, sort_keys=True)
 
 
-def read_selection(root, selected_path, phase):
+def read_selection(root, selected_path, phase, case=None):
+    require((phase == "case") == (case is not None), "--case is required only for --phase case")
     cases = json.loads(selected_path.read_bytes())
     require(set(cases) == {"canary", "batch"}, "unexpected selected case structure")
     canary, batch = cases["canary"], cases["batch"]
@@ -59,6 +73,11 @@ def read_selection(root, selected_path, phase):
         else:
             require(all(row["occurrence_id"] not in selected for row in rows),
                     "selected row already in historical 50-case cohorts")
+    if phase == "case":
+        require(re.fullmatch(r"[0-9a-f]{64}", case), "expected a lowercase 64-hex case")
+        key = "urn:kg-microbe:occurrence:v1:" + case
+        require(key in selected, "case is outside the frozen selection")
+        return [selected[key]]
     return [canary] if phase == "canary" else [canary, *batch]
 
 
@@ -231,16 +250,41 @@ def normalized(items):
     return sorted(json.dumps(item, sort_keys=True) for item in items)
 
 
+def assertion_family(row):
+    if row["predicate"] == "biolink:close_match" and row["object"].startswith(STRAIN):
+        return "collection"
+    if row["predicate"] == "biolink:subclass_of":
+        if re.fullmatch(r"NCBITaxon:[1-9][0-9]*", row["object"]):
+            return "ncbi"
+        if re.fullmatch(r"lpsn:[1-9][0-9]*", row["object"]):
+            return "lpsn"
+    raise ValueError("outside the bounded metadata citation assertion families")
+
+
+def raw_lpsn_leads(row, matches):
+    """Bind a textual name and that source object's own references; the graph ID stays unresolved."""
+    if len(matches) != 1:
+        return []
+    index, record = matches[0]
+    leads = []
+    for path, classification in nested_entries(record, "Name and taxonomic classification", f"/{index}"):
+        for lpsn_path, lpsn in nested_entries(classification, "LPSN", path):
+            species = lpsn.get("species")
+            if isinstance(species, str) and species and species == row["object_label"]:
+                lead = qualified_field(lpsn_path + "/species", species, lpsn, index, record)
+                lead["role"] = "name_resolves_text_only"
+                lead["ref_owner_pointer"] = lpsn_path if lead["ref_ids"] else None
+                leads.append(lead)
+    return leads
+
+
 def check_saved(row, matches, saved):
-    require(set(saved) == {"occurrence", "raw_sha256", "manifest_sha256", "review_status",
-                           "production_credit", "release_binding", "disposition", "reason",
-                           "records", "fields"}, "unexpected sidecar schema")
+    family = assertion_family(row)
     require(same_json(saved["occurrence"], row), "sidecar occurrence differs from manifest")
     require(saved["manifest_sha256"] == TRACKED[MANIFEST] and saved["raw_sha256"] == RAW_SHA,
             "sidecar cites a different input")
     require(saved["review_status"] == "queued" and same_json(saved["production_credit"], 0)
             and saved["release_binding"] == "unresolved", "invalid scientific status")
-    require(isinstance(saved["reason"], str) and saved["reason"].strip(), "empty disposition rationale")
     records = []
     for index, record in matches:
         bid = record["General"]["BacDive-ID"]
@@ -263,7 +307,17 @@ def check_saved(row, matches, saved):
             if fields:
                 expected = "conflicting_field"
     require(saved["disposition"] == expected, f"expected {expected}, got {saved['disposition']}")
+    kind = "any" if expected in {"missing_source", "ambiguous_join"} else family
+    require(saved["reason"] == REASONS[expected, kind], "incorrect rationale for disposition and assertion")
     require(normalized(saved["fields"]) == normalized(fields), "field values, pointers or references differ")
+    keys = {"occurrence", "raw_sha256", "manifest_sha256", "review_status",
+            "production_credit", "release_binding", "disposition", "reason", "records", "fields"}
+    leads = raw_lpsn_leads(row, matches) if expected == "record_only" and family == "lpsn" else []
+    if leads:
+        keys.add("leads")
+        require(normalized(saved.get("leads", [])) == normalized(leads),
+                "LPSN name lead, scope, pointer or references differ")
+    require(set(saved) == keys, "unexpected sidecar schema")
 
 
 def main():
@@ -273,12 +327,16 @@ def main():
     parser.add_argument("--raw", type=Path, required=True)
     parser.add_argument("--cases", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--phase", choices=("canary", "batch"), required=True)
+    parser.add_argument("--phase", choices=("canary", "batch", "case"), required=True)
+    parser.add_argument("--case", help="Selected occurrence hash for single-case replay")
     args = parser.parse_args()
-    rows = read_selection(args.repo_root, args.cases, args.phase)
+    rows = read_selection(args.repo_root, args.cases, args.phase, args.case)
     expected_files = {row["occurrence_id"].rsplit(":", 1)[1] + ".json" for row in rows}
-    actual_files = {path.name for path in args.output_dir.glob("*.json")}
-    require(expected_files == actual_files, "missing or extra sidecar JSON files")
+    if args.phase == "case":
+        require((args.output_dir / (args.case + ".json")).is_file(), "missing requested sidecar")
+    else:
+        actual_files = {path.name for path in args.output_dir.glob("*.json")}
+        require(expected_files == actual_files, "missing or extra sidecar JSON files")
     matches = matching_records(args.raw, rows)
     counts, sidecar_hashes = Counter(), {}
     for row in rows:
@@ -295,7 +353,7 @@ def main():
         sidecar_hashes[key] = hashlib.sha256(data).hexdigest()
     print(json.dumps({"phase": args.phase, "elapsed_seconds": round(time.monotonic() - started, 3),
                       "raw_sha256": RAW_SHA, "manifest_sha256": TRACKED[MANIFEST],
-                      "checked": len(rows), "new_in_phase": 1 if args.phase == "canary" else 24,
+                      "checked": len(rows), "new_in_phase": {"canary": 1, "batch": 24, "case": 0}[args.phase],
                       "queued": len(rows), "production_credit": 0,
                       "dispositions": dict(counts), "sidecar_sha256": sidecar_hashes}, sort_keys=True))
 
