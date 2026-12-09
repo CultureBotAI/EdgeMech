@@ -22,6 +22,12 @@ NAMES = {
 }
 
 
+def actor_name(value):
+    name = value.strip().rstrip("/").rsplit("/", 1)[-1].strip().casefold()
+    core.require(name, "Empty native actor name")
+    return name
+
+
 def validate_final_review(text, number, identifier, owner, files):
     paragraphs = text.split("\n\n")
     proof = [
@@ -34,7 +40,7 @@ def validate_final_review(text, number, identifier, owner, files):
     core.require(len(proof) == 1, "Independent native final pass missing")
     reviewer = re.search(r"\bReviewer:(/[^\s]+?)\. Scope:", proof[0])
     core.require(
-        reviewer and reviewer[1].strip("/").split("/")[-1].casefold() != owner["owner"].casefold(),
+        reviewer and actor_name(reviewer[1]) != actor_name(owner["owner"]),
         "Missing or conflicting independent reviewer",
     )
     core.require(
@@ -72,6 +78,7 @@ def verify(root, entry, row, data, read):
     number, identifier = core.identify(entry)
     core.require(
         all(core.identify(record) == (number, identifier) for record in (row, pins, owner, writer))
+        and all(record.get("origin", "M5") == "M5" for record in (row, pins, owner, writer))
         and row["review_type"] == "private_nonblind_six_axis_assessment"
         and owner["assignment"]
         == "Private nonblind six-axis assessment of one original using previously prepared sources"

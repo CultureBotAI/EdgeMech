@@ -98,13 +98,18 @@ def register(root, module, fault=None):
         row["supersedes_sha256"] = "e" * 64
     if fault == "evidence":
         row["axes"]["relation"]["locators"] = ["/evidence/missing"]
+    if fault == "qualified self":
+        row["owner"] = owner["owner"] = "  /ROOT/WoRKer/  "
+    if fault == "foreign owner":
+        owner["origin"] = "M1"
+    pins = case | {"evidence": evidence, "whole_files": whole}
+    if fault == "foreign pins":
+        pins["origin"] = "M1"
     src = pin(root, "ASSESSMENT.json", row)
     native = {
         "format": module.parallel.FORMAT,
         "owner_acceptance": pin(root, "OWNER-ACCEPTANCE.json", owner),
-        "pins": pin(
-            root, "PINS-AND-LOCATORS.json", case | {"evidence": evidence, "whole_files": whole}
-        ),
+        "pins": pin(root, "PINS-AND-LOCATORS.json", pins),
         "report": pin(root, "REPORT.md", "case report"),
     }
     frozen = [src, native["owner_acceptance"], native["pins"], native["report"]]
@@ -114,8 +119,12 @@ def register(root, module, fault=None):
     }
     if fault == "writer sha":
         reopened["ASSESSMENT.json"]["sha256"] = "c" * 64
-    native["readback"] = pin(root, "READBACK.json", owner | {"worker_files_reopened": reopened})
-    final_actor = "worker" if fault == "self" else "different-reviewer"
+    writer = owner | {"worker_files_reopened": reopened}
+    writer.pop("origin", None)
+    if fault == "foreign writer":
+        writer["origin"] = "M1"
+    native["readback"] = pin(root, "READBACK.json", writer)
+    final_actor = "worker" if fault in {"self", "qualified self"} else "different-reviewer"
     final = [
         f"Review clock:today. Reviewer:/root/{final_actor}. Scope: original12. PASS within that scope.",
         f"Full original identity {identifier.rsplit(':', 1)[-1]}, ordinal12,",
@@ -166,6 +175,10 @@ def test_native_authored_category_and_model_bases(append, tmp_path):
         "evidence",
         "writer sha",
         "self",
+        "qualified self",
+        "foreign owner",
+        "foreign writer",
+        "foreign pins",
         "missing readback",
         "strict",
     ],
