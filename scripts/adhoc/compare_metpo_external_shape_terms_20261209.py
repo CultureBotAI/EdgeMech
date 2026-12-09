@@ -22,6 +22,8 @@ OBO_SHA256 = {
     "OMP": "d31f1a993c392ef038278b1f3ed98689d32e0c7b67db8591a238e7a927997061",
     "CMPO": "18a968c6d886352239d887a7cf94b49d93f321ad142801439588375e8c4619df",
 }
+EBI_VERSION_SHA256 = "c6e35a9c0c2535bfb225864124f53e3c935641ebd8f5ec4d3b725b000b154ea0"
+EBI_TERM_SHA256 = "9609273381900077028072111c721ce5752abe779cc1aa53a43e5e4636be9375"
 PILOT = "METPO:1000669"
 
 
@@ -71,17 +73,20 @@ def obo_terms(path, prefix, wanted):
 
 
 def check_ebi_cmpo(directory, term):
-    metadata = json.loads((directory / "cmpo-ebi-version.json").read_bytes())
-    response = json.loads((directory / "cmpo-ebi-term.json").read_bytes())
+    metadata = pinned_json(directory / "cmpo-ebi-version.json", EBI_VERSION_SHA256)
+    response = pinned_json(directory / "cmpo-ebi-term.json", EBI_TERM_SHA256)
     record, = response["_embedded"]["terms"]
     iri = "http://www.ebi.ac.uk/cmpo/CMPO_0000365"
     version = "http://www.ebi.ac.uk/cmpo/releases/2017-12-19/cmpo.owl"
+    count = response["page"]["totalElements"]
     if (metadata["ontologyId"] != "cmpo" or metadata["config"]["versionIri"] != version
-            or response["page"]["totalElements"] != 1 or record["iri"] != iri
+            or type(count) is not int or count != 1 or record["iri"] != iri
             or record["ontology_name"] != "cmpo" or record["is_obsolete"] is not False
+            or record["is_defining_ontology"] is not True or record["obo_id"] != "CMPO:0000365"
             or record["label"] != term["label"] or record["description"] != [term["definition"]]):
         raise ValueError("EBI term or release differs from the tagged CMPO authority")
-    return version
+    return {"version_iri": version, "version_response_sha256": EBI_VERSION_SHA256,
+            "term_response_sha256": EBI_TERM_SHA256}
 
 
 def resolve(args):
@@ -128,7 +133,7 @@ def resolve(args):
     if "CMPO" in versions:
         if not args.ebi:
             raise ValueError("Supply the two EBI CMPO response files with --ebi")
-        versions["CMPO"]["ebi_version_iri"] = check_ebi_cmpo(args.ebi, terms["CMPO:0000365"])
+        versions["CMPO"]["ebi"] = check_ebi_cmpo(args.ebi, terms["CMPO:0000365"])
     return {"matrix_sha256": MATRIX_SHA256, "rows": rows, "external_terms": terms, "sources": versions,
             "occurrences": sum(t["occurrences"] for t in rows), "scientific_review_credit": 0}
 
