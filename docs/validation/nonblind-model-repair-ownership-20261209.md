@@ -9,6 +9,8 @@ Of 24 biologically supported claims, **13** received an incorrect primary relati
 | 2 taxonomic hierarchy assertions | Unresolved | The MetaTraits strain-to-genus case falls under the project's documented strain-to-NCBITaxon convention. The separate MicrobeDecoder case has an LPSN target. Its strict class interpretation remains unresolved and an existing producer correction addresses a wrong strain selected within the same species. [Project taxonomy convention](https://github.com/Knowledge-Graph-Hub/kg-microbe/issues/834) · [Current project instructions](https://github.com/Knowledge-Graph-Hub/kg-microbe/blob/eea874265c1a08d02aa84ed55f61350b30eb4407/CLAUDE.md#L140) · [Strain attribution](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/2090) |
 | 9 deposit identity assertions | Correct | These are conservative record-to-deposit cross-references. The evidence identifies a strain or catalogue alias. Individual physical vials are outside the asserted identity. [Two-strain assessment](https://github.com/CultureBotAI/EdgeMech/pull/452) |
 
+The mapped relation for 7,504 retains the unresolved kit, well and edition context alongside the activity-specific range issue. For 7,505 the target correction addresses one wrong molecule while the released assertion still lacks assay context. The map records both reasons for each primary category. [Review finding #513](https://github.com/CultureBotAI/EdgeMech/issues/513)
+
 The two insufficiently supported claims have different outstanding needs. The PAL assertion combines lost assay context, conflicting kit editions and the activity-specific slot question. The filament assertion leaves an individual cell outline unresolved when the cited passage concerns multicell arrangement. Both have a source issue. [PAL evidence](https://github.com/CultureBotAI/EdgeMech/issues/416) · [Cell arrangement and ontology meaning](https://github.com/CultureBotAI/EdgeMech/issues/399)
 
 The 21 contradicted claims match the earlier private repair inventory by ordinal. In the retained October graph, nine have a corrected directional assembly-to-taxon edge. One has a merged producer correction verified in a candidate output. Eleven have tested candidate corrections for bad inputs or projections. These are 21 distinct occurrences. A source correction for a specific occurrence can coexist with an unresolved strict relation or a separate display error. Among the eight incorrect subject judgments, four concern activity/protein typing, two concern the wrong strain selected for the source, and two concern the omitted subspecies rank marker. Among the three incorrect object judgments, one is a wrong substrate, one a rank-marker omission and one a generic trait in place of the specific source shape. [October release check](https://github.com/CultureBotAI/EdgeMech/pull/435) · [Numeric and GOLD inputs](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/2118) · [FR-12](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/2078) · [K24](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/2097) · [Rank marker](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/2098) · [Substrate](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/2067) · [Specific shape](https://github.com/CultureBotAI/EdgeMech/pull/485)
@@ -26,10 +28,10 @@ mkdir -m 700 "$OUT"
 map_cases() {
   python scripts/adhoc/map_nonblind_model_repairs_20261209.py --root "$B" "$@"
 }
-map_cases --ordinal 7526 --out "$OUT/one.json"
-(cd "$OUT" && echo '2b906dd3d0ac46ebeafb1edc97bc143978f6f169c2c27e16003eb6a918808355  one.json' | shasum -a 256 -c -)
-jq -e '.rows[0].ordinal==7526 and .rows[0].categories.subject_node=="INCORRECT" and .summary.originals==1' "$OUT/one.json"
+map_cases --ordinal 7504 --out "$OUT/one.json"
+(cd "$OUT" && echo '2a10d0b5b9cb6fddc066dceacab6c993e2fa597ae017fe1aca42792619beb1c3  one.json' | shasum -a 256 -c -)
+jq -e '.rows[0].ordinal==7504 and .rows[0].categories.subject_node=="INCORRECT" and .summary.originals==1' "$OUT/one.json"
 map_cases --out "$OUT/all.json"
-(cd "$OUT" && echo '9dbe06f7d5bb44c3f248ee242bc2b05c14dc606b6aaf830a468de536884ed9cb  all.json' | shasum -a 256 -c -)
-jq -e --slurpfile c "$OUT/one.json" '[.rows[] | select(.ordinal==7526)]==$c[0].rows and .summary.originals==47 and .summary.previously_mapped_contradicted_claims==21' "$OUT/all.json"
+(cd "$OUT" && echo '3df9c45611012a43fac6dbd136178ab980ca5db6f32c6740aef574c96b6734ac  all.json' | shasum -a 256 -c -)
+jq -e --slurpfile c "$OUT/one.json" '[.rows[] | select(.ordinal==7504)]==$c[0].rows and .summary.originals==47 and .summary.previously_mapped_contradicted_claims==21' "$OUT/all.json"
 ```

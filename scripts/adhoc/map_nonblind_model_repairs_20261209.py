@@ -71,6 +71,16 @@ def status(number, axes):
         relation = "strict signature versus project convention; KG #643/#1000; EdgeMech #378"
     elif number in ACTIVITIES:
         relation = "induced input range; KG #2068"
+        if number == 7504:
+            relation += (
+                "; the assertion omits kit, well and edition; competing manufacturer edition "
+                "evidence remains unresolved under EdgeMech #416"
+            )
+        elif number == 7505:
+            relation += (
+                "; incorrect substrate is addressed by KG #2067; the unqualified assertion "
+                "still omits the assay context, outside that target correction"
+            )
     elif number in DEPOSITS:
         relation = "supported concept-level crosswalk; no modeled defect reported"
     elif number == 14593921:

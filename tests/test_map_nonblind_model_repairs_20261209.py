@@ -29,3 +29,24 @@ def test_correctly_typed_node_can_be_selected_for_the_wrong_original(module):
 def test_missing_previously_mapped_claim_refused(module):
     with pytest.raises(ValueError, match="inventory differs"):
         module.status(16880055, dict(claim="SUPPORTED_AS_STATED"))
+
+
+@pytest.mark.parametrize(
+    "number,claim,object_category,expected",
+    [
+        (7504, "INSUFFICIENT_EVIDENCE", "CORRECT", ("kit, well and edition", "#416")),
+        (7505, "CONTRADICTED_AS_STATED", "INCORRECT", ("#2067", "still omits the assay context")),
+        (7526, "SUPPORTED_AS_STATED", "CORRECT", ()),
+        (7608, "SUPPORTED_AS_STATED", "CORRECT", ()),
+    ],
+)
+def test_distinct_activity_relation_reasons(module, number, claim, object_category, expected):
+    finding = module.status(
+        number, dict(claim=claim, subject_node="INCORRECT", object_node=object_category)
+    )
+    relation = finding["relation"]
+    assert relation.startswith("induced input range; KG #2068")
+    if expected:
+        assert all(text in relation for text in expected)
+    else:
+        assert relation == "induced input range; KG #2068"
