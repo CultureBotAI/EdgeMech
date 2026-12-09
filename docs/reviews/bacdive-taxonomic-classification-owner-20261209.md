@@ -9,8 +9,8 @@ Zhang et al. identify LIP-5 as the type strain of *Haoranjiania flava* and give 
 | Field and release receipt | `2a5e245c435f1cd577416b822b01a99a992a16d0c0c37bf0885a861e2d86e872` |
 | PubMed XML | `9affa64dfce2cc64e9bf2ca2c46da11cb72e7f7b8c57d1cd942955d1400d44a9` |
 | Indexed abstract | `fa28db3cabe3cb06992e3825adf2da80ab99dc651fcfb34184c05c8d4d016612` |
-| Paper readback | `64449dd2d52ce37425536d65af859ccdad46aaa01a2b8da606e46d1618a9f630` |
+| Paper and raw-field readback | `de34db1abaec2823a7d85619fa720ba2c3ac3defb5ef1ef5a687591c8803ac89` |
 
-Run `scripts/adhoc/pilot_bacdive_taxonomic_classification_owner_20261209.py` against the frozen KG checkout and private eligibility and DOI evidence directory. Run `scripts/adhoc/verify_bacdive_taxonomic_owner_paper_20261209.py` with that receipt, the pinned PubMed XML and the retained raw download. Both helpers reopen their saved outputs.
+Run `scripts/adhoc/pilot_bacdive_taxonomic_classification_owner_20261209.py` against the frozen KG checkout and private eligibility and DOI evidence directory. Run `scripts/adhoc/verify_bacdive_taxonomic_owner_paper_20261209.py` with that receipt, the pinned PubMed XML and the retained raw download. Both helpers reopen their saved outputs. The paper receipt records the EFetch source URL and raw JSON Pointers for the species name, designation, type status and deposit field. Each deposit has its own character span within the original field.
 
 The catalogue screen found 2,788 raw records and 1,696 distinct typed DOI keys linked to the top-level classification object after excluding the LPSN registry DOI. This search counts candidate records. Only the one release occurrence above was checked.
