@@ -98,3 +98,39 @@ def test_field_paper_and_record_paper_cannot_be_interchanged():
 def test_different_article_bytes_are_rejected():
     with pytest.raises(ValueError, match="SHA256"):
         verifier.paper(b"<article/>")
+
+
+def test_compilation_lookalike_strains_do_not_supply_the_deposit(monkeypatch):
+    import check_wsm2073_shape_compilation_20261209 as check
+
+    lines = [
+        check.COLUMNS,
+        ("Mesorhizobium", "australicum", "WSM2073T", "LMG24608T|HAMBI3006T", "rod", check.PRIMARY),
+        ("Mesorhizobium", "other", "WSM20730", "LMG246081|HAMBI30063", "rod", "another"),
+    ]
+    data = ("\n".join("\t".join(r) for r in lines) + "\n").encode()
+    monkeypatch.setattr(check, "TABLE_SHA", check.sha(data))
+    assert [r["data_row"] for r in check.source_rows(data)] == [1]
+    with pytest.raises(ValueError):
+        check.source_rows(data + b"changed")
+
+
+def test_deposits_must_precede_the_next_species_description(monkeypatch):
+    from types import SimpleNamespace
+
+    import check_wsm2073_shape_compilation_20261209 as check
+
+    monkeypatch.setattr(check, "PDF_SHA", check.sha(b"pdf"))
+    shape = "Description of Mesorhizobium australicum sp. nov.\nCells are Gram-negative rods."
+    deposits = "The type strain, WSM2073T (=LMG 24608T=HAMBI 3006T)"
+    next_species = "Description of Mesorhizobium opportunistum sp. nov."
+    for page in (deposits + "\n" + next_species, next_species + "\n" + deposits):
+        text = (shape + "\f" + page + "\f").encode()
+        monkeypatch.setattr(check.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout=text))
+        if page.startswith(deposits):
+            result = check.primary_locations(b"pdf")
+            start, end = result["type_span_in_page"]
+            assert page[start:end] == deposits
+        else:
+            with pytest.raises(ValueError):
+                check.primary_locations(b"pdf")
