@@ -2,9 +2,10 @@
 import json
 from pathlib import Path
 import sys
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from audit_metatraits_shape_summaries_20261209 import classify, digest, identity_route, summaries
+from audit_metatraits_shape_summaries_20261209 import classify, digest, identity_route, retained_summaries, summaries
 
 
 def shape(values, **changes):
@@ -53,3 +54,27 @@ def test_ncbi_synonym_collision_and_missing_rank_block_scoped_identity():
     assert identity_route(**args) == "ambiguous"
     assert identity_route(**{**args, "ranks": {subject: b"species"}}) == "ambiguous"
     assert identity_route(**{**args, "ranks": {subject: b"species", competing: b"genus"}}) == "species_producer_disambiguated"
+
+
+def test_graph_unique_spelling_still_checks_competitors_outside_the_release():
+    subject, competing = b"NCBITaxon:1", b"NCBITaxon:2"
+    args = dict(subject=subject, name=b"Example", release_ids={subject}, producer_ids={subject},
+                nodes_agree=True, unique_edge=True, names={subject, competing}, scientific={subject},
+                ranks={subject: b"species", competing: b"species"})
+    assert identity_route(**args) == "ambiguous"
+    assert identity_route(**{**args, "ranks": {subject: b"species"}}) == "ambiguous"
+    assert identity_route(**{**args, "ranks": {subject: b"species", competing: b"genus"}}) == "globally_unique"
+    assert identity_route(**{**args, "names": {subject}, "producer_ids": {subject, competing}}) == "ambiguous"
+
+
+def test_only_pinned_rank_files_participate_in_historical_comparison(tmp_path):
+    data = b'{"tax_name":"Example","summaries":[]}\n'
+    path = tmp_path / "ncbi_species_summary.jsonl.gz"
+    path.write_bytes(data)
+    pins = {"species": digest(data)}
+    original = retained_summaries(tmp_path, {b"Example"}, pins)
+    (tmp_path / "metatraits_species_summary.jsonl.gz").write_bytes(b"new unrelated download")
+    assert retained_summaries(tmp_path, {b"Example"}, pins) == original
+    path.write_bytes(data + data)
+    with pytest.raises(ValueError, match="digest"):
+        retained_summaries(tmp_path, {b"Example"}, pins)

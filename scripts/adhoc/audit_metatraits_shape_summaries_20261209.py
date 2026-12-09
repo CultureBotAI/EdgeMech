@@ -161,17 +161,17 @@ def taxdump(path, labels, ids):
 def identity_route(subject, name, release_ids, producer_ids, nodes_agree, unique_edge, names, scientific, ranks):
     if not name:
         return "missing"
+    competing = names | {key for key in release_ids if key.startswith(b"NCBITaxon:")}
+    if any(ranks.get(key) in {b"species", None} for key in competing - {subject}):
+        return "ambiguous"
+    if producer_ids - {subject}:
+        return "ambiguous"
     if release_ids == {subject}:
         return "globally_unique"
     if not (nodes_agree and unique_edge and producer_ids == {subject}
             and ranks.get(subject) == b"species" and subject in scientific):
         return "ambiguous"
-    relevant = set(names) | {key for key in release_ids if key.startswith(b"NCBITaxon:")}
-    if any(key not in ranks for key in relevant):
-        return "ambiguous"
-    if {key for key in relevant if ranks[key] == b"species"} == {subject}:
-        return "species_producer_disambiguated"
-    return "ambiguous"
+    return "species_producer_disambiguated"
 
 
 def summaries(path, sha, labels):
@@ -185,6 +185,14 @@ def summaries(path, sha, labels):
             disposition, index = classify(record["summaries"])
             matched[name].append((disposition, total, digest(raw), index))
     return matched, {"records": total, "records_with_explicit_tax_id_field": with_id}
+
+
+def retained_summaries(raw_dir, labels, pins):
+    by_rank, inventory = {}, {}
+    for rank, sha in pins.items():
+        path = raw_dir / f"ncbi_{rank}_summary.jsonl.gz"
+        by_rank[rank], inventory[rank] = summaries(path, sha, labels)
+    return by_rank, inventory
 
 
 def associate(kg, scope_dir, ordinal):
@@ -222,11 +230,7 @@ def associate(kg, scope_dir, ordinal):
             "Rank archive differs from an actual producer input")
     tax_ids = {key for keys in same_label.values() for key in keys}
     names, scientific, tax_ranks = taxdump(raw_dir / "taxdump.tar.gz", labels, tax_ids)
-    require(not (raw_dir / "metatraits_species_summary.jsonl.gz").exists(), "Alternate species input requires review")
-    ranks, inventory = {}, {}
-    for rank, sha in RAW.items():
-        name = f"ncbi_{rank}_summary.jsonl.gz"
-        ranks[rank], inventory[rank] = summaries(raw_dir / name, sha, labels)
+    ranks, inventory = retained_summaries(raw_dir, labels, RAW)
     counts = Counter({key: 0 for key in DISPOSITIONS})
     producer_nodes = Counter()
     producer_edges = Counter()
