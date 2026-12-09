@@ -29,10 +29,12 @@ ASSEMBLY = re.compile(r"ncbi\.assembly:(GC[AF]_[0-9]+\.[0-9]+)")
 RECORD = re.compile(rf"sha256:{CSV_SHA}#record=([1-9][0-9]*)")
 FR12_ORDINAL = 16788016
 NRRL_ORDINAL = 7702178
+K24_ORDINAL = 16880055
 CANARY_SOURCES = {
     ORDINAL: (10902, str(BACDIVE_ID)),
     FR12_ORDINAL: (1084, "411"),
     NRRL_ORDINAL: (339, "13192"),
+    K24_ORDINAL: (16674, "167350"),
 }
 
 

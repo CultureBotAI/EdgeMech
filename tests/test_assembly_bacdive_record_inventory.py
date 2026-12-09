@@ -246,3 +246,93 @@ def test_corrected_join_requires_distinct_deposits_and_native_identity(cohort):
         cohort.fr12_correction(indices, "DSM 12489; FR-11", witnesses)
     with pytest.raises(ValueError, match="separately identified"):
         cohort.fr12_correction({**indices, 408: [488, 498]}, "DSM 11985; FR-12", witnesses)
+
+
+def test_k24_holds_only_one_ordinal_and_preserves_the_reported_record(
+    cohort, tmp_path, monkeypatch
+):
+    native = [
+        (
+            16880046,
+            b"original other row",
+            16673,
+            "37094",
+            "GCF_018494055.1",
+            167350,
+            "CECT 8502; LMG 27956; 2.1A",
+        ),
+        (
+            16880055,
+            b"original reviewed row",
+            16674,
+            "37844",
+            "GCF_022602435.1",
+            167350,
+            "K24; LMG 32785; NCCB 100924",
+        ),
+    ]
+
+    def enumerate_candidates(args, *, on_candidate):
+        for fields in native:
+            on_candidate(*fields)
+        return {"counts": {}, "eligible_dispositions": {"single_decimal_bacdive_id": 2}}
+
+    raw = {
+        "General": {"BacDive-ID": 167350},
+        "Name and taxonomic classification": {"strain designation": "2.1A"},
+        "External links": {"culture collection no.": "CECT 8502, LMG 27956"},
+        "Reference": [{"@id": 7, "doi/url": "10.1/Test"}],
+    }
+    catalog = tmp_path / "catalog.sqlite"
+    receipt = tmp_path / "verification.json"
+    with closing(sqlite3.connect(catalog)) as db:
+        db.execute("CREATE TABLE records (record_index,bacdive_id)")
+        db.execute("INSERT INTO records VALUES(90351,167350)")
+        db.execute(
+            "CREATE TABLE doi_occurrences (pointer,role,raw_token,normalized_doi,start_char,end_char,reference_pointer,reference_id,record_index)"
+        )
+        db.execute(
+            "INSERT INTO doi_occurrences VALUES('/90351/Reference/0/doi~1url','reference_doi','10.1/Test','10.1/test',0,9,'/90351/Reference/0','7',90351)"
+        )
+        db.commit()
+    catalog_sha = cohort.digest(catalog.read_bytes())
+    receipt.write_text(
+        json.dumps(
+            {
+                "phase": "full",
+                "verification": "passed",
+                "raw_sha256": cohort.RAW,
+                "catalog_sha256": catalog_sha,
+                "malformed_doi_fields": [],
+            }
+        )
+    )
+    monkeypatch.setattr(cohort, "plan", enumerate_candidates)
+    monkeypatch.setattr(cohort, "K24_ROW_SHA", cohort.digest(native[1][1]))
+    monkeypatch.setattr(cohort, "CATALOG", catalog_sha)
+    monkeypatch.setattr(cohort, "CATALOG_READBACK", cohort.digest(receipt.read_bytes()))
+    monkeypatch.setattr(cohort, "iter_records", lambda _: [(90351, raw)])
+    args = SimpleNamespace(
+        phase="canary", catalog=catalog, verifier_receipt=receipt, raw_bacdive=None
+    )
+    result = cohort.inventory(args)
+    sibling, case = result["release_occurrences"]
+    assert sibling["citation_record_indices"] == case["raw_record_indices"] == [90351]
+    assert case["citation_record_indices"] == []
+    assert case["strain_link_review"]["independent_article_doi"] == "10.1099/ijsem.0.005777"
+    assert [m["normalized_doi"] for m in result["bacdive_source_records"][0]["typed_mentions"]] == [
+        "10.1/test"
+    ]
+    assert result["counts"]["occurrences_with_typed_doi_on_reported_record"] == 2
+    assert result["counts"]["occurrences_with_typed_doi_on_citation_record"] == 1
+    assert result["citation_records_used"] == 1
+
+    raw["External links"]["culture collection no."] += ", LMG 32785"
+    with pytest.raises(ValueError, match="matches a K24 deposit"):
+        cohort.inventory(args)
+    raw["External links"]["culture collection no."] = "CECT 8502"
+    with pytest.raises(ValueError, match="reviewed other strain"):
+        cohort.inventory(args)
+    native[1] = (*native[1][:4], "GCF_022602435.2", *native[1][5:])
+    with pytest.raises(ValueError, match="reviewed K24 original"):
+        cohort.inventory(args)

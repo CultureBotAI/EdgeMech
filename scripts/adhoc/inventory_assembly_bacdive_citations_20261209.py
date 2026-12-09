@@ -23,6 +23,7 @@ from kg_microbe_curation.identity import occurrence_id
 from lookup_release_bacdive_citations_20261209 import checked
 from plan_microbedecoder_assembly_locators_20261209 import (
     FR12_ORDINAL,
+    K24_ORDINAL,
     NRRL_ORDINAL,
     add_plan_selection,
     plan,
@@ -38,6 +39,8 @@ NRRL_DEPOSITS = {
     13191: {"DSM 40103", "JCM 4014", "NBRC 13344", "NRRL B-2194"},
     13192: {"DSM 43889", "JCM 6095", "NBRC 14455", "NRRL B-16252"},
 }
+K24_DEPOSITS = {"LMG 32785", "NCCB 100924"}
+K24_ROW_SHA = "e116d2bb2cd769b5cc9ec886d3e98a0dfb35783264175274bffb8d78501101cc"
 
 
 def tokens(value, delimiter):
@@ -185,6 +188,12 @@ def inventory(args):
         row_sha = digest(source_bytes)
         if ordinal == NRRL_ORDINAL:
             verify_nrrl_source(ordinal, row_sha, native_row, lpsn, assembly, bacdive_id, strain)
+        if ordinal == K24_ORDINAL and (
+            (row_sha, native_row, lpsn, assembly, bacdive_id)
+            != (K24_ROW_SHA, 16674, "37844", "GCF_022602435.1", 167350)
+            or tokens(strain, ";") != K24_DEPOSITS | {"K24"}
+        ):
+            raise ValueError("The reviewed K24 original row, assembly or deposits differ")
         grouped[bacdive_id].append(
             {
                 "ordinal": ordinal,
@@ -225,6 +234,9 @@ def inventory(args):
     nrrl = next((r for r in grouped.get(13192, []) if r["ordinal"] == NRRL_ORDINAL), None)
     if getattr(args, "phase", None) == "full" and nrrl is None:
         raise ValueError("Full cohort lacks the reviewed NRRL source occurrence")
+    k24 = next((r for r in grouped.get(167350, []) if r["ordinal"] == K24_ORDINAL), None)
+    if getattr(args, "phase", None) == "full" and k24 is None:
+        raise ValueError("Full cohort lacks the reviewed K24 source occurrence")
     if nrrl is not None:
         checked_ids.add(13191)
     if fr12 is not None:
@@ -237,6 +249,7 @@ def inventory(args):
         checked_ids.add(408)
     identity_witnesses = {}
     nrrl_witnesses = {}
+    k24_reported_identity = None
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(checked(args.catalog, CATALOG))
         db.execute("PRAGMA query_only=ON")
@@ -248,12 +261,22 @@ def inventory(args):
                 indexed[bacdive_id].append(index)
         for index, raw in iter_records(args.raw_bacdive):
             bacdive_id = raw["General"]["BacDive-ID"]
+            if k24 is not None and any(
+                tokens(value, ",") & K24_DEPOSITS for _, value, _ in raw_accessions(raw, index)
+            ):
+                raise ValueError(
+                    "A frozen collection field matches a K24 deposit; review its identity"
+                )
             if bacdive_id not in checked_ids:
                 continue
             seen[bacdive_id].append(index)
             source_records[index] = record_witness(db, index, raw, exceptions[index, bacdive_id])
             if nrrl is not None and bacdive_id in NRRL_DEPOSITS:
                 nrrl_witnesses[bacdive_id] = nrrl_identity(raw, index)
+            if k24 is not None and bacdive_id == 167350:
+                k24_reported_identity = strain_context(
+                    raw, index, k24["assembly"], "CECT 8502; LMG 27956; 2.1A; S256; K24"
+                )
             if fr12 is not None and bacdive_id in {408, 411}:
                 identity_witnesses[bacdive_id] = verify_frozen_strain_identity(
                     raw, index, fr12["assembly"]
@@ -268,7 +291,7 @@ def inventory(args):
                 "Raw IDs or record multiplicities disagree with the pinned DOI catalog"
             )
 
-    rows, counts = [], Counter()
+    rows, counts = [], Counter(occurrences_with_typed_doi_on_citation_record=0)
     distinct_keys = set()
     used_citation_records = set()
     for bacdive_id, matches in grouped.items():
@@ -302,7 +325,40 @@ def inventory(args):
                 citation_indices = seen[13191]
                 row["citation_record_basis"] = "reviewed_strain_correction"
                 counts["reviewed_strain_corrections"] += 1
+            elif row is k24:
+                if (
+                    indices != [90351]
+                    or k24_reported_identity is None
+                    or k24_reported_identity["shared_deposit_tokens"] != ["CECT 8502", "LMG 27956"]
+                    or "2.1A" not in k24_reported_identity["shared_designation_tokens"]
+                    or "K24" in k24_reported_identity["shared_designation_tokens"]
+                ):
+                    raise ValueError(
+                        "Reported K24 bibliography does not resolve to the reviewed other strain"
+                    )
+                row["citation_record_basis"] = (
+                    "withheld_contradicted_strain_no_verified_replacement"
+                )
+                citation_indices = []
+                row["strain_link_review"] = {
+                    "reported_join": "contradicted",
+                    "corrected_bacdive_id": None,
+                    "reported_record_identity": k24_reported_identity,
+                    "replacement_check": "no exact LMG 32785 or NCCB 100924 culture-collection token in frozen raw",
+                    "independent_article_doi": "10.1099/ijsem.0.005777",
+                    "independent_article_extent": "pp. 15–16, type strains and versioned GenBank assemblies",
+                    "independent_article_source": "external taxonomic literature, separately located via LPSN",
+                    "independent_article_pdf_sha256": "39f63f04a6e410cda740c81e6f99240f1211c0fa05712e3007d200aa0f3da68d",
+                    "reviewed_assembly_report_sha256": "87dcd85607bb13e27dc7cc520fc6c888bef618b34689a1510a443803ca468615",
+                }
+                counts["reviewed_strain_holds_without_replacement"] += 1
             row["citation_record_indices"] = citation_indices
+            if any(
+                m["role"] in TYPED_SOURCE_ROLES
+                for i in citation_indices
+                for m in source_records[i]["typed_mentions"]
+            ):
+                counts["occurrences_with_typed_doi_on_citation_record"] += 1
             used_citation_records.update(citation_indices)
             rows.append(row)
             counts[resolution + "_raw_record_occurrences"] += 1
@@ -329,7 +385,7 @@ def inventory(args):
         if m["role"] in TYPED_SOURCE_ROLES
     }
     return {
-        "format": "edgemech-microbedecoder-assembly-record-dois/v3",
+        "format": "edgemech-microbedecoder-assembly-record-dois/v4",
         "cohort": cohort,
         "raw_sha256": RAW,
         "catalog_sha256": CATALOG,
