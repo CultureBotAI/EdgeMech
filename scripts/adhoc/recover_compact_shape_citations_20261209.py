@@ -6,7 +6,9 @@ six-column Figshare reader. Write one private bibliographic receipt. No ratings.
 import argparse
 import hashlib
 import json
+import os
 import sqlite3
+import stat
 import sys
 import tempfile
 from collections import Counter, defaultdict
@@ -34,6 +36,14 @@ from verify_shape_raw_cross_reference_roster_20261209 import DIRECT, PROJECTION,
 
 COCCI = "4fce355c8841d2686806f591205e42b8f9d8d19626ebc4a405f22d048fe3d5f6"
 PILOT = 3470816
+
+
+def publish_private(output, content):
+    save_once(output, content, allow_existing_identical=False)
+    with os.fdopen(os.open(output, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        mode = os.fstat(stream.fileno()).st_mode
+        if not stat.S_ISREG(mode) or stat.S_IMODE(mode) != 0o600 or stream.read() != content:
+            raise ValueError("Private result type, permissions or bytes failed readback")
 
 
 def named_inputs(root):
@@ -186,8 +196,7 @@ def run(root, raw, dataset, output, ordinal=None):
         "scientific_review_credit": 0, "calibration_credit": 0, "production_credit": 0,
     }
     out = encoded(report)
-    save_once(output, out)
-    checked(output, digest(out))
+    publish_private(output, out)
     return digest(out)
 
 

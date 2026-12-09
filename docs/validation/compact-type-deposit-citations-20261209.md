@@ -8,7 +8,7 @@ Among the 3,702 eligible September BacDive cell-shape occurrences that cite the 
 | Original-article DOI keys | 560 | 603 | 1,163 |
 | DOI keys including direct field citations | 3,453 | 602 | 4,055 |
 
-The 670 matches yield 608 distinct DOI keys. The same BacDive record also lists the computed DOI in a reference or bibliography for 659 occurrences. Five raw cross-references resolve to the computed DOI and 665 occurrences retain unresolved cross-references. Each recovered occurrence keeps every original field/reference owner, the dataset row and article DOI literal, and every typed DOI mention from the raw record, including database record DOIs. These are citation leads; individual source-paper assessment and production admission remain outstanding. [Compiler paper](https://doi.org/10.1128/mSphere.00237-17) · [Versioned dataset](https://doi.org/10.6084/m9.figshare.4272392.v3)
+The 670 matches yield 608 distinct DOI keys. The same BacDive record also lists the computed DOI in a reference or bibliography for 659 occurrences. Five raw cross-references resolve to the computed DOI and 665 occurrences retain unresolved cross-references. Each recovered occurrence keeps every original field/reference owner, the dataset row and article DOI literal, and every typed DOI mention from the raw record, including database record DOIs. This lookup adds zero scientific, calibration or production credit. Independent paper reviews are tracked separately. [Compiler paper](https://doi.org/10.1128/mSphere.00237-17) · [Versioned dataset](https://doi.org/10.6084/m9.figshare.4272392.v3)
 
 ### Identity and scope
 
@@ -18,7 +18,7 @@ Interpreting a numeric terminal `T` as a type-strain marker additionally require
 
 ### WSM2073 control
 
-September ordinal 3,470,816 is the BacDive strain occurrence for record 133469. Raw collection labels LMG 24608 and HAMBI 3006 agree with the two marked compact deposits at Figshare file 6994457, data row 1,877. WSM 2073 separately agrees with the printed strain designation and the raw name record explicitly identifies a type strain. The dataset supplies the original article DOI. The field itself names raw reference 29081, which cites the compilation; cross-reference 25511 has no target in that raw record. This strain-linked citation yields no donor identification for the separate GTDB species summary at 2,549,277. [Original article](https://doi.org/10.1099/ijs.0.005728-0)
+September ordinal 3,470,816 is the BacDive strain occurrence for record 133469. Raw collection labels LMG 24608 and HAMBI 3006 agree with the two marked compact deposits at Figshare file 6994457, data row 1,877. WSM 2073 separately agrees with the printed strain designation and the raw name record explicitly identifies a type strain. The dataset supplies the original article DOI. The field itself names raw reference 29081, which cites the compilation. Cross-reference 25511 has no target in that raw record. A separate nonblind assessment for this BacDive occurrence inspected pages 11–12 of the original article. The donor of the observation in the distinct GTDB species summary at 2,549,277 remains unresolved. [Original article](https://doi.org/10.1099/ijs.0.005728-0) · [Individual six-axis assessment](https://github.com/CultureBotAI/EdgeMech/pull/491)
 
 ### Reproduction
 

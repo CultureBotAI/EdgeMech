@@ -1,4 +1,5 @@
 """#493 regression tests for a conditional type marker and independent deposits."""
+import os
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from match_compact_type_deposits_20261209 import (  # noqa: E402
     bank_token,
     designation_key,
 )
+from recover_compact_shape_citations_20261209 import publish_private  # noqa: E402
 
 
 def candidate():
@@ -85,3 +87,22 @@ def test_one_agreeing_collection_and_designation_are_insufficient():
     data = candidate()
     data["culture collection codes"] = "LMG234T"
     assert check(rows=[data]) == ("fewer_than_two_independent_collections_or_no_new_spelling", None)
+
+
+def test_atomic_private_publication_refuses_competing_identical_file(tmp_path, monkeypatch):
+    output = tmp_path / "private.json"
+    link = os.link
+
+    def competing_writer(source, path):
+        path.write_bytes(b"same")
+        path.chmod(0o644)
+        return link(source, path)
+
+    with monkeypatch.context() as m:
+        m.setattr(os, "link", competing_writer)
+        with pytest.raises(FileExistsError):
+            publish_private(output, b"same")
+    assert output.read_bytes() == b"same" and output.stat().st_mode & 0o777 == 0o644
+    clean = tmp_path / "fresh.json"
+    publish_private(clean, b"new")
+    assert clean.read_bytes() == b"new" and clean.stat().st_mode & 0o777 == 0o600
