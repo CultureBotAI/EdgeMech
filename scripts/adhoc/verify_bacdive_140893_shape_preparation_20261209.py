@@ -11,9 +11,6 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
-from kg_microbe_curation.identity import occurrence_id
-
-from edgemech.occurrence_review import CATEGORIES
 
 PACKET = Path(__file__).resolve().parents[2] / "docs/reviews/bacdive-140893-cell-shape-20261209.yaml"
 PACKET_SHA = "6c2cc955c004aeee1f3a3b7350a37faf94e867b5e71d81d30f3c93382d9a3e61"
@@ -41,6 +38,8 @@ def checked(path, expected):
 
 
 def check_interpretation(packet):
+    from edgemech.occurrence_review import CATEGORIES
+
     require(packet["status"] == "provisional_evidence_preparation" and packet["native_review_saved"] is False
             and all(type(packet[k]) is int and packet[k] == 0
                     for k in ("scientific_review_credit", "calibration_credit", "production_credit")),
@@ -170,6 +169,8 @@ def check_paper(evidence, paper, scope):
 
 
 def verify(kg, evidence):
+    from kg_microbe_curation.identity import occurrence_id
+
     packet = yaml.safe_load(checked(PACKET, PACKET_SHA))
     axes = check_interpretation(packet)
     release, auth = packet["release"], packet["authorities"]
