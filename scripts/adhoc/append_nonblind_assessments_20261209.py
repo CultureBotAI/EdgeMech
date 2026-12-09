@@ -14,6 +14,7 @@ from pathlib import Path
 import extend_nonblind_six_axis_coverage_20261209 as initial
 import nonblind_six_axis_coverage_20261209 as core
 import parallel_nonblind_receipts_20261209 as parallel
+import wave_nonblind_decisions_20261209 as wave
 
 ANCHOR = "nonblind-assessment-coverage-20261209/increment-full.json"
 ANCHOR_SHA = "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d"
@@ -203,6 +204,8 @@ def source_decision(root, entry):
     core.require(source_id(row) == core.identify(entry), "Manifest and source identity disagree")
     if native and entry["native"].get("format") == parallel.FORMAT:
         return parallel.verify(root, entry, row, data, checked_file)
+    if native and entry["native"].get("format") == wave.FORMAT:
+        return wave.verify(root, entry, row, checked_file)
     initial.zero_credits(row, "formal_scientific_credit")
     declared = row.get("supersedes_sha256", row.get("predecessor_sha256"))
     if "source_predecessor" in entry:
@@ -274,17 +277,22 @@ def apply_version(ledger, anchored, entry, axes):
         )
     else:
         core.require(entry["supersedes_sha256"] is None, "Superseded original is absent")
-    core.add(
+    wave_entry = entry.get("native", {}).get("format") == wave.FORMAT
+    literal = wave_entry and not all(v in core.CATEGORIES[k] for k, v in axes.items())
+    insert = core.add_version if literal else core.add
+    insert(
         ledger,
         entry,
         axes,
         entry["source"]["path"],
         digest,
-        entry["case_pointer"] + "/axes",
+        entry["case_pointer"] + ("/decisions" if literal else "/axes"),
         entry["supersedes_sha256"],
     )
     version = ledger[number]["versions"][-1]
     version["assessment_role"] = entry["role"]
+    if literal:
+        version["category_vocabulary"] = "native_authored_verbatim"
     for name in ("native", "independent_readback", "source_predecessor"):
         if name in entry:
             version[name] = entry[name]
@@ -314,6 +322,18 @@ def run(args):
     )
     history = audit["summary"]["historical_minimum"]
     overlap = sum(r["historical_488_overlap"] for r in combined.values())
+    latest = [r["versions"][-1] for r in combined.values()]
+    standard = [v for v in latest if v.get("category_vocabulary") != "native_authored_verbatim"]
+    verbatim = [v for v in latest if v.get("category_vocabulary") == "native_authored_verbatim"]
+    literal_summary = {}
+    if verbatim:
+        literal_summary = {
+            "standardized_category_originals": len(standard),
+            "native_verbatim_category_originals": len(verbatim),
+            "native_verbatim_categories": {
+                axis: Counter(v["categories"][axis] for v in verbatim) for axis in core.CATEGORIES
+            },
+        }
     return {
         "format": "edgemech-nonblind-append-readback/v1",
         "input_sha256": {
@@ -340,9 +360,10 @@ def run(args):
             ),
             "eligible_total": audit["summary"]["eligible_total"],
             "current_categories": {
-                axis: Counter(r["versions"][-1]["categories"][axis] for r in combined.values())
+                axis: Counter(v["categories"][axis] for v in standard)
                 for axis in core.CATEGORIES
             },
+            **literal_summary,
             "new_formal_scientific_credit": 0,
             "new_calibration_credit": 0,
             "new_production_credit": 0,

@@ -117,8 +117,12 @@ def identify(row):
 
 
 def add(ledger, row, axes, source, digest, pointer, predecessor=None):
+    add_version(ledger, row, categories(axes), source, digest, pointer, predecessor)
+
+
+def add_version(ledger, row, vector, source, digest, pointer, predecessor=None):
+    """Store one previously validated six-axis vector, preserving revisions by original."""
     ordinal, identifier = identify(row)
-    vector = categories(axes)
     case = ledger.setdefault(
         ordinal, {"ordinal": ordinal, "occurrence_id": identifier, "versions": []}
     )
