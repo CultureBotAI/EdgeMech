@@ -1,0 +1,9 @@
+# Original-paper DOI leads from BacDive cross-references
+
+Across 3,702 eligible cell-shape occurrences citing the compiler article, 28 occurrences have a uniquely resolved raw cross-reference to a bibliographic DOI and lack a computed article match. They supply 28 distinct DOI keys. Adding those keys to the 483 computed original DOI keys gives **511** for the two routes. [Compiler-source audit #367](https://github.com/CultureBotAI/EdgeMech/pull/367)
+
+The full direct-field inventory already contains 21 of those 28 DOI keys. Twenty appear on the same occurrence and one appears only on another occurrence. The raw cross-references therefore add **seven DOI keys** and **eight occurrence–DOI pairs** to the direct-field inventory. Across all three routes there are 3,404 distinct keys. These are acquisition leads. [Direct-field inventory #359](https://github.com/CultureBotAI/EdgeMech/pull/359)
+
+For the first of the seven by release ordinal, 3,221,149, the field cites BacDive reference 32505. Its cross-reference resolves to reference 28725 in retained strain record 11,817. That reference gives DOI `10.1099/ijs.0.65593-0` and PMID `18450711`. A separate bibliography entry in the record agrees on both identifiers. Row 1,515 of Figshare v3 agrees on article DOI, taxon, designation and three deposit numbers. The retained and compiled shapes did not meet the matching rule. The paper and its scientific claim await review. [Article DOI](https://doi.org/10.1099/ijs.0.65593-0) · [PubMed](https://pubmed.ncbi.nlm.nih.gov/18450711/)
+
+The original physical release row and occurrence ID were reopened. The occurrence has no match in the frozen 1,287-candidate ledger or ten-quote inventory. An exhaustive prior-review classification is pending. The private pilot and aggregate receipt has SHA-256 `b33c8c01a96fc1a4cf2be82286c4c0c2a9e347c97d9bd56c44479a4b0dba2625`. Scientific, calibration and production credit are zero.
