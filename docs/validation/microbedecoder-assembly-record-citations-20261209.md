@@ -32,7 +32,7 @@ The corrected citation assignments use 14,055 raw records and **34,226** distinc
 
 Use the frozen September edge TSV, its selected-scope manifest and bitmaps, the original MicrobeDecoder CSV and BacDive download, the reviewed join policy, and the authenticated DOI catalog and full verifier receipt. See the [single-case source and assembly verification](microbedecoder-assembly-bacdive-20261209.md) for the evidence at ordinal 8,143,194. This run performs local source matching without requesting any papers.
 
-The source-only planner and the citation inventory accept the same `--canary-ordinal` values. The default is 8,143,194 (OBBP). Select 7,702,178 for NRRL B-2194 or 16,788,016 for FR-12. To run the source-only preflight, use `scripts/adhoc/plan_microbedecoder_assembly_locators_20261209.py` with `--scope`, `--edges`, `--microbedecoder`, `--join-policy`, `--phase canary`, the chosen ordinal and a private `--out` file. The saved plan contains aggregate counts; keep the selected ordinal with the invocation.
+The source-only planner and the citation inventory accept the same `--canary-ordinal` values. The default is 8,143,194 (OBBP). Select 7,702,178 for NRRL B-2194 or 16,788,016 for FR-12. To run the source-only preflight, use `scripts/adhoc/plan_microbedecoder_assembly_locators_20261209.py` with `--scope`, `--edges`, `--microbedecoder`, `--join-policy`, `--phase canary`, the chosen ordinal and a private `--out` file. Read `observed_occurrence` for the original ordinal, exact row hash and occurrence ID, endpoints, native source token and reported BacDive ID. The full preflight reports aggregate counts.
 
 ```sh
 python scripts/adhoc/inventory_assembly_bacdive_citations_20261209.py \

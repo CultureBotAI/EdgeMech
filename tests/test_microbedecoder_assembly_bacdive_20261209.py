@@ -1,8 +1,11 @@
 """Protect immutable source coordinates and the boundary between strain and paper evidence."""
 
 import importlib
+import re
 import sqlite3
+import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -96,3 +99,89 @@ def test_cli_canary_selection_matches_the_frozen_source_rows(pilot, module, extr
     with pytest.raises(SystemExit) as exc:
         parser.parse_args([*args, "--canary-ordinal", "7702179"])
     assert exc.value.code == 2
+
+
+def test_standalone_canary_binds_bytes_and_native_source_without_changing_other_plans(
+    pilot, tmp_path, monkeypatch
+):
+    planner = importlib.import_module("plan_microbedecoder_assembly_locators_20261209")
+    csv = tmp_path / "source.csv"
+    csv.write_bytes(b"LPSN_ID,GTDB_ID,BacDive_ID,Strain\n10,RS_GCF_1.1,21,A\n20,RS_GCF_2.1,42,B\n")
+    source_sha = planner.digest(csv.read_bytes())
+    monkeypatch.setattr(planner, "CSV_SHA", source_sha)
+    monkeypatch.setattr(planner, "RECORD", re.compile(rf"sha256:{source_sha}#record=([1-9][0-9]*)"))
+    monkeypatch.setattr(planner, "CANARY_SOURCES", {1: (2, "42"), 2: (1, "21")})
+    header = b"subject\tpredicate\tobject\tprimary_knowledge_source\tsource_record\tpublications\n"
+    # Reverse the native order in the release so the two ordinals cannot stand in for each other.
+    lines = [
+        (
+            f"lpsn:{n * 10}\tbiolink:close_match\tncbi.assembly:GCF_{n}.1\t"
+            f"infores:microbedecoder\tsha256:{source_sha}#record={n}\t\n"
+        ).encode()
+        for n in (2, 1)
+    ]
+    edges = tmp_path / "edges.tsv"
+    edges.write_bytes(header + b"".join(lines))
+    member = planner.digest(edges.read_bytes())
+    monkeypatch.setattr(planner, "MEMBER", member)
+    monkeypatch.setattr(planner, "RELEASE_ROWS", 2)
+    bits = bytes([3])
+    bitmap = tmp_path / "scope.z"
+    bitmap.write_bytes(zlib.compress(bits))
+    manifest = tmp_path / "selected-scope-manifest.json"
+    manifest.write_bytes(
+        planner.encoded(
+            {
+                "release_manifest_sha256": planner.RELEASE,
+                "edge_member_sha256": member,
+                "occurrences": 2,
+                "partitions": [
+                    {
+                        "index": 0,
+                        "first": 1,
+                        "last": 2,
+                        "file": bitmap.name,
+                        "sha256": planner.digest(bitmap.read_bytes()),
+                        "bitmap_sha256": planner.digest(bits),
+                    }
+                ],
+            }
+        )
+    )
+    monkeypatch.setattr(planner, "SCOPE", planner.digest(manifest.read_bytes()))
+    policy = tmp_path / "policy.json"
+    policy.write_bytes(
+        planner.encoded({"source_sha256": source_sha, "source_records": 2, "decisions": []})
+    )
+    monkeypatch.setattr(planner, "POLICY", planner.digest(policy.read_bytes()))
+
+    args = SimpleNamespace(
+        scope=tmp_path, edges=edges, microbedecoder=csv, join_policy=policy, phase="canary"
+    )
+    for ordinal, native in ((1, 2), (2, 1)):
+        args.canary_ordinal = ordinal
+        report = planner.plan(args, include_canary_binding=True)
+        row_hash = planner.digest(lines[ordinal - 1])
+        assert report.pop("observed_occurrence") == {
+            "ordinal": ordinal,
+            "row_sha256": row_hash,
+            "release_manifest_sha256": planner.RELEASE,
+            "occurrence_id": planner.occurrence_id(
+                manifest_sha256=planner.RELEASE,
+                member="merged-kg_edges.tsv",
+                member_sha256=member,
+                row_number=ordinal,
+                row_sha256=row_hash,
+            ),
+            "source_record": f"sha256:{source_sha}#record={native}",
+            "native_row": native,
+            "reported_bacdive_id": 21 * native,
+            "lpsn": f"lpsn:{10 * native}",
+            "assembly": f"ncbi.assembly:GCF_{native}.1",
+        }
+        assert report == planner.plan(args)
+    args.phase = "full"
+    full = planner.plan(args, include_canary_binding=True)
+    assert full == planner.plan(args)
+    assert "observed_occurrence" not in full
+    assert full["counts"]["eligible"] == 2
