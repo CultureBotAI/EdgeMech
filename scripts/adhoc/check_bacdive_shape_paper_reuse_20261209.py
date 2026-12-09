@@ -6,10 +6,19 @@ from pathlib import Path
 
 import duckdb
 
+PINNED_SUMMARY_INPUTS = {
+    "input_occurrences_sha256": "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514",
+    "raw_bacdive_sha256": "57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2",
+    "release_manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+}
+
 
 def check(source, directory, ordinal):
     pair_file = directory / "pairs.jsonl"
     summary = json.loads((directory / "summary.json").read_bytes())
+    for key, pin in PINNED_SUMMARY_INPUTS.items():
+        if summary.get(key) != pin:
+            raise ValueError(f"Saved source identity differs for {key}")
     if hashlib.sha256(pair_file.read_bytes()).hexdigest() != summary["pair_stream_sha256"]:
         raise ValueError("Saved pair stream digest mismatch")
     with duckdb.connect() as db:

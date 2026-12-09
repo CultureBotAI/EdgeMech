@@ -95,6 +95,7 @@ def test_sql_verifier_rejects_rebound_owner_even_with_updated_pair_digest(tmp_pa
     query = Path(independent.__file__).with_suffix(".sql").read_text()
     (tmp_path / "verification.sql").write_text(query.replace(writer.OCCURRENCES_SHA256, pin))
     monkeypatch.setattr(independent, "__file__", str(tmp_path / "verification.py"))
+    monkeypatch.setitem(independent.PINNED_SUMMARY_INPUTS, "input_occurrences_sha256", pin)
     monkeypatch.setattr(writer, "OCCURRENCES_SHA256", pin)
     output = tmp_path / "out"
     run(original, output)
@@ -108,3 +109,12 @@ def test_sql_verifier_rejects_rebound_owner_even_with_updated_pair_digest(tmp_pa
     summary_file.write_text(json.dumps(summary))
     with pytest.raises(independent.duckdb.InvalidInputException, match="multiset differs"):
         independent.check(original, output, None)
+
+
+@pytest.mark.parametrize("replaced_key", sorted(independent.PINNED_SUMMARY_INPUTS))
+def test_readback_rejects_each_substituted_snapshot_identity(tmp_path, replaced_key):
+    summary = dict(independent.PINNED_SUMMARY_INPUTS)
+    summary[replaced_key] = "0" * 64
+    (tmp_path / "summary.json").write_text(json.dumps(summary))
+    with pytest.raises(ValueError, match=replaced_key):
+        independent.check(tmp_path / "unused", tmp_path, None)
