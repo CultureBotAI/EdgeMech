@@ -73,7 +73,7 @@ def test_publication_join_keeps_database_article_separate(tmp_path, monkeypatch,
             {
                 "matching_dois": [doi],
                 "doi_alias_count": aliases,
-                "record_sha256": "b" * 64,
+                "record_sha256": hashlib.sha256(doi.encode()).hexdigest(),
                 "object_sha256": "c" * 64,
                 "kind": kind,
                 "state": state,
@@ -109,7 +109,9 @@ def test_publication_join_keeps_database_article_separate(tmp_path, monkeypatch,
             ("10.1234/ambiguous", "fulltext", 2, "verified_local_bytes"),
         ],
     )
-    result = binder.build(m1, m5, mentions)
+    m1_digest = hashlib.sha256(m1.read_bytes()).hexdigest()
+    m5_digest = hashlib.sha256(m5.read_bytes()).hexdigest()
+    result = binder.build(m1, m5, mentions, m1_digest, m5_digest)
     assert result["distinct_dois"] == 2 and result["dois_on_both_hosts"] == 1
     assert result["raw_mentions"] == 4 and result["distinct_record_level_witnesses"] == 2
     assert result["other_doi_mentions"] == 2 and result["other_doi_distinct_raw_records"] == 1
@@ -118,3 +120,16 @@ def test_publication_join_keeps_database_article_separate(tmp_path, monkeypatch,
         "/1/bibliography",
     }
     assert result["scientific_credit"] == result["production_credit"] == 0
+    replaced = json.loads(m1.read_bytes())
+    replaced["objects"][0]["object_sha256"] = "d" * 64
+    m1.write_text(json.dumps(replaced))
+    with pytest.raises(ValueError, match="measurement digest"):
+        binder.build(m1, m5, mentions, m1_digest, m5_digest)
+    for invalid in ({"size_bytes": -1}, {"size_bytes": True}, {"object_sha256": "not-a-digest"}):
+        broken = json.loads(m1.read_bytes())
+        broken["objects"][0].update(invalid)
+        encoded = json.dumps(broken).encode()
+        m1.write_bytes(encoded)
+        with pytest.raises(ValueError, match="Invalid verified object descriptor"):
+            binder.build(m1, m5, mentions, hashlib.sha256(encoded).hexdigest(), m5_digest)
+        m1.write_text(json.dumps(replaced))

@@ -19,9 +19,10 @@ To combine matching measurements, pass the two saved JSON files and the full ori
 
 ```sh
 python3 scripts/adhoc/bind_cached_bacdive_publications_20261209.py \
-  --m1 "$M1_MEASUREMENT" --m5 "$M5_MEASUREMENT" --mentions "$FULL_MENTIONS_PARQUET"
+  --m1 "$M1_MEASUREMENT" --m5 "$M5_MEASUREMENT" --mentions "$FULL_MENTIONS_PARQUET" \
+  --m1-sha256 "$RECORDED_M1_SHA256" --m5-sha256 "$RECORDED_M5_SHA256"
 ```
 
 This measurement covers content-addressed objects registered with a matching DOI in the installed library. Records with several different DOI aliases need separate identity review. Private staging files, PMID-only entries, other catalogs and newly available sources can yield additional papers. Each host measurement has its own timestamps. Publication to Drive and actual inspection of a passage require separate evidence. These lookups add zero individual, calibration or production reviews.
 
-The M1 measurement SHA-256 begins `b8b1b4d5`, the M5 measurement begins `1f6bba7b`, and the combined full readback is `effb90ca09b9af2c9186da6d5e94da53de04f4729c62ad83e12d072b1567919e`. The verified source mention table is `c5de277273e2ac143f2423a2eec985ab8ea28274ff43028c53391385be3eb0fa`.
+The recorded M1 measurement SHA-256 is `b8b1b4d5e5e89bb121d1a6fa979ab0b3cb84405cc36598009032daa67bedd479`. The M5 value is `1f6bba7b07b427d884e7cd9d98d182e7e8fbe6faa61ea0442e54e48eed816614`. Supply the independently retained digests for the corresponding single-DOI or full run. The combined full readback is `effb90ca09b9af2c9186da6d5e94da53de04f4729c62ad83e12d072b1567919e`. The verified source mention table is `c5de277273e2ac143f2423a2eec985ab8ea28274ff43028c53391385be3eb0fa`.
