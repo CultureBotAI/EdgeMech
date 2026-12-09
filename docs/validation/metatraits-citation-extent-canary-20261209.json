@@ -1,0 +1,45 @@
+{
+  "baseline_sha256": "e428ec077cac259f12b711ae3b0db398b4476c4fb0b16cd441a4ddfb631c53dc",
+  "canary": {
+    "counts": {
+      "either_collection_form": 0,
+      "either_compound_form": 0,
+      "either_namespace": 0,
+      "either_simple_form": 0,
+      "object_namespace": 0,
+      "occurrences": 1,
+      "subject_namespace": 0
+    },
+    "ordinal": 649340,
+    "producer": "infores:metatraits",
+    "row_sha256": "83030d27e384dec17299e840571297dfcb6b29559d87f3294bf0deda94c26c92"
+  },
+  "format": "metatraits-accession-namespace-extent/1",
+  "later_union_sha256": "3c08e47e0fe03e758449f3ebb2ac372d10b7a786c6cfe513e44bb9da86e7a52e",
+  "phase": "canary",
+  "producer_counts": {
+    "infores:gtdb-metatraits": {
+      "either_collection_form": 0,
+      "either_compound_form": 0,
+      "either_namespace": 0,
+      "either_simple_form": 0,
+      "object_namespace": 0,
+      "occurrences": 0,
+      "subject_namespace": 0
+    },
+    "infores:metatraits": {
+      "either_collection_form": 0,
+      "either_compound_form": 0,
+      "either_namespace": 0,
+      "either_simple_form": 0,
+      "object_namespace": 0,
+      "occurrences": 1,
+      "subject_namespace": 0
+    }
+  },
+  "production_credit": 0,
+  "release_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "scientific_review_credit": 0,
+  "scoped_residual": 11472897,
+  "whole_graph_authenticated": false
+}
