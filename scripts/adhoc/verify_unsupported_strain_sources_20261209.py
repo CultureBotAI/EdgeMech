@@ -16,7 +16,7 @@ import lookup_release_bacdive_citations_20261209 as lookup
 from bacdive_citation_json_20261208 import load_artifact_json
 from locate_unsupported_strain_sources_20261209 import INDEX, INDEX_RECEIPT, PREFILTER
 from prepare_bacdive_citation_20261208 import encoded, save_once
-from verify_bacdive_citation_sidecars_20261208 import iter_records, raw_accessions
+from verify_bacdive_citation_sidecars_20261208 import iter_records, raw_accessions, same_json
 
 PREFIX = "kgmicrobe.strain:"
 
@@ -59,7 +59,7 @@ def raw_spellings(raw_path, wanted):
 def selected_rows(report, reader, prefilter, phase):
     parts = [p for p in prefilter["partitions"] if p["counts"]["unsupported_only"]
              and (phase == "full" or p["partition"] == 150)]
-    if report["partitions"] != [p["partition"] for p in parts]:
+    if not same_json(report["partitions"], [p["partition"] for p in parts]):
         raise ValueError("Unexpected partitions in saved projection")
     wanted = set()
     actual_counts = Counter()
@@ -67,7 +67,7 @@ def selected_rows(report, reader, prefilter, phase):
     header = reader.census["source"]["header"]
     for row in report["rows"]:
         ordinal = row["ordinal"]
-        if not previous < ordinal <= reader.ends[-1]:
+        if type(ordinal) is not int or not previous < ordinal <= reader.ends[-1]:
             raise ValueError("Duplicated, reordered or invalid occurrence")
         previous = ordinal
         pi = bisect_left(reader.ends, ordinal)
@@ -86,10 +86,10 @@ def selected_rows(report, reader, prefilter, phase):
                 if len(slug) > 3 and re.fullmatch(r"[A-Z][A-Z0-9]*-[1-9][0-9]*", slug, re.ASCII):
                     raise ValueError("Previously supported endpoint in the projection")
                 terms[role] = term
-        if not terms or original["row_number"] != ordinal or row != {
+        if not terms or original["row_number"] != ordinal or not same_json(row, {
             "ordinal": ordinal, "row_sha256": lookup.digest(data), "endpoints": terms,
             "explicit_locator": bool(lookup.locate(data, header)[0]),
-        }:
+        }):
             raise ValueError("Saved endpoint differs from the frozen original release row")
         wanted.update(terms.values())
         actual_counts[pi] += 1
@@ -119,8 +119,8 @@ def verify(path, raw_path, prefilter_path, census_dir, scope_dir, phase):
         "explicit_locators": sum(r["explicit_locator"] for r in report["rows"]),
         "scientific_review_credit": 0, "additional_bibliographic_coverage_awarded": 0,
     }
-    if report != {**metadata, "partitions": report["partitions"], "rows": report["rows"],
-                  "spellings": expected}:
+    if not same_json(report, {**metadata, "partitions": report["partitions"], "rows": report["rows"],
+                              "spellings": expected}):
         raise ValueError("Saved raw token positions, dispositions or source bindings differ")
     return {**metadata, "report_sha256": lookup.digest(data), "verification": "passed"}
 
