@@ -115,7 +115,7 @@ def key_reader(reader, index):
     return selected_keys
 
 
-def one(reader, index, root, roster, ordinal, expected):
+def one(reader, index, root, roster, ordinal, expected, *, read_report=accepted_report):
     direct = reader.lookup(ordinal, expected)
     part = bisect_left(reader.ends, ordinal)
     table, _ = reader.shard(part)
@@ -137,7 +137,7 @@ def one(reader, index, root, roster, ordinal, expected):
         )
         return result
     entry = roster[part]
-    report = accepted_report(root, entry)
+    report = read_report(root, entry)
     rows = report["bibliographic_provenance"]
     offset = bisect_left(rows, ordinal, key=lambda r: r["ordinal"])
     require(
