@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import extend_nonblind_six_axis_coverage_20261209 as initial
+import native_four_assessments_20261210 as four
 import nonblind_six_axis_coverage_20261209 as core
 import parallel_nonblind_receipts_20261209 as parallel
 import s877_assembly_assessment_20261210 as s877
@@ -206,6 +207,10 @@ def source_decision(root, entry, details=None):
         "origin" not in doc or doc["origin"] == ("M5" if native else "M1"),
         "Declared source origin contradicts the assessment role",
     )
+    if entry["ordinal"] in four.BUNDLES and entry["supersedes_sha256"] is None:
+        core.require(native and entry["native"].get("format") == four.FORMAT,
+                     "Four-case original requires its independent final and caller")
+        return four.verify(root, entry, row, checked_file, details if details is not None else {})
     if entry["ordinal"] == s877.ORDINAL and entry["supersedes_sha256"] is None:
         core.require(native and entry["native"].get("format") == s877.FORMAT,
                      "The original S-877 assessment requires its attempt-04 native proof")
@@ -338,6 +343,8 @@ def run(args):
     processed = set()
     for ref, entries in manifests:
         for entry in entries:
+            if entry["ordinal"] in four.BUNDLES and entry["supersedes_sha256"] is None:
+                core.require(four.PREVIOUS in processed, "Four-case append requires #560")
             if entry["ordinal"] == s877.ORDINAL and entry["supersedes_sha256"] is None:
                 s877.require_predecessor(processed)
             details = {}
