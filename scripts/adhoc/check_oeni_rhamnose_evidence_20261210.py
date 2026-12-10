@@ -8,6 +8,7 @@ distinct from the MetaTraits observation group that generated this occurrence.
 import argparse
 import hashlib
 import json
+import re
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -46,19 +47,22 @@ def observations(index, record, substrate):
     base = f"/{index}/{section}"
     physiology = record.get(section, {})
     for path, row in nested_entries(physiology, "metabolite utilization", base):
-        if str(row.get("metabolite")).lower() == substrate.name.lower() or str(row.get("Chebi-ID")) == substrate.chebi:
+        name = row.get("metabolite")
+        named = isinstance(name, str) and name.lower() == substrate.name.lower()
+        if "utilization activity" in row and (named or str(row.get("Chebi-ID")) == substrate.chebi):
             yield {
                 "assay": "metabolite utilization", "activity": row.get("kind of utilization tested"),
                 "analyte": row.get("metabolite"), "chebi": row.get("Chebi-ID"),
-                **qualified_field(path + "/utilization activity", row.get("utilization activity"), row, index, record),
+                **qualified_field(path + "/utilization activity", row["utilization activity"], row, index, record),
             }
     for name in physiology:
         if name.startswith("API "):
             for path, row in nested_entries(physiology, name, base):
                 for well in (substrate.well, *substrate.additional_wells):
                     if well in row:
+                        key = well.replace("~", "~0").replace("/", "~1")
                         yield {"assay": name, "analyte": well,
-                               **qualified_field(path + "/" + well, row[well], row, index, record)}
+                               **qualified_field(path + "/" + key, row[well], row, index, record)}
 
 
 def project(index, record, db, substrate=RHAMNOSE):
@@ -109,12 +113,35 @@ def report(raw, catalog, one, substrate=RHAMNOSE):
             "matching_catalog_mentions_by_role_all_species": paper_roles, "scientific_reviews_added": 0}
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("raw", type=Path)
     parser.add_argument("catalog", type=Path)
     parser.add_argument("--only-bacdive-id", type=int)
-    parser.add_argument("--ordinal", type=int, choices=SUBSTRATES, default=RHAMNOSE.ordinal)
-    args = parser.parse_args()
-    print(json.dumps(report(args.raw, args.catalog, args.only_bacdive_id, SUBSTRATES[args.ordinal]),
-                     indent=2, ensure_ascii=False))
+    parser.add_argument("--ordinal", type=int, default=RHAMNOSE.ordinal)
+    parser.add_argument(
+        "--substrate", nargs=3, metavar=("NAME", "CHEBI_NUMBER", "WELL"),
+        help="Search for these fields under a caller-supplied ordinal. Check its release row separately.",
+    )
+    args = parser.parse_args(argv)
+    substrate = SUBSTRATES.get(args.ordinal)
+    if args.substrate is not None:
+        name, chebi, well = (part.strip() for part in args.substrate)
+        if substrate is not None or args.ordinal < 1:
+            parser.error("--substrate requires a positive --ordinal outside the existing presets")
+        if not name or not well or well.startswith("@"):
+            parser.error("Supply a nonempty metabolite name and an assay well key")
+        if not re.fullmatch(r"[1-9][0-9]*", chebi):
+            parser.error("CHEBI_NUMBER must contain canonical positive ASCII digits")
+        substrate = Substrate(args.ordinal, name, chebi, well)
+    if substrate is None:
+        parser.error("An unenrolled ordinal requires explicit --substrate fields")
+    result = report(args.raw, args.catalog, args.only_bacdive_id, substrate)
+    if args.substrate is not None:
+        result["caller_supplied_substrate"] = {"name": substrate.name, "chebi_number": substrate.chebi,
+                                              "well": substrate.well}
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
