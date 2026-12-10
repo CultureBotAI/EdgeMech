@@ -25,7 +25,7 @@ INPUTS = {
     "library": ("library-bacdive-availability-1700-20261210/bound-full.json",
                 "f0671cdb5853393fd93023cd9d541917d1f2817efbe57f2f35119e2deb77bb73"),
 }
-PILOT = "10.1099/ijs.0.02723-0"
+PILOT = "10.1099/00207713-45-2-297"
 BODY = {"pdf", "fulltext"}
 
 
@@ -48,6 +48,9 @@ def field_bindings(rows):
                     "ordinal": row["ordinal"], "occurrence_id": row["occurrence_id"],
                     "source_row_sha256": row["row_sha256"], "field": binding["field"],
                     "field_owner": binding["owner"], "reference_id": binding["reference_id"],
+                    "family": binding["family"],
+                    **{key: binding[key] for key in ("route", "stock_citation_original")
+                       if key in binding},
                     "raw_item": binding["item"], "literal": mention["literal"],
                     "mention_pointer": mention["pointer"], "identity_basis": mention["basis"],
                 })

@@ -19,19 +19,28 @@ def test_open_pdf_flags_must_come_from_the_same_pair():
 
 def test_citation_on_another_original_does_not_become_a_field_binding():
     doi = "10.1234/article"
-    link = {"field": "/0/trait", "owner": "/0", "reference_id": "1", "item": "/0/ref",
+    link = {"family": "historical_assay_mapping", "field": "/0/trait", "owner": "/0",
+            "reference_id": "1", "item": "/0/ref",
             "mentions": [{"acquisition_doi": doi, "literal": "10.1234/alias",
                           "pointer": "/0/ref/doi", "basis": "external_citation_identity_only"}]}
+    native_link = {**link, "family": "signed_gram", "route": "bactotraits_native_record",
+                   "stock_citation_original": 9}
     citation = {"ordinal": 2, "role": "bibliography_doi"}
     inputs = {
         "fields": {"rows": [{"ordinal": 1, "occurrence_id": "first", "row_sha256": "row",
-                             "bindings": [link]}]},
+                             "bindings": [link, native_link]}]},
         "citations": {"case_index_sha256": "index", "keys": {
             doi: {"citations": [citation], "m1_highest": "no_match", "m1_records": []}}},
         "med": {"pairs": []}, "library": {"resources": {}},
     }
     row = worklist(inputs, {doi})["dois"][doi]
     assert row["record_citations"] == [citation]
-    assert [b["ordinal"] for b in row["field_bindings"]] == [1]
-    assert row["field_bindings"][0]["literal"] == "10.1234/alias"
+    direct, native = row["field_bindings"]
+    assert direct["ordinal"] == native["ordinal"] == 1
+    assert direct["literal"] == "10.1234/alias"
+    assert direct["family"] == "historical_assay_mapping"
+    assert "route" not in direct and "stock_citation_original" not in direct
+    assert native["family"] == "signed_gram"
+    assert native["route"] == "bactotraits_native_record"
+    assert native["stock_citation_original"] == 9
     assert row["source_status"] == "other_source_lookup"
