@@ -34,7 +34,18 @@ def annotated_fields(entries):
     return fields
 
 
-def receipt_rows(outputs, final, *, digest_only=False, digest_first=False):
+def receipt_rows(outputs, final, *, digest_only=False, digest_first=False, bullets=False):
+    if bullets:
+        for name, item in outputs.items():
+            lines = re.findall(
+                rf"(?m)^- {re.escape(name)} ([a-f0-9]{{64}})(?:;(\d+) bytes(?:,\d+ entries)?)?\.$",
+                final,
+            )
+            core.require(len(re.findall(rf"(?m)^- {re.escape(name)} ", final)) == 1
+                         and len(lines) == 1 and lines[0][0] == item["sha256"]
+                         and (not lines[0][1] or int(lines[0][1]) == item["bytes"]),
+                         f"Different independent artifact: {name}")
+        return
     if digest_only:
         observed = re.findall(r"(?m)^\|[ \t]*([^|\s]+)[ \t]*\|[ \t]*([a-f0-9]{64})[ \t]*\|$", final)
         rows = [(n, h) for n, h in observed if n not in {"events.jsonl", "cli.stderr", "cli.stderr,0bytes"}]
@@ -157,7 +168,7 @@ def verify(authority, data, refs, entry, row, details):
         "no_new": 0,
         "control_count": len(controls),
         "physical_line": number + 1,
-        "enum_sha": inputs["CATEGORIES-excerpt.txt"],
+        "enum_sha": inputs[profile.get("enum_member", "CATEGORIES-excerpt.txt")],
         "zero_credits": zeroes,
         "assessment_sha": refs["ASSESSMENT.json"]["sha256"],
         "readback_sha": refs["READBACK.json"]["sha256"],
@@ -201,7 +212,13 @@ def verify(authority, data, refs, entry, row, details):
     checked_value(reg["research_files"], len(inputs), "registered research input count")
     checked_value(reg["new_literal_quote_allowance"], 0, "new quotation allowance")
     for name, doc in docs.items():
-        if "ordinal" in doc:
+        if name == "ASSESSMENT.json" and "nested_identity" in profile:
+            number_path, id_path = profile["nested_identity"]
+            checked_value(core.at_pointer(doc, number_path), number, "original ordinal")
+            checked_value(core.at_pointer(doc, id_path), identifier, "original occurrence")
+            checked_value(doc.get("ordinal", number), number, "declared original ordinal")
+            checked_value(doc.get("occurrence_id", identifier), identifier, "declared original occurrence")
+        elif "ordinal" in doc:
             core.require(
                 core.identify(doc) == (number, identifier), f"Different identity in {name}"
             )
@@ -215,6 +232,8 @@ def verify(authority, data, refs, entry, row, details):
     for field, locations in profile["bind"].items():
         for location in locations:
             checked_value(value(location), expected[field], location)
+    for field, location in profile.get("text_digest", {}).items():
+        checked_value(re.findall(r"\b[a-f0-9]{64}\b", value(location)), [expected[field]], location)
     if "row_text" in row.get("release", {}):
         checked_value(row["release"]["row_text"], row_bytes.decode(), "literal released row")
     if "owner_acceptance_utc" in row:
@@ -277,8 +296,21 @@ def verify(authority, data, refs, entry, row, details):
                     for n in (regname, task, "INPUTS.sha256")}
         checked_value(sorted(declared, key=lambda v: v["file"]),
                       [{"file": key, **measured[key]} for key in sorted(measured)], "control pin table")
+    saved_categories = value(profile["enum_values"])
+    if profile.get("enum_detail_readback"):
+        for key, observed in saved_categories.items():
+            checked_value(sorted(observed["detail_keys_verified"]), sorted(row["axes"][key]["details"]),
+                          f"authored detail keys for {key}")
+            core.require(observed["content_checked"] and observed["disposition"], "Missing native axis readback")
+        saved_categories = {key: item["category"] for key, item in saved_categories.items()}
+    if "enum_check_field" in profile:
+        checked_value(set(saved_categories), set(axes), "independently reopened axis names")
+        saved_categories = {
+            key: item["category"] for key, item in saved_categories.items()
+            if item[profile["enum_check_field"]] is True
+        }
     verified_categories(
-        value(profile["enum_values"]), axes,
+        saved_categories, axes,
         line_citations=profile.get("enum_line_citations", False),
         match_key=profile.get("enum_match_key", "valid"),
         value_member=profile.get("enum_value_member", False),
@@ -319,7 +351,7 @@ def verify(authority, data, refs, entry, row, details):
         item = row["axes"][tag]
         core.require(
             any(item.get(k) for k in ("locators", "evidence_locators", "source_locators", "evidence", "sources"))
-            and any(item.get(k) for k in ("limits", "uncertainty", "limitations"))
+            and any(item.get(k) for k in ("limits", "uncertainty", "uncertainties", "limitations"))
             and any(item.get(k) for k in ("reasoning", "finding", "primary_basis", "reasons", "reason")),
             f"Missing author scope or interpretation of {tag}",
         )
@@ -338,7 +370,8 @@ def verify(authority, data, refs, entry, row, details):
         name: {"bytes": len(data[name]), "sha256": refs[name]["sha256"]} for name in output_names
     }
     receipt_rows(outputs, final, digest_only=profile.get("independent_digest_table", False),
-                 digest_first=profile.get("independent_digest_first", False))
+                 digest_first=profile.get("independent_digest_first", False),
+                 bullets=profile.get("independent_bullets", False))
     for location, omit in profile["saved_tables"].items():
         table = value(location)
         if isinstance(table, list):

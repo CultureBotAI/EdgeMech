@@ -1,5 +1,198 @@
 {
   "cases": {
+    "4442259": {
+      "directory": "m5-native-task28-29-roster-20261210",
+      "required_predecessor": "09769df1ce0c0c39fdf2324b30b77f7855ec62fadde308043c79f1a3b0170539",
+      "bundle": "85a55db3c6b0fa83d0216e5319659212a1acbdbecf2df7faad0912ccb3314698",
+      "independent_final": "INDEPENDENT-4442259-FINAL-29-01.md",
+      "prospective": "INDEPENDENT-4442259-INPUT-CALLER-29-01.md",
+      "caller_record": "INDEPENDENT-4442259-OUTER-EXIT-29-01.md",
+      "supplements": [
+        "INDEPENDENT-4442259-ACTUAL-STARTUP-29-01.md"
+      ],
+      "caller": 41997,
+      "exit_tool": "84d3d5",
+      "completed": "05:18:46.162Z",
+      "observed_exit": "caller41997 exit0 in tool84d3d5",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/released_edge",
+        "prospective_scope": "PASS at this exact nonblind source-preparation/input/static-caller boundary",
+        "release_member": "released-original.tsv",
+        "provenance_file": "SOURCE-PINS.sha256",
+        "scoped_input_pins": "SOURCE-PINS.sha256",
+        "enum_member": "CATEGORIES-AND-DETAILS.txt",
+        "enum_values": "READBACK.json#/axes",
+        "enum_check_field": "verified",
+        "independent_digest_table": true,
+        "scope_statement": "PASS at the nonblind own-case input, source-role, saved six-axis artifact and native-terminal scope",
+        "qualification_text": "Governing AGENTS/skill reads and a repository git-status metadata command also occurred.",
+        "bind": {
+          "case_count": [
+            "ACCEPTANCE.json#/assessment_targets",
+            "ASSESSMENT.json#/assessment_targets",
+            "COMPLETION.json#/assessment_targets_completed"
+          ],
+          "axis_count": [
+            "READBACK.json#/axis_enum_checks_passed",
+            "COMPLETION.json#/axes_reopened_and_enum_verified"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/measured_checks/regular_nonsymlink_inputs_checked",
+            "ACCEPTANCE.json#/measured_checks/input_hashes_matched",
+            "READBACK.json#/source_pins_rechecked/regular_nonsymlink_research_inputs",
+            "COMPLETION.json#/source_files_digest_verified"
+          ],
+          "control_count": [
+            "ACCEPTANCE.json#/measured_checks/registered_controls_checked",
+            "READBACK.json#/source_pins_rechecked/controls",
+            "COMPLETION.json#/control_files_digest_recorded"
+          ],
+          "assessment_sha": [
+            "READBACK.json#/assessment_sha256"
+          ],
+          "assessment_bytes": [
+            "READBACK.json#/assessment_bytes"
+          ],
+          "fields": [
+            "ACCEPTANCE.json#/measured_checks/edge_columns",
+            "READBACK.json#/exact_header_and_row_comparisons_passed/released_edge_columns"
+          ],
+          "enum_sha": [
+            "READBACK.json#/enum_source_sha256"
+          ],
+          "task_sha": [
+            "ACCEPTANCE.json#/task_sha256_measured_and_matched"
+          ],
+          "registration_sha": [
+            "ACCEPTANCE.json#/registration_sha256_measured"
+          ],
+          "manifest_sha": [
+            "ACCEPTANCE.json#/manifest_sha256_measured_and_matched"
+          ],
+          "row_hash": [
+            "ACCEPTANCE.json#/release_row_sha256_measured_and_matched",
+            "ASSESSMENT.json#/original_release_row_sha256"
+          ]
+        },
+        "literal": {
+          "ACCEPTANCE.json#/measured_checks/occurrence_id_and_ordinal_matched_issued_task": true,
+          "ACCEPTANCE.json#/measured_checks/manifest_members_equal_directory_files_including_ignored_and_hidden": true,
+          "READBACK.json#/one_target_identity_matches_registration": true,
+          "READBACK.json#/required_details_nonempty": true,
+          "COMPLETION.json#/status": "issued_assessment_saved_and_reopened",
+          "ASSESSMENT.json#/context_only_ordinal": 4442346,
+          "ACCEPTANCE.json#/context_only_ordinal": 4442346,
+          "READBACK.json#/context_only_ordinal": 4442346,
+          "COMPLETION.json#/companion_4442346": "context only",
+          "REGISTRATION-4442259-01.json#/comparator_only_ordinal": 4442346
+        },
+        "saved_tables": {
+          "COMPLETION.json#/measured_files": [
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "additional_scope": {
+          "observed_author_paper_access": "ASSESSMENT.json#/paper_access",
+          "observed_source_extent": "READBACK.json#/inspected_source_extent"
+        }
+      }
+    },
+    "7095022": {
+      "directory": "m5-native-task28-29-roster-20261210",
+      "required_predecessor": "b7b735bfd0cad9c3ca8160595aedfc7cbcc23c1c0490173e4c6b2d9e90a1d5e3",
+      "bundle": "c02417e8c7081be4097dff5ee761944d830d90824b7a6ca38769972d2e3dd682",
+      "independent_final": "INDEPENDENT-7095022-FINAL-28-01.md",
+      "prospective": "INDEPENDENT-7095022-INPUT-CALLER-28-01.md",
+      "caller_record": "INDEPENDENT-7095022-OUTER-EXIT-28-01.md",
+      "supplements": [
+        "INDEPENDENT-7095022-ACTUAL-STARTUP-28-01.md"
+      ],
+      "caller": 18507,
+      "exit_tool": "8ce418",
+      "completed": "05:17:18.023Z",
+      "observed_exit": "caller18507 exit0 in tool8ce418",
+      "receipt_table": {
+        "nested_identity": [
+          "/occurrence/ordinal",
+          "/occurrence/id"
+        ],
+        "ordered_fields": "ASSESSMENT.json#/occurrence/fields",
+        "prospective_scope": "PASS at frozen source/input-boundary, assignment and static caller scope",
+        "release_member": "released-original.tsv",
+        "provenance_file": "EVIDENCE-PINS.sha256",
+        "scoped_input_pins": "EVIDENCE-PINS.sha256",
+        "enum_member": "CATEGORIES-AND-DETAILS.txt",
+        "enum_values": "READBACK.json#/axis_readback",
+        "enum_detail_readback": true,
+        "independent_bullets": true,
+        "saved_member_name": "name",
+        "scope_statement": "PASS at the actual nonblind input, source-grounding, saved six-axis artifact and native-terminal boundary",
+        "bind": {
+          "case_count": [
+            "ASSESSMENT.json#/assessment_targets",
+            "READBACK.json#/assessment_targets",
+            "COMPLETION.json#/assessment_targets_completed"
+          ],
+          "axis_count": [
+            "COMPLETION.json#/category_and_detail_checks_passed"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/research_files_expected",
+            "ACCEPTANCE.json#/research_files_checksum_ok",
+            "COMPLETION.json#/registered_research_input_hashes_passed"
+          ],
+          "input_and_control_count": [
+            "COMPLETION.json#/total_evidence_pins_verified_including_controls"
+          ],
+          "no_new": [
+            "ACCEPTANCE.json#/research_file_failures"
+          ],
+          "assessment_sha": [
+            "COMPLETION.json#/assessment_sha256"
+          ],
+          "readback_sha": [
+            "COMPLETION.json#/readback_sha256"
+          ],
+          "readback_bytes": [
+            "COMPLETION.json#/readback_bytes"
+          ],
+          "row_bytes": [
+            "ASSESSMENT.json#/occurrence/original_row_bytes"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/occurrence/original_release_row_sha256"
+          ],
+          "fields": [
+            "ASSESSMENT.json#/occurrence/original_field_count"
+          ]
+        },
+        "text_digest": {
+          "task_sha": "ACCEPTANCE.json#/checks/task",
+          "registration_sha": "ACCEPTANCE.json#/checks/registration",
+          "manifest_sha": "ACCEPTANCE.json#/checks/manifest",
+          "row_hash": "ACCEPTANCE.json#/checks/row"
+        },
+        "literal": {
+          "ACCEPTANCE.json#/status": "ACCEPTED_FOR_ONE_OFFLINE_NONBLIND_ASSESSMENT",
+          "READBACK.json#/status": "PASS",
+          "READBACK.json#/verification_failures_remaining": [],
+          "COMPLETION.json#/status": "COMPLETE",
+          "COMPLETION.json#/stored_support_file_hashes_reverified": 4,
+          "REGISTRATION-7095022-01.json#/comparator_only_ordinal": 7094975
+        },
+        "saved_tables": {
+          "READBACK.json#/files": [
+            "READBACK.json",
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "additional_scope": {
+          "direct_publication_inspection": "ASSESSMENT.json#/primary_inspection"
+        }
+      }
+    },
     "6559508": {
       "directory": "m5-native-task25-roster-20261210",
       "required_predecessor": "c182b53c9cd1a5dcc4e11a107cbe9b5c7f64101b60e334fed68b237df47c709c",
