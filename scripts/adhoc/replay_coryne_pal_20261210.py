@@ -1,8 +1,8 @@
-"""Replay API coryne/PAL at one KG revision against two complete kit releases.
+"""Replay one kit's PAL well at one KG revision against two complete kit releases.
 
 Inputs: #584's private roster, the authenticated raw BacDive download and served
 kit JSONs. Outputs: native physical TSVs and a private per-original receipt.
-Assay-metadata #27/#28, 2026-12-10. No scientific credit.
+Assay-metadata #27–30, 2026-12-10. No scientific credit.
 """
 
 import argparse
@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -28,32 +29,57 @@ BASE = "0f849cc4be5f8a18154794203ab53f068ae6ec8c1ec8b5e7624a226ab589b64e"
 CANDIDATE = "82c6709fd25ee437fb02a4556af578723197dbaa6973af569874abe574c4a03b"
 OLD = {"EC:4.3.1.24", "GO:0004664"}
 NEW = {"EC:3.1.3.1", "GO:0004035"}
-TARGETS = OLD | NEW | {WELL}
 ARMS = ("base", "candidate", "without-pal", "direct")
 CODE = prior.replay.REPAIR
 
 
-def selected_panels(data):
-    return [p for p in data["panels"] if p["attributed_panel"] == "API Coryne"]
+@dataclass(frozen=True)
+class Panel:
+    attribution: str
+    raw_key: str
+    well: str
+    cohort_size: int
+    base: str
+    candidate: str
+    accepted_canary: str
+
+
+CORYNE = Panel("API Coryne", KIT, WELL, 112, BASE, CANDIDATE, ACCEPTED_CANARY)
+NH = Panel(
+    "API NH",
+    "API NH",
+    "kgmicrobe.assay:API_NH_PAL",
+    58,
+    CANDIDATE,
+    "0a69e57a3765c8a6603c3b7fa4b0c36fe6d412d410feceaed5dbc81ac3c7b0e0",
+    "c06df59ca7fbb4fdcefcdf22ffc9727626daf217367e9c0d4701700e3315d6bb",
+)
+PANELS = {"coryne": CORYNE, "nh": NH}
+
+
+def selected_panels(data, kit):
+    return [p for p in data["panels"] if p["attributed_panel"] == kit.attribution]
 
 
 def ref_tokens(value):
     return value if isinstance(value, list) else [value]
 
 
-def project(record, row):
+def project(record, row, kit=CORYNE):
     require(record["General"]["BacDive-ID"] == row["bacdive_id"], "Raw identity differs")
     index = row["raw_record_index"]
     fields = record["Physiology and metabolism"]
-    panel = fields[KIT]
-    (evidence,) = selected_panels(row)
-    require(evidence["matched_keys"] == [KIT], "Ambiguous raw kit name")
+    panel = fields[kit.raw_key]
+    (evidence,) = selected_panels(row, kit)
+    require(evidence["matched_keys"] == [kit.raw_key], "Ambiguous raw kit name")
     container = isinstance(panel, list)
     instances = []
     for i, (well, reported) in enumerate(
         zip(prior.items(panel), evidence["instances"], strict=True)
     ):
-        pointer = f"/{index}/Physiology and metabolism/{KIT}" + (f"/{i}" if container else "")
+        pointer = f"/{index}/Physiology and metabolism/{kit.raw_key}" + (
+            f"/{i}" if container else ""
+        )
         require(reported["pointer"] == pointer and isinstance(well, dict), "Panel locator differs")
         (pal,) = reported["fields"]
         require(
@@ -70,11 +96,11 @@ def project(record, row):
     enzymes = [
         e for e in prior.items(fields.get("enzymes")) if "EC:" + str(e.get("ec")) in OLD | NEW
     ]
-    coryne_annotations = [
-        a for a in row["automatic_annotations"] if a["attributed_panel"] == "API Coryne"
+    annotations = [
+        a for a in row["automatic_annotations"] if a["attributed_panel"] == kit.attribution
     ]
-    require(coryne_annotations, "Missing attributed automatic entry")
-    for annotation in coryne_annotations:
+    require(annotations, "Missing attributed automatic entry")
+    for annotation in annotations:
         position = int(annotation["enzyme_pointer"].rsplit("/", 1)[1])
         actual = prior.items(fields["enzymes"])[position]
         require(
@@ -94,7 +120,7 @@ def project(record, row):
     require({str(r["@id"]) for r in references} == owners, "Missing source reference")
     view = {
         "General": {"BacDive-ID": row["bacdive_id"]},
-        "Physiology and metabolism": {KIT: panel, "enzymes": enzymes},
+        "Physiology and metabolism": {kit.raw_key: panel, "enzymes": enzymes},
         "Reference": references,
     }
     witness = {
@@ -102,7 +128,7 @@ def project(record, row):
         "occurrence_id": row["original_ec"]["occurrence_id"],
         "row_sha256": row["original_ec"]["row_sha256"],
         "original_ec_sign": row["original_ec"]["sign"],
-        "matching_automatic_annotations": coryne_annotations,
+        "matching_automatic_annotations": annotations,
         "bacdive_id": row["bacdive_id"],
         "raw_record_index": index,
         "raw_panel_container": "list" if container else "object",
@@ -112,37 +138,46 @@ def project(record, row):
     return view, witness
 
 
-def select(roster, raw, phase):
-    rows = [r for r in json.loads(checked(roster, ROSTER))["records"] if selected_panels(r)]
+def select(roster, raw, phase, kit):
+    rows = [r for r in json.loads(checked(roster, ROSTER))["records"] if selected_panels(r, kit)]
     rows.sort(key=lambda r: r["raw_record_index"])
     require(
         len(rows)
         == len({r["raw_record_index"] for r in rows})
         == len({r["bacdive_id"] for r in rows})
         == len({r["original_ec"]["occurrence_id"] for r in rows})
-        == 112
+        == kit.cohort_size
         and all(r["original_ec"]["scope"] == "eligible" for r in rows),
         "Wrong original selection",
     )
     if phase == "canary":
-        rows = rows[:1]
+        # A list-valued source is currently skipped by the frozen producer.
+        # The first dictionary exercises the signed well as well as the kit definition.
+        rows = [
+            next(
+                r
+                for r in rows
+                if selected_panels(r, kit)[0]["instances"][0]["pointer"]
+                == f"/{r['raw_record_index']}/Physiology and metabolism/{kit.raw_key}"
+            )
+        ]
     by_index = {r["raw_record_index"]: r for r in rows}
     selected = [
-        project(record, by_index[i]) for i, record in prior.iter_records(raw) if i in by_index
+        project(record, by_index[i], kit) for i, record in prior.iter_records(raw) if i in by_index
     ]
     require(len(selected) == len(rows), "Incomplete raw scan")
     return selected
 
 
-def native(args):
-    kit = json.loads(checked(args.kit, BASE if args.arm == "base" else CANDIDATE))
+def native(args, panel):
+    kit = json.loads(checked(args.kit, panel.base if args.arm == "base" else panel.candidate))
     records = json.load(sys.stdin)
     for record in records:
         fields = record["Physiology and metabolism"]
         if args.arm == "direct":
-            del fields[KIT]
+            del fields[panel.raw_key]
         elif args.arm == "without-pal":
-            for instance in prior.items(fields[KIT]):
+            for instance in prior.items(fields[panel.raw_key]):
                 del instance["PAL"]
     args.out.mkdir(mode=0o700)
     prior.replay.run_native_records(
@@ -167,12 +202,13 @@ def parse_line(header, line):
     return dict(zip(cols, vals, strict=True))
 
 
-def observations(table):
+def observations(table, well):
     header, rows = table
     result = defaultdict(set)
+    targets = OLD | NEW | {well}
     for line, n in rows.items():
         row = parse_line(header, line)
-        if row["subject"].startswith(prior.PREFIX) and row["object"] in TARGETS:
+        if row["subject"].startswith(prior.PREFIX) and row["object"] in targets:
             bid = int(row["subject"].removeprefix(prior.PREFIX))
             require(
                 n == 1
@@ -184,29 +220,30 @@ def observations(table):
     return result
 
 
-def compare(out, witnesses):
+def compare(out, witnesses, panel=CORYNE):
     tables, observations_by_arm, graphs = {}, {}, {}
     for arm in ARMS:
         tables[arm], graphs[arm] = {}, {}
         for name in ("nodes", "edges"):
             tables[arm][name], graphs[arm][name] = read_table(out / arm, name)
-        observations_by_arm[arm] = observations(tables[arm]["edges"])
+        observations_by_arm[arm] = observations(tables[arm]["edges"], panel.well)
     strata = Counter()
-    expected_removed = [(WELL, "MICRO:0001206", target) for target in OLD]
-    expected_added = [(WELL, "MICRO:0001206", target) for target in NEW]
+    well = panel.well
+    expected_removed = [(well, "MICRO:0001206", target) for target in OLD]
+    expected_added = [(well, "MICRO:0001206", target) for target in NEW]
     for witness in witnesses:
         bid = witness["bacdive_id"]
         outputs = {arm: observations_by_arm[arm][bid] for arm in ARMS}
         require(all(obj in OLD | NEW for obj, _ in outputs["direct"]), "Unexpected direct control")
         controls = outputs["without-pal"]
-        observed_signs = {s for obj, s in outputs["candidate"] if obj == WELL}
-        require(not any(obj == WELL for obj, s in controls), "Control retained selected well")
+        observed_signs = {s for obj, s in outputs["candidate"] if obj == well}
+        require(not any(obj == well for obj, s in controls), "Control retained selected well")
         expected = {prior.SIGNS[x["sign"]] for x in witness["physical_instances"]}
         expected = expected if witness["raw_panel_container"] == "object" else set()
         require(observed_signs == expected, "Producer handled this physical shape differently")
         for arm, targets in (("base", OLD), ("candidate", NEW)):
             require(
-                outputs[arm] == controls | {(t, s) for t in targets | {WELL} for s in expected},
+                outputs[arm] == controls | {(t, s) for t in targets | {well} for s in expected},
                 "Unexpected per-strain signed output",
             )
         witness["native_target_rows"] = {
@@ -225,7 +262,7 @@ def compare(out, witnesses):
             tables["base"]["edges"], tables["candidate"]["edges"], expected_removed, expected_added
         ),
         "nodes": prior.checked_changes(
-            tables["base"]["nodes"], tables["candidate"]["nodes"], [(WELL,)], [(WELL,)]
+            tables["base"]["nodes"], tables["candidate"]["nodes"], [(well,)], [(well,)]
         ),
     }
     before, after = (tables[arm]["nodes"][1] for arm in ("base", "candidate"))
@@ -246,6 +283,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     run, worker = sub.add_parser("compare"), sub.add_parser("native")
     for cmd in (run, worker):
+        cmd.add_argument("--panel", choices=PANELS, default="coryne")
         for name in ("kg-data", "kg-code", "out"):
             cmd.add_argument("--" + name, required=True, type=lambda s: Path(s).resolve())
     worker.add_argument("--arm", required=True, choices=ARMS)
@@ -256,17 +294,20 @@ def main():
     run.add_argument("--accepted-canary", type=Path)
     run.add_argument("--canary-sha256")
     args = parser.parse_args()
+    panel = PANELS[args.panel]
     os.umask(0o077)
     if args.command == "native":
-        return native(args)
+        return native(args, panel)
     pilot = None
     if args.phase == "full":
         require(
-            args.accepted_canary and args.canary_sha256 == ACCEPTED_CANARY,
+            args.accepted_canary and args.canary_sha256 == panel.accepted_canary,
             "Provide the independently accepted complete canary and its pin",
         )
-        pilot = json.loads(checked(args.accepted_canary, ACCEPTED_CANARY))
-    selected = select(args.roster, args.kg_data / "data/raw/bacdive_strains.json", args.phase)
+        pilot = json.loads(checked(args.accepted_canary, panel.accepted_canary))
+    selected = select(
+        args.roster, args.kg_data / "data/raw/bacdive_strains.json", args.phase, panel
+    )
     records, witnesses = map(list, zip(*selected, strict=True))
     serialized = prior.encoded(records)
     args.out.mkdir(mode=0o700)
@@ -278,6 +319,8 @@ def main():
                 "-B",
                 __file__,
                 "native",
+                "--panel",
+                args.panel,
                 "--kg-data",
                 args.kg_data,
                 "--kg-code",
@@ -292,17 +335,23 @@ def main():
             input=serialized,
             check=True,
         )
-    comparison = compare(args.out, witnesses)
+    comparison = compare(args.out, witnesses, panel)
+    if args.phase == "canary":
+        require(
+            comparison["strain_outcomes"] == {"emitted_signed_well": 1},
+            "Pilot did not emit its signed well",
+        )
     source = {
         "kg_revision": CODE,
         "roster": ROSTER,
         "raw": prior.replay.RAW,
-        "base_kit": BASE,
-        "candidate_kit": CANDIDATE,
+        "base_kit": panel.base,
+        "candidate_kit": panel.candidate,
     }
     if pilot:
+        (pilot_member,) = pilot["originals"]
         require(
-            pilot["source"] == source and pilot["originals"][0] == witnesses[0],
+            pilot["source"] == source and pilot_member in witnesses,
             "Independent pilot differs in cohort",
         )
     result = {

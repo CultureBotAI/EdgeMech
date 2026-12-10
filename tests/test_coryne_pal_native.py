@@ -1,6 +1,9 @@
 """Keep raw panel multiplicity, unrelated native columns and signed EC controls separate."""
 
 import importlib
+import json
+import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -12,8 +15,7 @@ def tool(monkeypatch):
     return importlib.import_module("replay_coryne_pal_20261210")
 
 
-def inputs(list_form=False):
-    key = "API coryne"
+def inputs(list_form=False, key="API coryne", attribution="API Coryne"):
     panel = {"PAL": "+", "other well": "-", "@ref": 11}
     original = {
         "General": {"BacDive-ID": 17},
@@ -31,7 +33,7 @@ def inputs(list_form=False):
         "original_ec": {"ordinal": 14, "occurrence_id": "test", "row_sha256": "test", "sign": "+"},
         "panels": [
             {
-                "attributed_panel": "API Coryne",
+                "attributed_panel": attribution,
                 "matched_keys": [key],
                 "instances": [
                     {
@@ -45,7 +47,7 @@ def inputs(list_form=False):
         ],
         "automatic_annotations": [
             {
-                "attributed_panel": "API Coryne",
+                "attributed_panel": attribution,
                 "enzyme_pointer": root + "enzymes/0",
                 "ec": "3.1.3.1",
                 "activity": "+",
@@ -57,9 +59,11 @@ def inputs(list_form=False):
 
 
 @pytest.mark.parametrize("repeated", [False, True])
-def test_keeps_raw_parent_and_every_physical_field(tool, repeated):
-    original, row = inputs(repeated)
-    view, evidence = tool.project(original, row)
+@pytest.mark.parametrize("panel_name", ["coryne", "nh"])
+def test_keeps_raw_parent_and_every_physical_field(tool, repeated, panel_name):
+    kit = tool.PANELS[panel_name]
+    original, row = inputs(repeated, kit.raw_key, kit.attribution)
+    view, evidence = tool.project(original, row, kit)
     assert view["Physiology and metabolism"] == original["Physiology and metabolism"]
     assert [x["owners"] for x in evidence["physical_instances"]] == [[11]] * (2 if repeated else 1)
     assert evidence["raw_panel_container"] == ("list" if repeated else "object")
@@ -123,9 +127,6 @@ def test_full_refuses_a_modified_pilot_before_source_collection(
     tool, tmp_path, monkeypatch, pass_altered_hash
 ):
     # The occurrence/source can agree even when actual graph evidence or credit differs.
-    import json
-    import sys
-
     genuine = {
         "phase": "canary",
         "originals": [{"ordinal": 14}],
@@ -133,7 +134,7 @@ def test_full_refuses_a_modified_pilot_before_source_collection(
         "scientific_credit": 0,
     }
     accepted = tool.digest(json.dumps(genuine).encode())
-    monkeypatch.setattr(tool, "ACCEPTED_CANARY", accepted)
+    monkeypatch.setitem(tool.PANELS, "coryne", replace(tool.CORYNE, accepted_canary=accepted))
     altered = dict(genuine, scientific_credit=1)
     candidate = tmp_path / "pilot.json"
     candidate.write_bytes(json.dumps(altered).encode())
@@ -155,4 +156,25 @@ def test_full_refuses_a_modified_pilot_before_source_collection(
         tool, "select", lambda *a: pytest.fail("cohort input opened before verifying pilot")
     )
     with pytest.raises(ValueError):
+        tool.main()
+
+
+def test_nh_full_refuses_coryne_pilot_before_reading_the_roster(tool, tmp_path, monkeypatch):
+    args = [
+        "replay",
+        "compare",
+        "--panel",
+        "nh",
+        "--phase",
+        "full",
+        "--accepted-canary",
+        str(tmp_path / "pilot.json"),
+        "--canary-sha256",
+        tool.CORYNE.accepted_canary,
+    ]
+    for key in ("kg-code", "kg-data", "roster", "base-kit", "candidate-kit", "out"):
+        args.extend(["--" + key, str(tmp_path / key)])
+    monkeypatch.setattr(sys, "argv", args)
+    monkeypatch.setattr(tool, "checked", lambda *a: pytest.fail("accepted a different kit's pilot"))
+    with pytest.raises(ValueError, match="complete canary"):
         tool.main()
