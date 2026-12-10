@@ -21,10 +21,10 @@ def test_refused_cli_never_borrows_a_resumed_final(variant):
     session = "continuation" if variant == "wrong_session" else "original"
     text = {"replaced_text": "Accepted", "early_message": "Initial message"}.get(variant, "Refused") + "\n"
     if variant == "genuine":
-        continuation.check_refused_cli(body, text.encode(), session)
+        continuation.check_saved_cli_terminal(body, text.encode(), session)
     else:
         with pytest.raises(ValueError):
-            continuation.check_refused_cli(body, text.encode(), session)
+            continuation.check_saved_cli_terminal(body, text.encode(), session)
 
 
 @pytest.mark.parametrize("variant", ["genuine", "swapped", "unrelated_label", "duplicate"])

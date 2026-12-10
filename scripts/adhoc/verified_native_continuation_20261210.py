@@ -54,13 +54,13 @@ def source_projection(reading, inputs, data, number, comparator):
     return target, members
 
 
-def check_refused_cli(events_bytes, saved_final, session):
+def check_saved_cli_terminal(events_bytes, saved_final, session):
     events = [json.loads(line) for line in events_bytes.splitlines()]
     messages = [e["item"]["text"] for e in events if e.get("type") == "item.completed"
                 and e["item"]["type"] == "agent_message"]
     core.require(events[0] == {"type": "thread.started", "thread_id": session}
                  and events[-1]["type"] == "turn.completed" and messages
-                 and saved_final.decode().removesuffix("\n") == messages[-1], "Different refused CLI terminal")
+                 and saved_final.decode().removesuffix("\n") == messages[-1], "Different saved CLI terminal")
 
 
 def check_received_controls(start, controls, number):
@@ -141,7 +141,7 @@ def read_continuation(authority, data, refs, row, inputs, controls, axes, value,
         core.require(original["accepted"] is False and original["evidence_content_inspected"] is False
                      and original["status"] == "BINDING_REFUSED" and original["observed_sha256"] == controls,
                      "Different first-turn refusal")
-    check_refused_cli(data["events.jsonl"], data["NATIVE-FINAL.md"], session)
+    check_saved_cli_terminal(data["events.jsonl"], data["NATIVE-FINAL.md"], session)
     for name in streams:
         sha = refs[name]["sha256"]
         core.require(f"| {name}, {len(data[name])} bytes | {sha} |" in segment
