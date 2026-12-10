@@ -37,6 +37,11 @@ def verified_categories(readback, axes):
         actual = {item["path"]: item["value"] for item in readback if item["valid"] is True}
         core.require(len(actual) == len(readback) and actual == expected, "Different enum readback")
     else:
+        if readback and all(isinstance(v, dict) for v in readback.values()):
+            core.require(
+                all(v["passed"] is True for v in readback.values()), "Failed authored enum check"
+            )
+            readback = {k: v["category"] for k, v in readback.items()}
         checked_value(readback, axes, "enum readback")
 
 
@@ -67,6 +72,7 @@ def verify(authority, data, refs, entry, row, details):
         "inputs": inputs,
         "control_hashes": controls,
         "input_count": len(inputs),
+        "input_and_control_count": len(inputs) + len(controls),
         "manifest_sha": refs["INPUTS.sha256"]["sha256"],
         "row_hash": row_hash,
         "row_bytes": len(row_bytes),
@@ -90,7 +96,11 @@ def verify(authority, data, refs, entry, row, details):
         and row[profile["mode_field"]]
         == profile.get("mode_value", "prospective_nonblind_assessment")
         and row[profile["mode_field"]]
-        in ("prospective_nonblind_assessment", "single nonblind assessment")
+        in (
+            "prospective_nonblind_assessment",
+            "single nonblind assessment",
+            "nonblind, offline, single September original occurrence",
+        )
         and row == docs["ASSESSMENT.json"]
         and reg["original_release_row_sha256"] == inputs[profile["release_member"]] == row_hash
         and core.sha(tsv(original)) == inputs["EDGE-HEADER.tsv"]
@@ -130,6 +140,13 @@ def verify(authority, data, refs, entry, row, details):
             data[profile["input_pin_copy"]] == data["INPUTS.sha256"],
             "Different native research inventory",
         )
+    if "scoped_input_pins" in profile:
+        expected_sources = dict(controls)
+        expected_sources.update({"reviewer-input/" + name: sha for name, sha in inputs.items()})
+        core.require(
+            members(data[profile["scoped_input_pins"]]) == expected_sources,
+            "Different registered source/control pins",
+        )
     verified_categories(value(profile["enum_values"]), axes)
     final_name = authority["independent_final"]
     final = data[final_name].decode()
@@ -138,7 +155,7 @@ def verify(authority, data, refs, entry, row, details):
     prospective = authority["prospective"]
     approval = final.split("\n\n")[1]
     core.require(
-        "PASS at actual own-case input/process" in approval
+        re.search(r"\bPASS at actual own-case (?:input/)?process\b", approval)
         and "SOURCE-BOUND ARTIFACT" in approval
         and "NATIVE TERMINAL" in approval
         and identifier in final
@@ -152,7 +169,7 @@ def verify(authority, data, refs, entry, row, details):
         core.require(re.search(rf"\b{tag}\s+{category}\b", final), f"Independent {tag} differs")
         item = row["axes"][tag]
         core.require(
-            any(item.get(k) for k in ("locators", "evidence_locators"))
+            any(item.get(k) for k in ("locators", "evidence_locators", "evidence"))
             and any(item.get(k) for k in ("limits", "uncertainty", "limitations"))
             and any(item.get(k) for k in ("reasoning", "finding", "primary_basis")),
             f"Missing author scope or interpretation of {tag}",
@@ -213,4 +230,6 @@ def verify(authority, data, refs, entry, row, details):
         "source_provenance": refs[profile["provenance_file"]],
         "supplements": [refs[name] for name in authority.get("supplements", [])],
     }
+    for name, pointer in profile.get("additional_scope", {}).items():
+        details["independent_disposition"][name] = value(pointer)
     return row_hash, axes

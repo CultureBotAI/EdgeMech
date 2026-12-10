@@ -53,3 +53,18 @@ def test_release_projection_keeps_header_order_and_final_empty_field():
     original = {"first": "a", "second": "b", "last": ""}
     assert table.tsv(original) == b"first\tsecond\tlast\n"
     assert table.tsv(original.values()) == b"a\tb\t\n"
+
+
+@pytest.mark.parametrize("change", ["invalid", "label", "missing"])
+def test_keyed_category_witness_preserves_authored_choice_and_pass_state(change):
+    axes = {"claim": "SUPPORTED_AS_STATED", "literature": "PARTIAL"}
+    observed = {k: {"category": v, "passed": True} for k, v in axes.items()}
+    table.verified_categories(observed, axes)
+    if change == "invalid":
+        observed["claim"]["passed"] = False
+    elif change == "label":
+        observed["claim"]["category"] = "INSUFFICIENT_EVIDENCE"
+    else:
+        del observed["literature"]
+    with pytest.raises(ValueError):
+        table.verified_categories(observed, axes)

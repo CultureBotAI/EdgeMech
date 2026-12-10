@@ -1,5 +1,86 @@
 {
   "cases": {
+    "14374707": {
+      "directory": "m5-native-source-wave20-20261210",
+      "required_predecessor": "d396eed019f383764efed75636c35c184752f8bbfed3a5cdd1de797b5aa31c58",
+      "bundle": "1ba9d3cd758cd57d47a4db874de08c047ca4c241c710fa1843240d935c084dbf",
+      "independent_final": "INDEPENDENT-RHEA14374707-FINAL-20-01.md",
+      "prospective": "INDEPENDENT-RHEA14374707-INPUT-CALLER-20-01.md",
+      "caller_record": "INDEPENDENT-RHEA14374707-FINAL-20-01.md",
+      "supplements": [
+        "INDEPENDENT-RHEA14374707-STARTUP-20-01.md"
+      ],
+      "caller": 90583,
+      "exit_tool": "a8b096",
+      "completed": "03:37:31.392Z",
+      "observed_exit": "outer session90583 exit0 through a8b096",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/released_row/fields",
+        "mode_field": "assessment_type",
+        "mode_value": "nonblind, offline, single September original occurrence",
+        "release_member": "release-row.tsv",
+        "provenance_file": "SOURCE-PINS.sha256",
+        "scoped_input_pins": "SOURCE-PINS.sha256",
+        "enum_values": "READBACK.json#/axis_checks",
+        "saved_tables": {
+          "READBACK.json#/saved_artifacts": [
+            "READBACK.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "literal": {
+          "ACCEPTANCE.json#/event": "task_accepted",
+          "COMPLETION.json#/event": "assessment_completed",
+          "COMPLETION.json#/actual_acceptance_record": "ACCEPTANCE.json",
+          "READBACK.json#/result": "passed",
+          "ASSESSMENT.json#/source_pins": "SOURCE-PINS.sha256"
+        },
+        "bind": {
+          "row_hash": [
+            "ASSESSMENT.json#/released_row/sha256",
+            "READBACK.json#/release_row/sha256"
+          ],
+          "row_bytes": [
+            "ASSESSMENT.json#/released_row/bytes",
+            "READBACK.json#/release_row/bytes"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/verified_manifest_entries_at_acceptance",
+            "READBACK.json#/input_manifest_entries_verified"
+          ],
+          "input_and_control_count": [
+            "READBACK.json#/source_pins_reopened_and_verified"
+          ],
+          "manifest_sha": [
+            "ASSESSMENT.json#/input_manifest_sha256",
+            "ACCEPTANCE.json#/manifest_sha256",
+            "READBACK.json#/input_manifest_sha256"
+          ],
+          "fields": [
+            "READBACK.json#/release_row/field_count"
+          ],
+          "empty_fields": [
+            "READBACK.json#/release_row/empty_field_count"
+          ],
+          "assessment_sha": [
+            "COMPLETION.json#/assessment_sha256"
+          ],
+          "enum_sha": [
+            "READBACK.json#/vocabulary_sha256"
+          ],
+          "no_new": [
+            "ASSESSMENT.json#/canonical_writes",
+            "ASSESSMENT.json#/literature_provenance/new_literal_quotations",
+            "COMPLETION.json#/canonical_writes"
+          ]
+        },
+        "additional_scope": {
+          "relation_standards": "ASSESSMENT.json#/relation_semantics",
+          "literature_access": "ASSESSMENT.json#/literature_provenance",
+          "source_chain": "ASSESSMENT.json#/source_chain"
+        }
+      }
+    },
     "160339": {
       "directory": "m5-native-successor-batch-20261210",
       "required_predecessor": "74aa1e08244603bfc62b8f3873fa4f35c6986f10d1057b0ec7878ea69880fefb",
