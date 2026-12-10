@@ -73,12 +73,8 @@ class CompactCompilation(Compilation):
                     if NUMBER.fullmatch(pair[1]) and pair[1].endswith("T"):
                         self.possible[pair[0], pair[1][:-1]].add(number)
 
-    def match_row(self, row, owners, type_info, alias_owners):
-        raw = raw_banks(row["raw_collection_fields"])
+    def candidate_rows(self, row, raw, identity):
         candidates = {r["data_row"] for r in row["compilation_row_candidates"]}
-        if len(row["raw_identity"]) != 1:
-            return "taxon_name_unmatched", None
-        identity, = row["raw_identity"]
         raw_designation = identity["strain_designation"]
         alternatives = [(raw_designation, identity["owner_pointer"] + "/strain designation")] if exact(raw_designation) else [
             (part.strip(), field["pointer"]) for field in row["raw_collection_fields"]
@@ -89,6 +85,15 @@ class CompactCompilation(Compilation):
         for bank, tokens in raw.items():
             for code, _, _ in tokens:
                 candidates.update(self.possible.get((bank, code), ()))
+        return candidates, alternatives
+
+    def compact_identity(self, row, owners, type_info, alias_owners):
+        if len(row["raw_identity"]) != 1:
+            return "taxon_name_unmatched", None
+        identity, = row["raw_identity"]
+        raw_designation = identity["strain_designation"]
+        raw = raw_banks(row["raw_collection_fields"])
+        candidates, alternatives = self.candidate_rows(row, raw, identity)
         if len(candidates) != 1:
             return ("competing_compilation_rows" if candidates else "no_candidate"), None
         number, = candidates
@@ -168,6 +173,18 @@ class CompactCompilation(Compilation):
         type_suffix |= any(a[2] for a in aliases)
         if type_suffix and not (type_info and all(item["value"] == "yes" for item in type_info)):
             return "type_marker_without_positive_raw_type_status", None
+        return "qualified_compact_identity", {
+            "dataset_row": number, "dataset_fields": fields, "collection_witnesses": witnesses,
+            "type_status": type_info, "designation_witnesses": [
+                {"raw_literal": v, "pointer": p, "interpreted_terminal_type_marker": t} for v, p, t in aliases
+            ],
+        }
+
+    def match_row(self, row, owners, type_info, alias_owners):
+        state, witness = self.compact_identity(row, owners, type_info, alias_owners)
+        if witness is None:
+            return state, None
+        fields = witness["dataset_fields"]
         shape = fields["cell shape"]
         shapes = set(row["retained_shape_by_pointer"].values())
         compatible = literal_shape(shape) and {literal_shape(s) for s in shapes} == {literal_shape(shape)}
@@ -176,9 +193,4 @@ class CompactCompilation(Compilation):
         doi = original_doi(fields["article doi"])
         if not doi or doi == COMPILATION:
             return "invalid_or_compiler_doi", None
-        return "qualified_compact_deposit_bibliography", {
-            "dataset_row": number, "dataset_fields": fields, "doi": doi, "collection_witnesses": witnesses,
-            "type_status": type_info, "designation_witnesses": [
-                {"raw_literal": v, "pointer": p, "interpreted_terminal_type_marker": t} for v, p, t in aliases
-            ],
-        }
+        return "qualified_compact_deposit_bibliography", {**witness, "doi": doi}
