@@ -26,3 +26,11 @@ None of these four shared indexes exposed recognized, separately named digest fi
 | Task64 | `7b37c750a9687f2f062b48fd5c2aa1400301f774d6ca17f04d1e6021ac57baa1` | `24f0729a6c256db5eb6c91710e78fe3dab9b08b146bb22375b50b8a33d12aac2` |
 
 The requested pair belongs to Tasks 56 and 58. Its two cases require separate original assessments and independent dispositions. At this inventory cutoff, the pending finite projections and their public readbacks have yielded zero additional admissions.
+
+## Later Task65 records
+
+A later check of the same wave directory found five new Task65 individual terminal filenames. Across all independent-final filenames in the directory, 115 candidate numbers fell in the September ordinal range. Of those, 91 matched the preceding 167 identities, nineteen matched the earlier inventory and the five Task65 numbers accounted for the remainder. This is an inventory of named records in that one directory.
+
+One genuine Task65 identity check produced SHA-256 `31ac22c955c6c686492ce46ef9d24eaaeec48902ac599fb8cdcdbb5cfede22bb`. The five-original check, SHA-256 `3f9e3bf79425b9bc0cffe9f697734de4b01fcd5e126d3b674116d913c54feb17`, preserved the pilot and showed all five eligible and outside the preceding 167, historical 488 and frozen ten. The group is disjoint from the initial nineteen.
+
+The Task65 shared index, SHA-256 `e581a86134832f7dd435445d9b75a62254d24fccb8367817e3f9f086f2d4c334`, has three recognized tables. Its middle table names an original, a generic SHA-256 field and a disposition. The header inventory, SHA-256 `7f49ed0be42815f6f4740c68a9dc8c2b1a549fb0355cfce8d878f1ca4c83ce17`, leaves the role of each digest unresolved. These five preserve the distinction between independent terminal discovery and a verified six-axis census receipt.
