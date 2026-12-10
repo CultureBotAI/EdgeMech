@@ -73,8 +73,20 @@ def library_records(root, keys):
     return as_of, index
 
 
+def matched_holdings(literal, work, library):
+    """Keep one record per host and annotate each matching DOI in this citation."""
+    found = {}
+    for doi in dict.fromkeys((literal, work)):
+        for original in library.get(doi, []):
+            key = original["host"], original["record_sha256"]
+            entry = found.setdefault(key, {**original, "matched_dois": []})
+            entry["matched_dois"].append(doi)
+    return list(found.values())
+
+
 def citation(doi, roles, datasets, med, exceptions, library):
-    row = {"raw_mention_counts": roles[doi], "library": library.get(doi, [])}
+    work = exceptions[doi]["work"] if doi in exceptions else doi
+    row = {"raw_mention_counts": roles[doi], "work_doi": work, "library": matched_holdings(doi, work, library)}
     evidence = set()
     if doi in datasets:
         row.update(group="straininfo_dataset", registration=datasets[doi])
@@ -101,13 +113,16 @@ def citation(doi, roles, datasets, med, exceptions, library):
 def report(dois, inputs, as_of, roles, datasets, med, exceptions, library):
     rows = {doi: citation(doi, roles, datasets, med, exceptions, library) for doi in dois}
     totals = defaultdict(Counter)
-    for row in rows.values():
+    for doi, row in rows.items():
         group = totals[row["group"]]
         group["keys"] += 1
         group["mentions"] += sum(row["raw_mention_counts"].values())
         group["keys_with_text_evidence"] += bool(row["text_evidence"])
-        group["keys_with_verified_local_body"] += any(
-            x["state"] == "verified_local_bytes" and x["kind"] in {"pdf", "fulltext"} for x in row["library"])
+        body_dois = {matched for x in row["library"]
+                     if x["state"] == "verified_local_bytes" and x["kind"] in {"pdf", "fulltext"}
+                     for matched in x["matched_dois"]}
+        group["keys_with_verified_literal_body"] += doi in body_dois
+        group["keys_with_verified_work_body"] += row["work_doi"] in body_dois
     return {"source_sha256": inputs, "host_finished_utc": as_of, "by_group": totals,
             "keys": len(rows), "rows": rows, "new_scientific_assessments": 0}
 
