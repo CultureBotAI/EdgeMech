@@ -116,3 +116,43 @@ def test_whole_row_comparison_rejects_metadata_drift_on_preserved_ec(tool, tmp_p
     edge_path.write_text(original.replace(key, key + "|another-source"))
     with pytest.raises(ValueError, match="Unexpected removed rows"):
         tool.compare(tmp_path, [member])
+
+
+@pytest.mark.parametrize("pass_altered_hash", [True, False])
+def test_full_refuses_a_modified_pilot_before_source_collection(
+    tool, tmp_path, monkeypatch, pass_altered_hash
+):
+    # The occurrence/source can agree even when actual graph evidence or credit differs.
+    import json
+    import sys
+
+    genuine = {
+        "phase": "canary",
+        "originals": [{"ordinal": 14}],
+        "graphs": {"base": 22},
+        "scientific_credit": 0,
+    }
+    accepted = tool.digest(json.dumps(genuine).encode())
+    monkeypatch.setattr(tool, "ACCEPTED_CANARY", accepted)
+    altered = dict(genuine, scientific_credit=1)
+    candidate = tmp_path / "pilot.json"
+    candidate.write_bytes(json.dumps(altered).encode())
+    asserted = tool.digest(candidate.read_bytes()) if pass_altered_hash else accepted
+    args = [
+        "replay",
+        "compare",
+        "--phase",
+        "full",
+        "--accepted-canary",
+        str(candidate),
+        "--canary-sha256",
+        asserted,
+    ]
+    for key in ("kg-code", "kg-data", "roster", "base-kit", "candidate-kit", "out"):
+        args.extend(["--" + key, str(tmp_path / key)])
+    monkeypatch.setattr(sys, "argv", args)
+    monkeypatch.setattr(
+        tool, "select", lambda *a: pytest.fail("cohort input opened before verifying pilot")
+    )
+    with pytest.raises(ValueError):
+        tool.main()

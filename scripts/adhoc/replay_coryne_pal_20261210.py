@@ -21,6 +21,7 @@ import replay_opposing_well_cohort_20261210 as prior  # noqa: E402
 
 require, checked, digest = prior.require, prior.checked, prior.digest
 ROSTER = "021c0d4e7ccb8fe706ffb2e54cc6d14725f570b25fb761d63ad1d1e80297967d"
+ACCEPTED_CANARY = "1594a89bf21de3bb99039886814e70a6492886eaba1636ef26181543237dcc20"
 KIT = "API coryne"
 WELL = "kgmicrobe.assay:API_coryne_PAL"
 BASE = "0f849cc4be5f8a18154794203ab53f068ae6ec8c1ec8b5e7624a226ab589b64e"
@@ -260,12 +261,11 @@ def main():
         return native(args)
     pilot = None
     if args.phase == "full":
-        require(args.accepted_canary and args.canary_sha256, "Provide accepted canary and pin")
-        pilot = json.loads(checked(args.accepted_canary, args.canary_sha256))
         require(
-            pilot["phase"] == "canary" and len(pilot["originals"]) == 1,
-            "Expected one real original",
+            args.accepted_canary and args.canary_sha256 == ACCEPTED_CANARY,
+            "Provide the independently accepted complete canary and its pin",
         )
+        pilot = json.loads(checked(args.accepted_canary, ACCEPTED_CANARY))
     selected = select(args.roster, args.kg_data / "data/raw/bacdive_strains.json", args.phase)
     records, witnesses = map(list, zip(*selected, strict=True))
     serialized = prior.encoded(records)
