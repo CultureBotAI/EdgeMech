@@ -90,7 +90,7 @@ def field(row, token):
     return matches[0]
 
 
-def read_scope(ordinal, data, digests, final, index):
+def read_scope(ordinal, digests, index):
     profile = PROFILES[ordinal]
     rows = list(index_rows(index, ordinal))
     disposition = [row for row in rows if any("artifact" in k for k in row)]

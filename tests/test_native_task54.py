@@ -24,7 +24,7 @@ def records(number):
 @pytest.mark.parametrize("number", list(reader.PROFILES))
 def test_each_original_retains_finite_scope(number):
     final, index = records(number)
-    scope, extra = reader.read_scope(number, {}, {}, final, index)
+    scope, extra = reader.read_scope(number, {}, index)
     assert scope["native_task_complete_utc"].endswith(reader.PROFILES[number].clock)
     assert scope["process_status"] == ("HOLD" if number == 5845507 else "PASS")
     assert scope["scope_level"] == "UNRESOLVED" and scope["source_status"] == "UNKNOWN"
@@ -41,17 +41,17 @@ def test_wrong_ordinal_process_or_named_clock_cannot_certify_original(before, af
     final, index = records(5845507)
     assert before in index
     with pytest.raises(ValueError):
-        reader.read_scope(5845507, {}, {}, final, index.replace(before, after))
+        reader.read_scope(5845507, {}, index.replace(before, after))
 
 
 def test_operator_page_access_without_finite_assessor_depth_never_promotes_reading():
     original = 5851390
     final, index = records(original)
     misleading = {"operator_pages_read": 17, "source_extent": "FULL_ARTICLE"}
-    result, _ = reader.read_scope(original, misleading, {}, final, index)
+    result, _ = reader.read_scope(original, misleading, index)
     assert result["source_extent"] == "UNKNOWN"
     clean_index = index.split(b"An operator opened")[0]
-    assert reader.read_scope(original, {}, {}, b"author says TARGETED_PAGES", clean_index)[0] == result
+    assert reader.read_scope(original, {}, clean_index)[0] == result
 
 
 def test_losing_an_affirmative_finite_assessor_field_returns_unknown():
@@ -60,7 +60,7 @@ def test_losing_an_affirmative_finite_assessor_field_returns_unknown():
     profiled = regular.replace(b"| Process |", b"| Process | Assessor reading depth |")
     profiled = profiled.replace(b"|---|---|---|---|---|", b"|---|---|---|---|---|---|")
     profiled = profiled.replace(b" | PASS | PASS |", b" | PASS | PASS | TARGETED_PAGES |")
-    assert reader.read_scope(original, {}, {}, final, profiled)[0]["source_extent"] == "TARGETED_PAGES"
+    assert reader.read_scope(original, {}, profiled)[0]["source_extent"] == "TARGETED_PAGES"
     renamed = profiled.replace(b"Assessor reading depth", b"Operator reading depth")
-    assert reader.read_scope(original, {}, {}, final, renamed)[0]["source_extent"] == "UNKNOWN"
-    assert reader.read_scope(original, {}, {}, final, regular)[0]["source_extent"] == "UNKNOWN"
+    assert reader.read_scope(original, {}, renamed)[0]["source_extent"] == "UNKNOWN"
+    assert reader.read_scope(original, {}, regular)[0]["source_extent"] == "UNKNOWN"

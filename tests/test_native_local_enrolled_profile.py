@@ -28,8 +28,9 @@ def native(tmp_path):
     for path, data in zip(paths, blobs, strict=True):
         (tmp_path / path).write_bytes(data)
     (tmp_path / index).write_bytes(b"wave closure")
-    def scope(n, values, digests, final, closure):
-        assert n == ordinal and final == blobs[-1] and closure == b"wave closure"
+    def scope(n, digests, closure):
+        assert n == ordinal and digests[paths[-1].name] == core.sha(blobs[-1]) and closure == b"wave closure"
+        assert all(isinstance(digest, str) and len(digest) == 64 for digest in digests.values())
         return {"artifact_status": "PASS", "process_status": "LIMITED", "source_status": "HOLD",
                 "outer_status": "EXIT_0", "scope_level": "UNRESOLVED", "source_extent": "UNKNOWN",
                 "native_task_complete_utc": "2026-12-10T12:00:00Z"}, 0
