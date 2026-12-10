@@ -1,0 +1,151 @@
+{
+  "bacdive_typed_doi_gzip_sha256": "82fadd10ca92289a5253388bc1f272c553f79f285f2bef344f79115d513237f0",
+  "bacdive_typed_doi_keys": 84671,
+  "canary": {
+    "counts": {
+      "distinct_ids_by_identifier": {
+        "doi": 1
+      },
+      "distinct_publication_ids": 1,
+      "distinct_taxa_by_identifier": {
+        "doi": 1,
+        "pmid": 0
+      },
+      "distinct_taxon_ids": 1,
+      "distinct_taxon_publication_pairs": 1,
+      "doi_ids_also_in_bacdive": 1,
+      "duplicate_pair_occurrences": 0,
+      "normalized_doi_keys_also_in_bacdive": 1,
+      "occurrences": 1,
+      "occurrences_by_identifier": {
+        "doi": 1
+      },
+      "occurrences_by_relation": {
+        "skos:closeMatch": 1
+      },
+      "occurrences_with_doi_also_in_bacdive": 1,
+      "publication_category_profiles": {
+        "biolink:Publication": 1
+      },
+      "taxa_with_doi_also_in_bacdive": 1,
+      "taxon_category_profiles": {
+        "biolink:OrganismTaxon": 1
+      }
+    },
+    "occurrence_id": "urn:kg-microbe:occurrence:v1:db9fe471d4a444d0e8f40157185cd12f7f2c9da1c239e2b655cd78cce5c76d49",
+    "ordinal": 16836062,
+    "row_sha256": "32f5c1f7fad5b99a8bd90469af240a575d29930a888c157fbdc09bd32d2d3bf2"
+  },
+  "edge_member_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "eligible": {
+    "distinct_ids_by_identifier": {
+      "doi": 19230,
+      "pmid": 17303
+    },
+    "distinct_publication_ids": 36533,
+    "distinct_taxa_by_identifier": {
+      "doi": 34301,
+      "pmid": 29888
+    },
+    "distinct_taxon_ids": 34301,
+    "distinct_taxon_publication_pairs": 95530,
+    "doi_ids_also_in_bacdive": 13503,
+    "duplicate_pair_occurrences": 0,
+    "normalized_doi_keys_also_in_bacdive": 13503,
+    "occurrences": 95530,
+    "occurrences_by_identifier": {
+      "doi": 65642,
+      "pmid": 29888
+    },
+    "occurrences_by_relation": {
+      "skos:closeMatch": 95530
+    },
+    "occurrences_with_doi_also_in_bacdive": 19954,
+    "publication_category_profiles": {
+      "biolink:Publication": 95530
+    },
+    "taxa_with_doi_also_in_bacdive": 19954,
+    "taxon_category_profiles": {
+      "biolink:OrganismTaxon": 95530
+    }
+  },
+  "eligible_outside_previous_18": {
+    "distinct_ids_by_identifier": {
+      "doi": 19229,
+      "pmid": 17302
+    },
+    "distinct_publication_ids": 36531,
+    "distinct_taxa_by_identifier": {
+      "doi": 34301,
+      "pmid": 29879
+    },
+    "distinct_taxon_ids": 34301,
+    "distinct_taxon_publication_pairs": 95512,
+    "doi_ids_also_in_bacdive": 13502,
+    "duplicate_pair_occurrences": 0,
+    "normalized_doi_keys_also_in_bacdive": 13502,
+    "occurrences": 95512,
+    "occurrences_by_identifier": {
+      "doi": 65633,
+      "pmid": 29879
+    },
+    "occurrences_by_relation": {
+      "skos:closeMatch": 95512
+    },
+    "occurrences_with_doi_also_in_bacdive": 19945,
+    "publication_category_profiles": {
+      "biolink:Publication": 95512
+    },
+    "taxa_with_doi_also_in_bacdive": 19945,
+    "taxon_category_profiles": {
+      "biolink:OrganismTaxon": 95512
+    }
+  },
+  "eligible_previous_18": {
+    "distinct_ids_by_identifier": {
+      "doi": 1,
+      "pmid": 1
+    },
+    "distinct_publication_ids": 2,
+    "distinct_taxa_by_identifier": {
+      "doi": 9,
+      "pmid": 9
+    },
+    "distinct_taxon_ids": 9,
+    "distinct_taxon_publication_pairs": 18,
+    "doi_ids_also_in_bacdive": 1,
+    "duplicate_pair_occurrences": 0,
+    "normalized_doi_keys_also_in_bacdive": 1,
+    "occurrences": 18,
+    "occurrences_by_identifier": {
+      "doi": 9,
+      "pmid": 9
+    },
+    "occurrences_by_relation": {
+      "skos:closeMatch": 18
+    },
+    "occurrences_with_doi_also_in_bacdive": 9,
+    "publication_category_profiles": {
+      "biolink:Publication": 18
+    },
+    "taxa_with_doi_also_in_bacdive": 9,
+    "taxon_category_profiles": {
+      "biolink:OrganismTaxon": 18
+    }
+  },
+  "excluded_ontology_taxon_to_publication": 0,
+  "forward_endpoint_category_pairs_before_filter": {
+    "[\"biolink:OrganismTaxon\",\"biolink:Publication\"]": 95530
+  },
+  "node_member_sha256": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5",
+  "phase": "full",
+  "physical_outside_selected_endpoint_categories": 0,
+  "physical_taxon_to_publication": 95530,
+  "physical_with_doi_or_pmid_object": 95530,
+  "previous_18_sha256": "4f647ab1fac288072cfef41a1f3d79bc71dfda8a4bb8b2fda19e4dd28948d345",
+  "production_credit": 0,
+  "reverse_eligible_publication_to_taxon_close_match": 0,
+  "scientific_review_credit": 0,
+  "scope_manifest_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+  "scope_verification_sha256": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028"
+}
