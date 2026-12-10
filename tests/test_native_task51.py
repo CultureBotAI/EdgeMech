@@ -43,11 +43,15 @@ def test_short_role_table_binds_narrow_document_reads_and_preserves_one_failed_c
     commands += [{"command": "cmp first second", "exit_code": 1}]
     lines = [""] * 49
     lines[2] = "Scoped PASS for bounded artifact and source read."
-    lines[4] = f"{s} session task_complete01:34:56.789Z"
+    lines[4] = f"{s} session task_complete 01:34:56.789Z"
     lines[39:49] = [f"{name} {pins[name]['sha256']}" for name in names]
     def run(lines, commands):
         return checked_bounded_observer("\n".join(lines), pins, "session", commands, inspection, inputs)
     assert run(lines, commands) == "2026-12-10T01:34:56.789Z"
+    duplicate = list(lines)
+    duplicate[5] = "task_complete 01:34:56.790Z"
+    with pytest.raises(ValueError, match="independent native terminal"):
+        run(duplicate, commands)
     with pytest.raises(ValueError, match="inventory"):
         run(lines, commands[:-1])
     with pytest.raises(ValueError, match="page-selective"):

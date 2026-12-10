@@ -64,7 +64,8 @@ def checked_bounded_observer(text, pins, session, commands, inspection, inputs):
     page_reads = [c for c in commands if c["exit_code"] == 0 and name in c["command"]
                   and re.search(r"\bpdftotext\s+[^;\n]{0,180}(?:-f\s+\d+|-l\s+\d+)", c["command"])]
     checked_value(len(page_reads), 9, "page-selective reads of the registered document")
-    return "2026-12-10T" + singleton(r"task_complete(\d\d:\d\d:\d\d\.\d+Z)", text, "independent native terminal")
+    return "2026-12-10T" + singleton(r"\btask_complete[ \t]*(\d\d:\d\d:\d\d\.\d+Z)", text,
+                                     "independent native terminal")
 
 
 def verify_native_local(campaign_root, ordinal, locator=None):
