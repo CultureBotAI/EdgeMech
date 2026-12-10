@@ -97,3 +97,25 @@ def test_member_typo_is_scoped_to_its_exact_enrolled_value():
         verify_member_cell({"edge_member_sha256": typo[:-1]}, discrepancy)
     with pytest.raises(ValueError):
         verify_member_cell(receipt, dict(discrepancy, verified=typo))
+
+
+@pytest.mark.parametrize("change", ["read_before_hash", "false_line", "save_after_reopen", "another_first"])
+def test_native_input_order_requires_completed_acceptance(change):
+    from verified_native_structured_observer_20261210 import check_access_order
+
+    ids = ["save", "reopen", "hash", "read", "read2"]
+    indexed = {(name, phase): (i * 3 + offset, {"command": name, "exit_code": 0})
+               for i, name in enumerate(ids) for offset, phase in ((1, "item.started"), (2, "item.completed"))}
+    observed = {name: {"event_line": indexed[name, "item.completed"][0]} for name in ids[-2:]}
+    acceptance = {"save_item": "save", "reopen_item": "reopen", "hash_item": "hash", "first_scientific_item": "read"}
+    check_access_order(indexed, observed, acceptance, observed.keys())
+    if change == "read_before_hash":
+        indexed["read", "item.started"] = (6, indexed["read", "item.started"][1])
+    elif change == "false_line":
+        observed["read"]["event_line"] += 1
+    elif change == "save_after_reopen":
+        acceptance.update(save_item="reopen", reopen_item="save")
+    else:
+        acceptance["first_scientific_item"] = "read2"
+    with pytest.raises(ValueError):
+        check_access_order(indexed, observed, acceptance, observed.keys())

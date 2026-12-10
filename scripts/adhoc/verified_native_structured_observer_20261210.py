@@ -35,15 +35,49 @@ def verify_reads(start, inputs):
                  and len({r["item_id"] for r in reads}) == len(inputs), "Incomplete observed reads")
 
 
-def verify_captured_files(start, inputs, events, case):
-    completed = [obj["item"] for obj in map(json.loads, events.splitlines())
-                 if obj["type"] == "item.completed" and obj["item"]["type"] == "command_execution"]
+def command_events(events):
+    indexed = {}
+    for line, obj in enumerate(map(json.loads, events.splitlines()), 1):
+        if obj["type"] in ("item.started", "item.completed") and obj["item"]["type"] == "command_execution":
+            item = obj["item"]
+            key = (item["id"], obj["type"])
+            core.require(key not in indexed, "Duplicate command event")
+            indexed[key] = (line, item)
+    return indexed
+
+
+def check_access_order(indexed, observations, acceptance, read_ids):
+    positions = []
+    for role in ("save_item", "reopen_item", "hash_item"):
+        item_id = acceptance[role]
+        begin, start = indexed[item_id, "item.started"]
+        finish, item = indexed[item_id, "item.completed"]
+        core.require(start["command"] == item["command"] and item["exit_code"] == 0, "Unsuccessful acceptance operation")
+        positions.extend([begin, finish])
+    core.require(positions == sorted(set(positions)), "Wrong acceptance operation order")
+    for item_id in read_ids:
+        begin = indexed[item_id, "item.started"][0]
+        finish = indexed[item_id, "item.completed"][0]
+        core.require(positions[-1] < begin < finish and observations[item_id]["event_line"] == finish,
+                     "Input command outside observed post-acceptance boundary")
+    first = min(read_ids, key=lambda item_id: indexed[item_id, "item.started"][0])
+    checked_value(first, acceptance["first_scientific_item"], "first observed scientific read")
+
+
+def verify_captured_files(start, inputs, events, case, acceptance):
+    indexed = command_events(events)
     observed = {r["item_id"]: r for r in start["order"]["input_read_records"]}
+    check_access_order(indexed, observed, acceptance, observed.keys())
+    path = "case-" + str(case) + "/reviewer-output-" + str(case) + "-01/ACCEPTANCE.json"
+    save, reopen, hashed = [indexed[acceptance[k], "item.completed"][1] for k in ("save_item", "reopen_item", "hash_item")]
+    core.require("set -C\ncat > '" in save["command"] and path + "' <<'JSON'" in save["command"]
+                 and path + "'" in reopen["command"] and "jq -e " in reopen["command"]
+                 and reopen["aggregated_output"].splitlines() == ["true", acceptance["reopened_utc"]]
+                 and "shasum -a 256 " in hashed["command"] and path + "'" in hashed["command"]
+                 and hashed["aggregated_output"].split()[0] == acceptance["sha256"], "Different acceptance operations")
     names = []
-    for item in completed:
-        if item["id"] not in observed:
-            continue
-        read = observed[item["id"]]
+    for item_id, read in observed.items():
+        item = indexed[item_id, "item.completed"][1]
         shell, option, source = shlex.split(item["command"])
         command, path = shlex.split(source)
         parts = Path(path).parts
@@ -124,7 +158,39 @@ def verify_observers(cfg, refs, prep, start, final, number):
                   (start["session"]["id"], start["context"]["turn_id"]), "enrolled session and turn")
 
 
-def verify(cfg, data, refs, entry, row, details):
+def verify_addendum(cfg, docs, refs, entry, digest, final_clock):
+    correction, independent = docs["correction"], docs["independent"]
+    mismatch = cfg["authored_member_discrepancy"]
+    enrolled = cfg["metadata_addendum"]
+    for record in (correction, independent):
+        checked_projection(record, {"frozen_assessment_sha256": refs["ASSESSMENT.json"]["sha256"],
+                           "pointer": mismatch["field"], "preserved_original_value": mismatch["authored"],
+                           "preserved_original_length": len(mismatch["authored"])}, "preserved source metadata")
+        checked_projection(record["authority"], {"sha256": core.MANIFEST, "member": "merged-kg_edges.tsv"},
+                           "authority for replacement")
+        checked_projection(record["preservation"], {"ratings_changed": False, "case_count_delta": 0, "rerun": False,
+                           "scientific_approval": False, "canonical_save": False, "calibration_credit": 0,
+                           "production_credit": 0}, "metadata-only scope")
+    checked_projection(correction, {"corrected_metadata_value": core.MEMBER_SHA, "corrected_value_length": 64},
+                       "operator metadata correction")
+    checked_projection(independent, {"disposition": "ACCEPTED_ADDITIVE_METADATA_CORRECTION_ONLY",
+                       "reviewer": cfg["reviewer"], "correction_sha256": enrolled["correction"]["sha256"],
+                       "prior_final_review_sha256": refs[cfg["final"]]["sha256"], "corrected_value": core.MEMBER_SHA,
+                       "corrected_length": 64}, "independently accepted correction")
+    for source in (correction["unchanged_original"], independent["identity"]):
+        checked_projection(source, {"ordinal": entry["ordinal"], "occurrence_id": entry["occurrence_id"],
+                           "row_sha256": digest}, "unchanged original")
+    checked_value((correction["unchanged_original"]["comparison_only"], independent["identity"]["comparison_only_unassigned"]),
+                  (cfg["comparison"], cfg["comparison"]), "unchanged comparison-only scope")
+    checked_value(Path(independent["correction_path"]).name, Path(enrolled["correction"]["path"]).name, "correction file")
+    core.require(not correction["preservation"]["frozen_files_modified"] and not independent["preservation"]["frozen_files_changed"]
+                 and datetime.fromisoformat(final_clock) < datetime.fromisoformat(correction["measured_utc"])
+                 < datetime.fromisoformat(independent["measured_utc"]), "Incorrect additive provenance")
+    return {**enrolled, "operator_measured_utc": correction["measured_utc"], "independent_measured_utc": independent["measured_utc"],
+            "disposition": independent["disposition"], "scope": independent["limits"], "case_count_delta": 0}
+
+
+def verify(cfg, data, refs, entry, row, details, addendum):
     n, identifier = core.identify(entry)
     register, task = f"REGISTRATION-{n}-01.json", f"TASK-{n}-01.md"
     reg, accept, rb, end, prep, start, final = [json.loads(data[k]) for k in
@@ -167,7 +233,7 @@ def verify(cfg, data, refs, entry, row, details):
                   "directory_names_equal_manifest_including_hidden": True, "regular_nonsymlink_controls": 3}, "allowlist")
     checked_value(start["acceptance"]["data"], accept, "acceptance observed at startup")
     verify_reads(start, inputs)
-    verify_captured_files(start, inputs, data["events.jsonl"], n)
+    verify_captured_files(start, inputs, data["events.jsonl"], n, final["acceptance"])
     discrepancy = cfg.get("authored_member_discrepancy")
     verify_endpoints(data, inputs, row, cmp_n, discrepancy)
     checked_projection(rb, {"status": "verified", "assessed_occurrences": 1, "comparison_only_ordinal": cmp_n,
@@ -222,5 +288,6 @@ def verify(cfg, data, refs, entry, row, details):
         "independent_access": final["actual_reading"], "source_fidelity": row["axes"]["source_fidelity"],
         "relation_basis": row["axes"]["relation"], "process_qualification": final["interpretation_limits"],
         "diagnostics": final["diagnostics"], "literature": row["axes"]["literature"],
-        "authored_member_discrepancy": discrepancy}
+        "authored_member_discrepancy": discrepancy,
+        "separate_metadata_correction": verify_addendum(cfg, addendum, refs, entry, digest, final["measured_utc"])}
     return digest, axes

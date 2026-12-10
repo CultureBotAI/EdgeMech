@@ -6,6 +6,16 @@
       "bundle": "3287a339d91de83e245de63bd782fda57c1de99f9435609d0673f3a9339bcfdd",
       "structured_comparison": {
         "comparison": 6659729,
+        "metadata_addendum": {
+          "correction": {
+            "path": "m5-native-task38-39-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/coordinator-publication-20261206-01/task39-issue618-additive-correction-01/CORRECTION-01.json",
+            "sha256": "d900409e901342a02df088afca3d122184202a9360da80680afdcf6d00b2985b"
+          },
+          "independent": {
+            "path": "m5-native-task38-39-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-neutral-source-read-independent-review-20261209-194-01/task39-nonblind6659728/TASK39-ISSUE618-METADATA-CORRECTION-READBACK-04.json",
+            "sha256": "fadca95a89c71082e571cb9ee510ab4bfc918218a4078aa149d3414227dd8db2"
+          }
+        },
         "authored_member_discrepancy": {
           "issue": 622,
           "field": "/release/edge_member_sha256",

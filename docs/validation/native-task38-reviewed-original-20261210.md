@@ -31,6 +31,8 @@ printf '%s  %s\n' 6320acb267f9dbd94b56eb5a7e021c9c01ea910cb3e558adbe248293a0a4ab
 python scripts/adhoc/append_nonblind_assessments_20261209.py \
   --root "$EVIDENCE" --release "$RELEASE" --manifest "$MANIFESTS/49-task39.json" \
   --manifest-sha256 9784dccfc137219f0cb79ca58a391a806dda6784a66afd3ebd1f4e07ab90d8d5 \
-  --previous-sha256 5afac1698f1c6b21fe7cea55f2fab813c10d3ceed633e0ae1187ecf0be6935dc --out "$OUT/full-two.json"
-printf '%s  %s\n' c6c7f7a7496fb9b8a3c71556c73c9158f8e01fef6a6baa07575783398d934879 "$OUT/full-two.json" | shasum -a 256 -c -
+  --previous-sha256 5afac1698f1c6b21fe7cea55f2fab813c10d3ceed633e0ae1187ecf0be6935dc --out "$OUT/full-two-corrected.json"
+printf '%s  %s\n' 955df29af34740f1f96de25baaaa4d387acfd97829f295b15efb8ea622f679cb "$OUT/full-two-corrected.json" | shasum -a 256 -c -
 ```
+
+The original two-case report at `ed4b550` has SHA-256 `c6c7f7a7496fb9b8a3c71556c73c9158f8e01fef6a6baa07575783398d934879`. An operator saved a separate member correction at 07:44:34 UTC, after the original final review. The independent reviewer measured its readback at 07:45:17.377027 UTC. The updated file adds only the correction references and disposition. All original scientific versions, categories and counts match the earlier report. The replay also checks the exact CLI lines for all 27 named reads against their independent observation and requires each to start after the acceptance was saved, reopened and hashed. [Independent ordering finding](https://github.com/CultureBotAI/EdgeMech/issues/623)

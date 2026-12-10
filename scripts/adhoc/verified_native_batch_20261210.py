@@ -248,7 +248,9 @@ def verify(root, entry, row, read, details):
     if "structured_comparison" in authority:
         from verified_native_structured_observer_20261210 import verify as verify_structured
 
-        return verify_structured(authority["structured_comparison"], data, refs, entry, row, details)
+        profile = authority["structured_comparison"]
+        addendum = {role: json.loads(read(root, ref)) for role, ref in profile["metadata_addendum"].items()}
+        return verify_structured(profile, data, refs, entry, row, details, addendum)
     if "comparison_review" in authority:
         from verified_native_comparison_review_20261210 import verify as verify_comparison
 
