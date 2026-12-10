@@ -7,10 +7,12 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import tarfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import yaml
 from compare_lpsn_publication_mentions_20261210 import MENTIONS, OLD, publish
 from count_lpsn_publication_matches_20261210 import KEYS, PILOT, read, scheme
 
@@ -18,6 +20,67 @@ ROSTER = "36444c3bef43a98bd5984469917598aafc6ec8e6fa23e2b39834d6182adadaaf"
 EDGES = "merged-kg_edges.tsv"
 NODES = "merged-kg_nodes.tsv"
 MANIFEST = "manifest.json"
+COMPLETE_INVENTORY = Path(__file__).resolve().parents[2] / "docs/reviews/lpsn-known-complete-snapshots-20261210.json"
+# Both archived standard merge.yaml revisions declare these sources (SHA-256 926c238e…d1d2).
+STANDARD_SOURCES = frozenset(("bacdive bactotraits chebi ec envo foodon go gold gtdb lpsn lpsn_api "
+                              "madin_etal mediadive metatraits metatraits_gtdb metpo microbedecoder ncbitaxon "
+                              "ontologies_stubs pato prego rhea_mappings uberon upa").split())
+
+
+def complete_source_profile(provenance, config_bytes):
+    merge = provenance["merge_config"]
+    if hashlib.sha256(config_bytes).hexdigest() != merge["sha256"]:
+        raise ValueError("Supplied merge configuration differs from the embedded manifest")
+    configured = yaml.safe_load(config_bytes)["merged_graph"]["source"]
+    if not isinstance(configured, dict) or not all(isinstance(name, str) for name in configured):
+        raise ValueError("Expected named input sources in the merge configuration")
+    markers = provenance["configured_source_markers"]
+    def has_fingerprint(name):
+        marker = markers.get(name)
+        if not isinstance(marker, str):
+            return False
+        fields = {k for token in marker.split() for k, sep, v in [token.partition("=")]
+                  if sep and re.fullmatch(r"[0-9a-f]{20,64}", v)}
+        return {"code", "shared", "data", "upstream", "schema"} <= fields
+    missing = sorted(STANDARD_SOURCES.difference(configured))
+    unfingerprinted = sorted(name for name in configured if not has_fingerprint(name))
+    finalization = provenance.get("source_finalization", {})
+    finalized = finalization.get("required") is True and finalization.get("diagnostic_opt_out") is False
+    return {"config_sha256": merge["sha256"], "config_name": merge["name"], "declared_sources": sorted(configured),
+            "source_count": len(configured),
+            "missing_standard_sources": missing, "sources_without_verified_marker": unfingerprinted,
+            "finalization_required_without_opt_out": finalized,
+            "configuration_and_markers_match": merge["name"] == "merge.yaml" and finalized and not missing and not unfingerprinted}
+
+
+def qualify_build(release, scope_path, scope_sha, evidence_path):
+    """Bind separately reviewed execution scope to these bytes. Manifest markers alone describe configured inputs."""
+    profile = release["source_profile"]
+    if any(x is not None for x in (scope_path, scope_sha, evidence_path)):
+        if not all((scope_path, scope_sha, evidence_path)):
+            raise ValueError("Supply build-scope file, its independent digest, and its supporting upstream evidence together")
+        scope = json.loads(read(scope_path, scope_sha))
+        expected = {"format": "edgemech-reviewed-kg-build-scope/v1", "archive_sha256": release["archive_sha256"],
+                    "manifest_sha256": release["manifest_sha256"], "merge_config_sha256": profile["config_sha256"]}
+        if any(scope.get(key) != value for key, value in expected.items()):
+            raise ValueError("Reviewed build-scope receipt belongs to a different format or release")
+        if not read(evidence_path, scope["upstream_evidence_sha256"]):
+            raise ValueError("Expected nonempty upstream build evidence")
+        participating = scope["actual_participating_sources"]
+        if (not isinstance(participating, list) or not all(isinstance(s, str) for s in participating)
+                or len(set(participating)) != len(participating)):
+            raise ValueError("Expected an explicit unique list of observed participating sources")
+        confirmed = (scope.get("reviewed_execution_scope") == "all_configured_sources"
+                     and sorted(participating) == profile["declared_sources"])
+        basis = {"basis": "caller_supplied_reviewed_execution", "build_scope_sha256": scope_sha,
+                 "upstream_evidence_sha256": scope["upstream_evidence_sha256"], "all_sources_confirmed": confirmed}
+    else:
+        inventory = COMPLETE_INVENTORY.read_bytes()
+        confirmed = json.loads(inventory).get(release["archive_sha256"]) == release["manifest_sha256"]
+        basis = {"basis": "registered_complete_snapshot" if confirmed else "no_independent_scope",
+                 "registry_sha256": hashlib.sha256(inventory).hexdigest(), "all_sources_confirmed": confirmed}
+    profile["build_scope"] = basis
+    profile["qualified"] = confirmed and profile["configuration_and_markers_match"]
 
 
 class DigestReader:
@@ -92,7 +155,7 @@ def edge_member(stream, originals):
     return {"bytes": size, "rows": count, "sha256": digest.hexdigest()}, matches
 
 
-def archive_projection(path, archive_sha, manifest_sha, originals):
+def archive_projection(path, archive_sha, manifest_sha, originals, config_bytes):
     measured, matches, manifest = {}, {}, None
     with path.open("rb") as source:
         reader = DigestReader(source)
@@ -125,11 +188,10 @@ def archive_projection(path, archive_sha, manifest_sha, originals):
         if (type(declared.get("bytes")) is not int or type(declared.get("rows")) is not int or actual != declared):
             raise ValueError("Measured complete member differs from embedded manifest")
     provenance = manifest["provenance"]
-    marker = provenance["configured_source_markers"].get("lpsn_api")
-    if not isinstance(marker, str) or not marker.startswith("code=") or not marker.split()[0][5:]:
-        raise ValueError("Release lacks a configured LPSN API source marker")
     release = {"archive_sha256": archive_sha, "manifest_sha256": manifest_sha, "members": measured,
-               "generated_at": provenance["generated_at"], "commit": provenance["commit"], "lpsn_api_marker": marker}
+               "generated_at": provenance["generated_at"], "commit": provenance["commit"],
+               "lpsn_api_marker": provenance["configured_source_markers"].get("lpsn_api"),
+               "source_profile": complete_source_profile(provenance, config_bytes)}
     return release, matches
 
 
@@ -143,17 +205,24 @@ def report(originals, release, matches, phase):
         joint[h, c] += 1
         state = ("both" if c else "historical_only") if h else ("corrected_only" if c else "missing_both")
         by_identifier[scheme(row["publication"])][state] += 1
-        records.append({**row, "state": state, "historical": h, "corrected": c, "other": counts["other"], "witnesses": hits})
+        residual = sum(r["role"] != "historical" and r["predicate"] == OLD[0]
+                       and r["primary_knowledge_source"] == OLD[2] for r in hits)
+        records.append({**row, "state": state, "historical": h, "corrected": c, "other": counts["other"],
+                        "noncanonical_lpsn_close_matches": residual, "witnesses": hits})
     states = ("historical_only", "corrected_only", "both", "missing_both")
     counts = Counter(r["state"] for r in records)
+    residual = sum(r["noncanonical_lpsn_close_matches"] for r in records)
+    replaced = bool(records) and joint[0, 1] == len(records) and residual == 0
     summary = {"originals": len(records), "by_state": {s: counts[s] for s in states},
                "by_identifier": {k: {s: v[s] for s in states} for k, v in by_identifier.items()},
                "multiplicities": [{"historical_rows": h, "corrected_rows": c, "pairs": n}
                                   for (h, c), n in sorted(joint.items())],
                "historical_rows": sum(r["historical"] for r in records), "corrected_rows": sum(r["corrected"] for r in records),
                "other_endpoint_rows": sum(r["other"] for r in records),
+               "noncanonical_lpsn_close_match_rows": residual,
                "exactly_one_corrected_without_historical": joint[0, 1],
-               "all_selected_pairs_exactly_replaced": bool(records) and joint[0, 1] == len(records)}
+               "all_selected_pairs_exactly_replaced": replaced,
+               "complete_release_accepted": phase == "full" and release["source_profile"]["qualified"] and replaced}
     return {"phase": phase, "september_roster_sha256": ROSTER, "release": release, "originals": records,
             "summary": summary, "scientific_credits": 0, "production_credits": 0}
 
@@ -172,7 +241,9 @@ def run(args):
             raise ValueError("Pilot phase or archive differs before scan")
     else:
         rows = pilot
-    release, matches = archive_projection(args.archive, args.archive_sha256, args.manifest_sha256, rows)
+    release, matches = archive_projection(args.archive, args.archive_sha256, args.manifest_sha256, rows,
+                                          args.merge_config.read_bytes())
+    qualify_build(release, args.build_scope, args.build_scope_sha256, args.build_scope_evidence)
     if saved is not None and saved != report(pilot, release, matches, "one"):
         raise ValueError("Entire pilot differs on complete replay")
     result = report(rows, release, matches, args.phase)
@@ -180,18 +251,21 @@ def run(args):
         result["canary_sha256"] = args.canary_sha256
     checksum = publish(args.out, result)
     print(json.dumps({"out_sha256": checksum, **result["summary"]}, sort_keys=True))
-    return 1 if args.require_corrected and not result["summary"]["all_selected_pairs_exactly_replaced"] else 0
+    return 1 if args.require_corrected and not result["summary"]["complete_release_accepted"] else 0
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ("roster", "archive", "out"):
+    for name in ("roster", "archive", "merge-config", "out"):
         p.add_argument("--" + name, type=Path, required=True)
     for name in ("archive-sha256", "manifest-sha256"):
         p.add_argument("--" + name, required=True)
     p.add_argument("--phase", choices=("one", "full"), required=True)
     p.add_argument("--canary", type=Path)
     p.add_argument("--canary-sha256")
+    p.add_argument("--build-scope", type=Path)
+    p.add_argument("--build-scope-sha256")
+    p.add_argument("--build-scope-evidence", type=Path)
     p.add_argument("--require-corrected", action="store_true", help="Return nonzero unless all original pairs have one corrected row and zero historical rows")
     args = p.parse_args()
     if args.require_corrected and args.phase != "full":
