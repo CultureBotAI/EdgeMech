@@ -27,6 +27,11 @@ def validate_holdings(holdings):
     require(holdings["only_doi"] is None, "Expected a complete two-host measurement")
     require(holdings["source_roster_sha256"] == ROSTER and holdings["source_mentions_sha256"] == MENTIONS,
             "Two-host measurement used different BacDive inputs")
+    for host in HOSTS:
+        value = holdings.get(f"{host}_measurement_sha256")
+        require(isinstance(value, str) and SHA256.fullmatch(value), f"Invalid {host} measurement digest")
+    require(holdings["m1_measurement_sha256"] != holdings["m5_measurement_sha256"],
+            "Distinct host measurements must have separate digests")
     require(holdings["distinct_dois"] == len(holdings["resources"]), "Incomplete DOI resource index")
 
 
