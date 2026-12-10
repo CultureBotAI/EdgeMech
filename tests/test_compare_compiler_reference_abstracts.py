@@ -53,3 +53,23 @@ def test_mismatching_physical_occurrence_is_rejected_even_if_ordinal_matches():
     direct["row_sha256"] = "different"
     with pytest.raises(ValueError, match="Release identity differs"):
         comparison.compare(row, direct, {}, {}, {}, {})
+
+
+def test_invalid_saved_canary_refuses_before_expanded_calculation(tmp_path, monkeypatch):
+    control = tmp_path / "control.json"
+    control.write_bytes(b"incorrect")
+    final = tmp_path / "full.json"
+    calls = []
+
+    def inspect(root, full):
+        calls.append(full)
+        assert not full, "expanded calculation ran prematurely"
+        return {"rows": []}
+
+    monkeypatch.setattr(comparison, "run", inspect)
+    monkeypatch.setattr(sys, "argv", ["reader", "--root", str(tmp_path), "--out", str(final),
+                                      "--verified-pilot", str(control)])
+    with pytest.raises(ValueError, match="Saved one-original control differs"):
+        comparison.main()
+    assert calls == [False]
+    assert not final.exists()

@@ -151,10 +151,11 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--verified-pilot", type=Path)
     args = ap.parse_args()
-    report = run(args.root, args.verified_pilot is not None)
     if args.verified_pilot:
         control = args.verified_pilot.read_bytes()
         require(control == encoded(run(args.root, False)), "Saved one-original control differs")
+    report = run(args.root, args.verified_pilot is not None)
+    if args.verified_pilot:
         require(json.loads(control)["rows"] == [r for r in report["rows"] if r["ordinal"] == PILOT],
                 "Control differs within full report")
         report["verified_pilot_sha256"] = digest(control)
