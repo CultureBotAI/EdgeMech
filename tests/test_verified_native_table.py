@@ -1,12 +1,92 @@
 """Finite checks for independently closed native table formats, December 2026."""
 
 import sys
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import verified_native_table_20261210 as table  # noqa: E402
+
+
+@pytest.mark.parametrize("mutation", [None, "locator", "paraphrase", "source", "order", "duplicate_term", "literal"])
+def test_registered_node_definition_with_separate_authored_paraphrase(mutation):
+    original = {"subject": "A", "object": "B"}
+    reading = {"header": "NODE-HEADER.tsv line 1"}
+    data = {"NODE-HEADER.tsv": b"id\tname\tdescription\n",
+            "METPO-TERM.tsv": b"ID\tdefinition\nB\tdefinition B\n"}
+    for role, ident in original.items():
+        name = f"released-{role}.tsv"
+        data[name] = f"{ident}\tname {ident}\tdefinition {ident}\n".encode()
+        reading[role] = {"source": name + " line 1", "id": ident, "name": f"name {ident}",
+                         "description": f"definition {ident}"}
+    reading["object"]["description"] = {"exact_field": "released-object.tsv line 1, column 3",
+                                         "interpretation": "assessor's separate wording"}
+    changed = deepcopy(reading)
+    if mutation == "locator":
+        changed["object"]["description"]["exact_field"] = "released-subject.tsv line 1, column 3"
+    elif mutation == "paraphrase":
+        changed["object"]["description"]["interpretation"] = " "
+    elif mutation == "source":
+        changed["object"]["source"] = "released-subject.tsv line 1"
+    elif mutation == "order":
+        changed["subject"] = dict(reversed(changed["subject"].items()))
+    elif mutation == "duplicate_term":
+        data["METPO-TERM.tsv"] += b"B\tdefinition B\n"
+    elif mutation == "literal":
+        data["METPO-TERM.tsv"] = b"ID\tdefinition\nB\tother\n"
+    pins = {n: table.core.sha(v) for n, v in data.items()}
+    if mutation:
+        with pytest.raises(ValueError):
+            table.verify_located_endpoint_description(changed, data, pins, original)
+    else:
+        assert table.verify_located_endpoint_description(changed, data, pins, original) == set(data)
+        assert changed == reading
+
+
+@pytest.mark.parametrize("mutation", [None, "size", "missing_size", "unreported_size", "hash", "duplicate"])
+def test_compact_named_size_and_digest_table(mutation):
+    digest = "b" * 64
+    outputs = {"A.json": {"bytes": 23, "sha256": digest}, "final.md": {"bytes": 41, "sha256": digest}}
+    text = f"- A.json,23B: {digest}.\n- final.md: {digest}."
+    if mutation == "size":
+        text = text.replace("23B", "31B")
+    elif mutation == "missing_size":
+        text = text.replace(",23B", "")
+    elif mutation == "unreported_size":
+        text = text.replace("final.md:", "final.md,41B:")
+    elif mutation == "hash":
+        text = text.replace(digest, "c" * 64)
+    elif mutation == "duplicate":
+        text += "\n" + text.splitlines()[0]
+    if mutation:
+        with pytest.raises(ValueError):
+            table.receipt_rows(outputs, text, sized_bullets=["A.json"])
+    else:
+        table.receipt_rows(outputs, text, sized_bullets=["A.json"])
+
+
+@pytest.mark.parametrize("mutation", [None, "role", "declared_id", "column_order", "value"])
+def test_authored_endpoint_projection_matches_registered_node_and_edge(mutation):
+    original = {"subject": "sample:A", "object": "sample:B"}
+    node = {"id": "sample:A", "name": "", "category": "class"}
+    profile = {"measured_endpoints": {"subject": "assessment field"}}
+    inputs = {"NODE-HEADER.tsv": table.core.sha(table.tsv(node)),
+              "released-subject.tsv": table.core.sha(table.tsv(node.values()))}
+    if mutation == "role":
+        profile["measured_endpoints"] = {"other": "assessment field"}
+    elif mutation == "declared_id":
+        original["subject"] = "sample:B"
+    elif mutation == "column_order":
+        node = dict(reversed(node.items()))
+    elif mutation == "value":
+        node["name"] = "different"
+    if mutation:
+        with pytest.raises(ValueError):
+            table.verify_measured_endpoints(profile, lambda _: node, inputs, original)
+    else:
+        table.verify_measured_endpoints(profile, lambda _: node, inputs, original)
 
 
 def test_bullet_digest_and_optional_size_bind_the_named_saved_file():
