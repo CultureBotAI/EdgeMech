@@ -6,6 +6,7 @@ returned to the operator. The submitted assessment and command logs stay local.
 
 import json
 import re
+from pathlib import PurePosixPath
 
 import nonblind_six_axis_coverage_20261209 as core
 from task18_deposit_assessments_20261210 import members
@@ -16,7 +17,11 @@ from verified_native_task47_markdown_20261210 import singleton
 
 # This final separately qualifies execution, artifacts and the paper-reading claim.
 FIRST = 5924171
-FINAL_PINS = {FIRST: "f8778e4dbb13be02515d4b6b54ce1e55a866da07f240d99c980788bb0c59fbc1"}
+SECOND = 5924272
+FINAL_PINS = {
+    FIRST: "f8778e4dbb13be02515d4b6b54ce1e55a866da07f240d99c980788bb0c59fbc1",
+    SECOND: "b5c47bfa56c27512f062132364fda66350e06c2e83ef908d4e96a6adbe6cfb79",
+}
 OUTPUTS = {"ACCEPTANCE.json", "ASSESSMENT.json", "REPORT.md", "EVIDENCE-PINS.sha256"}
 ALL_OUTPUTS = OUTPUTS | {"READBACK.json", "COMPLETION.json", "events.jsonl", "NATIVE-FINAL.md",
                          "ISSUANCE.md", "cli.stderr"}
@@ -35,6 +40,31 @@ def checked_observer(text, pins, session, count, failures):
     checked_value((count, failures), (68, 0), "finite completed native command inventory")
     clock = singleton(r"task_complete(\d\d:\d\d:\d\d\.\d+Z)", text, "independent native terminal")
     return "2026-12-10T" + clock
+
+
+def checked_bounded_observer(text, pins, session, commands, inspection, inputs):
+    # This observer labels the ten hash rows by short file role, in this order.
+    lines = text.splitlines()
+    names = ("ACCEPTANCE.json", "ASSESSMENT.json", "REPORT.md", "EVIDENCE-PINS.sha256", "READBACK.json",
+             "COMPLETION.json", "ISSUANCE.md", "NATIVE-FINAL.md", "events.jsonl", "cli.stderr")
+    for name, line in zip(names, lines[39:49], strict=True):
+        label = name.split(".")[0] if name != "cli.stderr" else "stderr"
+        core.require(label.lower() in line.lower() and re.findall(r"\b[0-9a-f]{64}\b", line) == [pins[name]["sha256"]],
+                     "Different observer file role or digest")
+    core.require(re.search(r"\bPASS\b.{0,110}bounded", lines[2], re.I)
+                 and re.search(r"bounded.{0,60}(?:artifact|evidence)", lines[2], re.I)
+                 and re.search(r"source.{0,60}(?:read|scope)", lines[2], re.I) and session in text,
+                 "Missing bounded independent disposition")
+    checked_value((len(commands), sum(c["exit_code"] != 0 for c in commands)), (63, 1),
+                  "finite completed native command inventory")
+    name = PurePosixPath(inspection["file"]).name
+    checked_value(inputs[name], inspection["sha256"], "registered page source digest")
+    core.require(inspection["sha256"] in text and inspection["group_evidence"] and inspection["formal_evidence"]
+                 and inspection["limit"], "Missing source and scope binding")
+    page_reads = [c for c in commands if c["exit_code"] == 0 and name in c["command"]
+                  and re.search(r"\bpdftotext\s+[^;\n]{0,180}(?:-f\s+\d+|-l\s+\d+)", c["command"])]
+    checked_value(len(page_reads), 9, "page-selective reads of the registered document")
+    return "2026-12-10T" + singleton(r"task_complete(\d\d:\d\d:\d\d\.\d+Z)", text, "independent native terminal")
 
 
 def verify_native_local(campaign_root, ordinal, locator=None):
@@ -65,17 +95,31 @@ def verify_native_local(campaign_root, ordinal, locator=None):
         checked_value(doc["original_release_row_sha256"], digest, "enrolled original digest")
     checked_value(assessment["acceptance_sha256"], pins["ACCEPTANCE.json"]["sha256"], "accepted assessment")
     control_pins = {"control/" + k: pins[k]["sha256"] for k in controls}
-    for k in ("expected_sha256", "measured_sha256"):
-        checked_value(accepted[k], control_pins, "case's own bound acceptance")
-    checked_value(accepted["status"], "accepted", "saved acceptance")
-    checked_value(members(data["INPUTS.sha256"])["RELEASE-ROW.tsv"], digest, "registered raw release row")
+    if n == SECOND:
+        checked_value(accepted["bindings"], {k: {"expected_sha256": v, "measured_sha256": v}
+                                             for k, v in control_pins.items()}, "case's own bound acceptance")
+    else:
+        for k in ("expected_sha256", "measured_sha256"):
+            checked_value(accepted[k], control_pins, "case's own bound acceptance")
+    checked_value(accepted["status"], "ACCEPTED" if n == SECOND else "accepted", "saved acceptance")
+    inputs = members(data["INPUTS.sha256"])
+    checked_value(inputs["RELEASE-ROW.tsv"], digest, "registered raw release row")
     categories = core.categories(assessment["axes"])
     for k, required in DETAILS.items():
         checked_value(set(assessment["axes"][k]["details"]), required, "authored details")
-    checked_value(rb["categories"], categories, "reopened category vector")
-    checked_value((rb["status"], completed["status"], completed["verified_axes"], completed["verified_details"]),
-                  ("verified", "complete", 6, 19), "saved completion")
-    for table, expected in [(rb["files"], OUTPUTS), (completed["measured_sha256"], OUTPUTS | {"READBACK.json"})]:
+    if n == SECOND:
+        checked_value(core.categories(rb["axes_read_back"]), categories, "reopened category vector")
+        for k, required in DETAILS.items():
+            checked_value(set(rb["axes_read_back"][k]["details"]), required, "reopened axis detail keys")
+        checked_value((rb["status"], completed["status"], completed["axes_verified"],
+                       completed["axis_specific_details_verified"]), ("VERIFIED", "COMPLETE", 6, 19), "saved completion")
+        complete_files = completed["files_sha256_after_readback"]
+    else:
+        checked_value(rb["categories"], categories, "reopened category vector")
+        checked_value((rb["status"], completed["status"], completed["verified_axes"], completed["verified_details"]),
+                      ("verified", "complete", 6, 19), "saved completion")
+        complete_files = completed["measured_sha256"]
+    for table, expected in [(rb["files"], OUTPUTS), (complete_files, OUTPUTS | {"READBACK.json"})]:
         checked_value(verify_pins(table, data, pins, expected), expected, "native file table")
     for doc in (registration, assessment, completed):
         check_zero(doc, required=True)
@@ -89,10 +133,15 @@ def verify_native_local(campaign_root, ordinal, locator=None):
     core.require(len({c["id"] for c in commands}) == len(commands)
                  and all(type(c["exit_code"]) is int and (c["status"] == "completed") == (c["exit_code"] == 0)
                          for c in commands), "Ambiguous native command status")
-    terminal = checked_observer(final_text, pins, session, len(commands), sum(c["exit_code"] != 0 for c in commands))
+    if n == SECOND:
+        terminal = checked_bounded_observer(final_text, pins, session, commands, assessment["original_inspection"], inputs)
+        source_status, source_extent, outer_status = "LIMITED", "TARGETED_PAGES", "UNKNOWN"
+    else:
+        terminal = checked_observer(final_text, pins, session, len(commands), sum(c["exit_code"] != 0 for c in commands))
+        source_status, source_extent, outer_status = "HOLD", "UNKNOWN", "EXIT_0"
     return {"ordinal": n, "occurrence_id": oid, "row_sha256": digest, "categories": categories,
             "assessment_sha256": pins["ASSESSMENT.json"]["sha256"], "independent_final_sha256": FINAL_PINS[n],
             "native_final_sha256": pins["NATIVE-FINAL.md"]["sha256"], "native_task_complete_utc": terminal,
-            "artifact_status": "PASS", "process_status": "LIMITED", "source_status": "HOLD",
-            "outer_status": "EXIT_0", "source_extent": "UNKNOWN", "scope_level": "GROUP_WITH_MEMBERSHIP",
+            "artifact_status": "PASS", "process_status": "LIMITED", "source_status": source_status,
+            "outer_status": outer_status, "source_extent": source_extent, "scope_level": "GROUP_WITH_MEMBERSHIP",
             "verified_file_count": len(source)}
