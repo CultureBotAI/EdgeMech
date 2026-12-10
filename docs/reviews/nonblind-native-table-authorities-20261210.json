@@ -1,5 +1,80 @@
 {
   "cases": {
+    "3118172": {
+      "directory": "m5-native-task40-roster-20261210",
+      "required_predecessor": "f814a68098ecbc10f0ce45cdc267a0f04f8b5482ebcc9a529e295b62c4f130c6",
+      "bundle": "df646fe41e8da607b78172c533acbd20270d853400bb3c1b7c47a07a6b3dfa71",
+      "paper_pair": {
+        "pins": "SOURCE-PINS.json",
+        "caller": 27689,
+        "tool": "7e82d9",
+        "index": "ROOT216-ROLLING-INTAKE-AND-FRESH47-WITNESS-396.md",
+        "row_sha_keys": [
+          "registered_row_sha256",
+          "measured_row_sha256"
+        ],
+        "manifest_sha_key": "positive_manifest_sha256",
+        "input_map": "input_files_sha256",
+        "release_provenance": "attributed_release_and_build_provenance",
+        "release_keys": [
+          "release_manifest_sha256",
+          "edge_member_sha256",
+          "node_member_sha256"
+        ],
+        "reopened": "artifacts_on_reopen",
+        "categories": "verified_axes",
+        "locators": "source_pointers",
+        "status_field": "disposition",
+        "status_value": "Completed the exposed nonblind assessment for the assigned occurrence.",
+        "reopen_clock": "readback_at_utc",
+        "accepted_clock": "acceptance_at_utc",
+        "reopened_clock": "acceptance_readback_at_utc",
+        "extent": "/axes/literature/personal_reading_extent",
+        "paragraphs": [
+          "Actual primary reading covers",
+          "Relation CORRECT explicitly",
+          "Actual saved completion clock",
+          "Full report/readback/completion/source-pins"
+        ]
+      }
+    },
+    "3109989": {
+      "directory": "m5-native-task40-roster-20261210",
+      "required_predecessor": "9784dccfc137219f0cb79ca58a391a806dda6784a66afd3ebd1f4e07ab90d8d5",
+      "bundle": "f5859b9d661f2a47a3464a4d1b71c91dfa41635979189aa4ae82a34aa90747c1",
+      "paper_pair": {
+        "pins": "PROVENANCE.json",
+        "caller": 16213,
+        "tool": "f31898",
+        "row_sha_keys": [
+          "row_expected_sha256",
+          "row_measured_sha256"
+        ],
+        "manifest_sha_key": "input_manifest_sha256",
+        "input_map": "locally_measured_sha256",
+        "release_provenance": "upstream_pins_as_reported_by_case_notes",
+        "release_keys": [
+          "september_release_manifest_sha256",
+          "release_edge_member_sha256",
+          "release_node_member_sha256"
+        ],
+        "reopened": "artifacts_reopened",
+        "categories": "verified_categories_from_saved_assessment",
+        "locators": "evidence",
+        "status_field": "status",
+        "status_value": "Completed assigned exposed nonblind assessment",
+        "reopen_clock": "readback_utc",
+        "accepted_clock": "acceptance_utc",
+        "reopened_clock": "acceptance_readback_before_science_utc",
+        "extent": "/personal_reading",
+        "paragraphs": [
+          "Actual source work read",
+          "Relation CORRECT explicitly",
+          "Preserve the material prefinal edit history:",
+          "My supplementary checksum attempt"
+        ]
+      }
+    },
     "6659728": {
       "directory": "m5-native-task38-39-roster-20261210",
       "required_predecessor": "5afac1698f1c6b21fe7cea55f2fab813c10d3ceed633e0ae1187ecf0be6935dc",
