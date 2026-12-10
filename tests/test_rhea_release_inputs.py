@@ -64,3 +64,14 @@ def test_saved_pilot_matches_whole_payload(tmp_path):
     assert audit.same_pilot(path, value)
     with pytest.raises(ValueError):
         audit.same_pilot(path, value | {"scope": "broader"})
+
+
+def test_output_selector_rejects_the_input_pilot_before_reading(monkeypatch, tmp_path):
+    args = ["audit", "--side", "output", "--one", str(audit.INPUT.pilot)]
+    for flag in ("release", "producer-edges", "cache", "kg-python", "kg-source", "out"):
+        args.extend(["--" + flag, str(tmp_path / flag)])
+    monkeypatch.setattr(sys, "argv", args)
+    with pytest.raises(SystemExit) as error:
+        audit.main()
+    assert error.value.code == 2
+    assert not (tmp_path / "out").exists()

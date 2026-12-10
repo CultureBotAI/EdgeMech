@@ -42,6 +42,25 @@ def test_directional_audit_must_match_source_object():
         audit.replacement_evidence(output.getvalue().encode())
 
 
+def test_output_retirement_requires_the_original_output_relation():
+    fields = ["original_id", "canonical_id", "disposition", "authority", "authority_sha256", "original_edge_json"]
+    side = audit.audit.OUTPUT
+    edge = {"subject": "RHEA:7", "object": "CHEBI:9", "predicate": side.predicate,
+            "primary_knowledge_source": "infores:rhea"}
+
+    def table(relation):
+        record = ["CHEBI:9", "CHEBI:10", "retired_id_replaced", "chebi.db", audit.CHEBI,
+                  json.dumps(edge | {"relation": relation})]
+        output = io.StringIO()
+        csv.writer(output, delimiter="\t").writerows((fields, record))
+        return output.getvalue().encode()
+
+    assert audit.replacement_evidence(table("RO:0002234"), side) == {("RHEA:7", "CHEBI:10"): ("CHEBI:9", 2)}
+    assert audit.replacement_evidence(table("RO:0002234")) == {}
+    with pytest.raises(ValueError, match="Replacement evidence disagrees"):
+        audit.replacement_evidence(table("RO:0002233"), side)
+
+
 def test_snapshot_is_the_database_queried_after_source_path_replacement(tmp_path, monkeypatch):
     source = tmp_path / "source"
     other = tmp_path / "new"

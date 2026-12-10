@@ -13,7 +13,7 @@ def helper(monkeypatch):
     return importlib.import_module("rhea_native_input_witnesses_20261210")
 
 
-def projection(helper, subject):
+def projection(helper, subject, side_predicate="substrates"):
     family = SimpleNamespace(lr="RHEA:11", rl="RHEA:12", master="RHEA:10", bi="RHEA:13")
 
     def witness(route, compound, participant, reactive_part=None):
@@ -47,7 +47,7 @@ def projection(helper, subject):
         chemical_participants=chemical_participants,
     )
     report = helper.project(
-        [family], native, subject, substrates="substrates", label="label", compact_compound=str
+        [family], native, subject, side_predicate=side_predicate, label="label", compact_compound=str
     )
     return report, visited
 
@@ -85,6 +85,17 @@ def test_all_directions_preserve_repeated_witnesses(helper):
         ],
     ]
     assert result["rows"][1:] == projection(helper, "RHEA:12")[0]["rows"]
+
+
+def test_products_follow_the_asserted_direction_and_keep_all_roles(helper):
+    products, visited = projection(helper, None, "products")
+    assert visited == ["right", "left"]
+    forward, reverse = products["rows"]
+    assert forward[:4] == ["RHEA:11", "CHEBI:22", "RHEA:10", "LR"]
+    assert reverse[:4] == ["RHEA:12", "CHEBI:22", "RHEA:10", "RL"]
+    assert forward[4] == projection(helper, "RHEA:12")[0]["rows"][0][4]
+    assert reverse[4] == projection(helper, "RHEA:11")[0]["rows"][0][4]
+    assert projection(helper, "RHEA:11", "products")[0]["rows"] == [forward]
 
 
 @pytest.mark.parametrize("subject", ["RHEA:10", "RHEA:13", "RHEA:999", ""])

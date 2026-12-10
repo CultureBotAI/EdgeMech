@@ -1,4 +1,4 @@
-"""Reopen the five literal Rhea endpoint differences in the frozen September input audit.
+"""Reopen the five literal Rhea endpoint differences on a selected September participant side.
 
 Join each original to producer and database replacement evidence, source/target sides
 and exact native RDF witnesses. Write a private canary or five-row supplement, 2026-12-10.
@@ -23,22 +23,26 @@ from verify_native_local_assessment_delta_20261210 import publish
 
 core = audit.core
 FULL = "a5614e7efafc83d8c8506b2865ac2e253fff3029a1f98cfdc0ad354f6da35f9f"
+PARENT_DIGESTS = {
+    "input": FULL,
+    "output": "b97ab706ede95512952683685f840c51a9852a47be324d065dc74c55aafa1b05",
+}
 RESOLUTIONS = "f7d0f815484d71a8435425fb63e75a0337aa0a28ff76a42e87246c4fede306de"
 CHEBI = "081d065c12487e567fac48ab8c5ee87cc533b2ac89e22f47c119be4ee37ff0b7"
 
 
-def replacement_evidence(data):
+def replacement_evidence(data, side=audit.INPUT):
     result = {}
     reader = csv.DictReader(io.StringIO(data.decode()), delimiter="\t")
     for row in reader:
         edge = json.loads(row["original_edge_json"])
-        if edge["predicate"] != audit.PREDICATE:
+        if edge["predicate"] != side.predicate:
             continue
         key = edge["subject"], row["canonical_id"]
         core.require(key not in result and row["disposition"] == "retired_id_replaced" and
                      row["authority"] == "chebi.db" and row["authority_sha256"] == CHEBI and
                      edge["object"] == row["original_id"] and edge["primary_knowledge_source"] == audit.EDGE_SOURCE
-                     and edge["relation"] == "RO:0002233", "Replacement evidence disagrees")
+                     and edge["relation"] == "RO:" + side.relation_id, "Replacement evidence disagrees")
         result[key] = (row["original_id"], reader.line_num)
     return result
 
@@ -85,24 +89,28 @@ def released_originals(path, wanted):
     return found
 
 
-def product(rows, phase):
-    return {"format": "edgemech-rhea-native-input-endpoint-replacement/v1", "phase": phase, "rows": rows,
+def product(rows, phase, side=audit.INPUT, parent_digest=FULL):
+    return {"format": f"edgemech-rhea-native-{side.name}-endpoint-replacement/v1", "phase": phase, "rows": rows,
             "summary": dict(Counter(r["route"] for r in rows)), "scientific_review_credit": 0,
-            "authorities": {"parent_full": FULL, "retirements": RESOLUTIONS, "chebi": CHEBI, "caches": audit.PINS,
+            "authorities": {"parent_full": parent_digest, "retirements": RESOLUTIONS, "chebi": CHEBI, "caches": audit.PINS,
                             "rdf": audit.RDF_SHA, "edge_member": core.MEMBER_SHA, "producer": audit.PRODUCER_SHA}}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--side", choices=audit.SIDES, default="input")
     for name in ("full", "release", "producer-edges", "resolutions", "chebi", "cache", "kg-python", "kg-source", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--one", action="store_true")
     group.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
-    full = json.loads(core.pinned(args.full, FULL))
+    side = audit.SIDES[args.side]
+    parent_digest = PARENT_DIGESTS[side.name]
+    full = json.loads(core.pinned(args.full, parent_digest))
+    core.require(full["format"] == f"edgemech-rhea-{side.name}-chemistry/v1", "Wrong participant side")
     missing = [r for r in full["rows"] if r["rdf"] is None]
-    resolutions = replacement_evidence(core.pinned(args.resolutions, RESOLUTIONS))
+    resolutions = replacement_evidence(core.pinned(args.resolutions, RESOLUTIONS), side)
     core.require(len(missing) == 5 and {(r["subject"], r["object"]) for r in missing} == resolutions.keys(),
                  "Native exceptions and named replacements differ")
     selected = missing[:1] if args.one else missing
@@ -112,10 +120,10 @@ def main():
     selected_lines = {n for r in selected for n, _ in r["producer_rows"]}
     producer = {n: cells for n, cells in enumerate(reader, 2) if n in selected_lines}
     first_key = selected[0]["subject"], resolutions[(selected[0]["subject"], selected[0]["object"])][0]
-    native, _ = audit.rdf_report(args, first_key if args.one else None)
+    native, _ = audit.rdf_report(args, first_key if args.one else None, side)
     wanted = {(r["subject"], resolutions[(r["subject"], r["object"])][0]) for r in selected}
-    cached, directions = audit.reference_cache(args.cache, "142", wanted)
-    earlier, earlier_directions = audit.reference_cache(args.cache, "141", wanted)
+    cached, directions = audit.reference_cache(args.cache, "142", wanted, side)
+    earlier, earlier_directions = audit.reference_cache(args.cache, "141", wanted, side)
     rows = []
     with checked_database(args.chebi, args.out.absolute().parent, CHEBI) as db:
         for r in selected:
@@ -127,7 +135,7 @@ def main():
             fields = ("subject", "predicate", "object", "original_object", "relation", "primary_knowledge_source")
             for item in [cells, *(producer[n] for n, _ in r["producer_rows"])]:
                 core.require(tuple(item[f] for f in fields) == (
-                    subject, audit.PREDICATE, current, old, "RO:0002233", audit.EDGE_SOURCE),
+                    subject, side.predicate, current, old, "RO:" + side.relation_id, audit.EDGE_SOURCE),
                     "Released or producer original field disagrees")
             key = subject, old
             master, direction, paths = native[key]
@@ -138,9 +146,9 @@ def main():
                          "cached_relation_lines": cached[key], "direction_row": directions[subject],
                          "v141_original_relation_lines": earlier.get(key, []), "v141_direction": earlier_directions.get(subject),
                          "route": "+".join(sorted({p[0] for p in paths}))})
-    report = product(rows, "one" if args.one else "full")
+    report = product(rows, "one" if args.one else "full", side, parent_digest)
     if not args.one:
-        report["pilot_sha256"] = audit.same_pilot(args.verified_pilot, product(rows[:1], "one"))
+        report["pilot_sha256"] = audit.same_pilot(args.verified_pilot, product(rows[:1], "one", side, parent_digest))
     print(publish(args.release.resolve(), args.out.absolute(), report))
 
 
