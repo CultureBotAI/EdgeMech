@@ -42,16 +42,50 @@ def test_predecessor_and_addition_cannot_name_same_occurrence(reader):
         reader.selection(old, census, sources)
 
 
-def test_missing_pilot_stops_before_scientific_catalogue_lookup(reader, tmp_path, monkeypatch):
-    old, census, sources = cohort(reader)
-    pinned = {reader.BASE: json.dumps(old).encode(), reader.PUBLIC: json.dumps(census).encode(),
-              reader.ATTACHMENTS: "".join(f"{v}  {k}\n" for k, v in sources.items()).encode()}
-    actual_checked = reader.checked
-    monkeypatch.setattr(reader, "checked", lambda path, sha: pinned[sha] if sha in pinned else actual_checked(path, sha))
-    monkeypatch.setattr(reader, "verify_public_group", lambda *args: None)
-    monkeypatch.setattr(reader, "load_identities", lambda *args: pytest.fail("Expanded without a verified pilot"))
+def test_missing_pilot_stops_before_any_expansion(reader, tmp_path, monkeypatch):
+    monkeypatch.setattr(reader, "checked", lambda *args: pytest.fail("Read batch inputs before the pilot"))
     with pytest.raises(FileNotFoundError, match=f"case-{reader.PILOT}"):
         reader.run(tmp_path, tmp_path, tmp_path / "out", "full")
+
+
+@pytest.mark.parametrize("kind", ["symlink", "readable", "other-owner", "changed-mode", "changed-inode", "ok"])
+def test_pilot_checked_through_owned_regular_private_descriptor(reader, tmp_path, monkeypatch, kind):
+    target = tmp_path / "target"
+    target.write_bytes(b"pilot")
+    target.chmod(0o644 if kind == "readable" else 0o600)
+    monkeypatch.setattr(reader, "PILOT_SHA", reader.digest(b"pilot"))
+    path = target
+    if kind == "symlink":
+        path = tmp_path / "link"
+        path.symlink_to(target)
+    if kind == "other-owner":
+        monkeypatch.setattr(reader.os, "getuid", lambda: target.stat().st_uid + 1)
+    if kind in {"changed-mode", "changed-inode"}:
+        original_digest = reader.digest
+
+        def digest_after_change(data):
+            if kind == "changed-inode":
+                target.rename(tmp_path / "old")
+                target.write_bytes(data)
+            target.chmod(0o640 if kind == "changed-mode" else 0o600)
+            return original_digest(data)
+
+        monkeypatch.setattr(reader, "digest", digest_after_change)
+    if kind == "ok":
+        reader.verify_pilot(path)
+    else:
+        with pytest.raises((OSError, ValueError)):
+            reader.verify_pilot(path)
+
+
+def test_pilot_verifies_own_projection_with_only_own_case_enrolled(reader, tmp_path):
+    source = json.dumps({"cases": [{"release_ordinal": reader.PILOT}, {"release_ordinal": 295154}]}).encode()
+    proof = b"proof"
+    group = reader.GROUPS[0]
+    (tmp_path / f"{group}-PUBLIC-PROJECTION-01.json").write_bytes(source)
+    (tmp_path / f"{group}-PUBLIC-READBACK-01.json").write_bytes(proof)
+    single = {reader.PILOT: {"projection_sha256": reader.digest(source), "public_readback_sha256": reader.digest(proof)}}
+    reader.verify_public_group(tmp_path, single, single=True)
 
 
 def test_projection_must_name_exact_enrolled_ordinals(reader, tmp_path):

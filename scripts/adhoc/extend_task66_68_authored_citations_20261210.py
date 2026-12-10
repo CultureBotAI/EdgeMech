@@ -7,6 +7,8 @@ access or scientific assessment is performed. December 10, 2026.
 
 import argparse
 import json
+import os
+import stat
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -28,6 +30,7 @@ BASE_MANIFEST = "e22374e6d9e3084274872172ca24ad31afa34122143897cb6611fb7166e6e07
 PUBLIC = "26780d907a50a9c691a1745c10b60cb8ab5005a5c91fc71c4ec7241e92bab24d"
 ATTACHMENTS = "40430be2638ec5123dfb8ad7d161b223c94e261b92ab8d02a5718d36a91a8e55"
 PILOT = 5924051
+PILOT_SHA = "24ca0480bb74cd7697c25846e0cdf4b8c3f2c4d82ff2d96c93630baf62490913"
 LPSN = {16836090, 16837279, 16837326, 16837357}
 GROUPS = ("CENSUS-TASK66-AND-TASK67-PILOT", "CENSUS-TASK68-EIGHT")
 
@@ -40,6 +43,12 @@ def manifest_entries(blob):
                 and filename not in entries, "Unsafe or duplicate member")
         entries[filename] = sha
     return entries
+
+
+def check_new(n, row):
+    require(row["release_ordinal"] == n and row["eligible"] is True
+            and all(row[k] is False for k in ("already_observed", "historical_overlap", "frozen_overlap")),
+            "New occurrence is ineligible or overlaps the existing cohort")
 
 
 def selection(previous, census, enrolled):
@@ -57,21 +66,22 @@ def selection(previous, census, enrolled):
     require(all(len({r[k] for r in all_rows}) == 201 for k in ("ordinal", "occurrence_id")),
             "Duplicate occurrence between cohorts")
     for n, r in new.items():
-        require(r["release_ordinal"] == n and r["eligible"] is True
-                and all(r[k] is False for k in ("already_observed", "historical_overlap", "frozen_overlap")),
-                "New occurrence is ineligible or overlaps the existing cohort")
+        check_new(n, r)
     return new
 
 
-def verify_public_group(directory, new):
+def verify_public_group(directory, new, *, single=False):
     seen = set()
-    for group in GROUPS:
+    for group in (GROUPS[:1] if single else GROUPS):
         source = (directory / f"{group}-PUBLIC-PROJECTION-01.json").read_bytes()
         sha = digest(source)
         ids = {n for n, row in new.items() if row["projection_sha256"] == sha}
         actual = [r["release_ordinal"] for r in json.loads(source)["cases"]]
-        require(ids and len(ids) == len(actual) and ids == set(actual) and not (seen & ids),
-                "Public projection membership differs from the census")
+        if single:
+            require(ids == {PILOT} and actual.count(PILOT) == 1, "Pilot missing or repeated in its public projection")
+        else:
+            require(ids and len(ids) == len(actual) and ids == set(actual) and not (seen & ids),
+                    "Public projection membership differs from the census")
         pins = {new[n]["public_readback_sha256"] for n in ids}
         require(len(pins) == 1, "Inconsistent public readback binding")
         checked(directory / f"{group}-PUBLIC-READBACK-01.json", pins.pop())
@@ -83,19 +93,37 @@ def count_mentions(report):
     return Counter(m["role"] for s in report["strains"] for r in s["records"] for m in r["doi_occurrences"])
 
 
+def verify_pilot(path):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o600
+                and info.st_uid == os.getuid(), "Expected an owned private regular pilot")
+        require(digest(stream.read()) == PILOT_SHA, "Saved pilot differs")
+        final = path.lstat()
+        require(os.path.samestat(info, final) and final.st_mode == info.st_mode and final.st_uid == info.st_uid,
+                "Pilot identity or access changed during readback")
+
+
 def run(root, census_dir, out, phase):
     prepare_output_directory(out)
+    if phase == "full":
+        verify_pilot(out / f"case-{PILOT}.json")
     predecessor = root / "authored-task65-citations-191-20261210/final-724"
     sources = root / "task66-68-bacdive-citations-20261210"
-    prior = json.loads(checked(predecessor / "index-191.json", BASE))
     witness = checked(root / "public-task66-68-census-20261210/ten.json", PUBLIC)
     census = json.loads(witness)
     inventory = checked(sources / "SHA256SUMS", ATTACHMENTS)
     enrolled = manifest_entries(inventory)
-    new = selection(prior, census, enrolled)
-    verify_public_group(root / "native-task66-68-identity-preflight-20261210/public-return-816", new)
-    if phase == "full":
-        checked(out / f"case-{PILOT}.json", enrolled[f"original-{PILOT}.json"])
+    require(enrolled[f"original-{PILOT}.json"] == PILOT_SHA, "Pilot differs from the prepared inventory")
+    if phase == "canary":
+        matches = [r for r in census["added_rows"] if r["ordinal"] == PILOT]
+        require(len(matches) == 1, "Pilot missing or repeated in census")
+        check_new(PILOT, matches[0])
+        new = {PILOT: matches[0]}
+    else:
+        prior = json.loads(checked(predecessor / "index-191.json", BASE))
+        new = selection(prior, census, enrolled)
+    verify_public_group(root / "native-task66-68-identity-preflight-20261210/public-return-816", new, single=phase == "canary")
     additions, headers = [], {}
     old_keys, add_keys_set = defaultdict(set), defaultdict(set)
     old_owners, new_owners = Counter(), Counter()
