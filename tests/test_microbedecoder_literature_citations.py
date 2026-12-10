@@ -34,8 +34,8 @@ def test_source_citation_control_bytes_and_replacement():
 
 
 def test_key_overlap_and_covered_originals_are_counted_separately():
-    in_roster = {"in_typed_bacdive_roster": True, "hosts": {"m1": ["pdf", "abstract"], "m5": ["abstract"]}}
-    outside = {"in_typed_bacdive_roster": False, "hosts": {"m1": [], "m5": []}}
+    in_roster = audit.resources("a", {"a"}, {"a": {"m1": [{"kind": "pdf"}, {"kind": "abstract"}], "m5": [{"kind": "abstract"}]}})
+    outside = audit.resources("b", {"a"}, {})
     base = {"historical_488": False, "authored_191": False}
     result = audit.summarize([
         {**base, "route": "literal", "doi_keys": {"a": in_roster, "b": outside}},
@@ -46,3 +46,13 @@ def test_key_overlap_and_covered_originals_are_counted_separately():
     assert result["union"]["typed_originals"] == 2
     assert result["union"]["verified_holdings"]["m1_body"] == {"keys": 1, "originals": 2}
     assert result["union"]["verified_holdings"]["m5_body"] == {"keys": 0, "originals": 0}
+    assert result["union"]["unmeasured_keys"] == 1
+    assert result["union"]["all_doi_keys_measured_originals"] == 1
+    assert result["union"]["no_doi_keys_measured_originals"] == 0
+
+
+def test_holdings_unmeasured_and_measured_absence_are_distinct():
+    assert audit.resources("a", {"a"}, {})["hosts"] == {"m1": [], "m5": []}
+    assert audit.resources("b", {"a"}, {})["hosts"] == {"m1": None, "m5": None}
+    with pytest.raises(ValueError, match="outside"):
+        audit.resources("b", {"a"}, {"b": {}})

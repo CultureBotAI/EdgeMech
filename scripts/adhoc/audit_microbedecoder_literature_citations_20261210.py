@@ -115,8 +115,11 @@ def assignment_evidence(original, candidates):
 
 
 def resources(key, roster, library):
+    if key not in roster:
+        core.require(key not in library, "Holdings receipt appears outside its typed-DOI scope")
+        return {"in_typed_bacdive_roster": False, "holdings_measured": False, "hosts": {"m1": None, "m5": None}}
     entry = library.get(key, {})
-    return {"in_typed_bacdive_roster": key in roster,
+    return {"in_typed_bacdive_roster": True, "holdings_measured": True,
             "hosts": {host: sorted({item["kind"] for item in entry.get(host, [])})
                       for host in ("m1", "m5")}}
 
@@ -177,17 +180,21 @@ def summarize(rows):
     for route in ("literal", "historical_candidate", "union"):
         block = [r for r in rows if route == "union" or r["route"] == route]
         keys = {key: value for r in block for key, value in r["doi_keys"].items()}
+        measured = {key: value for key, value in keys.items() if value["holdings_measured"]}
         by_route[route] = set(keys)
         result[route] = {
             "originals": len(block), "doi_keys": len(keys),
             "typed_keys": sum(v["in_typed_bacdive_roster"] for v in keys.values()),
             "typed_originals": sum(any(v["in_typed_bacdive_roster"] for v in r["doi_keys"].values()) for r in block),
+            "unmeasured_keys": len(keys) - len(measured),
+            "all_doi_keys_measured_originals": sum(r["doi_keys"].keys() <= measured.keys() for r in block),
+            "no_doi_keys_measured_originals": sum(r["doi_keys"].keys().isdisjoint(measured) for r in block),
             "historical_488": sum(r["historical_488"] for r in block), "authored_191": sum(r["authored_191"] for r in block),
             "verified_holdings": {}
         }
         for host in ("m1", "m5"):
             for label, kinds in (("any", None), ("body", {"pdf", "fulltext"})):
-                held = {k for k, v in keys.items() if (bool(v["hosts"][host]) if kinds is None else bool(kinds.intersection(v["hosts"][host])))}
+                held = {k for k, v in measured.items() if (bool(v["hosts"][host]) if kinds is None else bool(kinds.intersection(v["hosts"][host])))}
                 result[route]["verified_holdings"][f"{host}_{label}"] = {
                     "keys": len(held), "originals": sum(bool(held.intersection(r["doi_keys"])) for r in block)}
     result["keys_on_both_routes"] = sorted(by_route["literal"] & by_route["historical_candidate"])
