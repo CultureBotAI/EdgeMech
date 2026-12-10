@@ -27,3 +27,11 @@ python scripts/adhoc/compare_native_local_assessment_delta_20261210.py \
 ```
 
 The real pilot matched its M1 original and added zero to the cross-host count. All 154 assessed originals and the historical union of 641 were preserved. Comparison SHA-256 `cfd84182131960afad16a9fb48e9a7b9d43d98fd75de5d901beb8636ddfe50f9`.
+
+## First two new native originals
+
+The first accepted Task51 receipt preserves the independent reading HOLD and unknown extent. The second preserves limited targeted-page evidence and the individual observer's unknown outer exit. A later common index records successful outer exits. Neither receipt assigns strain-specific direct evidence to a collective result. Both inputs were checked in place on M5, with 16 physical files per original. The first receipt was reopened byte-for-byte before the second ran.
+
+The M1 comparison uses these two approved metadata receipts, the complete M1 identity roster and the September release. Both original rows are eligible and distinct from the M1 roster, historical 488 and frozen ten. M1 holds 142 versioned and 154 authored originals. These two M5-only additions give 156 authored across hosts and 643 with historical assessments. All three formal credit counters are zero. The comparison receipt SHA-256 is `72a9f28f7b26fcb0d45e3045accf96ea1ffba458c1b4d73b7554427665dd6e3d`.
+
+For an original whose native result has yet to reach this format, `check_pending_native_original_ids_20261210.py` checks physical September identity, bitmap eligibility and overlap with the preceding M1 and M5 records. Pass `--root`, `--release`, `--comparison`, `--comparison-sha256`, one or more `--ordinal` arguments, and a private `--out`. Its assessment increment is always zero. In the real three-original Task52 identity check, all three were eligible and new to the 156, historical 488 and frozen ten. The single-original and three-original identity receipts had SHA-256 `60d3d7add46c99341f337f531e4a524877607bd3638df25bb71bca246ff1aea2` and `f2a9eb64ca47582af9376b2821828f5cf28688b1695905597d9b8e580985ef3c`.
