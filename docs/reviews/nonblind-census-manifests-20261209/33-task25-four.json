@@ -1,0 +1,82 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "32-task25-canary.json",
+    "sha256": "c182b53c9cd1a5dcc4e11a107cbe9b5c7f64101b60e334fed68b237df47c709c"
+  },
+  "entries": [
+    {
+      "ordinal": 6559508,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:2385d518339e0c6fb600fd46c3ce831c2c795b556ded6017d8218d2717532328",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task25-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-6559508/reviewer-output-6559508-01/ASSESSMENT.json",
+        "sha256": "ebc0a9e57098766b23c86df650b7d4dd9134e7fd530976e32d94f6cb0f299473"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task25-roster-20261210/6559508.sha256",
+          "sha256": "54f5bf7bf00f7eaa123aa8a9db360d134df16c9c99c12eeb215c1d66adacaeba"
+        }
+      }
+    },
+    {
+      "ordinal": 7167908,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:55d338609f48098108085cba750ac408d8ab593d3820ad71967b6d2e7cef095f",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task25-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-7167908/reviewer-output-7167908-01/ASSESSMENT.json",
+        "sha256": "6778745617665799f9977ad64d47413da4d6a9063c448b9860a6ca2c4f5c157d"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task25-roster-20261210/7167908.sha256",
+          "sha256": "de1483c573ced711caf8a18ad995b94a2a1e4366a94db519af1d056dc2102fca"
+        }
+      }
+    },
+    {
+      "ordinal": 7170304,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:7bdb5dab6e2cb0dfdba26bf235d29f43dd2633780bf43f45ad0670571901b510",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task25-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-7170304/reviewer-output-7170304-01/ASSESSMENT.json",
+        "sha256": "4a12a5c4d05a12c430f2dc9509bfaa03b02544899d41b371255f67c9e7b957eb"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task25-roster-20261210/7170304.sha256",
+          "sha256": "9e42dca01cbd27461d353afa6e0f0f2b40ad7cce1eed418eb54bb2482fa14a61"
+        }
+      }
+    },
+    {
+      "ordinal": 7171022,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:a4e227381c35e673bf67027e798329b38b8b7d3d1a87291853e260f5b2fc78df",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task25-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-7171022/reviewer-output-7171022-01/ASSESSMENT.json",
+        "sha256": "588073cd398471c4abb6ded30736c7fa875022790a3920d486d7c8f976b9b1a7"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task25-roster-20261210/7171022.sha256",
+          "sha256": "31ab544bfe2768f246378e5cdb0a5219e6b1100d634520218a1f835a04eee61b"
+        }
+      }
+    }
+  ]
+}

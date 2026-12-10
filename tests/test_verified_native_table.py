@@ -9,6 +9,46 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import verified_native_table_20261210 as table  # noqa: E402
 
 
+def test_digest_only_independent_table_requires_exact_enrolled_outputs():
+    digest = "7" * 64
+    outputs = {"ASSESSMENT.json": {"bytes": 22, "sha256": digest}}
+    row = f"| ASSESSMENT.json | {digest} |\n"
+    table.receipt_rows(outputs, row, digest_only=True)
+    for bad in (row + row, row.replace("ASSESSMENT", "REPORT"), row.replace(digest, "0" * 64)):
+        with pytest.raises(ValueError, match="independent output digests"):
+            table.receipt_rows(outputs, bad, digest_only=True)
+
+
+def test_enum_membership_requires_each_reported_axis_to_pass():
+    axes = {"claim": "CONFLICTING_EVIDENCE"}
+    table.verified_categories({"claim": {"value": axes["claim"], "member": True}}, axes, value_member=True)
+    for bad in (False, 1):
+        with pytest.raises(ValueError, match="per-axis enum membership"):
+            table.verified_categories({"claim": {"value": axes["claim"], "member": bad}}, axes, value_member=True)
+
+
+def test_sha_first_table_requires_the_correct_size_in_its_own_column():
+    digest = "e" * 64
+    outputs = {"ASSESSMENT.json": {"bytes": 22, "sha256": digest}}
+    row = f"| ASSESSMENT.json | {digest} |22|"
+    table.receipt_rows(outputs, row, digest_first=True)
+    with pytest.raises(ValueError, match="Different independent artifact table"):
+        table.receipt_rows(outputs, row.replace("|22|", "|23|"), digest_first=True)
+
+
+def test_indexed_exit_binds_one_terminal_and_one_caller_to_the_same_original():
+    digest = "f" * 64
+    args = (21, "04:15:00Z", "FINAL.md", digest, "caller333, Rootabcdef exit0.")
+    lines = f"|21|04:15:00Z|FINAL.md|{digest}|\n-21 caller333, Rootabcdef exit0."
+    assert table.indexed_exit(lines, *args)
+    for changed in (
+        lines.replace("-21", "-22"), lines.replace("|21|", "|22|"),
+        lines + "\n-21 caller334, Rootabcdef exit1.",
+        lines + f"\n|21|00:00:00Z|OTHER.md|{digest}|",
+    ):
+        assert not table.indexed_exit(changed, *args)
+
+
 @pytest.mark.parametrize(
     "fault", ["different-size", "different-digest", "duplicate", "missing", "unmirrored-extra"]
 )
