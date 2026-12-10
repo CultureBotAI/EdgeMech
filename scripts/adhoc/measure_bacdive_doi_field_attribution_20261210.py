@@ -12,8 +12,9 @@ from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
+from bacdive_private_report_20261210 import publish
 from lookup_release_bacdive_citations_20261209 import CATALOG, CATALOG_READBACK, RAW, checked
-from prepare_bacdive_citation_20261208 import digest, save_once
+from prepare_bacdive_citation_20261208 import digest
 
 ROSTER = "82fadd10ca92289a5253388bc1f272c553f79f285f2bef344f79115d513237f0"
 CLASSES = ("unique_field_link", "ambiguous_field_link", "unlinked_reference", "bibliography")
@@ -96,9 +97,8 @@ def run(args):
         "doi_mention_counts": keys,
     }
     data = (json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
-    save_once(args.out, data)
-    if args.out.read_bytes() != data:
-        raise ValueError("Persisted attribution report differs")
+    args.out.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    publish(args.out, data, allow_identical=True)
     print(digest(data), json.dumps(summary, sort_keys=True))
 
 
