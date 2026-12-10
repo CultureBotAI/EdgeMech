@@ -22,7 +22,12 @@ WITH affected AS (
     SELECT eligible, subject AS id FROM classified WHERE subject_gap
     UNION
     SELECT eligible, object AS id FROM classified WHERE object_gap
+), distinct_counts AS (
+    SELECT eligible, count(*) AS node_count FROM ids GROUP BY eligible
 )
-SELECT eligible, affected_occurrences, subject_roles, object_roles,
-    count(*) AS distinct_incomplete_node_ids FROM by_scope JOIN ids USING (eligible)
-GROUP BY ALL ORDER BY eligible DESC;
+SELECT population.eligible, coalesce(affected_occurrences, 0) AS affected_occurrences,
+    coalesce(subject_roles, 0) AS subject_roles, coalesce(object_roles, 0) AS object_roles,
+    coalesce(node_count, 0) AS distinct_incomplete_node_ids
+FROM (VALUES (true), (false)) AS population(eligible)
+LEFT JOIN by_scope USING (eligible) LEFT JOIN distinct_counts USING (eligible)
+ORDER BY population.eligible DESC;
