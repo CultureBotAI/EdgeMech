@@ -17,6 +17,21 @@ def checked_value(observed, expected, label):
     core.require(type(observed) is type(expected) and observed == expected, f"Different {label}")
 
 
+def verify_saved_tables(profile, outputs, value):
+    for location, omit in profile["saved_tables"].items():
+        table = value(location)
+        if isinstance(table, list):
+            name_key = profile.get("saved_member_name", "path")
+            named = {r[name_key]: {"bytes": r["bytes"], "sha256": r["sha256"]} for r in table}
+            core.require(len(named) == len(table), "Repeated native saved artifact")
+            table = named
+        core.require(
+            set(omit) <= outputs.keys()
+            and table == {n: v for n, v in outputs.items() if n not in omit},
+            f"Different saved output table at {location}",
+        )
+
+
 def tsv(values):
     return ("\t".join(values) + "\n").encode()
 
@@ -132,7 +147,16 @@ def verify(authority, data, refs, entry, row, details):
     }
     original = value(profile["ordered_fields"])
     extra_inputs = set()
-    if "sparse_fields" in profile:
+    if "saved_edge_table" in profile:
+        name = profile["saved_edge_table"]
+        core.require(original.startswith(name + " line 2,"), "Different saved edge locator")
+        header, physical = data[name].decode().splitlines()
+        original = dict(zip(header.split("\t"), physical.split("\t"), strict=True))
+        node_header, subject, obj = data[profile["saved_node_table"]].splitlines(keepends=True)
+        core.require(core.sha(node_header) == inputs["NODE-HEADER.tsv"]
+                     and core.sha(subject) == inputs["released-subject.tsv"]
+                     and core.sha(obj) == inputs["released-object.tsv"], "Different saved native endpoints")
+    elif "sparse_fields" in profile:
         sparse = profile["sparse_fields"]
         header = "EDGE-HEADER.tsv"
         extra_inputs.add(header)
@@ -181,12 +205,12 @@ def verify(authority, data, refs, entry, row, details):
         "report_bytes": len(data["REPORT.md"]),
         "provenance_bytes": len(data[profile["provenance_file"]]),
     }
-    if "prospective_scope" in profile:
+    if "prospective_scope" in profile or profile.get("independent_json"):
         core.require(
             reg.get("state", "prospective_nonblind_assessment") == "prospective_nonblind_assessment"
             and all(row.get(k, "nonblind") == "nonblind" for k in ("review_mode", "mode"))
             and reg["dispatch_owner"] == "Root" and reg["assessment_targets"] == 1
-            and profile["prospective_scope"] in data[authority["prospective"]].decode()
+            and (profile.get("independent_json") or profile["prospective_scope"] in data[authority["prospective"]].decode())
             and any("nonblind" in data[name].decode().lower() for name in
                     (authority["prospective"], authority["independent_final"])),
             "Different independently registered nonblind scope",
@@ -216,6 +240,8 @@ def verify(authority, data, refs, entry, row, details):
     checked_value(reg["research_files"], len(inputs), "registered research input count")
     checked_value(reg["new_literal_quote_allowance"], 0, "new quotation allowance")
     for name, doc in docs.items():
+        if profile.get("independent_json") and name in (authority["independent_final"], authority["prospective"]):
+            continue  # Both observer schemas are verified separately against the native author and controls.
         if name == "ASSESSMENT.json" and "nested_identity" in profile:
             number_path, id_path = profile["nested_identity"]
             checked_value(core.at_pointer(doc, number_path), number, "original ordinal")
@@ -321,6 +347,12 @@ def verify(authority, data, refs, entry, row, details):
         path_keys=profile.get("enum_path_keys", False),
         category_valid=profile.get("enum_category_valid", False),
     )
+    if profile.get("independent_json"):
+        from verified_native_json_review_20261210 import verify_review
+
+        review = verify_review(authority, data, refs, reg, row, original, inputs, controls, axes, value)
+        details["independent_disposition"] = review
+        return row_hash, axes
     final_name = authority["independent_final"]
     final = data[final_name].decode()
     caller_name = authority["caller_record"]
@@ -328,7 +360,7 @@ def verify(authority, data, refs, entry, row, details):
     prospective = authority["prospective"]
     approval = final.split("\n\n")[1]
     if "scope_statement" in profile:
-        source_scope = profile["scope_statement"].startswith("PASS at ") and profile["scope_statement"] in approval
+        source_scope = profile["scope_statement"].startswith(("PASS at ", "PASS for ")) and profile["scope_statement"] in approval
     else:
         source_scope = (
             re.search(r"\bPASS at (?:actual own-case (?:input/)?process|ACTUAL INPUT/ISOLATION)\b", approval)
@@ -378,18 +410,7 @@ def verify(authority, data, refs, entry, row, details):
                  bullets=profile.get("independent_bullets", False),
                  entry_counts={profile["scoped_input_pins"]: len(inputs) + len(controls)}
                  if "scoped_input_pins" in profile else {})
-    for location, omit in profile["saved_tables"].items():
-        table = value(location)
-        if isinstance(table, list):
-            name_key = profile.get("saved_member_name", "path")
-            named = {r[name_key]: {"bytes": r["bytes"], "sha256": r["sha256"]} for r in table}
-            core.require(len(named) == len(table), "Repeated native saved artifact")
-            table = named
-        core.require(
-            set(omit) <= output_names
-            and table == {n: v for n, v in outputs.items() if n not in omit},
-            f"Different saved output table at {location}",
-        )
+    verify_saved_tables(profile, outputs, value)
     if caller_name != final_name:
         bound = refs[final_name]["sha256"] in caller
         if authority.get("indexed_caller"):
