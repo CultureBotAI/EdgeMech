@@ -1,0 +1,28 @@
+# Ordinary native originals after the Task52 cutoff
+
+The preceding census contains 167 authored originals, including 155 versioned six-axis assessments, and 654 originals with a current or historical review. A review of the approved M1 metadata found all thirteen host-local originals already included. The earlier six-axis ledger, its historical supplemental roster and the native comparison supply the complete preceding identity set. [Previous cutoff](https://github.com/CultureBotAI/EdgeMech/pull/701)
+
+A filename inventory in the native operator’s wave directory identified nineteen further original numbers in individual terminal records across seven tasks. One real September row was checked against the preceding census, historical 488, frozen ten and eligibility bitmap before all nineteen were checked together. All nineteen are eligible, distinct and outside those three populations. The terminal filenames and these identity checks add zero assessments. The private single-original receipt has SHA-256 `fcdd165e1d113ddaf1c63f1acabb7386dc854c7685d0c3f3d7ccd07bc9233955`. The nineteen-original receipt has SHA-256 `0ec9fe190543c3047cc0a53cf779dca73b31c82d10d9fdfce134a4c59fee40c2`.
+
+## Existing public indexes
+
+The header reader ran first on one complete shared operator index and persisted its output before it ran on the other three. It examines a pipe-delimited header and separator only at the start of a blank-delimited Markdown block. It skips fenced examples. A recognized header returns its predefined name. For a qualified heading, it returns only recognized words from a 29-term provenance vocabulary in fixed order. An unfamiliar spelling can remain unclassified.
+
+| Task | Discovered originals | Structured index contents in this inventory |
+| --- | ---: | --- |
+| 55 | 2 | Original, native and completion fields, independent final and outer observation |
+| 59 | 1 | An individual outer addendum was identified by filename. Its contents were outside the shared-index inventory. |
+| 60 | 5 | Original, native UTC, native completion UTC and outer exit |
+| 63 | 4 | Original, native UTC, native completion UTC, outer and independent-final SHA-256 |
+| 64 | 5 | Original and native/outer fields in one table. Three headings in a second four-column table remain unclassified. |
+
+None of these four shared indexes exposed recognized, separately named digest fields for both the authored assessment and native final. The inventory can establish the listed table structures and fields. It cannot certify private case contents or establish what an unfamiliar heading or prose passage means.
+
+| Index | Native SHA-256 | SHA-256 of finite header inventory |
+| --- | --- | --- |
+| Task55 | `044c9047c2fdda85160f9a4fac9c672815461ba5d0ab862f60d49c9c43861ebd` | `034ebd73ec532fbeb7e0d251deae43c154ce2d1a9efcc9ebd88212993395a4d1` |
+| Task60 | `cd06ca198e9a2bd3f6c313552dad06ee3fcf1e5d0f6bc5076778bad83bef6956` | `7ee5f13d27517f2d29587dcec4a0194c9f6ab1368038c9c2f1b00f4f61a88f1b` |
+| Task63 | `b429c362364307a675d0a611b51f8499d55d9618e619f3412739a22b1dc3b297` | `f87ece10c3e93696521f86c5b3787ead1414d941d02750a83abcd4e0bc7f6325` |
+| Task64 | `7b37c750a9687f2f062b48fd5c2aa1400301f774d6ca17f04d1e6021ac57baa1` | `24f0729a6c256db5eb6c91710e78fe3dab9b08b146bb22375b50b8a33d12aac2` |
+
+The requested pair belongs to Tasks 56 and 58. Its two cases require separate original assessments and independent dispositions. At this inventory cutoff, the pending finite projections and their public readbacks have yielded zero additional admissions.
