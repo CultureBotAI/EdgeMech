@@ -21,6 +21,7 @@ from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 
 COHORT = "abe5889f836c554a3912c523179acae2bc4333f15e0df5bac0aa088ce2d52eb1"
 SIGNS = {"METPO:1000698": "positive", "METPO:1000699": "negative"}
+TYPED_ROLES = {"record_doi", "reference_doi", "bibliography_doi"}
 INPUTS = {"signed_roster": COHORT, "raw_bacdive": RAW_SHA, "doi_catalogue": CATALOG_SHA}
 
 
@@ -70,8 +71,9 @@ def source_records(selected, raw, catalogue):
 def describe(row, records):
     if len(records) != 1:
         return {**row, "status": "missing_record" if not records else "ambiguous_record",
-                "fields": [], "direct_doi_keys": [], "has_reference_gap": None}
+                "fields": [], "direct_doi_keys": [], "typed_record_roles": None, "has_reference_gap": None}
     record = records[0]
+    typed_roles = sorted({d["role"] for d in record["record_doi_mentions"] if d["role"] in TYPED_ROLES})
     observations = record["observations"][row["sign"]]
     direct = set()
     gap = False
@@ -86,12 +88,12 @@ def describe(row, records):
         status = "no_matching_raw_sign"
     elif direct:
         status = "matching_field_with_doi"
-    elif record["record_doi_mentions"]:
+    elif typed_roles:
         status = "matching_field_record_dois_only"
     else:
         status = "matching_field_no_typed_doi"
     return {**row, "status": status, "fields": [f["field_pointer"] for f in observations],
-            "direct_doi_keys": sorted(direct), "has_reference_gap": gap}
+            "direct_doi_keys": sorted(direct), "typed_record_roles": typed_roles, "has_reference_gap": gap}
 
 
 def report(rows, sources, phase):
@@ -102,6 +104,7 @@ def report(rows, sources, phase):
         group = [r for r in entries if r["sign"] == sign]
         counts[sign] = {"occurrences": len(group), "by_status": dict(Counter(r["status"] for r in group)),
                         "with_unresolved_reference": sum(r["has_reference_gap"] is True for r in group),
+                        "only_record_version_doi": sum(r["typed_record_roles"] == ["record_doi"] for r in group),
                         "distinct_direct_doi_keys": len({doi for r in group for doi in r["direct_doi_keys"]})}
     return {"phase": phase, "inputs": INPUTS, "occurrences": entries,
             "records_by_bacdive_id": {str(i): sources[i] for i in sorted(selected)},

@@ -39,3 +39,16 @@ def test_absent_or_ambiguous_source_never_claims_a_field():
         result = describe(row, records)
         assert result["status"] == expected
         assert result["direct_doi_keys"] == result["fields"] == []
+
+
+def test_free_text_is_retained_but_does_not_create_a_typed_doi():
+    row = {"ordinal": 1, "bacdive_id": 1, "sign": "negative"}
+    source = {"observations": {"negative": [observation("/field", "unique")]},
+              "record_doi_mentions": [{"role": "text_candidate", "normalized_doi": "10.5555/free"}]}
+    result = report([row], {1: [source]}, "canary")
+    assert result["occurrences"][0]["status"] == "matching_field_no_typed_doi"
+    assert result["records_by_bacdive_id"]["1"][0]["record_doi_mentions"] == source["record_doi_mentions"]
+    source["record_doi_mentions"].append({"role": "record_doi", "normalized_doi": "10.5555/version"})
+    result = report([row], {1: [source]}, "canary")
+    assert result["occurrences"][0]["typed_record_roles"] == ["record_doi"]
+    assert result["summary"]["by_sign"]["negative"]["only_record_version_doi"] == 1
