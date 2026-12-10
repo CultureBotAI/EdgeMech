@@ -71,6 +71,22 @@ def test_query_scope_and_complete_first_page(audit, tmp_path, monkeypatch):
             audit.page(tmp_path, "control", 'DOI:"unrequested"')
 
 
+@pytest.mark.parametrize("records", [[], {}, "", None])
+def test_empty_result_requires_array(audit, tmp_path, monkeypatch, records):
+    query = 'TITLE:"Example"'
+    request = {"queryString": query, "resultType": "core", "pageSize": 100, "cursorMark": "*"}
+    raw = json.dumps(
+        {"request": request, "hitCount": 0, "resultList": {"result": records}}
+    ).encode()
+    monkeypatch.setitem(audit.PAGES, "control", audit.digest(raw))
+    (tmp_path / "control.response").write_bytes(raw)
+    if records == []:
+        assert audit.page(tmp_path, "control", query) == []
+    else:
+        with pytest.raises(ValueError):
+            audit.page(tmp_path, "control", query)
+
+
 def test_only_primary_roles_increment_original_coverage(audit):
     one = {
         "status": "verified_abstract",

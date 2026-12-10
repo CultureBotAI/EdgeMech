@@ -104,6 +104,7 @@ def page(directory, name, expected):
         or request["pageSize"] != 100
         or request["cursorMark"] != "*"
         or type(response["hitCount"]) is not int
+        or not isinstance(records, list)
         or response["hitCount"] != len(records)
         or len(records) > request["pageSize"]
     ):
