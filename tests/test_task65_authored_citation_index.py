@@ -1,6 +1,7 @@
 """Reject wrong occurrence bindings and keep native-only citations outside the direct count."""
 
 import importlib
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -54,13 +55,25 @@ def test_native_route_counts_only_own_keys_and_originals(reader):
     mentions = [{"identity": {"acquisition_doi": "a"}}, {"identity": {"acquisition_doi": "b"}},
                 {"identity": {"dataset_doi": "deposit"}}]
     native_rows = [dict(row(1), citation_records=[{"doi_occurrences": mentions}]), dict(row(2), citation_records=[])]
-    comparison = reader.native_comparison({"rows": native_rows}, direct, {"b", "c"})
+    direct_counts = Counter(with_selected_raw_record=2, with_acquisition_key=1)
+    comparison = reader.native_comparison({"rows": native_rows}, direct, {"b", "c"}, direct_counts)
     assert comparison["tested_earlier_unresolved_originals"] == 2
-    assert comparison["originals_with_acquisition_keys"] == 1
+    assert comparison["original_counts"] == dict(with_selected_raw_record=1, with_acquisition_key=1)
+    assert comparison["union_original_counts"] == dict(with_selected_raw_record=3, with_acquisition_key=2)
     assert comparison["additional_to_current_direct"] == ["a"]
     assert comparison["distinct_acquisition_in_union"] == 3
     with pytest.raises(ValueError, match="does not bind"):
-        reader.native_comparison({"rows": native_rows + [native_rows[0]]}, direct, {"c"})
+        reader.native_comparison({"rows": native_rows + [native_rows[0]]}, direct, {"c"}, direct_counts)
     direct[0]["record_resolution"] = "all_ids_have_raw_records"
     with pytest.raises(ValueError, match="does not bind"):
-        reader.native_comparison({"rows": native_rows}, direct, {"c"})
+        reader.native_comparison({"rows": native_rows}, direct, {"c"}, direct_counts)
+
+
+def test_counts_selected_raw_records_separately_from_acquisition_keys(reader):
+    counts = Counter()
+    record = {"doi_occurrences": [{"normalized_doi": "version"}, {"identity": {"dataset_doi": "deposit"}}]}
+    reader.direct_owner(counts, {"strains": [{"records": [record]}]})
+    assert counts == {"with_selected_raw_record": 1, "with_acquisition_key": 0}
+    record["doi_occurrences"].extend([{"identity": {"acquisition_doi": "paper"}}] * 2)
+    reader.direct_owner(counts, {"strains": [{"records": [record, record]}]})
+    assert counts == {"with_selected_raw_record": 2, "with_acquisition_key": 1}

@@ -34,6 +34,18 @@ def identity(row):
     return tuple(row[k] for k in IDENTITY)
 
 
+def count_owner(counts, records):
+    """Count each original once, independent of optional predecessor index fields."""
+    counts["with_selected_raw_record"] += int(bool(records))
+    counts["with_acquisition_key"] += int(any(
+        m.get("identity", {}).get("acquisition_doi") for r in records for m in r["doi_occurrences"]
+    ))
+
+
+def direct_owner(counts, report):
+    count_owner(counts, [r for strain in report["strains"] for r in strain["records"]])
+
+
 def enroll(receipt, previous):
     old = {r["ordinal"]: identity(r) for r in previous}
     require(len(old) == len(previous) == 186, "Duplicate previous original")
@@ -52,10 +64,10 @@ def enroll(receipt, previous):
     return "".join(f"{n}\t{oid}\t{sha}\n" for n, oid, sha in sorted(new.values())).encode()
 
 
-def native_comparison(native, direct, acquisitions):
+def native_comparison(native, direct, acquisitions, direct_counts):
     unresolved = {r["ordinal"]: r for r in direct if r["record_resolution"] == "no_explicit_locator"}
     identifiers = set()
-    located = 0
+    counts = Counter()
     for r in native["rows"]:
         require(r["ordinal"] in unresolved and identity(r) == identity(unresolved[r["ordinal"]]),
                 "Native row does not bind an unresolved direct original")
@@ -63,12 +75,12 @@ def native_comparison(native, direct, acquisitions):
         owners = r["citation_records"]
         keys = {m["identity"]["acquisition_doi"] for rec in owners for m in rec["doi_occurrences"]
                 if "acquisition_doi" in m.get("identity", {})}
-        if keys:
-            located += 1
+        count_owner(counts, owners)
         identifiers.update(keys)
     return {
         "source_file": "microbedecoder-record-citations.json", "source_sha256": NATIVE,
-        "tested_earlier_unresolved_originals": len(native["rows"]), "originals_with_acquisition_keys": located,
+        "tested_earlier_unresolved_originals": len(native["rows"]), "original_counts": dict(counts),
+        "union_original_counts": dict(direct_counts + counts),
         "distinct_native_acquisition": len(identifiers), "shared_with_current_direct": len(identifiers & acquisitions),
         "additional_to_current_direct": sorted(identifiers - acquisitions), "distinct_acquisition_in_union":
         len(identifiers | acquisitions),
@@ -100,6 +112,7 @@ def run(args):
         checked(out / f"case-{PILOT}.json", REPORTS[PILOT])
     pins = {}
     fresh_keys = defaultdict(set)
+    fresh_counts = Counter()
     publish_bytes(out, "enrollment-five.tsv", enrolled, pins)
     identifiers = load_identities(root / "bacdive-99-reuse-check-20261210/integrated-full.json.gz",
                                  root / "bacdive-nlm-deleted-pmids-20261210/full-700.json")
@@ -117,6 +130,7 @@ def run(args):
             name = f"case-{n}.json"
             publish_bytes(out, name, payload, pins)
             add_keys(fresh_keys, report)
+            direct_owner(fresh_counts, report)
             additions.append(dict(ordinal=n, occurrence_id=oid, row_sha256=sha, file=name,
                                   report_sha256=digest(payload), record_resolution=report["record_resolution"]))
     if args.phase == "canary":
@@ -133,22 +147,27 @@ def run(args):
         base_pins[name] = expected
     publish_bytes(out, "SHA256SUMS-186", manifest, pins)
     prior_keys = defaultdict(set)
+    prior_counts = Counter()
     for row in previous:
         require(base_pins.get(row["file"]) == row["report_sha256"], "Predecessor report is unbound")
         report = json.loads(checked(out / row["file"], row["report_sha256"]))
         require(identity(report) == identity(row), "Predecessor physical identity differs")
         add_keys(prior_keys, report)
+        direct_owner(prior_counts, report)
     direct_rows = previous + additions
     require(len({r["ordinal"] for r in direct_rows}) == len({r["occurrence_id"] for r in direct_rows}) == 191,
             "Overlapping Task65 originals")
     source = checked(root / "authored-task65-citations-191-20261210/microbedecoder-record-citations.json", NATIVE)
     publish_bytes(out, "microbedecoder-record-citations.json", source, pins)
-    separate = native_comparison(json.loads(source), direct_rows, prior_keys["acquisition_doi"] | fresh_keys["acquisition_doi"])
+    counts = prior_counts + fresh_counts
+    separate = native_comparison(json.loads(source), direct_rows,
+                                 prior_keys["acquisition_doi"] | fresh_keys["acquisition_doi"], counts)
     publish_bytes(out, "comparison-to-microbedecoder.json", encoded(separate), pins)
     index = dict(format="edgemech-authored-direct-citations-191/v1", predecessor_file="index-186.json",
                  predecessor_sha256=ANCESTOR, predecessor_manifest_sha256=ANCESTOR_MANIFEST,
                  enrollment_sha256=ENROLLMENT, census_sha256=CENSUS_RECEIPT, total=191,
                  rows=direct_rows, direct_resolution_counts=dict(Counter(r["record_resolution"] for r in direct_rows)),
+                 direct_original_counts=dict(previous=dict(prior_counts), addition=dict(fresh_counts), combined=dict(counts)),
                  key_counts=compare_keys(prior_keys, fresh_keys), separate_route_file="comparison-to-microbedecoder.json",
                  scientific_review_credit=0)
     publish_bytes(out, "index-191.json", encoded(index), pins)
