@@ -74,9 +74,27 @@ def check_observed_order(start, final, measured):
     core.require(all(t.startswith(measured[0][:10] + "T") and t.endswith("Z") for t in measured),
                  "Different registered event date")
     clocks = [datetime.fromisoformat(t) for t in measured]
-    core.require(all(a < b for a, b in zip(clocks, clocks[1:]))
-                 and all(t.split("T")[1] in start for t in measured[:4])
-                 and all(t.split("T")[1] in final for t in measured[4:]), "Different measured event order")
+    core.require(all(a < b for a, b in zip(clocks, clocks[1:])), "Different measured event order")
+    clock = r"(\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z)"
+    expressions = (
+        (start, r"received codex_tui\.send_message_to_thread (?:item|record) at" + clock),
+        (start, r"(?:measured the actual clock|actual date -u value)" + clock),
+        (start, r"(?:matching digest returned at|Paired output[0-9a-f]+ at)" + clock
+         + r"(?:\. The saved ACCEPTANCE\.json| returned0 and saved hash)"),
+        (start, r"(?:Only afterward, call_[0-9a-f]+ at|The first own-source/rubric read followed at)"
+         + clock + r"(?: began scientific reading|, call_)"),
+        (final, r"(?:COMPLETION records measured |COMPLETION measured)" + clock),
+        (final, r"native task_complete(?: is " + re.escape(measured[0][:10]) + r"T)?" + clock),
+    )
+    for (document, expression), stamp in zip(expressions, measured, strict=True):
+        checked_value(re.findall(expression, document), [stamp.split("T")[1]], "clock attached to registered event")
+    confirmations = (
+        r"(?:literal acceptance, measured |Literal ACCEPTANCE was measured)" + clock,
+        r"(?:written/reopened/hash-read at |written/reopened/hash-verified)" + clock,
+        r"(?:First source-content read followed at |before first scientific-source call)" + clock,
+    )
+    for expression, stamp in zip(confirmations, measured[1:4], strict=True):
+        checked_value(re.findall(expression, final), [stamp.split("T")[1]], "independent final chronology")
 
 
 def read_continuation(authority, data, refs, row, inputs, controls, axes, value, extra_inputs):

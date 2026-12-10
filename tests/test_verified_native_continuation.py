@@ -45,11 +45,25 @@ def test_ordinary_issuance_requires_three_individually_labeled_controls(variant)
             continuation.check_received_controls(issued, controls, 7)
 
 
-@pytest.mark.parametrize("variant", ["genuine", "inverted", "wrong_date", "missing_start", "wrong_final"])
-def test_source_read_comes_after_reopened_acceptance(variant):
+@pytest.mark.parametrize("style", ["item", "record"])
+@pytest.mark.parametrize("variant", ["genuine", "inverted", "wrong_date", "missing_start", "wrong_final",
+                                     "swapped_startup_labels", "swapped_final_labels", "repeated_event"])
+def test_source_read_comes_after_reopened_acceptance(style, variant):
     stamps = [f"2026-12-10T06:00:0{i}Z" for i in range(6)]
-    start = " ".join(stamps[:4])
-    final = " ".join(stamps[4:])
+    a, b, c, d, e, f = [s.split("T")[1] for s in stamps]
+    if style == "item":
+        start = (f"received codex_tui.send_message_to_thread item at{a}; measured the actual clock{b}. "
+                 f"matching digest returned at{c}. The saved ACCEPTANCE.json. "
+                 f"Only afterward, call_ab12 at{d} began scientific reading")
+        final = (f"literal acceptance, measured {b}, written/reopened/hash-read at {c}. "
+                 f"First source-content read followed at {d}. COMPLETION records measured {e}; "
+                 f"actual native task_complete is 2026-12-10T{f}.")
+    else:
+        start = (f"received codex_tui.send_message_to_thread record at{a}; actual date -u value{b}. "
+                 f"Paired outputab12 at{c} returned0 and saved hash. "
+                 f"The first own-source/rubric read followed at{d}, call_cd34.")
+        final = (f"Literal ACCEPTANCE was measured{b} and written/reopened/hash-verified{c}, "
+                 f"before first scientific-source call{d}. COMPLETION measured{e}; native task_complete{f}.")
     if variant == "inverted":
         stamps[2], stamps[3] = stamps[3], stamps[2]
     elif variant == "wrong_date":
@@ -57,7 +71,13 @@ def test_source_read_comes_after_reopened_acceptance(variant):
     elif variant == "missing_start":
         start = " ".join(stamps[:3])
     elif variant == "wrong_final":
-        final = stamps[4]
+        final = final.replace(f, "unavailable")
+    elif variant == "swapped_startup_labels":
+        start = start.replace(c, "placeholder").replace(d, c).replace("placeholder", d)
+    elif variant == "swapped_final_labels":
+        final = final.replace(c, "placeholder").replace(d, c).replace("placeholder", d)
+    elif variant == "repeated_event":
+        start = start + "\n" + start
     if variant == "genuine":
         continuation.check_observed_order(start, final, stamps)
     else:
