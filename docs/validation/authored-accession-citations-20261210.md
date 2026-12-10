@@ -7,7 +7,9 @@ The accepted collection-accession lookup added **zero distinct reference or bibl
 | Raw record present | 124 | 24 | 1 | 99 |
 | No explicit locator | 43 | 0 | 0 | 43 |
 
-Each unique route reached a record already identified on that original. Together these 24 routes reached 50 distinct normalized DOI keys in raw references or bibliography, out of 254 in the direct lookup. Seven originals had a DOI in the matched collection field's reference (four distinct keys), and five had a PMID there (three distinct IDs). Sixteen distinct deposit DOIs remained separately identifiable. The ambiguous accession matched two candidate records and contributed zero accepted keys. None of the enrolled originals reached the six externally reviewed acquisition aliases via a unique accession. These results locate citations and contribute zero scientific or production reviews. [Reviewed external aliases](https://github.com/CultureBotAI/EdgeMech/pull/546)
+Each unique route reached a record already identified on that original. Together these 24 routes reached 50 distinct normalized DOI keys in raw references or bibliography, out of 254 in the direct lookup. Eleven of the 50 identify StrainInfo culture deposits. Separately, the `record_doi` field supplied 16 versioned BacDive data-record DOIs. Seven originals had a DOI in the matched collection field's reference (four distinct keys), and five had a PMID there (three distinct IDs).
+
+The ambiguous accession matched two candidate records and contributed zero accepted keys. None of the enrolled originals reached the six externally reviewed acquisition aliases via a unique accession. These results locate citations and contribute zero scientific or production reviews. [Reviewed external aliases](https://github.com/CultureBotAI/EdgeMech/pull/546)
 
 From this checkout, use the frozen census directory, the private evidence root with its original directory layout, and a private output directory. Supply the enrolled canary ordinal from the operator handoff.
 
