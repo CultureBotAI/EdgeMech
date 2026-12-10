@@ -50,10 +50,14 @@ def check_issuance(task, issued, controls):
     checked_value(issued[len(prefix):].decode().splitlines(), expected, "literal issuance block")
 
 
-def verify_version(cfg, data, refs, row, final):
+def verify_version(cfg, data, refs, row, final, original_session, original_turn):
     patch_name, finding_name, correction_name = cfg["files"]
     patch = json.loads(data[patch_name])
     finding, correction = data[finding_name].decode(), data[correction_name].decode()
+    uuid = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
+    turns = re.findall(rf"(?m)^Same native UUID({uuid}); correction turn({uuid}) started", correction)
+    core.require(len(turns) == 1 and turns[0][0] == original_session and turns[0][1] != original_turn,
+                 "Different correction owner or reused original turn")
     checked_value(core.identify(patch), core.identify(row), "correction occurrence")
     checked_value(patch["original_file"], "ASSESSMENT.json", "corrected member")
     checked_value(patch["original_sha256"], refs["ASSESSMENT.json"]["sha256"], "corrected original")
@@ -204,5 +208,6 @@ def verify(authority, data, refs, entry, row, details):
         "relation_basis": row["axes"]["relation"], "source_provenance": refs[pinname],
     }
     if "version_correction" in profile:
-        details["independent_disposition"]["metadata_addendum"] = verify_version(profile["version_correction"], data, refs, row, final)
+        details["independent_disposition"]["metadata_addendum"] = verify_version(
+            profile["version_correction"], data, refs, row, final, actor.group(1), actor.group(2))
     return digest, axes

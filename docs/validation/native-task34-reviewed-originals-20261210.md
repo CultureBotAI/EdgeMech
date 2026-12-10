@@ -10,7 +10,7 @@ Three independently checked September originals bring the [Task 33 ledger](nativ
 
 Each owner received the original task plus the exact three expected control digests. Before inspecting evidence, each owner checked the 23 registered files and reopened a measured acceptance. The census verifies the saved output digests, all six author selections, the registered release row and both endpoints, the 13-column producer projection, and each independently recorded native terminal and caller exit. The paper reads used text and captions. The reports make no quantitative image measurements.
 
-For 3,076,343 the original independent review held two node-version descriptions that interpreted a column count as a release day. A later same-owner addendum removed only the leading day from those two strings. Its independent reviewer verified both replacements against the intact original assessment. The ledger keeps the original judgment and both dated dispositions. The correction adds zero scientific versions and zero originals.
+For 3,076,343 the original independent review held two node-version descriptions that interpreted a column count as a release day. The author removed only the leading day from those two strings in a later turn. The verifier matches the correction report’s session to the original assessor and checks that the two turns have distinct identifiers. The independent reviewer verified both replacements against the intact original assessment. The ledger keeps the original judgment and both dated dispositions. The correction adds zero scientific versions and zero originals.
 
 Set `EVIDENCE` and `RELEASE` to the private roots used for Task 33 and use a new private `OUT` directory.
 

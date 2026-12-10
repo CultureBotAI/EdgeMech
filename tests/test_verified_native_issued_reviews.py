@@ -67,7 +67,8 @@ def test_source_release_projection_preserves_declared_values_and_blanks(layout, 
 
 
 @pytest.mark.parametrize("variant", ["genuine", "different_original", "changed_semantics", "extra_path", "reversed",
-                                     "swapped_documents", "wrong_measurement"])
+                                     "swapped_documents", "wrong_measurement", "wrong_owner", "reused_turn",
+                                     "duplicate_attestation", "missing_attestation"])
 def test_day_label_addendum_preserves_original_science_and_two_paths(variant):
     oid = "urn:kg-microbe:occurrence:v1:" + "0" * 64
     row = {"ordinal": 7, "occurrence_id": oid, "axes": {}}
@@ -83,7 +84,11 @@ def test_day_label_addendum_preserves_original_science_and_two_paths(variant):
         row["axes"][role] = {"details": {"authority_version": "30 " + value}, "category": "CORRECT"}
         patch["patch"].append({"op": "replace", "path": f"/axes/{role}/details/authority_version", "value": value})
     finding = "ASSESSMENT.json, SHA256" + refs["ASSESSMENT.json"]["sha256"]
-    correction = (f"PASS for the additive correction to the two unsupported day labels. original finding{refs[finding_name]['sha256']} "
+    session = "00000001-0000-0000-0000-000000000000"
+    original_turn = "00000002-0000-0000-0000-000000000000"
+    new_turn = "00000003-0000-0000-0000-000000000000"
+    attestation = f"Same native UUID{session}; correction turn{new_turn} started06:29:09.329Z."
+    correction = (f"{attestation}\nPASS for the additive correction to the two unsupported day labels. original finding{refs[finding_name]['sha256']} "
                   f"and final review{refs[original]['sha256']}. {patch_name}, SHA256{refs[patch_name]['sha256']} "
                   f"Native task_complete{cfg['completed']}; measured correction time is06:29:41Z.")
     final = f"{finding_name}, SHA{refs[finding_name]['sha256']}"
@@ -99,11 +104,19 @@ def test_day_label_addendum_preserves_original_science_and_two_paths(variant):
         correction = correction.replace("original finding", "final review", 1)
     elif variant == "wrong_measurement":
         correction = correction.replace("is06:29:41Z", "is06:30:03Z")
+    elif variant == "wrong_owner":
+        correction = correction.replace(f"UUID{session}", f"UUID{new_turn}")
+    elif variant == "reused_turn":
+        correction = correction.replace(f"turn{new_turn}", f"turn{original_turn}")
+    elif variant == "duplicate_attestation":
+        correction += "\n" + attestation
+    elif variant == "missing_attestation":
+        correction = correction.replace(attestation, "")
     data = {patch_name: json.dumps(patch).encode(), finding_name: finding.encode(), revision: correction.encode()}
     if variant == "genuine":
-        result = issued.verify_version(cfg, data, refs, row, final)
+        result = issued.verify_version(cfg, data, refs, row, final, session, original_turn)
         assert result["scientific_version_increment"] == 0
         assert row["axes"]["subject_node"]["details"]["authority_version"].startswith("30 ")
     else:
         with pytest.raises(ValueError):
-            issued.verify_version(cfg, data, refs, row, final)
+            issued.verify_version(cfg, data, refs, row, final, session, original_turn)
