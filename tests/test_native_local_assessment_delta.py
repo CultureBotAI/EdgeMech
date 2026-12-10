@@ -20,7 +20,7 @@ def sample():
             "categories": {k: next(iter(v)) for k, v in local.core.CATEGORIES.items()},
             "assessment_sha256": row, "native_final_sha256": row, "independent_final_sha256": row,
             "native_task_complete_utc": "2026-12-10T01:00:00Z", "verified_file_count": 3,
-            "artifact_status": "PASS", "process_status": "LIMITED", "outer_status": "UNKNOWN",
+            "artifact_status": "PASS", "process_status": "LIMITED", "source_status": "PASS", "outer_status": "UNKNOWN",
             "source_extent": "UNKNOWN", "scope_level": "UNRESOLVED"}
 
 

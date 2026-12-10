@@ -31,6 +31,7 @@ HASH_KEYS = {"row_sha256", "assessment_sha256", "native_final_sha256", "independ
 ENUMS = {
     "artifact_status": {"PASS", "HOLD"},
     "process_status": {"PASS", "LIMITED", "HOLD", "UNKNOWN"},
+    "source_status": {"PASS", "LIMITED", "HOLD", "UNKNOWN"},
     "outer_status": {"EXIT_0", "PENDING", "UNKNOWN"},
     "source_extent": {"FULL_ARTICLE", "TARGETED_PAGES", "ABSTRACT", "METADATA", "UNKNOWN"},
     "scope_level": {"INDIVIDUAL", "TYPE_DESIGNATION", "GROUP_WITH_MEMBERSHIP", "UNRESOLVED"},
@@ -77,7 +78,7 @@ def pilot(root):
     return {"ordinal": n, "occurrence_id": row["occurrence_id"], "row_sha256": digest, "categories": axes,
             "assessment_sha256": refs["ASSESSMENT.json"]["sha256"], "native_final_sha256": refs["NATIVE-FINAL.md"]["sha256"],
             "independent_final_sha256": final, "native_task_complete_utc": observed["native_task_complete_utc"],
-            "artifact_status": "PASS", "process_status": "LIMITED", "outer_status": "EXIT_0",
+            "artifact_status": "PASS", "process_status": "LIMITED", "source_status": "PASS", "outer_status": "EXIT_0",
             "source_extent": "TARGETED_PAGES", "scope_level": "GROUP_WITH_MEMBERSHIP", "verified_file_count": len(paths)}
 
 
