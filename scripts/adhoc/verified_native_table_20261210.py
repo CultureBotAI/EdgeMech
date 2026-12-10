@@ -307,5 +307,7 @@ def named_completion_receipt(caller, member, digest, terminal):
     """Check the caller's explicit reference to the exact native completion already in the final table."""
     return (
         terminal in caller
-        and re.search(rf"\b{re.escape(member)}\s+SHA256\s+{digest}\b", caller) is not None
+        and re.search(
+            rf"(?<![\w./-]){re.escape(member)}[ \t]+SHA256[ \t]+{digest}(?![\w-])", caller
+        ) is not None
     )

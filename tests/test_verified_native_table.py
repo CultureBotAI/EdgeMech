@@ -105,6 +105,14 @@ def test_caller_identifies_actual_completion_record_and_time():
     )
 
 
+@pytest.mark.parametrize("false_name", ["MEASURED-COMPLETION.json", "old/COMPLETION.json", ".COMPLETION.json"])
+def test_false_completion_name_does_not_bind_the_authentic_digest(false_name):
+    digest = "9" * 64
+    terminal = "04:05:18.757Z"
+    caller = f"Native {terminal}. Only {false_name} SHA256 {digest} was measured."
+    assert not table.named_completion_receipt(caller, "COMPLETION.json", digest, terminal)
+
+
 def test_matched_enum_is_required_for_every_native_category():
     categories = {"claim": "CONTRADICTED_AS_STATED"}
     rows = [{"path": "axes.claim.category", "value": "CONTRADICTED_AS_STATED", "matched": True}]
