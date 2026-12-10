@@ -1,6 +1,7 @@
 """Regress same-item and field-owner boundaries for the December BacDive acquisition roster."""
 
 import importlib
+import os
 import sqlite3
 from collections import Counter
 from contextlib import closing
@@ -132,6 +133,23 @@ def test_publish_refuses_replacement_including_matching_bytes(modules, tmp_path)
     assert target.read_bytes() == b"fixture" and target.stat().st_mode & 0o777 == 0o600
     with pytest.raises(FileExistsError):
         modules[0].publish(target, b"fixture")
+
+
+def test_publish_requires_private_mode_in_final_path_observation(modules, tmp_path, monkeypatch):
+    target = tmp_path / "private.json.gz"
+    real_lstat = Path.lstat
+
+    def observed_lstat(path):
+        observed = real_lstat(path)
+        if path == target:
+            values = list(observed)
+            values[0] |= 0o040
+            return os.stat_result(values)
+        return observed
+
+    monkeypatch.setattr(Path, "lstat", observed_lstat)
+    with pytest.raises(ValueError, match="Final private output identity or mode"):
+        modules[0].publish(target, b"synthetic")
 
 
 def test_structural_inventory_includes_items_without_typed_dois(modules):
