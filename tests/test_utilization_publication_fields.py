@@ -36,3 +36,20 @@ def test_filtered_table_still_authenticates_every_physical_byte(tmp_path):
     path.write_bytes(data.replace(b"B\tz", b"B\tw"))
     with pytest.raises(ValueError):
         scan_table(path, sha(data), {"A"})
+
+
+@pytest.mark.parametrize("owner", [None, [], False, "invalid", [None, "invalid"]])
+def test_invalid_reference_items_never_identify_a_field_owner(owner):
+    doi = "10.1000/example"
+    item = {"Chebi-ID": 8, "kind of utilization tested": "example", "utilization activity": "+"}
+    if owner is not None:
+        item["@ref"] = owner
+    record = {"Reference": [{"@id": "invalid", "doi/url": doi}],
+              "Physiology and metabolism": {"metabolite utilization": item}}
+    case = {"all_record_doi_mentions": [{"pointer": "/0/Reference/0/doi~1url", "role": "reference_doi",
+            "normalized_doi": doi, "reference_pointer": "/0/Reference/0", "raw_token": doi, "start_char": 0,
+            "end_char": len(doi)}]}
+    result = field_rows(record, 0, case, doi, {("example", "+"): ("TEST:1", "positive")})
+    field, = result["TEST:1", "CHEBI:8"]
+    assert field["ambiguous_or_missing_reference"]
+    assert not field["matched_doi_items"]

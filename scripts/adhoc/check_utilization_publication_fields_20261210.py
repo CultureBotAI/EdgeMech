@@ -66,7 +66,9 @@ def predicate_map(properties):
 def field_rows(record, index, case, doi, mappings):
     references = defaultdict(list)
     for ptr, item in nested_entries(record, "Reference", f"/{index}"):
-        references[reference_key(item.get("@id"))].append(ptr)
+        key = reference_key(item.get("@id"))
+        if key is not None:
+            references[key].append(ptr)
     doi_items = set()
     for m in case["all_record_doi_mentions"]:
         token = raw_value(record, index, m["pointer"])[m["start_char"]:m["end_char"]]
@@ -85,7 +87,7 @@ def field_rows(record, index, case, doi, mappings):
             rows[(mappings[test][0], f"CHEBI:{item['Chebi-ID']}")].append({
                 "observation_pointer": ptr, "raw_ref": ids, "candidate_reference_items": owners,
                 "matched_doi_items": sorted({p[0] for p in owners if len(p) == 1 and p[0] in doi_items}),
-                "ambiguous_or_missing_reference": any(len(p) != 1 for p in owners),
+                "ambiguous_or_missing_reference": not owners or any(len(p) != 1 for p in owners),
                 "raw_activity": test[1], "source_property": test[0],
             })
     return rows
