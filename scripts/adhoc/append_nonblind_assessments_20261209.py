@@ -20,6 +20,7 @@ import scoped_deposit_nonblind_20261210 as deposit
 import task18_deposit_assessments_20261210 as task18
 import task19_accession_pair_20261210 as pair19
 import task19_deposit_assessments_20261210 as task19
+import verified_native_batch_20261210 as batch
 import wave_nonblind_decisions_20261209 as wave
 
 ANCHOR = "nonblind-assessment-coverage-20261209/increment-full.json"
@@ -207,6 +208,10 @@ def source_decision(root, entry, details=None):
         "origin" not in doc or doc["origin"] == ("M5" if native else "M1"),
         "Declared source origin contradicts the assessment role",
     )
+    if entry["ordinal"] in batch.CASES and entry["supersedes_sha256"] is None:
+        core.require(native and entry["native"].get("format") == batch.FORMAT,
+                     "Original requires its registered native bundle")
+        return batch.verify(root, entry, row, checked_file, details if details is not None else {})
     if entry["ordinal"] in four.BUNDLES and entry["supersedes_sha256"] is None:
         core.require(native and entry["native"].get("format") == four.FORMAT,
                      "Four-case original requires its independent final and caller")
@@ -343,6 +348,8 @@ def run(args):
     processed = set()
     for ref, entries in manifests:
         for entry in entries:
+            if entry["ordinal"] in batch.CASES and entry["supersedes_sha256"] is None:
+                core.require(batch.PREDECESSOR in processed, "Native batch requires its predecessor")
             if entry["ordinal"] in four.BUNDLES and entry["supersedes_sha256"] is None:
                 core.require(four.PREVIOUS in processed, "Four-case append requires #560")
             if entry["ordinal"] == s877.ORDINAL and entry["supersedes_sha256"] is None:
