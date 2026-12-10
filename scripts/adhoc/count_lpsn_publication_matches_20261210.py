@@ -65,7 +65,7 @@ def nodes(path, ids):
     return categories
 
 
-def edge_rows(path, only, prior):
+def edge_rows(path, only, prior, *, physical=None):
     selected, reverse = [], []
     verified = {}
     with path.open("rb") as stream:
@@ -85,10 +85,13 @@ def edge_rows(path, only, prior):
             if not scheme(obj):
                 continue
             selected.append((n, subj, obj, rel))
-            if n in prior:
+            if n in prior or physical is not None:
                 sha = hashlib.sha256(line).hexdigest()
                 oid = occurrence_id(manifest_sha256=RELEASE, member="merged-kg_edges.tsv",
                                     member_sha256=MEMBER, row_number=n, row_sha256=sha)
+                if physical is not None:
+                    physical[n] = (sha, oid)
+            if n in prior:
                 if (sha, oid) != (prior[n]["row_sha256"], prior[n]["occurrence_id"]):
                     raise ValueError("Previous original identity differs")
                 verified[n] = {"ordinal": n, "row_sha256": sha, "occurrence_id": oid}
