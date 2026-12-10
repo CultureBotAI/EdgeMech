@@ -1,0 +1,28 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "23-four-hd17-enzyme-lpsn.json",
+    "sha256": "0dbc5db2694aa1a8ce9b26d9903a674c8232eaab52dd126afb193afa52b48307"
+  },
+  "entries": [
+    {
+      "ordinal": 295077,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:4bbd93cac782fc1678ff99f5bd302933a1483ed8ef3851f1a1b4e8f3ada8e71c",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-verified-batch-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-295077/reviewer-output-295077-01/ASSESSMENT.json",
+        "sha256": "cb082a683da64587f07c813f1262609660a63fbf003f907482da009578b22ac1"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-verified-batch-20261210/295077.sha256",
+          "sha256": "5b893085cea293bb311db9b28a9d159a7f09550f45f77ee876d6783720b804f6"
+        }
+      }
+    }
+  ]
+}

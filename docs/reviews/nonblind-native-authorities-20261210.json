@@ -1,0 +1,33 @@
+{
+  "directory": "m5-native-verified-batch-20261210",
+  "required_predecessor": "0dbc5db2694aa1a8ce9b26d9903a674c8232eaab52dd126afb193afa52b48307",
+  "cases": {
+    "295077": {
+      "bundle": "5b893085cea293bb311db9b28a9d159a7f09550f45f77ee876d6783720b804f6",
+      "caller_record": "INDEPENDENT-TASK16-TWO-FINAL-INDEX-19-01.md",
+      "caller": 59882,
+      "exit_tool": "e20421",
+      "completed": "02:55:47.460Z",
+      "correction": {
+        "file": "INDEPENDENT-METATRAITS295077-FINAL-19-01-TIMESTAMP-CORRECTION.md",
+        "event": "ordinal 107 pre-final REPORT patch",
+        "original": "02:54:22.947Z",
+        "corrected": "02:54:22.005Z"
+      }
+    },
+    "7906458": {
+      "bundle": "31474c9e3254880d3b5f4be51a9cc39ed5ccd601f09010af8a4efb73728c936a",
+      "caller_record": "INDEPENDENT-TASK16-TWO-FINAL-INDEX-19-01.md",
+      "caller": 6075,
+      "exit_tool": "6cb171",
+      "completed": "02:56:15.552Z"
+    },
+    "17016724": {
+      "bundle": "c110f35af9bd994dee73822baa3de539670895294570cb85c98023c0860669e0",
+      "caller_record": "INDEPENDENT-GOLD17016724-OUTER-EXIT-19-01.md",
+      "caller": 69253,
+      "exit_tool": "d40013",
+      "completed": "03:06:40.321Z"
+    }
+  }
+}
