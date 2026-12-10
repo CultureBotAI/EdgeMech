@@ -21,9 +21,9 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 from bacdive_occurrence_doi_identities_20261210 import attach_identities, load_identities
+from bacdive_private_report_20261210 import publish
 from bridge_release_bacdive_locators_20261209 import ENDPOINT, PUBLICATION, ROLES
 from kg_microbe_curation.identity import occurrence_id
-from prepare_bacdive_citation_20261208 import save_once
 from summarize_bacdive_locator_join_20261209 import CATALOG, CATALOG_READBACK, MEMBER, RAW, RELEASE
 
 CENSUS = "a2b8353349816fd067ab3a7112fd1c2f5ee9c02971591ea52f31e9b981cbdd2e"
@@ -213,7 +213,6 @@ if __name__ == "__main__":
         identities = load_identities(args.doi_identities, args.pmid_dispositions)
         attach_identities(report, *identities)
     data = (json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
-    save_once(args.out, data)
-    if args.out.read_bytes() != data:
-        raise ValueError("Persisted occurrence lookup differs")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    publish(args.out, data, allow_identical=True)
     print(digest(data), report["ordinal"], report["scope_disposition"], report["record_resolution"])

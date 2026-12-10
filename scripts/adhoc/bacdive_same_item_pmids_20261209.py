@@ -7,15 +7,13 @@ private gzip JSON acquisition roster with source pointers and bounded field link
 import argparse
 import hashlib
 import json
-import os
 import re
 import sqlite3
-import stat
-import tempfile
 from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
+from bacdive_private_report_20261210 import publish
 from catalog_bacdive_dois_20261209 import doi_literals, pointer, ref_key, references
 from export_typed_bacdive_doi_roster_20261209 import TYPED, gzip_bytes, line_bytes, require
 from lookup_release_bacdive_citations_20261209 import CATALOG, checked
@@ -267,27 +265,6 @@ def build(args):
         "summary": summary,
         "doi_keys": roster,
     }
-
-
-def publish(path, data):
-    """Atomically create a fresh 0600 path and verify the published file descriptor."""
-    with tempfile.NamedTemporaryFile(dir=path.parent) as stage:
-        stage.write(data)
-        stage.flush()
-        os.fsync(stage.fileno())
-        os.link(stage.name, path)
-        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
-            held = os.fstat(stream.fileno())
-            require(
-                os.path.samestat(held, os.fstat(stage.fileno()))
-                and stat.S_ISREG(held.st_mode)
-                and stat.S_IMODE(held.st_mode) == 0o600
-                and stream.read() == data,
-                "Persisted private roster differs",
-            )
-            final = path.lstat()
-            require(os.path.samestat(held, final) and final.st_mode == held.st_mode,
-                    "Final private output identity or mode differs")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import bacdive_occurrence_doi_identities_20261210 as audit  # noqa: E402
+from bacdive_private_report_20261210 import publish  # noqa: E402
 
 
 def test_annotate_only_typed_raw_fields():
@@ -74,3 +75,17 @@ def test_altered_identity_report_refused(tmp_path):
     wrong.write_bytes(b"{}")
     with pytest.raises(ValueError, match="source"):
         audit.load_identities(wrong, wrong)
+
+
+def test_private_lookup_replay(tmp_path):
+    target = tmp_path / "lookup.json"
+    publish(target, b"abc", allow_identical=True)
+    original = target.stat()
+    publish(target, b"abc", allow_identical=True)
+    assert target.stat().st_ino == original.st_ino
+    with pytest.raises(ValueError, match="differs"):
+        publish(target, b"different", allow_identical=True)
+    target.chmod(0o644)
+    with pytest.raises(ValueError, match="mode-0600"):
+        publish(target, b"abc", allow_identical=True)
+    assert target.read_bytes() == b"abc" and target.stat().st_mode & 0o777 == 0o644
