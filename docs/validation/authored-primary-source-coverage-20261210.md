@@ -37,7 +37,7 @@ The versioned assessments contribute 73 distinct originals. Eleven additional na
 
 ## Reproduce the counts
 
-Use the private accepted evidence root `B` and the complete September `CENSUS` directory containing the manifest and original Parquet partitions. Each selected original is identified by its row number, release occurrence ID and original raw-row digest. Its partition and eligibility bitmap are authenticated before the original primary source is read. The denominator comes from the signed complete release scope and the accepted source-group receipt. The script reads only partitions containing the selected originals. [Reader](../../scripts/adhoc/authored_source_coverage_20261210.py)
+Use the private accepted evidence root `B` and the complete September `CENSUS` directory containing the manifest and original Parquet partitions. Each selected original is identified by its row number, release occurrence ID and original raw-row digest. The reader verifies its partition and eligibility bitmap against their SHA-256 pins before reading the original primary source. For the denominator, it verifies the accepted source-group receipt and checks that its release and scope pins agree with the complete scope manifest. The 85-original run reads 29 of the 882 census partitions. [Reader](../../scripts/adhoc/authored_source_coverage_20261210.py)
 
 ```sh
 set -eu
