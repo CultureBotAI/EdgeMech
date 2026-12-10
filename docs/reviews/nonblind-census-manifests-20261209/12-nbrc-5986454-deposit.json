@@ -1,0 +1,60 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "11-onpg-7535-activity.json",
+    "sha256": "4cdd46eb256f73e5d058d1a6b4e698ac9be01a37dcbea58e96ebe15f7d6e2f9b"
+  },
+  "entries": [
+    {
+      "ordinal": 5986454,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:4627a4b6ab782102280bf93024de22facaf491e154aa098b0a28e4d05be65545",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "m5-nbrc-deposit-5986454-native-20261210/ASSESSMENT.json",
+        "sha256": "00fe89c34016340f2c568c2a5f5abcd5bdc84557932ddcbfa9b63de21b86948c"
+      },
+      "native": {
+        "format": "edgemech-native-deposit-final-table/v1",
+        "final": {
+          "path": "m5-nbrc-deposit-5986454-native-20261210/INDEPENDENT-NBRC5986454-FINAL-ASSESSMENT-17-01.md",
+          "sha256": "27f96c9431e9d990c78c5f2a419c346c7e831e275567031406c365e5345855b2"
+        },
+        "registration": {
+          "path": "m5-nbrc-deposit-5986454-native-20261210/REGISTRATION-5986454-01.json",
+          "sha256": "317a75d64710923ec5c8c36bcd56ed28685d25fd49526e4d4b66068b10643e52"
+        },
+        "addenda": {
+          "caller": {
+            "path": "m5-nbrc-deposit-5986454-native-20261210/INDEPENDENT-NBRC5986454-INPUT-CALLER-17-01.md",
+            "sha256": "5732efe2805666fa73ea342b9cc8e7c61a5b08e30995ff6f7db323f2da96121e"
+          },
+          "start": {
+            "path": "m5-nbrc-deposit-5986454-native-20261210/INDEPENDENT-NBRC5986454-ACTUAL-START-17-01.md",
+            "sha256": "216a56b9390cb92e857712666e7b03b167cf5ca7a1695ec01c22a76d719cf900"
+          },
+          "preparation": {
+            "path": "m5-nbrc-deposit-5986454-native-20261210/INDEPENDENT-NBRC5986454-PREP-OPERATION-LIMITS-17-01.md",
+            "sha256": "cc3ca894339c2a3ef2f1efc939b4e1b2f7dba3aa50e0f2081b9d581a134cabe2"
+          },
+          "triage": {
+            "path": "m5-nbrc-deposit-5986454-native-20261210/ROOT-NBRC5986454-OPERATION-LIMITS-TRIAGE-17-01.json",
+            "sha256": "1f3102db740c9085e1649049e327f37e0d0fd1a7adc52ce819f1283a9ab65144"
+          }
+        },
+        "independent_disposition": {
+          "own_case_evidence_artifacts_and_native_terminal": "PASS",
+          "observed_input_boundary": "PASS",
+          "unqualified_process_pass": false,
+          "os_level_confinement_certified": false,
+          "pre_use_producer_tracking_certified": false,
+          "historical_ingest_limit": "UNKNOWN_NOT_ASSUMED_UNLIMITED",
+          "endpoint_pre_use_tracking": "PRE_USE_TRACKING_NOT_CERTIFIED",
+          "exposed": true
+        }
+      }
+    }
+  ]
+}

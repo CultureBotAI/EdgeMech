@@ -14,6 +14,7 @@ from pathlib import Path
 import extend_nonblind_six_axis_coverage_20261209 as initial
 import nonblind_six_axis_coverage_20261209 as core
 import parallel_nonblind_receipts_20261209 as parallel
+import scoped_deposit_nonblind_20261210 as deposit
 import wave_nonblind_decisions_20261209 as wave
 
 ANCHOR = "nonblind-assessment-coverage-20261209/increment-full.json"
@@ -204,6 +205,8 @@ def source_decision(root, entry):
     core.require(source_id(row) == core.identify(entry), "Manifest and source identity disagree")
     if native and entry["native"].get("format") == parallel.FORMAT:
         return parallel.verify(root, entry, row, data, checked_file)
+    if native and entry["native"].get("format") == deposit.FORMAT:
+        return deposit.verify(root, entry, row, checked_file)
     if native and entry["native"].get("format") in {wave.FORMAT, wave.SCOPED_FORMAT}:
         return wave.verify(root, entry, row, checked_file)
     initial.zero_credits(row, "formal_scientific_credit")
@@ -292,8 +295,12 @@ def apply_version(ledger, anchored, entry, axes):
     )
     version = ledger[number]["versions"][-1]
     version["assessment_role"] = entry["role"]
-    if proof.get("format") == wave.SCOPED_FORMAT:
+    if proof.get("format") in {wave.SCOPED_FORMAT, deposit.FORMAT}:
         version["independent_disposition"] = proof["independent_disposition"]
+    if proof.get("format") == deposit.FORMAT:
+        version["authored_relation_basis_pointers"] = [
+            "/axes/relation/" + field for field in deposit.RELATION_FIELDS
+        ]
     if literal:
         version["category_vocabulary"] = "native_authored_verbatim"
     for name in ("native", "independent_readback", "source_predecessor"):
