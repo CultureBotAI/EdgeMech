@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from bacdive_occurrence_doi_identities_20261210 import attach_identities, load_identities
 from bridge_release_bacdive_locators_20261209 import ENDPOINT, PUBLICATION, ROLES
 from kg_microbe_curation.identity import occurrence_id
 from prepare_bacdive_citation_20261208 import save_once
@@ -201,9 +202,16 @@ if __name__ == "__main__":
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--ordinal", type=int, required=True)
     parser.add_argument("--occurrence-id")
+    parser.add_argument("--doi-identities", type=Path, help="Attach the full frozen DOI identification census")
+    parser.add_argument("--pmid-dispositions", type=Path, help="Use the frozen PMID exception and deletion results")
     args = parser.parse_args()
+    if bool(args.doi_identities) != bool(args.pmid_dispositions):
+        parser.error("--doi-identities and --pmid-dispositions must be supplied together")
     with open_lookup(args.census, args.scope, args.catalog, args.verifier_receipt) as reader:
         report = reader.lookup(args.ordinal, args.occurrence_id)
+    if args.doi_identities:
+        identities = load_identities(args.doi_identities, args.pmid_dispositions)
+        attach_identities(report, *identities)
     data = (json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
     save_once(args.out, data)
     if args.out.read_bytes() != data:
