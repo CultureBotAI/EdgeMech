@@ -121,6 +121,11 @@ def select_kit(doc, phase):
 
 
 def run_native(args, selection, record):
+    return run_native_records(args, selection, [record])
+
+
+def run_native_records(args, selection, records):
+    """Pass the selected records together through the ordinary BacDive producer."""
     import pytest
 
     code, raw = args.kg_code, args.kg_data / "data/raw"
@@ -166,7 +171,7 @@ def run_native(args, selection, record):
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(BacDiveTransform, "run", run_with_registered_well)
-        fixture_runner(fixture)(args.out, mp, [record])
+        fixture_runner(fixture)(args.out, mp, records)
 
 
 def native(args):
