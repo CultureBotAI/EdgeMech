@@ -13,7 +13,9 @@ The 11,182 raw field pointers lead to 3,527 distinct earlier reference numbers. 
 
 At the strict strain-and-trait matching level in the compiled Figshare dataset, the original article agrees with the same-record DOI for 39 originals and with the other-record candidate for eight. For the other 67 same-record findings and 24 other-record candidates, the prior dataset join had no strict article match. These numbers establish source provenance at different depths. Whether an article describes the graph’s subject and supports its particular assertion requires a paper read.
 
-The private output maps each physical release identity to its raw morphology field, the field’s own reference selector, the numbered compiler entry and the literal earlier-reference selector. It retains all observed same-number target items and their record indices. Counting DOI keys across other records is a candidate-finding operation. Other records may supply a number missing from the subject’s own list. Authenticated target matches in the published source are a distinct evidence route. The retained raw input’s identity as the exact input of the historical graph-generating process remains unverified.
+The private output maps each physical release identity to its raw morphology field, the field’s own reference selector, the numbered compiler entry and the literal earlier-reference selector. It retains all observed same-number target items and their record indices. Other records may supply a candidate for a number missing from the subject’s own list.
+
+The September transform’s protected input snapshots identify this exact 784,112,058-byte raw file before and after execution. The archived command, runtime module and merge admission bind the completed BacDive producer to the release. The historical replay measured the sidecar hashes separately and leaves operating-system file-open events unverified. The file-level receipt is `e4b17c1e363b905b83cfd3109418daa9808cd2507dee5fef48d5c2361c252cff`. [Build-input verification](https://github.com/CultureBotAI/EdgeMech/pull/406) · [Review finding](https://github.com/CultureBotAI/EdgeMech/issues/795)
 
 ## Reproduction
 
