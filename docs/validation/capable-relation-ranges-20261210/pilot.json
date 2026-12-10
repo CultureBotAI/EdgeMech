@@ -1,0 +1,119 @@
+{
+  "canary": {
+    "endpoints": {
+      "object": {
+        "category": "biolink:BiologicalProcess",
+        "name": "thiosulfate_oxidation_dark",
+        "ordinal": 1609815,
+        "row_sha256": "4fbd4e829c87ca0d7d22f51ea7334d010f4ffde2329133456f51ad2b7fc6623d"
+      },
+      "subject": {
+        "category": "biolink:OrganismTaxon",
+        "name": "Ancylobacter aquaticus",
+        "ordinal": 1315,
+        "row_sha256": "7ebcd92a2a9668309a332064e69cd1e623cb4dcee308392e51b71a71446f3fd7"
+      }
+    },
+    "object": "kgmicrobe.pathway:thiosulfate_oxidation_dark",
+    "occurrence_id": "urn:kg-microbe:occurrence:v1:5649fd119787f771198181d9748d3e1a4382aff6128c24a61b8eb108fc8b026c",
+    "ordinal": 7869,
+    "physical_line": 7870,
+    "predicate": "METPO:2000103",
+    "prior_scopes": [],
+    "relation": "RO:0002215",
+    "row_sha256": "43b963ac5ba2360a15e9e8f5b74ae928f41f57ac6ff448d628cb40111b821bc1",
+    "source": "infores:madin_etal",
+    "subject": "NCBITaxon:100"
+  },
+  "disjoint_prior_partitions": [
+    {
+      "prior_scopes": [],
+      "range_outcomes": {
+        "fail": 0,
+        "pass": 1,
+        "unknown": 0
+      }
+    }
+  ],
+  "distinct_objects_by_range": {
+    "fail": 0,
+    "pass": 1,
+    "unknown": 0
+  },
+  "eligible_occurrences": 1,
+  "excluded_by_source_and_predicate": [],
+  "excluded_occurrences": 0,
+  "formal_credits_added": 0,
+  "format": "edgemech-capable-relation-ranges/v1",
+  "groups": [
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000103",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:madin_etal"
+    }
+  ],
+  "inclusive_prior_intersections": {
+    "aerobic_593": 0,
+    "ammonification_667": 0,
+    "bacdive_cell_shape": 0,
+    "bacdive_native_580": 0,
+    "signed_gram_638": 0
+  },
+  "object_node_resolution": {
+    "missing": 0,
+    "multiple": 0,
+    "unique": 1
+  },
+  "occurrence_features": {
+    "pass_including_any_mixin_path": 1,
+    "pass_via_mixin_only": 1,
+    "pass_with_is_a_path": 0,
+    "pass_with_literal_occurrent_label": 0,
+    "unique_node_with_explicit_mixin_label": 0,
+    "unique_node_with_multiple_labels": 0,
+    "unique_node_with_unknown_or_blank_label": 0
+  },
+  "range_outcomes": {
+    "fail": 0,
+    "pass": 1,
+    "unknown": 0
+  },
+  "scientific_assessments_added": 0,
+  "selector": {
+    "biolink_version": "4.4.2",
+    "column": "relation",
+    "literal": "RO:0002215",
+    "range": "occurrent",
+    "range_is_mixin": true,
+    "slot": "capable of"
+  },
+  "sources": {
+    "edges": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "manifest": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+    "nodes": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5",
+    "prior_receipts": {
+      "aerobic_593": "d174b79c246d276d43f45d97af185b7e44dff4671674670babadbd4c0fc283db",
+      "ammonification_667": "0342ca03b5e2fb51af44e79c747f4bedf67d20f78e8fa5b9cd16dd75f6b155a4",
+      "bacdive_cell_shape": "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514",
+      "bacdive_native_580": "924f6ecdd9df015e99f54b9df37133e9997ed3eab932a1754845c54dccac0d01",
+      "signed_gram_638": "98b891789b0b58b6f9299c20489cd3824d6d11b2a0e321605c6a515342cffc76"
+    },
+    "schema": {
+      "digest": "2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f",
+      "version": "4.4.2"
+    },
+    "scope": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+    "scope_replay": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028"
+  }
+}

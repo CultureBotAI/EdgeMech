@@ -1,0 +1,3401 @@
+{
+  "canary": {
+    "endpoints": {
+      "object": {
+        "category": "biolink:BiologicalProcess",
+        "name": "thiosulfate_oxidation_dark",
+        "ordinal": 1609815,
+        "row_sha256": "4fbd4e829c87ca0d7d22f51ea7334d010f4ffde2329133456f51ad2b7fc6623d"
+      },
+      "subject": {
+        "category": "biolink:OrganismTaxon",
+        "name": "Ancylobacter aquaticus",
+        "ordinal": 1315,
+        "row_sha256": "7ebcd92a2a9668309a332064e69cd1e623cb4dcee308392e51b71a71446f3fd7"
+      }
+    },
+    "object": "kgmicrobe.pathway:thiosulfate_oxidation_dark",
+    "occurrence_id": "urn:kg-microbe:occurrence:v1:5649fd119787f771198181d9748d3e1a4382aff6128c24a61b8eb108fc8b026c",
+    "ordinal": 7869,
+    "physical_line": 7870,
+    "predicate": "METPO:2000103",
+    "prior_scopes": [],
+    "relation": "RO:0002215",
+    "row_sha256": "43b963ac5ba2360a15e9e8f5b74ae928f41f57ac6ff448d628cb40111b821bc1",
+    "source": "infores:madin_etal",
+    "subject": "NCBITaxon:100"
+  },
+  "disjoint_prior_partitions": [
+    {
+      "prior_scopes": [],
+      "range_outcomes": {
+        "fail": 4124404,
+        "pass": 841246,
+        "unknown": 146575
+      }
+    },
+    {
+      "prior_scopes": [
+        "ammonification_667"
+      ],
+      "range_outcomes": {
+        "fail": 137794,
+        "pass": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "prior_scopes": [
+        "bacdive_native_580"
+      ],
+      "range_outcomes": {
+        "fail": 35813,
+        "pass": 1279516,
+        "unknown": 0
+      }
+    }
+  ],
+  "distinct_objects_by_range": {
+    "fail": 694,
+    "pass": 473,
+    "unknown": 3
+  },
+  "eligible_occurrences": 6565348,
+  "excluded_by_source_and_predicate": [
+    {
+      "count": 3,
+      "native_predicate": "biolink:capable_of",
+      "source": "infores:envo"
+    },
+    {
+      "count": 88,
+      "native_predicate": "biolink:capable_of",
+      "source": "infores:pato"
+    },
+    {
+      "count": 364,
+      "native_predicate": "biolink:capable_of",
+      "source": "infores:uberon"
+    }
+  ],
+  "excluded_occurrences": 455,
+  "formal_credits_added": 0,
+  "format": "edgemech-capable-relation-ranges/v1",
+  "groups": [
+    {
+      "count": 8586,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000202",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 4,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000202",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:ChemicalRole"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 26,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000202",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 27175,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000222",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 22,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000222",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 2438,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 115629,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 169141,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 151081,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:Procedure"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 7121,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 209259,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 326360,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 298487,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:Procedure"
+      ],
+      "source": "infores:bacdive"
+    },
+    {
+      "count": 2519,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:bergey-manual"
+    },
+    {
+      "count": 10688,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:faprotax"
+    },
+    {
+      "count": 12752,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 321,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 23,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1486,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 773,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2128,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 9,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 265,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": true,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 34,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 3416,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000008",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 29,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000008",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 103,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000009",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 218,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 12280,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 16,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 9,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 181563,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 4,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 44,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 15,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 6,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 25743,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 9558,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 22,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 23156,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 148,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 11568,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000016",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 7,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000016",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 33,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000016",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 9641,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000017",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000018",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000018",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1661,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000019",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 6,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000019",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000019",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000020",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 32120,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 22,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 26,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 9,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000032",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 91472,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 29774,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 59782,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 30252,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": true,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 33,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 271937,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000034",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 30553,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000034",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 79,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000035",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 6,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000035",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000035",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 513,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000036",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000036",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000036",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 19366,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000037",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 239,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000037",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000037",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 329555,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 125,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 17,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 53289,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 47412,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 6,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 28278,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 61,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000040",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000040",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 75442,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000042",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000042",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 30534,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000042",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 102682,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000044",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 11,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000045",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 60148,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000046",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 7,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000046",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000046",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000047",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 4,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000048",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 52600,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1343,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 105580,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 721,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 31870,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": true,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000517",
+      "node_resolution": "unique",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:GrowthMedium"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1497,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000601",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 90337,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000602",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 116,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000603",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 61019,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000604",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 1604,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000605",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 120867,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000606",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 123213,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 51325,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 19648,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 35823,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:madin_etal"
+    },
+    {
+      "count": 993,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:madin_etal"
+    },
+    {
+      "count": 5727,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000103",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:madin_etal"
+    },
+    {
+      "count": 917,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:madin_etal"
+    },
+    {
+      "count": 25207,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "biolink:has_phenotype",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:OntologyClass|biolink:PhenotypicQuality"
+      ],
+      "source": "infores:madin_etal"
+    },
+    {
+      "count": 18971,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 502,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 33,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000006",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 2620,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1169,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 2380,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 12,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 472,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": true,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 41,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000007",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3783,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000008",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 18,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000008",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 177,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000009",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000009",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 307,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000010",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 16926,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 25,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 10,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000011",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 254084,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 6,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 64,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 25,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 14,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000012",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity|biolink:EnvironmentalFeature|biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 36455,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 11706,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 30,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 30078,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000013",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 231,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000014",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 16009,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000016",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 11,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000016",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 126,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000016",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 14547,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000017",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000018",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 4,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000018",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 2363,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000019",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 11,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000019",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 2,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000019",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000020",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000021",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 40859,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 43,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 37,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000031",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 9,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000032",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity|biolink:EnvironmentalFeature|biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 113997,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 36991,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 73510,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 37704,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": true,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 53,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000033",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 340545,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000034",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 38328,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000034",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 147,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000035",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 12,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000035",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000035",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 702,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000036",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000036",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000036",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 26079,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000037",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 358,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000037",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 5,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000037",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000037",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 427526,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 192,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 22,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 4,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000038",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 69129,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 60673,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 11,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 37780,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000039",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 97,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000040",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000040",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 95992,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000042",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 3,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000042",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 38217,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000042",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000042",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 131039,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000044",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 16,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000045",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 75163,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000046",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 7,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000046",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": true,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000046",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000047",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 4,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000048",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 72827,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 2024,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000302",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 142589,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1023,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "METPO:2000303",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 46012,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": true,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000517",
+      "node_resolution": "unique",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:GrowthMedium"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1503,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000601",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 112990,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000602",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 218,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000603",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 76441,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000604",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 1807,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000605",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 151107,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [],
+      "multiple_category_labels": false,
+      "native_predicate": "METPO:2000606",
+      "node_resolution": "unique",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 152618,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 66740,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 28867,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": true,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:MolecularActivity|biolink:Protein"
+      ],
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 85,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:microbedecoder-literature"
+    },
+    {
+      "count": 192,
+      "has_explicit_mixin_category": false,
+      "has_unknown_or_empty_category": false,
+      "matching_routes": [
+        "via_mixin"
+      ],
+      "multiple_category_labels": false,
+      "native_predicate": "biolink:capable_of",
+      "node_resolution": "unique",
+      "range": "pass",
+      "raw_object_category_cells": [
+        "biolink:BiologicalProcess"
+      ],
+      "source": "infores:vpi-anaerobe-manual"
+    }
+  ],
+  "inclusive_prior_intersections": {
+    "aerobic_593": 0,
+    "ammonification_667": 137794,
+    "bacdive_cell_shape": 0,
+    "bacdive_native_580": 1315329,
+    "signed_gram_638": 0
+  },
+  "object_node_resolution": {
+    "missing": 0,
+    "multiple": 0,
+    "unique": 6565348
+  },
+  "occurrence_features": {
+    "pass_including_any_mixin_path": 2120762,
+    "pass_via_mixin_only": 2120762,
+    "pass_with_is_a_path": 0,
+    "pass_with_literal_occurrent_label": 0,
+    "unique_node_with_explicit_mixin_label": 232110,
+    "unique_node_with_multiple_labels": 1120174,
+    "unique_node_with_unknown_or_blank_label": 146575
+  },
+  "range_outcomes": {
+    "fail": 4298011,
+    "pass": 2120762,
+    "unknown": 146575
+  },
+  "scientific_assessments_added": 0,
+  "selector": {
+    "biolink_version": "4.4.2",
+    "column": "relation",
+    "literal": "RO:0002215",
+    "range": "occurrent",
+    "range_is_mixin": true,
+    "slot": "capable of"
+  },
+  "sources": {
+    "edges": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "manifest": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+    "nodes": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5",
+    "prior_receipts": {
+      "aerobic_593": "d174b79c246d276d43f45d97af185b7e44dff4671674670babadbd4c0fc283db",
+      "ammonification_667": "0342ca03b5e2fb51af44e79c747f4bedf67d20f78e8fa5b9cd16dd75f6b155a4",
+      "bacdive_cell_shape": "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514",
+      "bacdive_native_580": "924f6ecdd9df015e99f54b9df37133e9997ed3eab932a1754845c54dccac0d01",
+      "signed_gram_638": "98b891789b0b58b6f9299c20489cd3824d6d11b2a0e321605c6a515342cffc76"
+    },
+    "schema": {
+      "digest": "2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f",
+      "version": "4.4.2"
+    },
+    "scope": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+    "scope_replay": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028"
+  }
+}
