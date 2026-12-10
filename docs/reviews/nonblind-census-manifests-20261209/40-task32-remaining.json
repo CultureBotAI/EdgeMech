@@ -1,0 +1,46 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "39-task32-canary.json",
+    "sha256": "11f3afe1a452eedde33e48e9b0eeeb5e0c4b60994a62d4b122b4a813c2b8407d"
+  },
+  "entries": [
+    {
+      "ordinal": 6780499,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:5b5632e149a9b8e6645da0bae314a6af7c06db225e9b861370c14f93b3a2d30d",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task32-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-6780499/reviewer-output-6780499-01/ASSESSMENT.json",
+        "sha256": "3e742bf1aa5fdafff303288b4f52c0e8b0cc229bd10690af167a5351ec69a092"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task32-roster-20261210/6780499.sha256",
+          "sha256": "60bab1e71bf8eb04f182a62f9a7196799191d4c0adf7ed5c8abc5765ac1862bb"
+        }
+      }
+    },
+    {
+      "ordinal": 6782628,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:6fd59ff520811eb03d0dcc3f0276052b3fe0af04ba23c40b9354c4dfabbf7950",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task32-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-6782628/reviewer-output-6782628-01/ASSESSMENT.json",
+        "sha256": "31e3a8d704ed1a2a4d2674988711deb6b80385dec28d1757f3fe4e7da808c74b"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task32-roster-20261210/6782628.sha256",
+          "sha256": "ecc51594b5111035f21bb36d3336321a457b6add2fd4f08471da1c4013260fa4"
+        }
+      }
+    }
+  ]
+}

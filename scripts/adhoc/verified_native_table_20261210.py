@@ -36,6 +36,13 @@ def verify_authored_axis_evidence(tag, item, *, structured):
 
 
 def verify_saved_tables(profile, outputs, value):
+    for location, fields in profile.get("saved_scalar_tables", {}).items():
+        observed = value(location)
+        names = set(outputs) - set(fields["omitted"])
+        core.require(names and set(fields["omitted"]) <= set(outputs) and set(observed) == names,
+                     f"Different reopened files at {location}")
+        for name in sorted(names):
+            checked_value(observed[name], outputs[name][fields["field"]], f"{location} {name}")
     for location, omit in profile["saved_tables"].items():
         table = value(location)
         if isinstance(table, list):
@@ -92,6 +99,62 @@ def verify_located_endpoint_description(reading, data, inputs, original):
     return names
 
 
+def verify_endpoint_cell_counts(reading, data, inputs, original):
+    """Compare published physical source coordinates and per-column counts with the registered TSVs."""
+    members = {"NODE-HEADER.tsv", "released-subject.tsv", "released-object.tsv"}
+    for name in members:
+        checked_value(core.sha(data[name]), inputs[name], name)
+    header = data["NODE-HEADER.tsv"].decode().removesuffix("\n").split("\t")
+    checked_value(reading["column_schema"], f"NODE-HEADER.tsv:1, columns 1–{len(header)}", "node header scope")
+    for role in ("subject", "object"):
+        name = f"released-{role}.tsv"
+        item = reading[role]
+        cells = data[name].decode().removesuffix("\n").split("\t")
+        checked_value(len(cells), len(header), name)
+        checked_value(cells[header.index("id")], original[role], f"released {role} identifier")
+        checked_value(item["exact_row"], f"{name}:1", "endpoint row locator")
+        checked_value(item["sha256"], inputs[name], "authored endpoint digest")
+        checked_value(item["bytes"], len(data[name]), "endpoint size")
+        populated = [i for i, cell in enumerate(cells, 1) if cell]
+        empty = [i for i, cell in enumerate(cells, 1) if not cell]
+        core.require(json.dumps(item["populated_columns"]) == json.dumps(populated)
+                     and json.dumps(item["empty_columns"]) == json.dumps(empty),
+                     "Different endpoint column positions")
+        if role == "object":
+            counts = [len(cell.split("|")) if cell else 0 for cell in cells]
+            core.require(json.dumps(item["pipe_separated_value_counts_in_column_order"]) == json.dumps(counts),
+                         "Different endpoint value counts")
+    return members
+
+
+def corrected_outer_window(authority, data, refs):
+    correction = authority["outer_window_correction"]
+    name, index, caller = correction["document"], correction["index"], authority["caller_record"]
+    final = authority["independent_final"]
+    amended, indexed = data[name].decode(), data[index].decode()
+    for original in (index, caller):
+        expression = rf"(?<![\w./-]){re.escape(original)} \(SHA256([0-9a-f]{{64}})\)"
+        checked_value(re.findall(expression, amended), [refs[original]["sha256"]], f"outer correction {original}")
+    for original in (caller, final):
+        expression = rf"(?m)^- {re.escape(original)} — SHA256([0-9a-f]{{64}})\.$"
+        checked_value(re.findall(expression, indexed), [refs[original]["sha256"]], f"independent index {original}")
+    lower, upper = correction["window"]
+    observed = re.findall(r"exit0 was observed between Root's measured clocks"
+                          r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) and"
+                          r"((?:\d{4}-\d{2}-\d{2}T)?\d{2}:\d{2}:\d{2}Z)\.", amended)
+    core.require(len(observed) == 1, "Missing or repeated measured outer-window declaration")
+    start, stop = observed[0]
+    if "T" not in stop:
+        stop = start.split("T")[0] + "T" + stop
+    caller_tool = f"caller{authority['caller']}/tool{authority['exit_tool']}"
+    core.require(re.findall(r"(?<![\w/-])caller\d+/tool[\w-]+", amended) == [caller_tool]
+                 and (start, stop) == (lower, upper)
+                 and datetime.fromisoformat(lower) <= datetime.fromisoformat(upper),
+                 "Different corrected caller, tool, exit or measured observation window")
+    return {"window_utc": [lower, upper], "source": refs[name], "amended_index": refs[index],
+            "amended_caller_observation": refs[caller]}
+
+
 def annotated_fields(entries):
     """Recover ordered column names and values from native [name, value, interpretation] rows."""
     fields = {}
@@ -106,7 +169,12 @@ def annotated_fields(entries):
 
 
 def receipt_rows(outputs, final, *, digest_only=False, digest_first=False, bullets=False,
-                 entry_counts=None, sized_bullets=None):
+                 entry_counts=None, sized_bullets=None, simple_bullets=False):
+    if simple_bullets:
+        for name, item in outputs.items():
+            matches = re.findall(rf"(?m)^- {re.escape(name)}[ \t]+([^\n]+)$", final)
+            checked_value(matches, [item["sha256"]], f"independent artifact {name}")
+        return
     if sized_bullets is not None:
         core.require(set(sized_bullets) <= set(outputs), "Unknown sized output")
         for name, item in outputs.items():
@@ -239,6 +307,11 @@ def verify(authority, data, refs, entry, row, details):
     if "located_endpoint_description" in profile:
         extra_inputs.update(verify_located_endpoint_description(
             value(profile["located_endpoint_description"]), data, inputs, original))
+    if "endpoint_cell_counts" in profile:
+        extra_inputs.update(verify_endpoint_cell_counts(value(profile["endpoint_cell_counts"]), data, inputs, original))
+    if "outer_window_correction" in authority:
+        correction = authority["outer_window_correction"]
+        extra_inputs.update((correction["document"], correction["index"]))
     for member, location in profile.get("source_digests", {}).items():
         checked_value(value(location), inputs[member], member)
     zeroes = dict(scientific=0, production=0, calibration=0)
@@ -448,7 +521,8 @@ def verify(authority, data, refs, entry, row, details):
     )
     if "independent_axis_order" in profile:
         marker = profile["independent_axis_order"]
-        vector = "; ".join(axes[k] for k in ("claim", "literature", "relation", "subject_node", "object_node", "source_fidelity"))
+        separator = profile.get("axis_vector_separator", "; ")
+        vector = separator.join(axes[k] for k in ("claim", "literature", "relation", "subject_node", "object_node", "source_fidelity"))
         core.require(marker + vector in final, "Different independent ordered categories")
     for tag, category in axes.items():
         if profile.get("independent_category_bullets"):
@@ -476,6 +550,7 @@ def verify(authority, data, refs, entry, row, details):
     receipt_rows(outputs, final, digest_only=profile.get("independent_digest_table", False),
                  digest_first=profile.get("independent_digest_first", False),
                  sized_bullets=profile.get("independent_sized_bullets"),
+                 simple_bullets=profile.get("independent_simple_bullets", False),
                  bullets=profile.get("independent_bullets", False),
                  entry_counts={profile["scoped_input_pins"]: len(inputs) + len(controls)}
                  if "scoped_input_pins" in profile else {})
@@ -538,6 +613,8 @@ def verify(authority, data, refs, entry, row, details):
         details["independent_disposition"][name] = value(pointer)
     if authority.get("later_corrections"):
         details["independent_disposition"]["later_corrections"] = [refs[n] for n in authority["later_corrections"]]
+    if "outer_window_correction" in authority:
+        details["independent_disposition"]["corrected_outer_observation"] = corrected_outer_window(authority, data, refs)
     if "qualification_text" in profile:
         qualifier = profile["qualification_text"]
         core.require(qualifier and final.count(qualifier) == 1, "Missing independent scope qualification")

@@ -10,6 +10,125 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import verified_native_table_20261210 as table  # noqa: E402
 
 
+@pytest.mark.parametrize("mutation", [None, "abbreviated", "missing_caller", "wrong_final_index", "other_handle",
+                                      "reversed", "ambiguous", "wrong_date", "swapped_index", "swapped_correction",
+                                      "prefix", "suffix", "embedded_filename", "duplicate_digest"])
+def test_separate_outer_clock_correction_binds_both_originals(mutation):
+    authority = {"caller": 3, "exit_tool": "abcd", "caller_record": "caller.md", "independent_final": "final.md",
+                 "outer_window_correction": {"document": "update.md", "index": "index.md",
+                                             "window": ["2026-12-10T06:04:46Z", "2026-12-10T06:05:58Z"]}}
+    hashes = {name: {"sha256": str(i) * 64} for i, name in enumerate(("caller.md", "index.md", "final.md", "update.md"), 1)}
+    index = "\n".join(f"- {name} — SHA256{hashes[name]['sha256']}." for name in ("final.md", "caller.md"))
+    lower, upper = authority["outer_window_correction"]["window"]
+    update = (f"caller3/toolabcd. The actual exit0 was observed between Root's measured clocks{lower} and{upper}. "
+              + " and ".join(f"{name} (SHA256{hashes[name]['sha256']})" for name in ("index.md", "caller.md")))
+    if mutation == "abbreviated":
+        update = update.replace("and" + upper, "and" + upper.split("T")[1])
+    elif mutation == "missing_caller":
+        update = update.replace(hashes["caller.md"]["sha256"], "x" * 64)
+    elif mutation == "wrong_final_index":
+        index = index.replace("final.md", "missing")
+    elif mutation == "other_handle":
+        update = update.replace("caller3/toolabcd", "caller4/toolabcd")
+    elif mutation == "reversed":
+        authority["outer_window_correction"]["window"].reverse()
+    elif mutation == "ambiguous":
+        update += " " + update
+    elif mutation == "wrong_date":
+        update = update.replace("and2026-12-10", "and2026-12-11")
+    elif mutation == "swapped_index":
+        index = index.replace("final.md", "placeholder").replace("caller.md", "final.md").replace("placeholder", "caller.md")
+    elif mutation == "swapped_correction":
+        update = update.replace("index.md", "placeholder").replace("caller.md", "index.md").replace("placeholder", "caller.md")
+    elif mutation == "prefix":
+        update = update.replace("caller3/", "other-caller3/")
+    elif mutation == "suffix":
+        update = update.replace("toolabcd", "toolabcde")
+    elif mutation == "embedded_filename":
+        update = update.replace("index.md", "other-index.md")
+    elif mutation == "duplicate_digest":
+        update += f" caller.md (SHA256{hashes['caller.md']['sha256']})"
+    data = {"index.md": index.encode(), "update.md": update.encode()}
+    if mutation not in (None, "abbreviated"):
+        with pytest.raises(ValueError):
+            table.corrected_outer_window(authority, data, hashes)
+    else:
+        assert table.corrected_outer_window(authority, data, hashes)["window_utc"] == [lower, upper]
+
+
+@pytest.mark.parametrize("mutation", [None, "count", "bool_position", "missing", "swapped", "row"])
+def test_registered_endpoint_column_counts_preserve_empty_and_multivalued_cells(mutation):
+    original = {"object": "B", "subject": "A"}
+    data = {"NODE-HEADER.tsv": b"id\tname\txref\n"}
+    reading = {"column_schema": "NODE-HEADER.tsv:1, columns 1–3"}
+    for role, ident in original.items():
+        name = f"released-{role}.tsv"
+        data[name] = f"{ident}\t\ta|b\n".encode()
+        reading[role] = {"bytes": len(data[name]), "sha256": table.core.sha(data[name]), "exact_row": name + ":1",
+                         "populated_columns": [1, 3], "empty_columns": [2]}
+    item = reading["object"]
+    item["pipe_separated_value_counts_in_column_order"] = [1, 0, 2]
+    if mutation == "count":
+        item["pipe_separated_value_counts_in_column_order"] = [1, 1, 2]
+    elif mutation == "bool_position":
+        item["populated_columns"] = [True, 3]
+    elif mutation == "missing":
+        item["empty_columns"] = []
+    elif mutation == "swapped":
+        original["object"] = "A"
+    elif mutation == "row":
+        item["exact_row"] = "released-subject.tsv:1"
+    pins = {n: table.core.sha(v) for n, v in data.items()}
+    if mutation:
+        with pytest.raises(ValueError):
+            table.verify_endpoint_cell_counts(reading, data, pins, original)
+    else:
+        assert table.verify_endpoint_cell_counts(reading, data, pins, original) == set(data)
+
+
+@pytest.mark.parametrize("mutation", [None, "hash", "extra", "same_name_wrong_bytes", "bool_bytes", "unexpected"])
+def test_split_native_artifact_digests_and_sizes(mutation):
+    outputs = {"a": {"bytes": 1, "sha256": "a" * 64}, "final": {"bytes": 2, "sha256": "f" * 64}}
+    profile = {"saved_tables": {}, "saved_scalar_tables": {
+        "hashes": {"omitted": ["final"], "field": "sha256"},
+        "sizes": {"omitted": ["final"], "field": "bytes"}}}
+    actual = {"hashes": {"a": "a" * 64}, "sizes": {"a": 1}}
+    if mutation == "hash":
+        actual["hashes"]["a"] = "f" * 64
+    elif mutation == "extra":
+        actual["sizes"]["extra"] = 1
+    elif mutation == "same_name_wrong_bytes":
+        actual["sizes"]["a"] = 2
+    elif mutation == "bool_bytes":
+        actual["sizes"]["a"] = True
+    elif mutation == "unexpected":
+        profile["saved_scalar_tables"]["sizes"]["omitted"].append("other")
+    if mutation:
+        with pytest.raises(ValueError):
+            table.verify_saved_tables(profile, outputs, actual.__getitem__)
+    else:
+        table.verify_saved_tables(profile, outputs, actual.__getitem__)
+
+
+@pytest.mark.parametrize("mutation", [None, "suffix", "duplicate", "replacement", "other_name"])
+def test_independent_plain_bullet_output_digests(mutation):
+    doc = "- REPORT.md " + "a" * 64
+    if mutation == "suffix":
+        doc += " as guessed"
+    elif mutation == "duplicate":
+        doc = doc + "\n" + doc
+    elif mutation == "replacement":
+        doc = doc.replace("a", "f")
+    elif mutation == "other_name":
+        doc = doc.replace("REPORT.md", "UNRELATED-REPORT.md")
+    outputs = {"REPORT.md": {"sha256": "a" * 64, "bytes": 1}}
+    if mutation:
+        with pytest.raises(ValueError):
+            table.receipt_rows(outputs, doc, simple_bullets=True)
+    else:
+        table.receipt_rows(outputs, doc, simple_bullets=True)
+
+
 @pytest.mark.parametrize("mutation", [None, "locator", "paraphrase", "source", "order", "duplicate_term", "literal"])
 def test_registered_node_definition_with_separate_authored_paraphrase(mutation):
     original = {"subject": "A", "object": "B"}
