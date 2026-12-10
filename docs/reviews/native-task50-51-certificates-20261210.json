@@ -1,0 +1,11 @@
+{
+  "format": "edgemech-native-certificate-registry/v1",
+  "cases": {
+    "5924097": {
+      "directory": "m5-native-task50-51-roster-20261210",
+      "required_predecessor": "ee40eb96d17c3b5a9e0fa64931e5face677df81519262a040337ff06d5804228",
+      "bundle": "94d9a850c15fce108f37a1c0a0ea2c87700b84d00ca064e36c7ebf2c624b6e9e",
+      "task50": true
+    }
+  }
+}
