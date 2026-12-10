@@ -58,12 +58,16 @@ def check_controls(accepted, reg, task, registration, inputs, data, refs):
 
 def check_terminal(stream, saved, session):
     records = [json.loads(line) for line in stream.splitlines()]
+    core.require(len(records) >= 4, "Incomplete CLI lifecycle")
     checked_value(records[0], {"type": "thread.started", "thread_id": session}, "CLI thread")
+    lifecycle = [record["type"] for record in records if record["type"] not in ("item.started", "item.completed")]
+    checked_value(lifecycle, ["thread.started", "turn.started", "turn.completed"], "CLI lifecycle")
     checked_value(records[-1]["type"], "turn.completed", "CLI termination")
-    messages = [e["item"]["text"] for e in records if e.get("type") == "item.completed"
-                and e["item"]["type"] == "agent_message"]
-    core.require(messages and saved in (messages[-1].encode(), (messages[-1] + "\n").encode()),
-                 "Different final agent message")
+    final = records[-2]
+    core.require(final["type"] == "item.completed" and final["item"]["type"] == "agent_message",
+                 "No final agent message before the turn completed")
+    message = final["item"]["text"].encode()
+    core.require(saved in (message, message + b"\n"), "Different final agent message")
 
 
 def recorded(doc, pointers):

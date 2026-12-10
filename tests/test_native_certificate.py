@@ -18,6 +18,8 @@ from verified_native_certificate_20261210 import (  # noqa: E402
 @pytest.mark.parametrize("final", [b"finished", b"finished\n"])
 def test_preserve_saved_native_terminal_conventions(final):
     events = [{"type": "thread.started", "thread_id": "t"},
+              {"type": "item.completed", "item": {"type": "error", "message": "retained startup notice"}},
+              {"type": "turn.started"},
               {"type": "item.completed", "item": {"type": "agent_message", "text": "finished"}},
               {"type": "turn.completed"}]
     stream = b"\n".join(json.dumps(e).encode() for e in events)
@@ -26,6 +28,20 @@ def test_preserve_saved_native_terminal_conventions(final):
         check_terminal(stream, b"changed", "t")
     with pytest.raises(ValueError, match="CLI thread"):
         check_terminal(stream, final, "other")
+
+
+@pytest.mark.parametrize("additional", [
+    [{"type": "turn.failed"}, {"type": "thread.started", "thread_id": "different"}, {"type": "turn.started"}],
+    [{"type": "thread.started", "thread_id": "t"}], [{"type": "turn.started"}],
+    [{"type": "turn.completed"}], [{"type": "error"}],
+])
+def test_other_lifecycle_cannot_supply_the_saved_message(additional):
+    records = [{"type": "thread.started", "thread_id": "t"}, {"type": "turn.started"}, *additional,
+               {"type": "item.completed", "item": {"type": "agent_message", "text": "same bytes"}},
+               {"type": "turn.completed"}]
+    stream = b"\n".join(json.dumps(record).encode() for record in records)
+    with pytest.raises(ValueError, match="lifecycle"):
+        check_terminal(stream, b"same bytes", "t")
 
 
 @pytest.mark.parametrize("mutation", ["duplicate", "missing", "swapped", "size"])
