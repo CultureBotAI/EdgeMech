@@ -1,0 +1,1364 @@
+{
+  "cohort_by_predicate_and_october_relation": [
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 87096,
+      "one_to_one_triples": 84639,
+      "outcome": "all_self",
+      "predicate": "METPO:2000002",
+      "september_nonself_occurrences": 89290,
+      "september_occurrences": 89290,
+      "triples": 86953
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 105499,
+      "one_to_one_triples": 104443,
+      "outcome": "all_self",
+      "predicate": "METPO:2000003",
+      "september_nonself_occurrences": 105499,
+      "september_occurrences": 105499,
+      "triples": 104968
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 50,
+      "one_to_one_triples": 50,
+      "outcome": "all_self",
+      "predicate": "METPO:2000004",
+      "september_nonself_occurrences": 50,
+      "september_occurrences": 50,
+      "triples": 50
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 424,
+      "one_to_one_triples": 424,
+      "outcome": "all_self",
+      "predicate": "METPO:2000005",
+      "september_nonself_occurrences": 424,
+      "september_occurrences": 424,
+      "triples": 424
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 57104,
+      "one_to_one_triples": 56908,
+      "outcome": "all_self",
+      "predicate": "METPO:2000006",
+      "september_nonself_occurrences": 57104,
+      "september_occurrences": 57104,
+      "triples": 57006
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 4938,
+      "one_to_one_triples": 4938,
+      "outcome": "all_self",
+      "predicate": "METPO:2000007",
+      "september_nonself_occurrences": 4938,
+      "september_occurrences": 4938,
+      "triples": 4938
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 237,
+      "one_to_one_triples": 237,
+      "outcome": "all_self",
+      "predicate": "METPO:2000008",
+      "september_nonself_occurrences": 237,
+      "september_occurrences": 237,
+      "triples": 237
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 411,
+      "one_to_one_triples": 411,
+      "outcome": "all_self",
+      "predicate": "METPO:2000009",
+      "september_nonself_occurrences": 411,
+      "september_occurrences": 411,
+      "triples": 411
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 3934,
+      "one_to_one_triples": 3930,
+      "outcome": "all_self",
+      "predicate": "METPO:2000010",
+      "september_nonself_occurrences": 3934,
+      "september_occurrences": 3934,
+      "triples": 3932
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 84972,
+      "one_to_one_triples": 83100,
+      "outcome": "all_self",
+      "predicate": "METPO:2000011",
+      "september_nonself_occurrences": 86718,
+      "september_occurrences": 86718,
+      "triples": 84907
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 69034,
+      "one_to_one_triples": 68857,
+      "outcome": "all_self",
+      "predicate": "METPO:2000012",
+      "september_nonself_occurrences": 69043,
+      "september_occurrences": 69043,
+      "triples": 68948
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 23446,
+      "one_to_one_triples": 22756,
+      "outcome": "all_self",
+      "predicate": "METPO:2000013",
+      "september_nonself_occurrences": 23446,
+      "september_occurrences": 23446,
+      "triples": 23097
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 1892,
+      "one_to_one_triples": 1892,
+      "outcome": "all_self",
+      "predicate": "METPO:2000014",
+      "september_nonself_occurrences": 1892,
+      "september_occurrences": 1892,
+      "triples": 1892
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 100,
+      "one_to_one_triples": 100,
+      "outcome": "all_self",
+      "predicate": "METPO:2000015",
+      "september_nonself_occurrences": 100,
+      "september_occurrences": 100,
+      "triples": 100
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 3351,
+      "one_to_one_triples": 3351,
+      "outcome": "all_self",
+      "predicate": "METPO:2000016",
+      "september_nonself_occurrences": 3351,
+      "september_occurrences": 3351,
+      "triples": 3351
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 11394,
+      "one_to_one_triples": 10538,
+      "outcome": "all_self",
+      "predicate": "METPO:2000017",
+      "september_nonself_occurrences": 11394,
+      "september_occurrences": 11394,
+      "triples": 10964
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 73,
+      "one_to_one_triples": 73,
+      "outcome": "all_self",
+      "predicate": "METPO:2000018",
+      "september_nonself_occurrences": 73,
+      "september_occurrences": 73,
+      "triples": 73
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 5024,
+      "one_to_one_triples": 5024,
+      "outcome": "all_self",
+      "predicate": "METPO:2000019",
+      "september_nonself_occurrences": 5024,
+      "september_occurrences": 5024,
+      "triples": 5024
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 16,
+      "one_to_one_triples": 16,
+      "outcome": "all_self",
+      "predicate": "METPO:2000020",
+      "september_nonself_occurrences": 16,
+      "september_occurrences": 16,
+      "triples": 16
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 1,
+      "one_to_one_triples": 1,
+      "outcome": "all_self",
+      "predicate": "METPO:2000021",
+      "september_nonself_occurrences": 1,
+      "september_occurrences": 1,
+      "triples": 1
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 186,
+      "one_to_one_triples": 186,
+      "outcome": "all_self",
+      "predicate": "METPO:2000022",
+      "september_nonself_occurrences": 186,
+      "september_occurrences": 186,
+      "triples": 186
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 123,
+      "one_to_one_triples": 123,
+      "outcome": "all_self",
+      "predicate": "METPO:2000024",
+      "september_nonself_occurrences": 123,
+      "september_occurrences": 123,
+      "triples": 123
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 16,
+      "one_to_one_triples": 16,
+      "outcome": "all_self",
+      "predicate": "METPO:2000025",
+      "september_nonself_occurrences": 16,
+      "september_occurrences": 16,
+      "triples": 16
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 3,
+      "one_to_one_triples": 3,
+      "outcome": "all_self",
+      "predicate": "METPO:2000026",
+      "september_nonself_occurrences": 3,
+      "september_occurrences": 3,
+      "triples": 3
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 159240,
+      "one_to_one_triples": 154107,
+      "outcome": "all_self",
+      "predicate": "METPO:2000027",
+      "september_nonself_occurrences": 163942,
+      "september_occurrences": 163942,
+      "triples": 158998
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 323282,
+      "one_to_one_triples": 319935,
+      "outcome": "all_self",
+      "predicate": "METPO:2000028",
+      "september_nonself_occurrences": 323282,
+      "september_occurrences": 323282,
+      "triples": 321601
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 23,
+      "one_to_one_triples": 23,
+      "outcome": "all_self",
+      "predicate": "METPO:2000029",
+      "september_nonself_occurrences": 23,
+      "september_occurrences": 23,
+      "triples": 23
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 1760,
+      "one_to_one_triples": 1760,
+      "outcome": "all_self",
+      "predicate": "METPO:2000030",
+      "september_nonself_occurrences": 1760,
+      "september_occurrences": 1760,
+      "triples": 1760
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 18256,
+      "one_to_one_triples": 18202,
+      "outcome": "all_self",
+      "predicate": "METPO:2000031",
+      "september_nonself_occurrences": 18256,
+      "september_occurrences": 18256,
+      "triples": 18229
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 48,
+      "one_to_one_triples": 48,
+      "outcome": "all_self",
+      "predicate": "METPO:2000032",
+      "september_nonself_occurrences": 48,
+      "september_occurrences": 48,
+      "triples": 48
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 13222,
+      "one_to_one_triples": 13216,
+      "outcome": "all_self",
+      "predicate": "METPO:2000033",
+      "september_nonself_occurrences": 13222,
+      "september_occurrences": 13222,
+      "triples": 13219
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 375,
+      "one_to_one_triples": 375,
+      "outcome": "all_self",
+      "predicate": "METPO:2000034",
+      "september_nonself_occurrences": 375,
+      "september_occurrences": 375,
+      "triples": 375
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 360,
+      "one_to_one_triples": 360,
+      "outcome": "all_self",
+      "predicate": "METPO:2000035",
+      "september_nonself_occurrences": 360,
+      "september_occurrences": 360,
+      "triples": 360
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 12011,
+      "one_to_one_triples": 11945,
+      "outcome": "all_self",
+      "predicate": "METPO:2000036",
+      "september_nonself_occurrences": 12011,
+      "september_occurrences": 12011,
+      "triples": 11978
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 281408,
+      "one_to_one_triples": 278355,
+      "outcome": "all_self",
+      "predicate": "METPO:2000037",
+      "september_nonself_occurrences": 284357,
+      "september_occurrences": 284357,
+      "triples": 281355
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 157873,
+      "one_to_one_triples": 157651,
+      "outcome": "all_self",
+      "predicate": "METPO:2000038",
+      "september_nonself_occurrences": 157890,
+      "september_occurrences": 157890,
+      "triples": 157768
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 51858,
+      "one_to_one_triples": 51310,
+      "outcome": "all_self",
+      "predicate": "METPO:2000039",
+      "september_nonself_occurrences": 51858,
+      "september_occurrences": 51858,
+      "triples": 51581
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 994,
+      "one_to_one_triples": 994,
+      "outcome": "all_self",
+      "predicate": "METPO:2000040",
+      "september_nonself_occurrences": 994,
+      "september_occurrences": 994,
+      "triples": 994
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 69,
+      "one_to_one_triples": 69,
+      "outcome": "all_self",
+      "predicate": "METPO:2000041",
+      "september_nonself_occurrences": 69,
+      "september_occurrences": 69,
+      "triples": 69
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 2120,
+      "one_to_one_triples": 2120,
+      "outcome": "all_self",
+      "predicate": "METPO:2000042",
+      "september_nonself_occurrences": 2120,
+      "september_occurrences": 2120,
+      "triples": 2120
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 107,
+      "one_to_one_triples": 107,
+      "outcome": "all_self",
+      "predicate": "METPO:2000043",
+      "september_nonself_occurrences": 107,
+      "september_occurrences": 107,
+      "triples": 107
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 19271,
+      "one_to_one_triples": 18881,
+      "outcome": "all_self",
+      "predicate": "METPO:2000044",
+      "september_nonself_occurrences": 19271,
+      "september_occurrences": 19271,
+      "triples": 19074
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 96,
+      "one_to_one_triples": 96,
+      "outcome": "all_self",
+      "predicate": "METPO:2000045",
+      "september_nonself_occurrences": 96,
+      "september_occurrences": 96,
+      "triples": 96
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 6186,
+      "one_to_one_triples": 6186,
+      "outcome": "all_self",
+      "predicate": "METPO:2000046",
+      "september_nonself_occurrences": 6186,
+      "september_occurrences": 6186,
+      "triples": 6186
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 2,
+      "one_to_one_triples": 2,
+      "outcome": "all_self",
+      "predicate": "METPO:2000047",
+      "september_nonself_occurrences": 2,
+      "september_occurrences": 2,
+      "triples": 2
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 23,
+      "one_to_one_triples": 23,
+      "outcome": "all_self",
+      "predicate": "METPO:2000048",
+      "september_nonself_occurrences": 23,
+      "september_occurrences": 23,
+      "triples": 23
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 104,
+      "one_to_one_triples": 104,
+      "outcome": "all_self",
+      "predicate": "METPO:2000049",
+      "september_nonself_occurrences": 104,
+      "september_occurrences": 104,
+      "triples": 104
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 28,
+      "one_to_one_triples": 28,
+      "outcome": "all_self",
+      "predicate": "METPO:2000051",
+      "september_nonself_occurrences": 28,
+      "september_occurrences": 28,
+      "triples": 28
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 5056,
+      "one_to_one_triples": 5056,
+      "outcome": "all_self",
+      "predicate": "METPO:2000067",
+      "september_nonself_occurrences": 0,
+      "september_occurrences": 5056,
+      "triples": 5056
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 802,
+      "one_to_one_triples": 802,
+      "outcome": "all_self",
+      "predicate": "METPO:2000068",
+      "september_nonself_occurrences": 0,
+      "september_occurrences": 802,
+      "triples": 802
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 157,
+      "one_to_one_triples": 157,
+      "outcome": "all_self",
+      "predicate": "METPO:2000103",
+      "september_nonself_occurrences": 157,
+      "september_occurrences": 157,
+      "triples": 157
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 8616,
+      "one_to_one_triples": 8616,
+      "outcome": "all_self",
+      "predicate": "METPO:2000202",
+      "september_nonself_occurrences": 8616,
+      "september_occurrences": 8616,
+      "triples": 8616
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 27197,
+      "one_to_one_triples": 27197,
+      "outcome": "all_self",
+      "predicate": "METPO:2000222",
+      "september_nonself_occurrences": 27197,
+      "september_occurrences": 27197,
+      "triples": 27197
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 438289,
+      "one_to_one_triples": 438289,
+      "outcome": "all_self",
+      "predicate": "METPO:2000302",
+      "september_nonself_occurrences": 438289,
+      "september_occurrences": 438289,
+      "triples": 438289
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 841227,
+      "one_to_one_triples": 841227,
+      "outcome": "all_self",
+      "predicate": "METPO:2000303",
+      "september_nonself_occurrences": 841227,
+      "september_occurrences": 841227,
+      "triples": 841227
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 706765,
+      "one_to_one_triples": 706765,
+      "outcome": "all_self",
+      "predicate": "METPO:2000511",
+      "september_nonself_occurrences": 706765,
+      "september_occurrences": 706765,
+      "triples": 706765
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 0,
+      "one_to_one_triples": 0,
+      "outcome": "absent",
+      "predicate": "METPO:2000517",
+      "september_nonself_occurrences": 0,
+      "september_occurrences": 65,
+      "triples": 50
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 91780,
+      "one_to_one_triples": 73031,
+      "outcome": "all_self",
+      "predicate": "METPO:2000517",
+      "september_nonself_occurrences": 0,
+      "september_occurrences": 91782,
+      "triples": 76415
+    },
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 3,
+      "one_to_one_triples": 3,
+      "outcome": "all_self",
+      "predicate": "METPO:2000518",
+      "september_nonself_occurrences": 0,
+      "september_occurrences": 3,
+      "triples": 3
+    }
+  ],
+  "format": "edgemech-bacdive-native-relation-comparison/v1",
+  "mode": "full",
+  "october_archive_sha256": "3d529dd0024843f9278ecfbfc8703413061ef9c4c7474805ecec03aa8cfdfd4c",
+  "october_edge_sha256": "89bc884207cae330185179a071707680887f67782128442fb38bbf3e1d902147",
+  "october_manifest_sha256": "20f6113edd39e29ff99787d545686411b74e3be7c9e167ea5f4b4d73249850c1",
+  "relation_profiles": [
+    {
+      "occurrences": 87096,
+      "population": "october",
+      "predicate": "METPO:2000002",
+      "relation": "METPO:2000002"
+    },
+    {
+      "occurrences": 105499,
+      "population": "october",
+      "predicate": "METPO:2000003",
+      "relation": "METPO:2000003"
+    },
+    {
+      "occurrences": 50,
+      "population": "october",
+      "predicate": "METPO:2000004",
+      "relation": "METPO:2000004"
+    },
+    {
+      "occurrences": 424,
+      "population": "october",
+      "predicate": "METPO:2000005",
+      "relation": "METPO:2000005"
+    },
+    {
+      "occurrences": 57104,
+      "population": "october",
+      "predicate": "METPO:2000006",
+      "relation": "METPO:2000006"
+    },
+    {
+      "occurrences": 4938,
+      "population": "october",
+      "predicate": "METPO:2000007",
+      "relation": "METPO:2000007"
+    },
+    {
+      "occurrences": 237,
+      "population": "october",
+      "predicate": "METPO:2000008",
+      "relation": "METPO:2000008"
+    },
+    {
+      "occurrences": 411,
+      "population": "october",
+      "predicate": "METPO:2000009",
+      "relation": "METPO:2000009"
+    },
+    {
+      "occurrences": 3934,
+      "population": "october",
+      "predicate": "METPO:2000010",
+      "relation": "METPO:2000010"
+    },
+    {
+      "occurrences": 84972,
+      "population": "october",
+      "predicate": "METPO:2000011",
+      "relation": "METPO:2000011"
+    },
+    {
+      "occurrences": 69034,
+      "population": "october",
+      "predicate": "METPO:2000012",
+      "relation": "METPO:2000012"
+    },
+    {
+      "occurrences": 23446,
+      "population": "october",
+      "predicate": "METPO:2000013",
+      "relation": "METPO:2000013"
+    },
+    {
+      "occurrences": 1892,
+      "population": "october",
+      "predicate": "METPO:2000014",
+      "relation": "METPO:2000014"
+    },
+    {
+      "occurrences": 100,
+      "population": "october",
+      "predicate": "METPO:2000015",
+      "relation": "METPO:2000015"
+    },
+    {
+      "occurrences": 3351,
+      "population": "october",
+      "predicate": "METPO:2000016",
+      "relation": "METPO:2000016"
+    },
+    {
+      "occurrences": 11394,
+      "population": "october",
+      "predicate": "METPO:2000017",
+      "relation": "METPO:2000017"
+    },
+    {
+      "occurrences": 73,
+      "population": "october",
+      "predicate": "METPO:2000018",
+      "relation": "METPO:2000018"
+    },
+    {
+      "occurrences": 5024,
+      "population": "october",
+      "predicate": "METPO:2000019",
+      "relation": "METPO:2000019"
+    },
+    {
+      "occurrences": 16,
+      "population": "october",
+      "predicate": "METPO:2000020",
+      "relation": "METPO:2000020"
+    },
+    {
+      "occurrences": 1,
+      "population": "october",
+      "predicate": "METPO:2000021",
+      "relation": "METPO:2000021"
+    },
+    {
+      "occurrences": 186,
+      "population": "october",
+      "predicate": "METPO:2000022",
+      "relation": "METPO:2000022"
+    },
+    {
+      "occurrences": 123,
+      "population": "october",
+      "predicate": "METPO:2000024",
+      "relation": "METPO:2000024"
+    },
+    {
+      "occurrences": 16,
+      "population": "october",
+      "predicate": "METPO:2000025",
+      "relation": "METPO:2000025"
+    },
+    {
+      "occurrences": 3,
+      "population": "october",
+      "predicate": "METPO:2000026",
+      "relation": "METPO:2000026"
+    },
+    {
+      "occurrences": 159240,
+      "population": "october",
+      "predicate": "METPO:2000027",
+      "relation": "METPO:2000027"
+    },
+    {
+      "occurrences": 323282,
+      "population": "october",
+      "predicate": "METPO:2000028",
+      "relation": "METPO:2000028"
+    },
+    {
+      "occurrences": 23,
+      "population": "october",
+      "predicate": "METPO:2000029",
+      "relation": "METPO:2000029"
+    },
+    {
+      "occurrences": 1760,
+      "population": "october",
+      "predicate": "METPO:2000030",
+      "relation": "METPO:2000030"
+    },
+    {
+      "occurrences": 18256,
+      "population": "october",
+      "predicate": "METPO:2000031",
+      "relation": "METPO:2000031"
+    },
+    {
+      "occurrences": 48,
+      "population": "october",
+      "predicate": "METPO:2000032",
+      "relation": "METPO:2000032"
+    },
+    {
+      "occurrences": 13222,
+      "population": "october",
+      "predicate": "METPO:2000033",
+      "relation": "METPO:2000033"
+    },
+    {
+      "occurrences": 375,
+      "population": "october",
+      "predicate": "METPO:2000034",
+      "relation": "METPO:2000034"
+    },
+    {
+      "occurrences": 360,
+      "population": "october",
+      "predicate": "METPO:2000035",
+      "relation": "METPO:2000035"
+    },
+    {
+      "occurrences": 12011,
+      "population": "october",
+      "predicate": "METPO:2000036",
+      "relation": "METPO:2000036"
+    },
+    {
+      "occurrences": 281408,
+      "population": "october",
+      "predicate": "METPO:2000037",
+      "relation": "METPO:2000037"
+    },
+    {
+      "occurrences": 157873,
+      "population": "october",
+      "predicate": "METPO:2000038",
+      "relation": "METPO:2000038"
+    },
+    {
+      "occurrences": 51858,
+      "population": "october",
+      "predicate": "METPO:2000039",
+      "relation": "METPO:2000039"
+    },
+    {
+      "occurrences": 994,
+      "population": "october",
+      "predicate": "METPO:2000040",
+      "relation": "METPO:2000040"
+    },
+    {
+      "occurrences": 69,
+      "population": "october",
+      "predicate": "METPO:2000041",
+      "relation": "METPO:2000041"
+    },
+    {
+      "occurrences": 2120,
+      "population": "october",
+      "predicate": "METPO:2000042",
+      "relation": "METPO:2000042"
+    },
+    {
+      "occurrences": 107,
+      "population": "october",
+      "predicate": "METPO:2000043",
+      "relation": "METPO:2000043"
+    },
+    {
+      "occurrences": 19271,
+      "population": "october",
+      "predicate": "METPO:2000044",
+      "relation": "METPO:2000044"
+    },
+    {
+      "occurrences": 96,
+      "population": "october",
+      "predicate": "METPO:2000045",
+      "relation": "METPO:2000045"
+    },
+    {
+      "occurrences": 6186,
+      "population": "october",
+      "predicate": "METPO:2000046",
+      "relation": "METPO:2000046"
+    },
+    {
+      "occurrences": 2,
+      "population": "october",
+      "predicate": "METPO:2000047",
+      "relation": "METPO:2000047"
+    },
+    {
+      "occurrences": 23,
+      "population": "october",
+      "predicate": "METPO:2000048",
+      "relation": "METPO:2000048"
+    },
+    {
+      "occurrences": 104,
+      "population": "october",
+      "predicate": "METPO:2000049",
+      "relation": "METPO:2000049"
+    },
+    {
+      "occurrences": 28,
+      "population": "october",
+      "predicate": "METPO:2000051",
+      "relation": "METPO:2000051"
+    },
+    {
+      "occurrences": 5056,
+      "population": "october",
+      "predicate": "METPO:2000067",
+      "relation": "METPO:2000067"
+    },
+    {
+      "occurrences": 802,
+      "population": "october",
+      "predicate": "METPO:2000068",
+      "relation": "METPO:2000068"
+    },
+    {
+      "occurrences": 157,
+      "population": "october",
+      "predicate": "METPO:2000103",
+      "relation": "METPO:2000103"
+    },
+    {
+      "occurrences": 8616,
+      "population": "october",
+      "predicate": "METPO:2000202",
+      "relation": "METPO:2000202"
+    },
+    {
+      "occurrences": 27197,
+      "population": "october",
+      "predicate": "METPO:2000222",
+      "relation": "METPO:2000222"
+    },
+    {
+      "occurrences": 438289,
+      "population": "october",
+      "predicate": "METPO:2000302",
+      "relation": "METPO:2000302"
+    },
+    {
+      "occurrences": 841227,
+      "population": "october",
+      "predicate": "METPO:2000303",
+      "relation": "METPO:2000303"
+    },
+    {
+      "occurrences": 706765,
+      "population": "october",
+      "predicate": "METPO:2000511",
+      "relation": "METPO:2000511"
+    },
+    {
+      "occurrences": 91780,
+      "population": "october",
+      "predicate": "METPO:2000517",
+      "relation": "METPO:2000517"
+    },
+    {
+      "occurrences": 3,
+      "population": "october",
+      "predicate": "METPO:2000518",
+      "relation": "METPO:2000518"
+    },
+    {
+      "occurrences": 29270,
+      "population": "september_eligible",
+      "predicate": "METPO:2000002",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 60020,
+      "population": "september_eligible",
+      "predicate": "METPO:2000002",
+      "relation": "RO:0002434"
+    },
+    {
+      "occurrences": 105499,
+      "population": "september_eligible",
+      "predicate": "METPO:2000003",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 50,
+      "population": "september_eligible",
+      "predicate": "METPO:2000004",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 424,
+      "population": "september_eligible",
+      "predicate": "METPO:2000005",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 57104,
+      "population": "september_eligible",
+      "predicate": "METPO:2000006",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 4938,
+      "population": "september_eligible",
+      "predicate": "METPO:2000007",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 237,
+      "population": "september_eligible",
+      "predicate": "METPO:2000008",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 411,
+      "population": "september_eligible",
+      "predicate": "METPO:2000009",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 3934,
+      "population": "september_eligible",
+      "predicate": "METPO:2000010",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 26639,
+      "population": "september_eligible",
+      "predicate": "METPO:2000011",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 60079,
+      "population": "september_eligible",
+      "predicate": "METPO:2000011",
+      "relation": "RO:0002434"
+    },
+    {
+      "occurrences": 5003,
+      "population": "september_eligible",
+      "predicate": "METPO:2000012",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 64040,
+      "population": "september_eligible",
+      "predicate": "METPO:2000012",
+      "relation": "RO:0002434"
+    },
+    {
+      "occurrences": 23446,
+      "population": "september_eligible",
+      "predicate": "METPO:2000013",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 1892,
+      "population": "september_eligible",
+      "predicate": "METPO:2000014",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 100,
+      "population": "september_eligible",
+      "predicate": "METPO:2000015",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 3351,
+      "population": "september_eligible",
+      "predicate": "METPO:2000016",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 11394,
+      "population": "september_eligible",
+      "predicate": "METPO:2000017",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 73,
+      "population": "september_eligible",
+      "predicate": "METPO:2000018",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 5024,
+      "population": "september_eligible",
+      "predicate": "METPO:2000019",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 16,
+      "population": "september_eligible",
+      "predicate": "METPO:2000020",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 1,
+      "population": "september_eligible",
+      "predicate": "METPO:2000021",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 186,
+      "population": "september_eligible",
+      "predicate": "METPO:2000022",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 123,
+      "population": "september_eligible",
+      "predicate": "METPO:2000024",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 16,
+      "population": "september_eligible",
+      "predicate": "METPO:2000025",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 3,
+      "population": "september_eligible",
+      "predicate": "METPO:2000026",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 45735,
+      "population": "september_eligible",
+      "predicate": "METPO:2000027",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 118207,
+      "population": "september_eligible",
+      "predicate": "METPO:2000027",
+      "relation": "RO:0002434"
+    },
+    {
+      "occurrences": 323282,
+      "population": "september_eligible",
+      "predicate": "METPO:2000028",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 23,
+      "population": "september_eligible",
+      "predicate": "METPO:2000029",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 1760,
+      "population": "september_eligible",
+      "predicate": "METPO:2000030",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 18256,
+      "population": "september_eligible",
+      "predicate": "METPO:2000031",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 48,
+      "population": "september_eligible",
+      "predicate": "METPO:2000032",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 13222,
+      "population": "september_eligible",
+      "predicate": "METPO:2000033",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 375,
+      "population": "september_eligible",
+      "predicate": "METPO:2000034",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 360,
+      "population": "september_eligible",
+      "predicate": "METPO:2000035",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 12011,
+      "population": "september_eligible",
+      "predicate": "METPO:2000036",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 45498,
+      "population": "september_eligible",
+      "predicate": "METPO:2000037",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 238859,
+      "population": "september_eligible",
+      "predicate": "METPO:2000037",
+      "relation": "RO:0002434"
+    },
+    {
+      "occurrences": 6080,
+      "population": "september_eligible",
+      "predicate": "METPO:2000038",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 151810,
+      "population": "september_eligible",
+      "predicate": "METPO:2000038",
+      "relation": "RO:0002434"
+    },
+    {
+      "occurrences": 51858,
+      "population": "september_eligible",
+      "predicate": "METPO:2000039",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 994,
+      "population": "september_eligible",
+      "predicate": "METPO:2000040",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 69,
+      "population": "september_eligible",
+      "predicate": "METPO:2000041",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 2120,
+      "population": "september_eligible",
+      "predicate": "METPO:2000042",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 107,
+      "population": "september_eligible",
+      "predicate": "METPO:2000043",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 19271,
+      "population": "september_eligible",
+      "predicate": "METPO:2000044",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 96,
+      "population": "september_eligible",
+      "predicate": "METPO:2000045",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 6186,
+      "population": "september_eligible",
+      "predicate": "METPO:2000046",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 2,
+      "population": "september_eligible",
+      "predicate": "METPO:2000047",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 23,
+      "population": "september_eligible",
+      "predicate": "METPO:2000048",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 104,
+      "population": "september_eligible",
+      "predicate": "METPO:2000049",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 28,
+      "population": "september_eligible",
+      "predicate": "METPO:2000051",
+      "relation": "RO:0000057"
+    },
+    {
+      "occurrences": 5056,
+      "population": "september_eligible",
+      "predicate": "METPO:2000067",
+      "relation": "METPO:2000067"
+    },
+    {
+      "occurrences": 802,
+      "population": "september_eligible",
+      "predicate": "METPO:2000068",
+      "relation": "METPO:2000068"
+    },
+    {
+      "occurrences": 157,
+      "population": "september_eligible",
+      "predicate": "METPO:2000103",
+      "relation": "RO:0002200"
+    },
+    {
+      "occurrences": 8616,
+      "population": "september_eligible",
+      "predicate": "METPO:2000202",
+      "relation": "RO:0002215"
+    },
+    {
+      "occurrences": 27197,
+      "population": "september_eligible",
+      "predicate": "METPO:2000222",
+      "relation": "RO:0002215"
+    },
+    {
+      "occurrences": 438289,
+      "population": "september_eligible",
+      "predicate": "METPO:2000302",
+      "relation": "RO:0002215"
+    },
+    {
+      "occurrences": 841227,
+      "population": "september_eligible",
+      "predicate": "METPO:2000303",
+      "relation": "RO:0002215"
+    },
+    {
+      "occurrences": 706765,
+      "population": "september_eligible",
+      "predicate": "METPO:2000511",
+      "relation": "RO:0002434"
+    },
+    {
+      "occurrences": 91847,
+      "population": "september_eligible",
+      "predicate": "METPO:2000517",
+      "relation": "METPO:2000517"
+    },
+    {
+      "occurrences": 3,
+      "population": "september_eligible",
+      "predicate": "METPO:2000518",
+      "relation": "METPO:2000518"
+    }
+  ],
+  "review_credit": {
+    "calibration": 0,
+    "individual": 0,
+    "production": 0
+  },
+  "scope_manifest_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+  "scope_replay_sha256": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028",
+  "september_edge_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "september_manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+  "witness": {
+    "october": [
+      {
+        "object": "EC:3.1.3.1",
+        "ordinal": 4394513,
+        "predicate": "METPO:2000303",
+        "relation": "METPO:2000303",
+        "row_sha256": "509c4780442889c22bf27912f37a8eb2e2b5303613e734b9da3760cef030c969",
+        "source": "infores:bacdive",
+        "subject": "kgmicrobe.strain:bacdive_140730"
+      }
+    ],
+    "september": {
+      "object": "EC:3.1.3.1",
+      "ordinal": 4407354,
+      "predicate": "METPO:2000303",
+      "relation": "RO:0002215",
+      "row_sha256": "a10c072d613b10ec7f82b1f1fc820ec8d64d5aefa67f7ec29709f821c7b4fb1c",
+      "source": "infores:bacdive",
+      "subject": "kgmicrobe.strain:bacdive_140730"
+    }
+  }
+}

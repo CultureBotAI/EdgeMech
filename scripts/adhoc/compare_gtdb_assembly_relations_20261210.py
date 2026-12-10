@@ -67,7 +67,7 @@ def scan(stream, visit):
     return {"rows": ordinal, "bytes": size, "sha256": digest.hexdigest()}
 
 
-def october(path, visit):
+def october(path, visit, *, scanner=scan):
     manifest, measured = None, None
     with path.open("rb") as source:
         reader = HashReader(source)
@@ -80,7 +80,7 @@ def october(path, visit):
                     raise ValueError("Unexpected archive member type")
                 with archive.extractfile(entry) as stream:
                     if name == MEMBER and measured is None:
-                        measured = scan(stream, visit)
+                        measured = scanner(stream, visit)
                     elif name == "manifest.json" and manifest is None:
                         data = stream.read()
                         if hashlib.sha256(data).hexdigest() != OCT:

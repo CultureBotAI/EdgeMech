@@ -1,0 +1,64 @@
+{
+  "cohort_by_predicate_and_october_relation": [
+    {
+      "october_nonself_occurrences": 0,
+      "october_occurrences": 1,
+      "one_to_one_triples": 1,
+      "outcome": "all_self",
+      "predicate": "METPO:2000303",
+      "september_nonself_occurrences": 1,
+      "september_occurrences": 1,
+      "triples": 1
+    }
+  ],
+  "format": "edgemech-bacdive-native-relation-comparison/v1",
+  "mode": "canary",
+  "october_archive_sha256": "3d529dd0024843f9278ecfbfc8703413061ef9c4c7474805ecec03aa8cfdfd4c",
+  "october_edge_sha256": "89bc884207cae330185179a071707680887f67782128442fb38bbf3e1d902147",
+  "october_manifest_sha256": "20f6113edd39e29ff99787d545686411b74e3be7c9e167ea5f4b4d73249850c1",
+  "relation_profiles": [
+    {
+      "occurrences": 1,
+      "population": "october",
+      "predicate": "METPO:2000303",
+      "relation": "METPO:2000303"
+    },
+    {
+      "occurrences": 1,
+      "population": "september_eligible",
+      "predicate": "METPO:2000303",
+      "relation": "RO:0002215"
+    }
+  ],
+  "review_credit": {
+    "calibration": 0,
+    "individual": 0,
+    "production": 0
+  },
+  "scope_manifest_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+  "scope_replay_sha256": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028",
+  "september_edge_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "september_manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+  "witness": {
+    "october": [
+      {
+        "object": "EC:3.1.3.1",
+        "ordinal": 4394513,
+        "predicate": "METPO:2000303",
+        "relation": "METPO:2000303",
+        "row_sha256": "509c4780442889c22bf27912f37a8eb2e2b5303613e734b9da3760cef030c969",
+        "source": "infores:bacdive",
+        "subject": "kgmicrobe.strain:bacdive_140730"
+      }
+    ],
+    "september": {
+      "object": "EC:3.1.3.1",
+      "ordinal": 4407354,
+      "predicate": "METPO:2000303",
+      "relation": "RO:0002215",
+      "row_sha256": "a10c072d613b10ec7f82b1f1fc820ec8d64d5aefa67f7ec29709f821c7b4fb1c",
+      "source": "infores:bacdive",
+      "subject": "kgmicrobe.strain:bacdive_140730"
+    }
+  }
+}
