@@ -30,8 +30,7 @@ from replay_opposing_well_cohort_20261210 import (  # noqa: E402
 )
 
 FULL = "100b32d938454dce9b2d6f9ec106c847d9a8c1a4fc1f5869cc91be965f589b5d"
-CANARY_ID = 10496
-CONTROLS = (140730, 169820)
+SELECTORS = "ebc023cab061be7bc7ebd7a8f304abcfd27597388b840748c410429bd359073e"
 
 
 def signed_ec(path, expected):
@@ -117,13 +116,14 @@ def original_row(projected, original, direct, candidate):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for field in ("queue", "replay", "out"):
+    for field in ("queue", "replay", "selectors", "out"):
         parser.add_argument("--" + field, type=Path, required=True)
     parser.add_argument("--canary", action="store_true")
     parser.add_argument("--accepted-canary", type=Path)
     parser.add_argument("--canary-sha256")
     args = parser.parse_args()
     os.umask(0o077)
+    selectors = json.loads(checked(args.selectors, SELECTORS))
     prior = json.loads(checked(args.replay / "result.json", FULL))
     originals = json.loads(gzip.decompress(checked(args.queue, QUEUE)))["records"]
     raw = json.loads((args.replay / "fixed-new/raw/bacdive_strains.json").read_bytes())
@@ -150,18 +150,18 @@ def main():
         require(
             accepted["canary"]
             and len(accepted["records"]) == 1
-            and accepted["records"][0]["bacdive_id"] == CANARY_ID,
+            and accepted["records"][0]["bacdive_id"] == selectors["canary"],
             "Wrong accepted pilot",
         )
     records, controls = [], []
     for original in originals:
         bid = original["bacdive_id"]
-        if args.canary and bid != CANARY_ID:
+        if args.canary and bid != selectors["canary"]:
             continue
         row = original_row(by_id[bid], original, direct, candidate)
         if row["opposite_ec_retained"]:
             records.append(row)
-        if bid in CONTROLS:
+        if bid in selectors["excluded"]:
             controls.append(row)
     records.sort(key=lambda r: r["original_ec"]["ordinal"])
     require(
