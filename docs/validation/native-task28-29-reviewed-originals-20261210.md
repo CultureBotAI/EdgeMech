@@ -9,6 +9,7 @@ The case files preserve how each assessor accessed evidence. One assessor direct
 Use the same private evidence root and September release directory as in the [Task 25 replay](native-task25-reviewed-originals-20261210.md). Each invocation checks the manifest chain, registered sources, physical release row, native output, independent final and caller exit.
 
 ```sh
+set -eu
 run_append() {
   python scripts/adhoc/append_nonblind_assessments_20261209.py \
     --root "$EVIDENCE" --release "$RELEASE" \

@@ -34,17 +34,21 @@ def annotated_fields(entries):
     return fields
 
 
-def receipt_rows(outputs, final, *, digest_only=False, digest_first=False, bullets=False):
+def receipt_rows(outputs, final, *, digest_only=False, digest_first=False, bullets=False,
+                 entry_counts=None):
     if bullets:
         for name, item in outputs.items():
             lines = re.findall(
-                rf"(?m)^- {re.escape(name)} ([a-f0-9]{{64}})(?:;(\d+) bytes(?:,\d+ entries)?)?\.$",
+                rf"(?m)^- {re.escape(name)} ([a-f0-9]{{64}})(?:;(\d+) bytes(?:,(\d+) entries)?)?\.$",
                 final,
             )
             core.require(len(re.findall(rf"(?m)^- {re.escape(name)} ", final)) == 1
                          and len(lines) == 1 and lines[0][0] == item["sha256"]
                          and (not lines[0][1] or int(lines[0][1]) == item["bytes"]),
                          f"Different independent artifact: {name}")
+            expected = (entry_counts or {}).get(name)
+            actual = int(lines[0][2]) if lines[0][2] else None
+            checked_value(actual, expected, f"independent entry count for {name}")
         return
     if digest_only:
         observed = re.findall(r"(?m)^\|[ \t]*([^|\s]+)[ \t]*\|[ \t]*([a-f0-9]{64})[ \t]*\|$", final)
@@ -371,7 +375,9 @@ def verify(authority, data, refs, entry, row, details):
     }
     receipt_rows(outputs, final, digest_only=profile.get("independent_digest_table", False),
                  digest_first=profile.get("independent_digest_first", False),
-                 bullets=profile.get("independent_bullets", False))
+                 bullets=profile.get("independent_bullets", False),
+                 entry_counts={profile["scoped_input_pins"]: len(inputs) + len(controls)}
+                 if "scoped_input_pins" in profile else {})
     for location, omit in profile["saved_tables"].items():
         table = value(location)
         if isinstance(table, list):

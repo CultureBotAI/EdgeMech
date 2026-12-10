@@ -21,6 +21,16 @@ def test_bullet_digest_and_optional_size_bind_the_named_saved_file():
             table.receipt_rows(outputs, bad, bullets=True)
 
 
+def test_bullet_pin_count_must_match_verified_controls_and_inputs():
+    name, digest = "EVIDENCE-PINS.sha256", "a" * 64
+    outputs = {name: {"bytes": 20, "sha256": digest}}
+    row = f"- {name} {digest};20 bytes,3 entries."
+    table.receipt_rows(outputs, row, bullets=True, entry_counts={name: 3})
+    for bad in (row.replace("3 entries", "99 entries"), row.replace(",3 entries", "")):
+        with pytest.raises(ValueError, match="entry count"):
+            table.receipt_rows(outputs, bad, bullets=True, entry_counts={name: 3})
+
+
 def test_digest_only_independent_table_requires_exact_enrolled_outputs():
     digest = "7" * 64
     outputs = {"ASSESSMENT.json": {"bytes": 22, "sha256": digest}}
