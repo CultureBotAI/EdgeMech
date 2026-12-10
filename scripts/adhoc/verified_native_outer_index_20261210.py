@@ -78,6 +78,29 @@ def check_final(final, outputs, refs, data, axes):
     return actor[0]
 
 
+def check_start_owner(startup, number, session, turn):
+    sections = re.split(
+        r"(?m)^(\d+:|## [^\n]+|# Independent actual startup and acceptance: Task36 original\d+)$",
+        startup,
+    )
+    headings = {
+        f"{number}:",
+        f"## {number}",
+        f"# Independent actual startup and acceptance: Task36 original{number}",
+    }
+    matched = [
+        body
+        for heading, body in zip(sections[1::2], sections[2::2], strict=True)
+        if heading in headings
+    ]
+    core.require(len(matched) == 1, "Missing or duplicate startup section for original")
+    uuid = r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+    pairs = re.findall(
+        rf"(?:Native|Actual)\s*UUID\s*({uuid}), turn\s*({uuid})(?![a-f0-9-])", matched[0]
+    )
+    checked_value(pairs, [(session, turn)], "original session and turn in its own startup section")
+
+
 def check_clocks(final, accepted, completed, terminal):
     clock = r"\s*(\d\d:\d\d:\d\d(?:\.\d{3})?)Z?"
 
@@ -405,10 +428,9 @@ def verify(cfg, data, refs, entry, row, details):
         )
     session, turn = check_final(final, outputs, refs, data, axes)
     startup = data[cfg["start"]].decode()
+    check_start_owner(startup, n, session, turn)
     core.require(
-        session in startup
-        and turn in startup
-        and identifier in final
+        identifier in final
         and cfg["scope"] in final.split("\n\n")[1]
         and re.search(
             r"(?:native (?:genuine )?|actual )task_complete(?: is )?\s*(?:\d{4}-\d\d-\d\dT)?"

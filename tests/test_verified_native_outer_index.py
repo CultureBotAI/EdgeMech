@@ -9,6 +9,41 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import verified_native_outer_index_20261210 as native  # noqa: E402
 
 
+@pytest.mark.parametrize("headers", [("7:", "8:"), ("## 7", "## 8")])
+@pytest.mark.parametrize(
+    "change", ["genuine", "swap_turns", "swap_pairs", "duplicate_section", "duplicate_pair"]
+)
+def test_shared_startup_binds_named_original_to_single_pair(headers, change):
+    ids = [f"0000000{i}-0000-0000-0000-000000000000" for i in range(1, 5)]
+    s, t, other_s, other_t = ids
+    a, b = (s, t), (other_s, other_t)
+    if change == "swap_turns":
+        a, b = (s, other_t), (other_s, t)
+    elif change == "swap_pairs":
+        a, b = b, a
+    text = f"{headers[0]}\n- NativeUUID{a[0]}, turn{a[1]}.\n{headers[1]}\nActual UUID{b[0]}, turn{b[1]}."
+    if change == "duplicate_section":
+        text += f"\n{headers[0]}\nNative UUID{s}, turn{t}."
+    elif change == "duplicate_pair":
+        text = text.replace(headers[1], f"Native UUID{s}, turn{t}.\n" + headers[1])
+    if change == "genuine":
+        native.check_start_owner(text, 7, s, t)
+        native.check_start_owner(text, 8, other_s, other_t)
+    else:
+        with pytest.raises(ValueError):
+            native.check_start_owner(text, 7, s, t)
+
+
+def test_single_case_start_requires_the_enrolled_original():
+    s, t = "00000001-0000-0000-0000-000000000000", "00000002-0000-0000-0000-000000000000"
+    text = (
+        f"# Independent actual startup and acceptance: Task36 original7\nNative UUID{s}, turn{t}."
+    )
+    native.check_start_owner(text, 7, s, t)
+    with pytest.raises(ValueError):
+        native.check_start_owner(text, 8, s, t)
+
+
 @pytest.mark.parametrize(
     "change", ["none", "wrong_file", "wrong_digest", "failed", "long_tool", "duplicate"]
 )
