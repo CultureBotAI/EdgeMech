@@ -296,9 +296,13 @@ def publish(path, content):
                 stat.S_ISREG(info.st_mode)
                 and stat.S_IMODE(info.st_mode) == 0o600
                 and os.path.samestat(os.fstat(temp.fileno()), info)
-                and check.read() == content
-                and os.path.samestat(path.lstat(), info),
+                and check.read() == content,
                 "Private output readback differs",
+            )
+            final = path.lstat()
+            require(
+                os.path.samestat(final, info) and final.st_mode == info.st_mode,
+                "Published identity or private mode changed",
             )
 
 

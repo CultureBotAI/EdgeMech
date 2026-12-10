@@ -90,3 +90,18 @@ def test_publication_is_private_and_never_replaces_preexisting(tmp_path):
     with pytest.raises(FileExistsError):
         queue.publish(target, b"other")
     assert target.read_bytes() == b"frozen"
+
+
+def test_permission_change_after_content_read_rejects_same_inode(tmp_path, monkeypatch):
+    target = tmp_path / "queue.gz"
+    original = Path.lstat
+
+    def loosen_at_final_check(path):
+        if path == target:
+            path.chmod(0o640)
+        return original(path)
+
+    monkeypatch.setattr(Path, "lstat", loosen_at_final_check)
+    with pytest.raises(ValueError, match="private mode changed"):
+        queue.publish(target, b"frozen")
+    assert target.stat().st_mode & 0o777 == 0o640
