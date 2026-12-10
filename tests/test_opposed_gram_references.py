@@ -1,10 +1,13 @@
 """Exercise sign-specific ownership independently of record or bibliography membership."""
 
+import hashlib
+import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from join_opposed_gram_references_20261210 import bind_pair, summary  # noqa: E402
+from join_opposed_gram_references_20261210 import bind_pair, load_catalog, summary  # noqa: E402
 
 
 def test_opposite_signs_and_same_record_bibliography_are_not_interchangeable():
@@ -46,3 +49,26 @@ def test_missing_field_or_reference_is_preserved():
     counts = summary([result])
     assert counts["positive"]["occurrences_with_matching_field"] == 0
     assert counts["negative"]["occurrences_with_matching_field"] == 1
+
+
+def test_query_uses_authenticated_bytes_when_catalog_path_is_replaced(tmp_path, monkeypatch):
+    original = tmp_path / "catalog.sqlite"
+    replacement = tmp_path / "replacement.sqlite"
+    for path, token in [(original, "original"), (replacement, "different")]:
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("CREATE TABLE refs(strain INTEGER, token TEXT)")
+            db.execute("INSERT INTO refs VALUES (42, ?)", (token,))
+    expected_digest = hashlib.sha256(original.read_bytes()).hexdigest()
+    read_bytes = Path.read_bytes
+
+    def replace_after_read(path):
+        content = read_bytes(path)
+        replacement.replace(original)
+        return content
+
+    monkeypatch.setattr(Path, "read_bytes", replace_after_read)
+    with closing(sqlite3.connect(":memory:")) as queried:
+        load_catalog(queried, original, expected_digest)
+        assert queried.execute("SELECT token FROM refs WHERE strain=42").fetchone() == ("original",)
+    with closing(sqlite3.connect(original)) as changed:
+        assert changed.execute("SELECT token FROM refs WHERE strain=42").fetchone() == ("different",)

@@ -34,6 +34,13 @@ def record_dois(db, index):
     )]
 
 
+def load_catalog(db, path, expected):
+    content = path.read_bytes()
+    require(hashlib.sha256(content).hexdigest() == expected, "Unexpected DOI catalogue")
+    db.deserialize(content)
+    db.execute("PRAGMA query_only=ON")
+
+
 def bind_pair(record, index, member, dois):
     """Resolve each Gram observation's own reference IDs within this record only."""
     prefix = f"/{index}"
@@ -101,11 +108,9 @@ def run(args):
     members = {r["bacdive_id"]: r for r in roster["opposed_subjects"]}
     require(args.pilot_id in members, "Pilot is outside the frozen opposed-subject roster")
     selected = members if args.verified_canary else {args.pilot_id: members[args.pilot_id]}
-    with args.catalog.open("rb") as source:
-        require(hashlib.file_digest(source, "sha256").hexdigest() == CATALOG_SHA, "Unexpected DOI catalogue")
-    uri = args.catalog.resolve().as_uri() + "?mode=ro&immutable=1"
     pairs = {}
-    with closing(sqlite3.connect(uri, uri=True)) as db:
+    with closing(sqlite3.connect(":memory:")) as db:
+        load_catalog(db, args.catalog, CATALOG_SHA)
         db.row_factory = sqlite3.Row
         for index, record in iter_records(args.raw):
             strain = record["General"]["BacDive-ID"]
