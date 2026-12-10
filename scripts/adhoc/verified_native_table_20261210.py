@@ -278,7 +278,11 @@ def verify(authority, data, refs, entry, row, details):
     }
     original = value(profile["ordered_fields"])
     extra_inputs = set()
-    if "saved_edge_table" in profile:
+    if profile.get("numbered_continuation_rows"):
+        from verified_native_continuation_20261210 import source_projection
+
+        original, extra_inputs = source_projection(original, inputs, data, number, reg["comparator_only_ordinal"])
+    elif "saved_edge_table" in profile:
         name = profile["saved_edge_table"]
         core.require(original.startswith(name + " line 2,"), "Different saved edge locator")
         header, physical = data[name].decode().splitlines()
@@ -347,6 +351,8 @@ def verify(authority, data, refs, entry, row, details):
         "report_bytes": len(data["REPORT.md"]),
         "provenance_bytes": len(data[profile["provenance_file"]]),
     }
+    if "acceptance_sha" in profile["bind"]:
+        expected["acceptance_sha"] = refs["ACCEPTANCE.json"]["sha256"]
     if "prospective_scope" in profile or profile.get("independent_json"):
         core.require(
             reg.get("state", "prospective_nonblind_assessment") == "prospective_nonblind_assessment"
@@ -491,6 +497,13 @@ def verify(authority, data, refs, entry, row, details):
     )
     for tag in axes:
         verify_authored_axis_evidence(tag, row["axes"][tag], structured=profile.get("independent_json", False))
+    if "continuation" in authority:
+        from verified_native_continuation_20261210 import read_continuation
+
+        details["independent_disposition"] = read_continuation(
+            authority, data, refs, row, inputs, controls, axes, value, extra_inputs
+        )
+        return row_hash, axes
     if profile.get("independent_json"):
         from verified_native_json_review_20261210 import verify_review
 
