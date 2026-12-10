@@ -1,5 +1,131 @@
 {
   "cases": {
+    "180763": {
+      "directory": "m5-native-task30-32-roster-20261210",
+      "required_predecessor": "6d1017a582f7f75ff2025373fd01728c61385ac9789f1a823339b29abd74bfc2",
+      "bundle": "52bbb81c277a29b58d111661c1f217dcfa3d3987713e1927ebb8cea68cfc4c7d",
+      "attempt": "02",
+      "independent_final": "INDEPENDENT-180763-FINAL-31-02.md",
+      "prospective": "INDEPENDENT-180763-CONTROL-CALLER-DELTA-31-02.md",
+      "caller_record": "INDEPENDENT-180763-OUTER-EXIT-ADDENDUM-31-01.md",
+      "supplements": [
+        "INDEPENDENT-180763-ACTUAL-STARTUP-31-02.md",
+        "INDEPENDENT-180763-ACCEPTANCE-RECORD-FINDING-31-01.md"
+      ],
+      "caller": 85906,
+      "exit_tool": "e02f63",
+      "completed": "2026-12-10T05:43:09.065Z",
+      "observed_exit": "caller85906 returned exit0 in actual tool e02f63",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/release/fields",
+        "edge_header": "release-header.tsv",
+        "prospective_scope": "PASS for this exact instruction/control/caller delta and unchanged input pins.",
+        "release_member": "released-original.tsv",
+        "provenance_file": "SOURCE-PINS.sha256",
+        "input_pin_copy": "SOURCE-PINS.sha256",
+        "enum_member": "CATEGORIES-AND-DETAILS.txt",
+        "enum_values": "READBACK.json#/categories_read_from_saved_assessment",
+        "independent_category_bullets": true,
+        "independent_sized_bullets": [
+          "ASSESSMENT.json",
+          "REPORT.md",
+          "SOURCE-PINS.sha256",
+          "READBACK.json",
+          "COMPLETION.json"
+        ],
+        "scope_statement": "PASS for saved source/evidence consistency, six-axis artifact binding and genuine native terminal.",
+        "qualification_text": "HOLD only for the separately pinned missing measured acceptance record.",
+        "located_endpoint_description": "ASSESSMENT.json#/endpoint_reading",
+        "bind": {
+          "case_count": [
+            "READBACK.json#/assessment_targets",
+            "COMPLETION.json#/measured/assessed_occurrences",
+            "COMPLETION.json#/measured/context_only_occurrences"
+          ],
+          "axis_count": [
+            "COMPLETION.json#/measured/saved_categories_checked"
+          ],
+          "input_count": [
+            "READBACK.json#/checks_observed/input_manifest/regular_files_by_stat",
+            "READBACK.json#/checks_observed/input_manifest/shasum_c_ok",
+            "READBACK.json#/checks_observed/source_pins/shasum_c_ok_against_saved_pins",
+            "COMPLETION.json#/measured/positively_listed_regular_files_matching_manifest"
+          ],
+          "endpoint_count": [
+            "READBACK.json#/checks_observed/endpoint_cells/nodes",
+            "COMPLETION.json#/measured/endpoint_rows_read_under_13_column_header"
+          ],
+          "no_new": [
+            "ASSESSMENT.json#/new_literal_quotations",
+            "COMPLETION.json#/new_literal_quotations",
+            "READBACK.json#/checks_observed/input_manifest/exit",
+            "READBACK.json#/checks_observed/source_pins/cmp_against_control_manifest_exit",
+            "READBACK.json#/checks_observed/source_pins/shasum_exit",
+            "COMPLETION.json#/measured/source_pins_cmp_manifest_exit",
+            "COMPLETION.json#/measured/payload_shasum_c_exit",
+            "COMPLETION.json#/measured/saved_readback_jq_e_exit",
+            "COMPLETION.json#/measured/sorted_category_maps_cmp_exit",
+            "READBACK.json#/checks_observed/saved_six_enums/exit",
+            "READBACK.json#/checks_observed/required_details/exit",
+            "READBACK.json#/checks_observed/target_identity/exit",
+            "READBACK.json#/checks_observed/release_cells/exit",
+            "READBACK.json#/checks_observed/endpoint_cells/exit"
+          ],
+          "fields": [
+            "READBACK.json#/checks_observed/release_cells/columns",
+            "COMPLETION.json#/measured/release_cells_matched"
+          ],
+          "empty_fields": [
+            "READBACK.json#/checks_observed/release_cells/empty",
+            "COMPLETION.json#/measured/empty_release_cells_preserved"
+          ],
+          "manifest_sha": [
+            "ASSESSMENT.json#/registration/manifest_sha256"
+          ],
+          "task_sha": [
+            "ASSESSMENT.json#/registration/task_sha256"
+          ],
+          "registration_sha": [
+            "ASSESSMENT.json#/registration/measured_sha256"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/release/row_sha256"
+          ]
+        },
+        "literal": {
+          "REGISTRATION-180763-02.json#/status": "PROSPECTIVE_FOR_BOUNDARY_REVIEW",
+          "ASSESSMENT.json#/registration/file": "control/REGISTRATION-180763-02.json",
+          "COMPLETION.json#/status": "COMPLETE",
+          "COMPLETION.json#/registered_output": "reviewer-output-180763-01",
+          "COMPLETION.json#/measured/saved_readback_jq_e_against_assessment": true,
+          "COMPLETION.json#/readback_check_time_utc": "2026-12-10T05:42:36Z",
+          "READBACK.json#/comparator_only_ordinal": 180764,
+          "REGISTRATION-180763-02.json#/comparator_only_ordinal": 180764,
+          "READBACK.json#/checks_observed/saved_six_enums/result": true,
+          "READBACK.json#/checks_observed/required_details/result": true,
+          "READBACK.json#/checks_observed/target_identity/result": true,
+          "READBACK.json#/checks_observed/release_cells/result": true,
+          "READBACK.json#/checks_observed/endpoint_cells/result": true
+        },
+        "saved_tables": {
+          "READBACK.json#/files_reopened": [
+            "READBACK.json",
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ],
+          "COMPLETION.json#/verified_artifacts": [
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "additional_scope": {
+          "assessor_source_extent": "ASSESSMENT.json#/source_access",
+          "operational_completion_scope": "COMPLETION.json#/acceptance_scope",
+          "completion_limits": "COMPLETION.json#/limits",
+          "verified_closing_readback_time_utc": "COMPLETION.json#/readback_check_time_utc"
+        }
+      }
+    },
     "3296284": {
       "directory": "m5-native-task30-32-roster-20261210",
       "required_predecessor": "395d154bddec06ea1e8f1112b2a26f4730da784e4df7792b54df49e7d6e8f74d",

@@ -64,6 +64,34 @@ def verify_measured_endpoints(profile, value, inputs, original):
         checked_value(core.sha(tsv(endpoint.values())), inputs[member], member)
 
 
+def verify_located_endpoint_description(reading, data, inputs, original):
+    """Compare all native node cells, preserving a cited description as a separate field."""
+    names = {"NODE-HEADER.tsv", "released-subject.tsv", "released-object.tsv", "METPO-TERM.tsv"}
+    for name in names:
+        checked_value(core.sha(data[name]), inputs[name], name)
+    header = data["NODE-HEADER.tsv"].decode().removesuffix("\n").split("\t")
+    checked_value(reading["header"], "NODE-HEADER.tsv line 1", "node header locator")
+    for role in ("subject", "object"):
+        name = f"released-{role}.tsv"
+        source = dict(zip(header, data[name].decode().removesuffix("\n").split("\t"), strict=True))
+        checked_value(source["id"], original[role], f"{role} original endpoint")
+        projected = dict(reading[role])
+        checked_value(projected.pop("source"), name + " line 1", name)
+        checked_value(list(projected), header, f"ordered {role} fields")
+        if role == "object":
+            cited = projected["description"]
+            checked_value(cited["exact_field"], f"{name} line 1, column {header.index('description') + 1}",
+                          "object description locator")
+            core.require(isinstance(cited["interpretation"], str) and cited["interpretation"].strip(),
+                         "Missing separate interpretation")
+            terms = [line.split("\t") for line in data["METPO-TERM.tsv"].decode().splitlines()]
+            defs = [r[terms[0].index("definition")] for r in terms[1:] if r[0] == source["id"]]
+            checked_value(defs, [source["description"]], "registered object definition")
+            projected["description"] = source["description"]
+        checked_value(projected, source, f"all {role} cells")
+    return names
+
+
 def annotated_fields(entries):
     """Recover ordered column names and values from native [name, value, interpretation] rows."""
     fields = {}
@@ -78,7 +106,14 @@ def annotated_fields(entries):
 
 
 def receipt_rows(outputs, final, *, digest_only=False, digest_first=False, bullets=False,
-                 entry_counts=None):
+                 entry_counts=None, sized_bullets=None):
+    if sized_bullets is not None:
+        core.require(set(sized_bullets) <= set(outputs), "Unknown sized output")
+        for name, item in outputs.items():
+            size = "," + str(item["bytes"]) + "B" if name in sized_bullets else ""
+            matches = re.findall(rf"(?m)^- {re.escape(name)}(?=[:,])[^\n]*$", final)
+            checked_value(matches, [f"- {name}{size}: {item['sha256']}."], f"observed output {name}")
+        return
     if bullets:
         for name, item in outputs.items():
             lines = re.findall(
@@ -201,6 +236,9 @@ def verify(authority, data, refs, entry, row, details):
     row_bytes = tsv(original.values())
     row_hash = core.sha(row_bytes)
     verify_measured_endpoints(profile, value, inputs, original)
+    if "located_endpoint_description" in profile:
+        extra_inputs.update(verify_located_endpoint_description(
+            value(profile["located_endpoint_description"]), data, inputs, original))
     for member, location in profile.get("source_digests", {}).items():
         checked_value(value(location), inputs[member], member)
     zeroes = dict(scientific=0, production=0, calibration=0)
@@ -261,7 +299,7 @@ def verify(authority, data, refs, entry, row, details):
         and reg["occurrence_id"] == identifier
         and row == docs["ASSESSMENT.json"]
         and reg["original_release_row_sha256"] == inputs[profile["release_member"]] == row_hash
-        and core.sha(tsv(original)) == inputs["EDGE-HEADER.tsv"]
+        and core.sha(tsv(original)) == inputs[profile.get("edge_header", "EDGE-HEADER.tsv")]
         and len(original) == 30
         and reg["manifest_sha256"] == expected["manifest_sha"]
         and reg["task_sha256"] == refs[task]["sha256"]
@@ -413,7 +451,11 @@ def verify(authority, data, refs, entry, row, details):
         vector = "; ".join(axes[k] for k in ("claim", "literature", "relation", "subject_node", "object_node", "source_fidelity"))
         core.require(marker + vector in final, "Different independent ordered categories")
     for tag, category in axes.items():
-        if "independent_axis_order" not in profile:
+        if profile.get("independent_category_bullets"):
+            label = tag.replace("_", " ").capitalize()
+            observed = re.findall(rf"(?m)^- {label}: ([A-Z_]+)\.$", final)
+            checked_value(observed, [category], f"independent {tag}")
+        elif "independent_axis_order" not in profile:
             core.require(
                 re.search(rf"\b{tag}(?:\s+|[ \t]*\|[ \t]*){category}\b", final), f"Independent {tag} differs",
             )
@@ -433,6 +475,7 @@ def verify(authority, data, refs, entry, row, details):
     }
     receipt_rows(outputs, final, digest_only=profile.get("independent_digest_table", False),
                  digest_first=profile.get("independent_digest_first", False),
+                 sized_bullets=profile.get("independent_sized_bullets"),
                  bullets=profile.get("independent_bullets", False),
                  entry_counts={profile["scoped_input_pins"]: len(inputs) + len(controls)}
                  if "scoped_input_pins" in profile else {})
