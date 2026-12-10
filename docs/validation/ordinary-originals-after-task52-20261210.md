@@ -49,3 +49,15 @@ python scripts/adhoc/compare_public_census_projection_20261210.py \
 ```
 
 Use a fresh output filename in an existing owner-only directory. The reader checks the enrolled projection and independent readback from the source directory; it treats the historical assessor paths in those files as identifiers.
+
+## Nineteen originals with independently witnessed public metadata
+
+The expanded projection covers the same first case and eighteen further originals. The cumulative count is **186 observed authored originals**, **155 with verified six-axis decisions**, and **673 with an authored or historical review**. The comparison found zero overlaps with the preceding 167, the historical 488 or the frozen ten. Task65’s five candidates are outside this projection.
+
+The physical comparison checked all nineteen September ordinals and derived their occurrence IDs and raw-row digests. The original one-case projection also supplied an occurrence ID. The expanded public table supplies ordinals. Its 38 historical writer hashes, independent final hashes and nineteen native completion clocks were checked by the public witness. The independent source readback compared 31 advertised digests and measured file size and mode. The source checks did not reopen private writer files or certify new scientific decisions.
+
+All nineteen rows carry historical artifact PASS and outer exit zero. One retains a process HOLD and eighteen have unknown process status. Source and reading depth remain unknown for all nineteen. Strain scope remains unresolved. The private comparison separately retains the existing addendum and the single caller-based output-directory identification. New formal, calibration and production credits are zero.
+
+The one-row replay on the expanded source, SHA-256 `91a6cca539220e9a5140e36f4fe35314ba23f2032159ad9054956d6fe485be60`, reproduced the entire earlier case row. The complete output, 24,605 bytes, has SHA-256 `6150a833a4f8bab66f0f4e5ed202740bebb87eb08a373e4645cb8d050aa146a3` and reconstructs the preceding one-case receipt byte for byte.
+
+Add `--cohort nineteen` to the preceding command and use a fresh filename to reproduce the single-original replay. After checking that product, omit `--ordinal` and use a fresh filename to produce the full comparison.

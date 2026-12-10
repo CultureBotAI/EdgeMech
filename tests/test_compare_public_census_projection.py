@@ -45,3 +45,14 @@ def test_refuse_duplicate_unknown_or_empty_request(tmp_path):
     for requested in ([], [1], [5924024, 5924024]):
         with pytest.raises(ValueError):
             audit.public_rows(tmp_path, requested)
+
+
+def test_unpublished_occurrence_id_has_explicit_physical_origin():
+    previous, physical, cases = inputs()
+    del cases[1]["occurrence_id"]
+    with pytest.raises(ValueError, match="derived occurrence"):
+        audit.summarize(previous, physical, cases, {})
+    cases[1]["occurrence_id_source"] = audit.PHYSICAL_ID_SOURCE
+    row = audit.summarize(previous, physical, cases, {})["rows"][0]
+    assert row["occurrence_id"] == "id"
+    assert row["occurrence_id_source"] == audit.PHYSICAL_ID_SOURCE
