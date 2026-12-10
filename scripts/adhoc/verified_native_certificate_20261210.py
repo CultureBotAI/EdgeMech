@@ -37,14 +37,14 @@ def verify_pins(table, data, refs, required):
     return set(named)
 
 
-def check_controls(accepted, reg, task, registration, inputs, data, refs):
+def check_controls(accepted, reg, task, registration, inputs, data, refs, *, issuance_check=check_issuance):
     controls = {"control/" + name: refs[name]["sha256"] for name in (task, registration, "INPUTS.sha256")}
     checked_value(reg["task_sha256"], controls["control/" + task], "registered task")
     checked_value(reg["manifest_sha256"], controls["control/INPUTS.sha256"], "registered manifest")
     checked_value(reg["research_files"], len(inputs), "registered research count")
     checked_value(reg["assessment_targets"], 1, "registered original count")
     checked_value(reg["readable_controls"], list(controls), "registered control order")
-    check_issuance(data[task], data["ISSUANCE.md"], controls)
+    issuance_check(data[task], data["ISSUANCE.md"], controls)
     if "expected_sha256_from_caller" in accepted:
         checked_value(accepted["expected_sha256_from_caller"], controls, "original caller-issued controls")
         checked_value(accepted["measured_sha256"], controls, "independently measured controls")
