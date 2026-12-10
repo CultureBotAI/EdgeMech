@@ -1,8 +1,8 @@
 """Reconcile private abstract evidence across all exact September MED pairs.
 
 Inputs: the validated residual report, its frozen selection, and the separately
-verified compiler cohort. Output: private aggregate counts by pair, DOI and
-raw citation role. December 10, 2026.
+verified compiler cohort. Output: private counts and a DOI-keyed index of
+individual PMID observations and their source hashes. December 10, 2026.
 """
 
 import argparse
@@ -32,6 +32,7 @@ def summarize(selection, compiler, residual):
         if article["med_mapping"] == "frozen_doi_med_pair"
     }
     statuses, key_status, roles = Counter(), defaultdict(set), defaultdict(set)
+    by_doi = {}
     used = set()
     for row in selection["rows"]:
         doi, pmid = row["doi"], row["pmid"]
@@ -39,16 +40,21 @@ def summarize(selection, compiler, residual):
         require(key not in used, "Duplicate prior enrollment")
         used.add(key)
         state = row["selection"]
+        abstract_sha = None
+        response_hashes = []
         if state == "active_separate_owner":
             article = active.pop(key)
             require(
                 article["exact_identifiers_returned"] and article["returned_doi"] == doi,
                 "Compiler CORE identity differs",
             )
-            status = "EXACT_ABSTRACT" if article["abstract_sha256"] else "EXACT_NO_ABSTRACT"
+            abstract_sha = article["abstract_sha256"]
+            response_hashes = [article["response_sha256"]]
+            status = "EXACT_ABSTRACT" if abstract_sha else "EXACT_NO_ABSTRACT"
         elif state == "previously_measured_CORE":
-            (sha,) = {r["abstract_sha256"] for r in row["prior_core"]}
-            status = "EXACT_ABSTRACT" if sha else "EXACT_NO_ABSTRACT"
+            (abstract_sha,) = {r["abstract_sha256"] for r in row["prior_core"]}
+            response_hashes = sorted({r["response_sha256"] for r in row["prior_core"]})
+            status = "EXACT_ABSTRACT" if abstract_sha else "EXACT_NO_ABSTRACT"
         elif state == "other_retained_publication_text":
             status = (
                 "HELD_ABSTRACT_CORE_UNMEASURED"
@@ -57,7 +63,22 @@ def summarize(selection, compiler, residual):
             )
         else:
             require(state == "unmeasured_for_this_enrollment", "Unknown selection state")
-            status = pending.pop(key)["status"]
+            measured = pending.pop(key)
+            status = measured["status"]
+            abstract_sha = measured["abstract_sha256"]
+            response_hashes = [measured["core_response_sha256"]]
+        member = by_doi.setdefault(doi, {"raw_role_counts": row["raw_role_counts"], "pairs": []})
+        require(member["raw_role_counts"] == row["raw_role_counts"], "Raw roles differ for one DOI")
+        member["pairs"].append(
+            {
+                "pmid": pmid,
+                "selection": state,
+                "status": status,
+                "abstract_sha256": abstract_sha,
+                "core_response_sha256": response_hashes,
+                "prior_text_sources": row["prior_text_sources"],
+            }
+        )
         statuses[status] += 1
         key_status[doi].add(status)
         roles[doi].update(k for k, n in row["raw_role_counts"].items() if n)
@@ -83,6 +104,7 @@ def summarize(selection, compiler, residual):
         "statuses_by_pair": dict(statuses),
         "status_combinations_by_key": dict(combinations),
         "key_roles": dict(strata),
+        "by_doi": by_doi,
         "new_scientific_assessments": 0,
     }
 
@@ -105,7 +127,12 @@ def main():
         "compiler": COMPILER[1],
         "residual": args.residual_sha256,
     }
-    publish(args.out, encoded(result), allow_identical=True)
+    raw = encoded(result)
+    publish(
+        args.out,
+        gzip.compress(raw, mtime=0) if args.out.suffix == ".gz" else raw,
+        allow_identical=True,
+    )
 
 
 if __name__ == "__main__":

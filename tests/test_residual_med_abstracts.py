@@ -16,7 +16,7 @@ def test_summary_keeps_multiple_pair_outcomes_on_the_same_key():
         [("a", "1"), ("a", "2"), ("b", "3"), ("c", "4")],
         {"a": {"bibliography": 1}, "b": {"unique_field_link": 1}, "c": {"reference": 1}},
         {"b"},
-        {("a", "1"): [{"abstract_sha256": None}]},
+        {("a", "1"): [{"abstract_sha256": None, "response_sha256": "prior"}]},
         {"c": {"m1_2114_pdf"}},
         {},
     )
@@ -27,17 +27,38 @@ def test_summary_keeps_multiple_pair_outcomes_on_the_same_key():
                 "returned_doi": "b",
                 "med_mapping": "frozen_doi_med_pair",
                 "abstract_sha256": "abc",
+                "response_sha256": "compiler",
                 "exact_identifiers_returned": True,
             }
         }
     }
     result = totals.summarize(
-        {"rows": rows}, compiler, {"rows": [{"doi": "a", "pmid": "2", "status": "EXACT_ABSTRACT"}]}
+        {"rows": rows},
+        compiler,
+        {
+            "rows": [
+                {
+                    "doi": "a",
+                    "pmid": "2",
+                    "status": "EXACT_ABSTRACT",
+                    "abstract_sha256": "new-text",
+                    "core_response_sha256": "new",
+                }
+            ]
+        },
     )
     assert result["pairs"] == 4 and result["keys"] == 3
     assert result["status_combinations_by_key"]["EXACT_ABSTRACT+EXACT_NO_ABSTRACT"] == 1
     assert result["statuses_by_pair"]["HELD_OTHER_TEXT_CORE_UNMEASURED"] == 1
     assert result["key_roles"]["bibliography_only"]["exact_CORE_abstract"] == 1
+    pairs = result["by_doi"]["a"]["pairs"]
+    assert [(r["pmid"], r["abstract_sha256"], r["core_response_sha256"]) for r in pairs] == [
+        ("1", None, ["prior"]),
+        ("2", "new-text", ["new"]),
+    ]
+    (held,) = result["by_doi"]["c"]["pairs"]
+    assert held["prior_text_sources"] == ["m1_2114_pdf"]
+    assert held["core_response_sha256"] == [] and held["abstract_sha256"] is None
 
 
 def test_duplicate_doi_retains_each_pmid_and_previous_measurement():
