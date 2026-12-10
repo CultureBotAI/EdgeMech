@@ -1,5 +1,47 @@
 {
   "cases": {
+    "6659728": {
+      "directory": "m5-native-task38-39-roster-20261210",
+      "required_predecessor": "5afac1698f1c6b21fe7cea55f2fab813c10d3ceed633e0ae1187ecf0be6935dc",
+      "bundle": "3287a339d91de83e245de63bd782fda57c1de99f9435609d0673f3a9339bcfdd",
+      "structured_comparison": {
+        "comparison": 6659729,
+        "metadata_addendum": {
+          "correction": {
+            "path": "m5-native-task38-39-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/coordinator-publication-20261206-01/task39-issue618-additive-correction-01/CORRECTION-01.json",
+            "sha256": "d900409e901342a02df088afca3d122184202a9360da80680afdcf6d00b2985b"
+          },
+          "independent": {
+            "path": "m5-native-task38-39-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-neutral-source-read-independent-review-20261209-194-01/task39-nonblind6659728/TASK39-ISSUE618-METADATA-CORRECTION-READBACK-04.json",
+            "sha256": "fadca95a89c71082e571cb9ee510ab4bfc918218a4078aa149d3414227dd8db2"
+          }
+        },
+        "authored_member_discrepancy": {
+          "issue": 622,
+          "field": "/release/edge_member_sha256",
+          "authored": "e6a846112ff8c769a8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+          "verified": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a"
+        },
+        "final": "TASK39-ACTUAL-FINAL-REVIEW-03.json",
+        "prep": "TASK39-INPUT-CALLER-REVIEW-01.json",
+        "start": "TASK39-ACTUAL-STARTUP-REVIEW-02.json",
+        "reviewer": "/root/first28_binding179"
+      }
+    },
+    "3139355": {
+      "directory": "m5-native-task38-39-roster-20261210",
+      "required_predecessor": "dbb3b0a770d9f0333640b14343e144089661344f42da1a6110ef9275fd2fa957",
+      "bundle": "a1a6d01cf9b9f66cd774ef6fc676ee283b0ecf52bcb6f0c70acdb61cec625534",
+      "comparison_review": {
+        "comparison": 3139354,
+        "final": "INDEPENDENT-3139355-FINAL-38-03.md",
+        "prep": "INDEPENDENT-3139355-TASK38-INPUT-CALLER-01.md",
+        "start": "INDEPENDENT-3139355-ACTUAL-START-38-02.md",
+        "scope": "PASS at the actual assignment, own-case input/access, reported evidence/artifact consistency and native-terminal boundary.",
+        "limits": "outside these26 inputs and was not injected into this completed assessment.",
+        "access": "does not claim a separately tabulated KSL-1 assay, article methods, figures or full-text body."
+      }
+    },
     "4391460": {
       "directory": "m5-native-task35-37-roster-20261210",
       "required_predecessor": "3362468aaf14607634afb801b382303e5560a2903f5b37671818a7e18c1538cf",
