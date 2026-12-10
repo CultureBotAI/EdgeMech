@@ -41,8 +41,8 @@ def load_catalog(db, path, expected):
     db.execute("PRAGMA query_only=ON")
 
 
-def bind_pair(record, index, member, dois):
-    """Resolve each Gram observation's own reference IDs within this record only."""
+def morphology_fields(record, index, dois, field_name, signs, normalize):
+    """Resolve each signed cell-morphology observation's own references within its raw record."""
     prefix = f"/{index}"
     by_pointer = defaultdict(list)
     for doi in dois:
@@ -55,16 +55,16 @@ def bind_pair(record, index, member, dois):
             refs[key].append({"pointer": pointer, "doi_mentions": by_pointer[pointer],
                               "pubmed": item.get("pubmed"), "catalogue": item.get("catalogue"),
                               "doi_or_url": item.get("doi/url")})
-    observations = {sign: [] for sign in SIGNS}
+    observations = {sign: [] for sign in signs}
     other_values = []
     for section, morphology in nested_entries(record, "Morphology", prefix):
         for pointer, field in nested_entries(morphology, "cell morphology", section):
-            if "gram stain" not in field:
+            if field_name not in field:
                 continue
-            value = field["gram stain"]
-            sign = value.strip().lower() if isinstance(value, str) else None
+            value = field[field_name]
+            sign = normalize(value)
             if sign not in observations:
-                other_values.append({"pointer": pointer + "/gram stain", "raw_value": value})
+                other_values.append({"pointer": pointer + "/" + field_name, "raw_value": value})
                 continue
             raw_refs = field.get("@ref")
             ids = raw_refs if isinstance(raw_refs, list) else [raw_refs]
@@ -73,9 +73,18 @@ def bind_pair(record, index, member, dois):
                 items = refs.get(reference_key(raw_id), [])
                 status = {0: "unresolved", 1: "unique"}.get(len(items), "ambiguous")
                 bindings.append({"raw_id": raw_id, "resolution": status, "items": items})
-            observations[sign].append({"field_pointer": pointer + "/gram stain", "raw_value": value,
+            observations[sign].append({"field_pointer": pointer + "/" + field_name, "raw_value": value,
                                        "reference_field": pointer + "/@ref" if "@ref" in field else None,
                                        "raw_references": raw_refs, "bindings": bindings})
+    return observations, other_values
+
+
+def bind_pair(record, index, member, dois):
+    """Resolve each Gram observation's own reference IDs within this record only."""
+    def gram_sign(value):
+        return value.strip().lower() if isinstance(value, str) else None
+
+    observations, other_values = morphology_fields(record, index, dois, "gram stain", SIGNS, gram_sign)
     return {"bacdive_id": member["bacdive_id"], "raw_index": index, "originals": member["occurrences"],
             "observations": observations, "other_gram_values": other_values, "record_doi_mentions": dois}
 
