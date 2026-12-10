@@ -12,6 +12,8 @@ The last column counts a raw JSON pointer, character span and role once even whe
 
 ## Reproduction
 
+Use an output directory owned by the account running the replay. The command creates it with mode `0700` and checks that mode on retries. The private filenames identify enrolled release occurrences.
+
 The reader joins the three byte-pinned census receipts by ordinal, occurrence ID and physical row digest. It emits a private 35,378-byte list containing those three fields only, SHA-256 `f25b4c99a6959c3be63e3cd167ddb0f7126229794da40b5cd6d40ffd6be908b0`. Another host can use this list in place of the restricted census receipts. Each lookup verifies the physical release row, its eligibility, the raw citation catalogue and the two DOI identification sources. The final index binds each reopened case file by SHA-256.
 
 ```sh

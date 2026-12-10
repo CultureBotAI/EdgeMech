@@ -8,6 +8,8 @@ December 10, 2026.
 
 import argparse
 import json
+import os
+import stat
 from collections import Counter
 from pathlib import Path
 
@@ -42,6 +44,13 @@ def encoded(value):
     return (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
 
+def prepare_output_directory(path):
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o700 or info.st_uid != os.geteuid():
+        raise ValueError("Expected an owned, private mode-0700 output directory")
+
+
 def replay(args):
     if args.enrollment:
         roster = checked(args.enrollment, ENROLLMENT_SHA)
@@ -57,7 +66,7 @@ def replay(args):
     if args.ordinal is not None and args.ordinal not in cohort:
         raise ValueError("Requested ordinal outside the 167-original census")
     identities = load_identities(args.doi_identities, args.pmid_dispositions)
-    args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    prepare_output_directory(args.out)
     publish(args.out / "enrollment-167.json", roster, allow_identical=True)
     rows = []
     unique_mentions = set()
