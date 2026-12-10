@@ -16,6 +16,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from catalog_bacdive_dois_20261209 import ASCII_LOWER
+
 ENDPOINT = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 ROSTER_SHA = "0e13166253b85171738b24e78bb1b0d1ac8dbb1ab924ed102dc24b616830d51b"
 
@@ -87,7 +89,7 @@ def compare(doi, pmid, item):
         raise ValueError("Unexpected Europe PMC DOI type")
     status = "INDEXED_DOI_ABSENT"
     if indexed and indexed.strip():
-        status = "DOI_MATCH" if indexed.strip().casefold() == doi else "DOI_DIFFERS"
+        status = "DOI_MATCH" if indexed.strip().translate(ASCII_LOWER) == doi else "DOI_DIFFERS"
     return {
         "raw_doi": doi,
         "raw_pmid": pmid,

@@ -36,6 +36,11 @@ def test_matching_and_disagreeing_raw_dois_remain_distinct():
     assert check.compare("10.1234/a", "100", {})["status"] == "INDEXED_DOI_ABSENT"
 
 
+def test_only_ascii_case_is_normalized_in_the_source_roster():
+    assert check.compare("10.1234/s", "100", {"doi": "10.1234/S"})["status"] == "DOI_MATCH"
+    assert check.compare("10.1234/s", "100", {"doi": "10.1234/ſ"})["status"] == "DOI_DIFFERS"
+
+
 @pytest.mark.parametrize("field,value", [("source", "PMC"), ("id", "999"), ("pmid", "999")])
 def test_rejects_unrequested_records(field, value):
     item = {"source": "MED", "id": "100", "pmid": "100", field: value}
