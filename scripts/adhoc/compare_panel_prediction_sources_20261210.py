@@ -33,7 +33,7 @@ def compare(panel, source, *, sign_field, taxon, trait, single=None):
         if not re.fullmatch(r"GC[AF]_[0-9]+\.[0-9]+", assembly) or assembly in paper:
             raise ValueError("Expected unique versioned assembly for each aligned paper row")
         paper[assembly] = {"paper_accession": chromosome, "measured_positive": measured}
-    if single:
+    if single is not None:
         if single not in paper:
             raise ValueError("Pilot missing from aligned panel")
         paper = {single: paper[single]}
@@ -79,7 +79,7 @@ def compare(panel, source, *, sign_field, taxon, trait, single=None):
             "paper_positive_source_negative": counts[True, False],
             "paper_negative_source_positive": counts[False, True],
         }
-        if not single:
+        if single is None:
             outcome.update(
                 source_observations=len(predictions),
                 source_true=sum(predictions.values()),
@@ -90,10 +90,10 @@ def compare(panel, source, *, sign_field, taxon, trait, single=None):
                 ),
             )
         sources[method] = outcome
-    if single and any_match != {single}:
+    if single is not None and any_match != {single}:
         raise ValueError("Pilot must join at least one current source")
     result = {"sources": sources}
-    if not single:
+    if single is None:
         result.update(
             paper_rows=len(seen),
             aligned_paper_rows=len(paper),
