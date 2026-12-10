@@ -9,6 +9,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import verified_native_table_20261210 as table  # noqa: E402
 
 
+def test_bullet_digest_and_optional_size_bind_the_named_saved_file():
+    digest = "a" * 64
+    outputs = {"REPORT.md": {"bytes": 12, "sha256": digest}}
+    row = f"- REPORT.md {digest};12 bytes."
+    table.receipt_rows(outputs, row, bullets=True)
+    table.receipt_rows(outputs, f"- REPORT.md {digest}.", bullets=True)
+    for bad in (row.replace("12", "13"), row.replace("REPORT", "REPORT-MEASURED"),
+                row.replace(digest, "b" * 64), row + "\n- REPORT.md malformed"):
+        with pytest.raises(ValueError):
+            table.receipt_rows(outputs, bad, bullets=True)
+
+
+def test_bullet_pin_count_must_match_verified_controls_and_inputs():
+    name, digest = "EVIDENCE-PINS.sha256", "a" * 64
+    outputs = {name: {"bytes": 20, "sha256": digest}}
+    row = f"- {name} {digest};20 bytes,3 entries."
+    table.receipt_rows(outputs, row, bullets=True, entry_counts={name: 3})
+    for bad in (row.replace("3 entries", "99 entries"), row.replace(",3 entries", "")):
+        with pytest.raises(ValueError, match="entry count"):
+            table.receipt_rows(outputs, bad, bullets=True, entry_counts={name: 3})
+
+
 def test_digest_only_independent_table_requires_exact_enrolled_outputs():
     digest = "7" * 64
     outputs = {"ASSESSMENT.json": {"bytes": 22, "sha256": digest}}
