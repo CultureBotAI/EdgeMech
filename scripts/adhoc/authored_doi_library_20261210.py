@@ -1,4 +1,4 @@
-"""Measure the 167-original, 192-DOI citation cohort against saved library inventories.
+"""Measure the 167- and 191-original citation cohorts against saved library inventories.
 
 #711 supplies checked citation items; #688 supplies concordant identifier aliases.
 Inputs and outputs are private. Only existing M1 catalog files are opened.
@@ -22,6 +22,10 @@ from lookup_release_bacdive_citations_20261209 import checked, digest
 CASES = "authored-bacdive-citation-replay-20261210/final"
 INDEX = "255496781032882de66f962c3df0b7bfe605629bb538fdd433d8101d7698dc2f"
 STOCK = "3363f9c5c903654f25b5995cda7ccece184c0f15ca5b25e51e7e53edbe92b7d4"
+CASES_191 = "authored-task65-citations-191-20261210/final-724"
+INDEX_191 = "a72decd6019160f681c6f79474ea0f815b3ab950b49fcc50ee55edf8ae2874de"
+CSV_INDEX = "2f70b936cce43de680e5c3cffd631afeaccaa84bc05ff474f7bf023a2ea8f5bf"
+STOCK_191 = "b3d760b79a3f3bc2fe3070dcd842d599d5f824d3da0939237141f0af05e29ffb"
 BASELINES = {
     "m1": "8790edeb422f053fabbf9a0124cf96b2e7b9c18150bbd04c38cca6d06286254a",
     "m5": "db9f5c6e93eec32f8249bb414ce7d3347c30071d8ed779da771e8180aaabfb9d",
@@ -100,32 +104,52 @@ def site_items(provider, data, media_type):
                 yield doi.removeprefix("https://doi.org/"), {"metadata"}
 
 
-def collect_cases(root, only, identities):
+def case_records(directory, member, supplemental):
+    """Yield actual raw records and the route that identified their owning strain."""
+    case = json.loads(checked(directory / member["file"], member["report_sha256"]))
+    identity_keys = ("ordinal", "row_sha256", "occurrence_id")
+    if any(case[k] != member[k] for k in identity_keys):
+        raise ValueError("Original differs from its enrolled case")
+    direct = [r for strain in case["strains"] for r in strain["records"]]
+    yield from (("release", r) for r in direct)
+    if supplemental is not None:
+        if direct or any(supplemental[k] != member[k] for k in identity_keys):
+            raise ValueError("Historical CSV route differs from its unresolved original")
+        yield from (("historical_csv", r) for r in supplemental["citation_records"])
+
+
+def collect_cases(root, only, identities, cohort=167):
     by_doi = defaultdict(list)
     aliases = defaultdict(set)
-    index = json.loads(checked(root / CASES / "index-full.json", INDEX))
+    directory = root / (CASES_191 if cohort == 191 else CASES)
+    supplemental = {}
+    if cohort == 191:
+        index = json.loads(checked(directory / "index-191.json", INDEX_191))
+        csv = json.loads(checked(directory / "microbedecoder-record-citations.json", CSV_INDEX))
+        supplemental = {r["ordinal"]: r for r in csv["rows"]}
+    else:
+        index = json.loads(checked(directory / "index-full.json", INDEX))
     selected = [r for r in index["rows"] if only is None or r["ordinal"] == only]
     if not selected:
         raise ValueError("Ordinal outside the reviewed cohort")
     for member in selected:
-        case = json.loads(checked(root / CASES / member["file"], member["report_sha256"]))
-        if any(case[k] != member[k] for k in ("ordinal", "row_sha256", "occurrence_id")):
-            raise ValueError("Original differs from its enrolled case")
-        for strain in case["strains"]:
-            for record in strain["records"]:
-                for ref in record["doi_occurrences"]:
-                    identity = ref.get("identity", {})
-                    doi = identity.get("acquisition_doi")
-                    if not doi:
-                        continue
-                    if ref["role"] not in TYPED_ROLES:
-                        raise ValueError("Acquisition outside a typed citation item")
-                    by_doi[doi].append({"ordinal": member["ordinal"], "role": ref["role"],
-                                        "raw_key": ref["normalized_doi"], "pointer": ref["pointer"],
-                                        "identity_basis": identity["basis"]})
-                    aliases["doi:" + doi].add(doi)
-                    if identity["basis"] == "external_citation_identity_only":
-                        aliases["pmid:" + identity["indexed_pmid"]].add(doi)
+        for route, record in case_records(directory, member, supplemental.get(member["ordinal"])):
+            for ref in record["doi_occurrences"]:
+                identity = ref.get("identity", {})
+                doi = identity.get("acquisition_doi")
+                if not doi:
+                    continue
+                if ref["role"] not in TYPED_ROLES:
+                    raise ValueError("Acquisition outside a typed citation item")
+                mention = {"ordinal": member["ordinal"], "role": ref["role"],
+                           "raw_key": ref["normalized_doi"], "pointer": ref["pointer"],
+                           "identity_basis": identity["basis"]}
+                if cohort == 191:
+                    mention["record_route"] = route
+                by_doi[doi].append(mention)
+                aliases["doi:" + doi].add(doi)
+                if identity["basis"] == "external_citation_identity_only":
+                    aliases["pmid:" + identity["indexed_pmid"]].add(doi)
     for doi in by_doi:
         for pair in identities.get(doi, {}).get("pairs", []):
             if pair["status"] == "DOI_MATCH" and pair["indexed_doi"] == doi:
@@ -219,12 +243,17 @@ def original_levels(keys, selected):
     return dict(counts)
 
 
-def audit(root, library, only):
+def audit(root, library, only, cohort=167):
     selection = root / "bacdive-99-reuse-check-20261210/integrated-full.json.gz"
     identities = json.loads(gzip.decompress(checked(selection, DOI_CENSUS)))["literal_dois"]
-    by_doi, aliases, selected = collect_cases(root, only, identities)
-    stock_path = root / "authored-shared-library-availability-20261210/m1-stock-list.json"
-    current = current_matches(json.loads(checked(stock_path, STOCK)), library, by_doi, aliases)
+    by_doi, aliases, selected = collect_cases(root, only, identities, cohort)
+    stock_dir = "authored-shared-library-availability-20261210"
+    stock_pin = STOCK
+    if cohort == 191:
+        stock_dir = "authored-191-paper-availability-20261210"
+        stock_pin = STOCK_191
+    stock_path = root / stock_dir / "m1-stock-list.json"
+    current = current_matches(json.loads(checked(stock_path, stock_pin)), library, by_doi, aliases)
     old = {host: baseline(root, host, by_doi) for host in BASELINES}
     keys = {}
     levels = Counter()
@@ -239,18 +268,22 @@ def audit(root, library, only):
             "in_dated_literal_roster": doi in identities,
             "dated_records": {host: matches[doi] for host, matches in old.items()},
         }
-    if only is None and len(keys) != 192:
+    if only is None and (selected != cohort or len(keys) != {167: 192, 191: 294}[cohort]):
         raise ValueError("Incomplete acquisition key roster")
     role_sets = Counter("+".join(sorted({m["role"] for m in rows})) for rows in by_doi.values())
-    return {"selected_originals": selected, "acquisition_dois": len(keys),
+    report = {"selected_originals": selected, "acquisition_dois": len(keys),
             "contributing_originals": len({m["ordinal"] for v in by_doi.values() for m in v}),
             "current_m1_highest": dict(levels), "current_m1_overlapping": dict(kinds),
             "current_m1_highest_per_original": original_levels(keys, selected),
             "dated": {key: dated_counts(keys, hosts) for key, hosts in
                       (("m1", ["m1"]), ("m5", ["m5"]), ("either", ["m1", "m5"]))},
             "unique_dois_by_role_set": dict(role_sets),
-            "case_index_sha256": INDEX, "doi_census_sha256": DOI_CENSUS, "m1_stock_sha256": STOCK,
+            "case_index_sha256": INDEX_191 if cohort == 191 else INDEX,
+            "doi_census_sha256": DOI_CENSUS, "m1_stock_sha256": stock_pin,
             "dated_inventory_sha256": BASELINES, "science_credit": 0, "keys": keys}
+    if cohort == 191:
+        report["historical_csv_citation_report_sha256"] = CSV_INDEX
+    return report
 
 
 if __name__ == "__main__":
@@ -259,11 +292,12 @@ if __name__ == "__main__":
     parser.add_argument("--library", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--ordinal", type=int)
+    parser.add_argument("--cohort", type=int, choices=(167, 191), default=167)
     args = parser.parse_args()
     dest = args.out.parent.lstat()
     if not stat.S_ISDIR(dest.st_mode) or stat.S_IMODE(dest.st_mode) != 0o700 or dest.st_uid != os.getuid():
         raise ValueError("Output requires an owned mode-0700 directory")
-    report = audit(args.root, args.library, args.ordinal)
+    report = audit(args.root, args.library, args.ordinal, args.cohort)
     data = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode()
     publish(args.out, data)
     print(digest(data), report["selected_originals"], report["acquisition_dois"])
