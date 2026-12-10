@@ -10,9 +10,77 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import nonblind_six_axis_coverage_20261209 as core  # noqa: E402
 from verified_native_certificate_20261210 import (  # noqa: E402
     check_controls,
+    check_startup,
     check_terminal,
+    confirm_observer_caller,
+    observed_outer_399,
     verify_pins,
 )
+
+
+@pytest.mark.parametrize("layout", ["pending", "instant", "interval", "structured"])
+def test_later_root_checkpoint_agrees_with_each_available_earlier_caller_field(layout):
+    t0, t1 = "2026-12-10T01:02:03Z", "2026-12-10T01:02:04Z"
+    later = {"handle": 4, "tool": "abc123", "exit_code": 0, "observed_from_utc": t0,
+             "observed_through_utc": t1 if layout in ("pending", "interval") else t0}
+    if layout == "structured":
+        details = {"independent_scope": {"/outer_terminal_attributed_to_Root": {
+            "handle": 4, "tool": "abc123", "exit_code": 0, "observed_utc": t0}}}
+    else:
+        pending = layout == "pending"
+        statement = {"pending": "later exit observation is separate",
+                     "instant": "exit0 toolabc123 observed01:02:03Z, exact outer finish unknown",
+                     "interval": "exit0 in toolabc123 observed within01:02:03–01:02:04Z; no exact finish"}[layout]
+        details = {"observer_scope": {"outer_handle": 4, "outer_statement": statement,
+                  "outer_status": "pending_at_independent_cutoff" if pending else "coordinator_reported_exit_zero"}}
+    confirm_observer_caller(details, later)
+    with pytest.raises(ValueError, match="handle"):
+        confirm_observer_caller(details, later | {"handle": 5})
+    if layout != "pending":
+        with pytest.raises(ValueError, match="tool"):
+            confirm_observer_caller(details, later | {"tool": "bbb111"})
+        for key in ("observed_from_utc", "observed_through_utc"):
+            with pytest.raises(ValueError, match="window"):
+                confirm_observer_caller(details, later | {key: "2026-12-10T01:05:00Z"})
+
+
+@pytest.mark.parametrize("original,expected", [
+    (1, (10, "aaa111", "01:02:03", "01:02:03")), (2, (20, "bbb222", "01:02:03", "01:03:04")),
+    (3, (30, "ccc333", "01:02:03", "01:03:04")), (4, (40, "ddd444", "01:07:00", "01:07:00")),
+])
+def test_checkpoint_restricts_shared_observation_interval_to_its_named_callers(original, expected):
+    source = ("All four Root outer calls have now exited0:1/10 toolaaa111 observed01:02:03;"
+              "2/20 toolbbb222 and3/30 toolccc333 observed in the01:02:03–01:03:04 interval;"
+              "4/40 toolddd444 observed01:07:00. These observation clocks are not invented exact process-finish times.")
+    value = observed_outer_399(source.encode(), {}, original)
+    handle, tool, start, end = expected
+    assert (value["handle"], value["tool"], value["observed_from_utc"], value["observed_through_utc"]) == (
+        handle, tool, "2026-12-10T" + start + "Z", "2026-12-10T" + end + "Z")
+    assert value["exact_outer_finish_timestamp"] is None
+    with pytest.raises(ValueError, match="Repeated caller"):
+        observed_outer_399(source.replace("3/30", "2/30").encode(), {}, original)
+    with pytest.raises(ValueError, match="No caller observation"):
+        observed_outer_399(source.encode(), {}, 5)
+
+
+@pytest.mark.parametrize("layout", ["digest", "named"])
+@pytest.mark.parametrize("field", ["prior", "reviewer", "session", "turn", "disposition", "issued", "acceptance"])
+def test_startup_matches_prospective_evidence_actual_acceptance_and_final_identity(layout, field):
+    refs = {name: {"sha256": core.sha(name.encode())} for name in ["prep", "ISSUANCE.md", "ACCEPTANCE.json"]}
+    spec = {"prior": "/prior", "session": "/session", "turn": "/turn", "issuance": "/issued",
+            "decision": ["/disposition", "startup passed at its own scope"]}
+    prior = refs["prep"]["sha256"] if layout == "digest" else refs["prep"] | {"path": "/somewhere/prep"}
+    startup = {"prior": prior, "reviewer": "observer", "session": "session one", "turn": "turn one",
+               "disposition": spec["decision"][1], "issued": refs["ISSUANCE.md"]["sha256"],
+               "acceptance": refs["ACCEPTANCE.json"].copy()}
+    args = (spec, startup, "prep", refs, "observer", "session one", "turn one")
+    check_startup(*args)
+    if field == "acceptance":
+        startup[field]["sha256"] = refs["ISSUANCE.md"]["sha256"]
+    else:
+        startup[field] = "different"
+    with pytest.raises(ValueError):
+        check_startup(*args)
 
 
 @pytest.mark.parametrize("final", [b"finished", b"finished\n"])

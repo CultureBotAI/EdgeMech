@@ -45,7 +45,7 @@ def check_controls(accepted, reg, task, registration, inputs, data, refs):
     checked_value(reg["assessment_targets"], 1, "registered original count")
     checked_value(reg["readable_controls"], list(controls), "registered control order")
     check_issuance(data[task], data["ISSUANCE.md"], controls)
-    bound = accepted.get("controls", accepted.get("bindings"))
+    bound = accepted.get("controls", accepted.get("bindings", accepted.get("control_pins")))
     checked_value(set(bound), set(controls), "accepted controls")
     for name, digest in controls.items():
         record = bound[name]
@@ -74,6 +74,70 @@ def recorded(doc, pointers):
     return {p: core.at_pointer(doc, p) for p in pointers}
 
 
+def observed_outer_399(data, ref, original):
+    # The source gives one instantaneous observation, a shared interval for two
+    # named callers and one more instantaneous observation.
+    token = r"(\d+)/(\d+) tool([0-9a-f]{6})"
+    clock = r"(\d{2}:\d{2}:\d{2})"
+    pattern = (r"All four Root outer calls have now exited0:" + token + " observed" + clock + ";"
+               + token + " and" + token + " observed in the" + clock + "–" + clock + " interval;"
+               + token + " observed" + clock + r"\. These observation clocks are not invented exact process-finish times\.")
+    matches = re.findall(pattern, data.decode())
+    core.require(len(matches) == 1, "Missing unique Task46 root exit observation")
+    fields = matches[0]
+    groups = [(fields[0:3], fields[3], fields[3]), (fields[4:7], fields[10], fields[11]),
+              (fields[7:10], fields[10], fields[11]), (fields[12:15], fields[15], fields[15])]
+    core.require(len({key[0] for key, _, _ in groups}) == 4, "Repeated caller ordinal")
+    for (n, handle, tool), first, last in groups:
+        if int(n) == original:
+            core.require(first <= last, "Reversed caller observation interval")
+            return {"source": ref, "ordinal": original, "handle": int(handle), "tool": tool, "exit_code": 0,
+                    "observed_from_utc": "2026-12-10T" + first + "Z", "observed_through_utc": "2026-12-10T" + last + "Z",
+                    "exact_outer_finish_timestamp": None}
+    raise ValueError("No caller observation for this original")
+
+
+def confirm_observer_caller(details, later):
+    """Match the subsequent root observation to the named caller in the independent original."""
+    if "observer_scope" in details:
+        previous = details["observer_scope"]
+        checked_value(previous["outer_handle"], later["handle"], "independent outer handle")
+        if previous["outer_status"] == "pending_at_independent_cutoff":
+            return
+        checked_value(previous["outer_status"], "coordinator_reported_exit_zero", "earlier outer result")
+        clock = r"(\d{2}:\d{2}:\d{2})"
+        pattern = r"exit0 (?:in )?tool([0-9a-f]{6}) observed(?: within)?" + clock + "(?:–" + clock + r")?Z[,;]"
+        match = re.match(pattern, previous["outer_statement"])
+        core.require(match, "Missing observed exit, tool or clock in the independent final")
+        tool, first, last = match.groups()
+        observed = ("2026-12-10T" + first + "Z", "2026-12-10T" + (last or first) + "Z")
+    else:
+        previous = details["independent_scope"]["/outer_terminal_attributed_to_Root"]
+        checked_value(previous["handle"], later["handle"], "independent outer handle")
+        checked_value(previous["exit_code"], later["exit_code"], "independent outer exit")
+        tool = previous["tool"]
+        observed = (previous["observed_utc"], previous["observed_utc"])
+    checked_value(tool, later["tool"], "independent outer tool")
+    checked_value(observed, (later["observed_from_utc"], later["observed_through_utc"]), "independent outer window")
+
+
+def check_startup(spec, startup, prep, refs, reviewer, session, turn):
+    prior = core.at_pointer(startup, spec["prior"])
+    if isinstance(prior, dict):
+        check_predecessor(prior, prep, refs)
+    else:
+        checked_value(prior, refs[prep]["sha256"], "startup prospective review hash")
+    checked_value(startup["reviewer"], reviewer, "same independent observer")
+    checked_value(core.at_pointer(startup, spec["session"]), session, "actual startup session")
+    checked_value(core.at_pointer(startup, spec["turn"]), turn, "actual startup turn")
+    pointer, decision = spec["decision"]
+    checked_value(core.at_pointer(startup, pointer), decision, "actual startup decision")
+    checked_value(startup["acceptance"]["sha256"], refs["ACCEPTANCE.json"]["sha256"],
+                  "independently observed acceptance")
+    checked_value(core.at_pointer(startup, spec["issuance"]), refs["ISSUANCE.md"]["sha256"],
+                  "independently observed issuance")
+
+
 def verify(cfg, data, refs, entry, row, details):
     original, identifier = core.identify(entry)
     task, registration = f"TASK-{original}-01.md", f"REGISTRATION-{original}-01.json"
@@ -84,8 +148,14 @@ def verify(cfg, data, refs, entry, row, details):
         checked_value(doc["ordinal"], original, "source ordinal")
         checked_value(doc.get("occurrence_id", doc.get("target_id")), identifier, "source occurrence")
         check_zero(doc)
-    for doc in (reg, end):
-        check_zero(doc, required=True)
+    if "approval_fields" in cfg:
+        for doc, key in zip((reg, end), cfg["approval_fields"], strict=True):
+            checked_value(doc[key], False, "formal approval")
+            for credit in ("calibration_credit", "production_credit"):
+                checked_value(doc[credit], 0, credit)
+    else:
+        for doc in (reg, end):
+            check_zero(doc, required=True)
     inputs = members(data["INPUTS.sha256"])
     check_controls(ac, reg, task, registration, inputs, data, refs)
     source_files = {n for n, ref in refs.items() if "/reviewer-input/" in ref["path"]}
@@ -99,6 +169,10 @@ def verify(cfg, data, refs, entry, row, details):
     edge = read_fields(data, "EDGE-HEADER.tsv", "RELEASE-ROW.tsv")
     checked_value(len(edge), 30, "release columns")
     checked_value(edge["object"], cfg["target_term"], "enrolled released target")
+    if "nonempty_edge_fields" in cfg:
+        authored_edge = core.at_pointer(row, cfg["nonempty_edge_fields"])
+        populated = {k: v for k, v in edge.items() if v}
+        checked_value({k: authored_edge[k] for k in populated}, populated, "authored nonempty original fields")
     if "release_fields" in cfg:
         checked_value(core.at_pointer(row, cfg["release_fields"]), edge, "all authored release fields")
     if "split_release_fields" in cfg:
@@ -128,16 +202,30 @@ def verify(cfg, data, refs, entry, row, details):
                            reopened | {"READBACK.json", "COMPLETION.json", "NATIVE-FINAL.md", "ISSUANCE.md"})
     checked_value(observed, {n for n, ref in refs.items() if f"/reviewer-output-{original}-01/" in ref["path"]}
                   - set(cfg.get("separate_output_pins", [])), "complete observer output roster")
-    if "separate_output_pins" in cfg:
+    if "events.jsonl" in cfg.get("separate_output_pins", []):
         checked_value(final["native"]["events_sha256"], refs["events.jsonl"]["sha256"], "CLI event digest")
         checked_value(final["native"]["events_bytes"], len(data["events.jsonl"]), "CLI event bytes")
         checked_value(final["native"]["cli_stderr_bytes"], len(data["cli.stderr"]), "CLI error bytes")
     rd = end.get("readback", end.get("readback_sha256"))
+    if "completion_pin_table" in cfg:
+        signed = core.at_pointer(end, cfg["completion_pin_table"])
+        verify_pins(signed, data, refs, reopened | {"READBACK.json"})
+        rd = signed["READBACK.json"]
+    if "completion_sidecar" in cfg:
+        sidecar_files = {"COMPLETION.json"}
+        if cfg.get("sidecar_includes_reopened_outputs"):
+            sidecar_files |= reopened | {"READBACK.json"}
+        checked_value(members(data["COMPLETION.sha256"]), {k: refs[k]["sha256"] for k in sidecar_files},
+                      "detached completion files")
+        for pointer, name in cfg["completion_sidecar"].items():
+            checked_value(core.at_pointer(final, pointer), refs[name]["sha256"], "observed detached " + name)
     if isinstance(rd, dict):
         checked_value(rd["file"], "READBACK.json", "completion readback name")
         checked_value(rd["bytes"], len(data["READBACK.json"]), "completion readback size")
         rd = rd["sha256"]
     checked_value(rd, refs["READBACK.json"]["sha256"], "completion readback hash")
+    for pointer, expected in cfg.get("completion_claims", {}).items():
+        checked_value(core.at_pointer(end, pointer), expected, "saved completion " + pointer)
     for pointer, name in cfg["prior_pins"].items():
         reference = core.at_pointer(final, pointer)
         if isinstance(reference, dict):
@@ -147,6 +235,10 @@ def verify(cfg, data, refs, entry, row, details):
     session = core.at_pointer(final, cfg["session_pointer"])
     turn = core.at_pointer(final, cfg["turn_pointer"])
     core.require(re.fullmatch(UUID, session) and re.fullmatch(UUID, turn), "Missing observer session or turn")
+    if "startup" in cfg:
+        spec = cfg["startup"]
+        startup = json.loads(data[spec["name"]])
+        check_startup(spec, startup, cfg["prep"], refs, final["reviewer"], session, turn)
     check_terminal(data["events.jsonl"], data["NATIVE-FINAL.md"], session)
     observed_terminal = core.at_pointer(final, cfg["terminal_pointer"])
     scope = {"input_review": refs[cfg["prep"]], "independent_final": refs[cfg["final"]],
@@ -170,6 +262,9 @@ def verify(cfg, data, refs, entry, row, details):
             checked_value(later["turn_id"], turn, "later native turn")
             observed_terminal = core.at_pointer(later, cfg["later_terminal_pointer"])
     completed = core.at_pointer(end, cfg["completed_pointer"])
+    if "startup" in cfg:
+        scope["actual_startup_review"] = refs[spec["name"]]
+        scope["actual_startup_limits"] = recorded(startup, spec["scope"])
     core.require(datetime.fromisoformat(completed) <= datetime.fromisoformat(observed_terminal),
                  "Saved completion after native terminal")
     scope["assessor_completion_utc"] = completed
