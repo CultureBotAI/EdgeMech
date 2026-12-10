@@ -34,7 +34,7 @@ def annotated_fields(entries):
     return fields
 
 
-def receipt_rows(outputs, final, *, digest_only=False):
+def receipt_rows(outputs, final, *, digest_only=False, digest_first=False):
     if digest_only:
         observed = re.findall(r"(?m)^\|[ \t]*([^|\s]+)[ \t]*\|[ \t]*([a-f0-9]{64})[ \t]*\|$", final)
         rows = [(n, h) for n, h in observed if n not in {"events.jsonl", "cli.stderr", "cli.stderr,0bytes"}]
@@ -42,8 +42,10 @@ def receipt_rows(outputs, final, *, digest_only=False):
                      "Different independent output digests")
         return
     pattern = r"(?m)^\|[ \t]*([^|\s]+)[ \t]*\|[ \t]*(\d+|retained stream)[ \t]*\|[ \t]*([a-f0-9]{64})[ \t]*\|$"
+    if digest_first:
+        pattern = r"(?m)^\|[ \t]*([^|\s]+)[ \t]*\|[ \t]*([a-f0-9]{64})[ \t]*\|[ \t]*(\d+)[ \t]*\|$"
     rows = [
-        (n, count, h)
+        (n, h, count) if digest_first else (n, count, h)
         for n, count, h in re.findall(pattern, final)
         if n not in ("events.jsonl", "cli.stderr")
     ]
@@ -51,7 +53,25 @@ def receipt_rows(outputs, final, *, digest_only=False):
     core.require(sorted(rows) == sorted(expected), "Different independent artifact table")
 
 
-def verified_categories(readback, axes, *, line_citations=False, match_key="valid", value_member=False):
+def indexed_exit(caller, number, clock, final_name, final_sha, observed):
+    """Require one matching terminal and one attributed exit line for this original."""
+    lines = caller.splitlines()
+    terminal = f"|{number}|{clock}|{final_name}|{final_sha}|"
+    return (
+        [line for line in lines if line.startswith(f"|{number}|")] == [terminal]
+        and [line for line in lines if line.startswith(f"-{number} ")] == [f"-{number} {observed}"]
+    )
+
+
+def verified_categories(readback, axes, *, line_citations=False, match_key="valid", value_member=False,
+                        path_keys=False, category_valid=False):
+    if path_keys:
+        checked_value(readback, {f"axes.{k}.category": v for k, v in axes.items()}, "saved category paths")
+        return
+    if category_valid:
+        checked_value({k: v["category"] for k, v in readback.items() if v["valid"] is True}, axes, "valid axis values")
+        checked_value(len(readback), len(axes), "valid axis count")
+        return
     if value_member:
         checked_value({key: item["value"] for key, item in readback.items() if item["member"] is True},
                       axes, "per-axis enum membership")
@@ -96,7 +116,20 @@ def verify(authority, data, refs, entry, row, details):
         control_dir + "/" + name: refs[name]["sha256"] for name in ("INPUTS.sha256", regname, task)
     }
     original = value(profile["ordered_fields"])
-    if profile.get("field_format") == "annotated_columns":
+    extra_inputs = set()
+    if "sparse_fields" in profile:
+        sparse = profile["sparse_fields"]
+        header = "EDGE-HEADER.tsv"
+        extra_inputs.add(header)
+        checked_value(refs[header]["sha256"], inputs[header], "registered sparse header")
+        columns = data[header].decode().rstrip("\n").split("\t")
+        names = [f"{i} {name}" for i, name in enumerate(columns, 1)] if sparse["numbered"] else columns
+        populated, empty = original[sparse["present"]], original[sparse["blank"]]
+        checked_value([name for name in names if name not in populated], empty, "ordered blank fields")
+        core.require(set(populated) <= set(names) and all(isinstance(v, str) and v for v in populated.values()),
+                     "Different populated source fields")
+        original = {column: populated.get(name, "") for column, name in zip(columns, names, strict=True)}
+    elif profile.get("field_format") == "annotated_columns":
         original = annotated_fields(original)
     row_bytes = tsv(original.values())
     row_hash = core.sha(row_bytes)
@@ -106,6 +139,7 @@ def verify(authority, data, refs, entry, row, details):
         "inputs": inputs,
         "control_hashes": controls,
         "bare_control_hashes": {n.rsplit("/", 1)[-1]: h for n, h in controls.items()},
+        "target_list": [number],
         "task_sha": refs[task]["sha256"],
         "registration_sha": refs[regname]["sha256"],
         "input_count": len(inputs),
@@ -138,7 +172,8 @@ def verify(authority, data, refs, entry, row, details):
             and all(row.get(k, "nonblind") == "nonblind" for k in ("review_mode", "mode"))
             and reg["dispatch_owner"] == "Root" and reg["assessment_targets"] == 1
             and profile["prospective_scope"] in data[authority["prospective"]].decode()
-            and "nonblind" in data[authority["prospective"]].decode().lower(),
+            and any("nonblind" in data[name].decode().lower() for name in
+                    (authority["prospective"], authority["independent_final"])),
             "Different independently registered nonblind scope",
         )
     else:
@@ -172,7 +207,10 @@ def verify(authority, data, refs, entry, row, details):
             )
         else:
             core.require(doc.get("occurrence_id") == identifier, f"Different identity in {name}")
-        prior.check_zero(doc, required=name in (regname, "ASSESSMENT.json", endname))
+        nested_scope = name == "ASSESSMENT.json" and profile.get("credit_in_scope")
+        prior.check_zero(doc, required=name in (regname, "ASSESSMENT.json", endname) and not nested_scope)
+        if nested_scope:
+            prior.check_zero(doc["scope"], required=True)
         core.require(doc.get("origin", "M5") == "M5", f"Different origin in {name}")
     for field, locations in profile["bind"].items():
         for location in locations:
@@ -228,15 +266,24 @@ def verify(authority, data, refs, entry, row, details):
         )
     if "named_input_pins" in profile:
         declared = value(profile["named_input_pins"])
-        core.require(
-            [(item["file"], item["sha256"]) for item in declared] == list(inputs.items()),
-            "Different ordered named research input pins",
-        )
+        pairs = [(item["file"], item["sha256"]) for item in declared]
+        expected_pairs = list(inputs.items())
+        if profile.get("unordered_input_pins"):
+            pairs, expected_pairs = sorted(pairs), sorted(expected_pairs)
+        core.require(pairs == expected_pairs, "Different named research input pins")
+    if "control_pin_table" in profile:
+        declared = value(profile["control_pin_table"])
+        measured = {f"{control_dir}/{n}": {"bytes": len(data[n]), "sha256": refs[n]["sha256"]}
+                    for n in (regname, task, "INPUTS.sha256")}
+        checked_value(sorted(declared, key=lambda v: v["file"]),
+                      [{"file": key, **measured[key]} for key in sorted(measured)], "control pin table")
     verified_categories(
         value(profile["enum_values"]), axes,
         line_citations=profile.get("enum_line_citations", False),
         match_key=profile.get("enum_match_key", "valid"),
         value_member=profile.get("enum_value_member", False),
+        path_keys=profile.get("enum_path_keys", False),
+        category_valid=profile.get("enum_category_valid", False),
     )
     final_name = authority["independent_final"]
     final = data[final_name].decode()
@@ -260,11 +307,15 @@ def verify(authority, data, refs, entry, row, details):
         and "turn.completed" in final,
         "Different independent source and terminal review",
     )
+    if "independent_axis_order" in profile:
+        marker = profile["independent_axis_order"]
+        vector = "; ".join(axes[k] for k in ("claim", "literature", "relation", "subject_node", "object_node", "source_fidelity"))
+        core.require(marker + vector in final, "Different independent ordered categories")
     for tag, category in axes.items():
-        core.require(
-            re.search(rf"\b{tag}(?:\s+|[ \t]*\|[ \t]*){category}\b", final),
-            f"Independent {tag} differs",
-        )
+        if "independent_axis_order" not in profile:
+            core.require(
+                re.search(rf"\b{tag}(?:\s+|[ \t]*\|[ \t]*){category}\b", final), f"Independent {tag} differs",
+            )
         item = row["axes"][tag]
         core.require(
             any(item.get(k) for k in ("locators", "evidence_locators", "source_locators", "evidence", "sources"))
@@ -280,11 +331,14 @@ def verify(authority, data, refs, entry, row, details):
         caller_name,
         prospective,
         *authority.get("supplements", []),
+        *authority.get("later_corrections", []),
+        *extra_inputs,
     }
     outputs = {
         name: {"bytes": len(data[name]), "sha256": refs[name]["sha256"]} for name in output_names
     }
-    receipt_rows(outputs, final, digest_only=profile.get("independent_digest_table", False))
+    receipt_rows(outputs, final, digest_only=profile.get("independent_digest_table", False),
+                 digest_first=profile.get("independent_digest_first", False))
     for location, omit in profile["saved_tables"].items():
         table = value(location)
         if isinstance(table, list):
@@ -299,7 +353,10 @@ def verify(authority, data, refs, entry, row, details):
         )
     if caller_name != final_name:
         bound = refs[final_name]["sha256"] in caller
-        if "shared_native_identity" in authority:
+        if authority.get("indexed_caller"):
+            bound = indexed_exit(caller, number, authority["completed"], final_name,
+                                 refs[final_name]["sha256"], authority["observed_exit"])
+        elif "shared_native_identity" in authority:
             bound = same_native_terminal(
                 final, caller, authority["shared_native_identity"], authority["completed"]
             )
@@ -326,6 +383,10 @@ def verify(authority, data, refs, entry, row, details):
     )
     for name in authority.get("supplements", []):
         core.require(refs[name]["sha256"] in final, "Unbound supplemental process record")
+    for name in authority.get("later_corrections", []):
+        correction = data[name].decode()
+        core.require(final_name in correction and refs[final_name]["sha256"] in correction,
+                     "Later correction refers to a different final")
     details["independent_disposition"] = {
         "independent_final": refs[final_name],
         "prospective_review": refs[prospective],
@@ -346,6 +407,8 @@ def verify(authority, data, refs, entry, row, details):
     }
     for name, pointer in profile.get("additional_scope", {}).items():
         details["independent_disposition"][name] = value(pointer)
+    if authority.get("later_corrections"):
+        details["independent_disposition"]["later_corrections"] = [refs[n] for n in authority["later_corrections"]]
     if "qualification_text" in profile:
         qualifier = profile["qualification_text"]
         core.require(qualifier and final.count(qualifier) == 1, "Missing independent scope qualification")
