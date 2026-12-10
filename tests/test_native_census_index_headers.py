@@ -21,6 +21,11 @@ def test_closed_headings_exclude_case_rows_and_narrative():
     ]
 
 
+def test_partially_recognized_headings_return_only_fixed_terms_in_dictionary_order():
+    data = "| SHA-256 of enrolled original assessment | unrelated secret |\n| --- | --- |\n"
+    assert scan(data) == ["table=1 columns=2 fields=terms:original+assessment+sha256,other", "tables=1"]
+
+
 @pytest.mark.parametrize("document", [
     "````markdown\n" + TABLE + "```\n" + TABLE + "````\n",
     "~~~\n" + TABLE + "~~~\n",
