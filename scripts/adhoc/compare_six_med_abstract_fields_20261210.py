@@ -64,6 +64,7 @@ def abstract_shape(item, field):
             state = "MARKUP_OR_WHITESPACE"
         elif words(rendered) in {
             "abstract",
+            "summary",
             "noabstractavailable",
             "noabstract",
             "notavailable",

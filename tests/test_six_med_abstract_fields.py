@@ -17,6 +17,8 @@ import compare_six_med_abstract_fields_20261210 as fields  # noqa: E402
         ({"a": ""}, "EMPTY"),
         ({"a": " <p>&nbsp;</p>  "}, "MARKUP_OR_WHITESPACE"),
         ({"a": "<p>No abstract available.</p>"}, "PLACEHOLDER"),
+        ({"a": "<jats:title>Summary</jats:title>"}, "PLACEHOLDER"),
+        ({"a": "<jats:title>Summary</jats:title><jats:p>A sentence.</jats:p>"}, "TEXT"),
         ({"a": "<jats:p>A sentence.</jats:p>"}, "TEXT"),
     ],
 )
