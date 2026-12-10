@@ -101,3 +101,65 @@ def test_scope_inputs_have_distinct_registered_roles(deposit, change):
     else:
         with pytest.raises(ValueError):
             deposit.verify_addenda(None, proof, final, n, read)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "none",
+        "outside by author",
+        "outside by readback",
+        "read failure",
+        "readback failure",
+        "acquisition",
+        "new quote",
+        "reader quote",
+        "owner allowance",
+        "registration allowance",
+        "Boolean counter",
+        "unlisted file",
+        "unmatched member",
+        "duplicate readback",
+    ],
+)
+def test_reported_access_and_quotes_support_boundary_pass(deposit, change):
+    row = {"new_literal_quotations": 0}
+    registration = {"quote_allowance": 0, "allowed_research_files": 2}
+    owner = {"new_literal_quotation_allowance": 0, "research_inputs": ["one", "two"]}
+    inputs = {
+        "attempted_access_outside_allowlist": [],
+        "input_read_failures": [],
+        "verified_against_manifest": ["two", "one"],
+    }
+    evidence = {
+        "new_literal_quotations": 0,
+        "source_acquisitions": 0,
+        "outside_allowlist_access_attempts": [],
+        "input_read_failures": [],
+        "verified_scope": {"manifest_members": 2},
+        "opened_inputs": {"one": {"manifest_match": True}, "two": {"manifest_match": True}},
+    }
+    modifications = {
+        "outside by author": (evidence, "outside_allowlist_access_attempts", ["x"]),
+        "outside by readback": (inputs, "attempted_access_outside_allowlist", ["x"]),
+        "read failure": (evidence, "input_read_failures", ["one"]),
+        "readback failure": (inputs, "input_read_failures", ["one"]),
+        "acquisition": (evidence, "source_acquisitions", 1),
+        "new quote": (row, "new_literal_quotations", 1),
+        "reader quote": (evidence, "new_literal_quotations", 1),
+        "owner allowance": (owner, "new_literal_quotation_allowance", 1),
+        "registration allowance": (registration, "quote_allowance", 1),
+        "Boolean counter": (evidence, "source_acquisitions", False),
+        "unlisted file": (owner, "research_inputs", ["one", "unrelated"]),
+        "unmatched member": (evidence["opened_inputs"]["one"], "manifest_match", False),
+        "duplicate readback": (inputs, "verified_against_manifest", ["two", "two"]),
+    }
+    if change == "none":
+        deposit.verify_input_scope(row, {"input_readback": inputs}, registration, owner, evidence)
+    else:
+        doc, key, value = modifications[change]
+        doc[key] = value
+        with pytest.raises(ValueError):
+            deposit.verify_input_scope(
+                row, {"input_readback": inputs}, registration, owner, evidence
+            )

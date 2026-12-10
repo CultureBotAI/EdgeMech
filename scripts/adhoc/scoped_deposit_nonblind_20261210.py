@@ -91,6 +91,7 @@ def verify(root, entry, row, read):
     )
     for doc in (row, writer, registration, owner, end):
         check_credit(doc)
+    verify_input_scope(row, writer, registration, owner, evidence)
     core.require(
         writer["saved_substantive_artifacts_sha256"] == {k: pins[k] for k in OUTPUTS[:4]}
         and end["artifact_sha256"] == {k: pins[k] for k in OUTPUTS[:5]}
@@ -116,6 +117,42 @@ def verify(root, entry, row, read):
     )
     verify_addenda(root, proof, final, n, read)
     return identity["row_sha256"], checked_categories(row, writer, final)
+
+
+def verify_input_scope(row, writer, registration, owner, evidence):
+    """Require the two native accounts of input access to support the limited boundary pass."""
+    inputs = writer["input_readback"]
+    counts = (
+        owner["new_literal_quotation_allowance"],
+        registration["quote_allowance"],
+        row["new_literal_quotations"],
+        evidence["new_literal_quotations"],
+        evidence["source_acquisitions"],
+    )
+    core.require(
+        all(type(value) is int and value == 0 for value in counts)
+        and evidence["outside_allowlist_access_attempts"] == []
+        and evidence["input_read_failures"] == []
+        and inputs["attempted_access_outside_allowlist"] == []
+        and inputs["input_read_failures"] == [],
+        "Reported access, acquisition or quotation differs from the independent pass scope",
+    )
+    allowed = owner["research_inputs"]
+    opened = evidence["opened_inputs"]
+    verified = inputs["verified_against_manifest"]
+    count = registration["allowed_research_files"]
+    core.require(
+        type(count) is int
+        and count > 0
+        and evidence["verified_scope"]["manifest_members"] == count
+        and isinstance(allowed, list)
+        and isinstance(verified, list)
+        and isinstance(opened, dict)
+        and count == len(allowed) == len(verified) == len(opened)
+        and set(allowed) == set(verified) == set(opened)
+        and all(member["manifest_match"] is True for member in opened.values()),
+        "Authorized, opened and readback-verified input rosters differ",
+    )
 
 
 def checked_categories(row, writer, final):
