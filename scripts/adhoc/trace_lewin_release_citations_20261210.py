@@ -20,6 +20,7 @@ DOI_NODE = "doi:" + DOI
 PMID_NODE = "PMID:" + PMID
 STRAIN = "kgmicrobe.strain:bacdive_5499"
 PILOT = 6916420
+PILOT_SHA = "a9b45b9bdbd093f26235639b7ae120de09b969b875f4e22e9ec835ade234ff1e"
 INDEX = "a72decd6019160f681c6f79474ea0f815b3ab950b49fcc50ee55edf8ae2874de"
 SOURCES = {
     "bacdive": "94ad93a5f610338a9eaf6df4cfd5114779e54d9b9a82197fd9b029c94f3e0591",
@@ -120,13 +121,18 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
-    result = trace(args.data, args.root, args.verified_pilot is not None)
+    saved = None
     if args.verified_pilot is not None:
+        pilot_bytes = checked(args.verified_pilot, PILOT_SHA)
+        scope.private_readback(args.verified_pilot, pilot_bytes)
+        saved = json.loads(pilot_bytes)
+    result = trace(args.data, args.root, saved is not None)
+    if saved is not None:
         pilot = {**result, "rows": [r for r in result["rows"] if r["ordinal"] == PILOT]}
-        scope.require(pilot == json.loads(args.verified_pilot.read_bytes()), "Pilot differs from expanded result")
+        scope.require(pilot == saved, "Pilot differs from expanded result")
     raw = (json.dumps(result, sort_keys=True, indent=2) + "\n").encode()
     save_once(args.out, raw)
-    scope.require(raw == args.out.read_bytes(), "Persisted result differs")
+    scope.private_readback(args.out, raw)
 
 
 if __name__ == "__main__":
