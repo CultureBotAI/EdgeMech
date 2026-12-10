@@ -1,0 +1,102 @@
+{
+  "counts": {
+    "CHEBI:15443": {
+      "eligible": {
+        "cross_target": 0,
+        "incident": 14634,
+        "object": 14634,
+        "self_loop": 0,
+        "subject": 0
+      },
+      "excluded": {
+        "cross_target": 0,
+        "incident": 6,
+        "object": 1,
+        "self_loop": 0,
+        "subject": 5
+      },
+      "physical": {
+        "cross_target": 0,
+        "incident": 14640,
+        "object": 14635,
+        "self_loop": 0,
+        "subject": 5
+      }
+    },
+    "CHEBI:28017": {
+      "eligible": {
+        "cross_target": 0,
+        "incident": 74966,
+        "object": 74966,
+        "self_loop": 0,
+        "subject": 0
+      },
+      "excluded": {
+        "cross_target": 0,
+        "incident": 23,
+        "object": 5,
+        "self_loop": 0,
+        "subject": 18
+      },
+      "physical": {
+        "cross_target": 0,
+        "incident": 74989,
+        "object": 74971,
+        "self_loop": 0,
+        "subject": 18
+      }
+    },
+    "CHEBI:28087": {
+      "eligible": {
+        "cross_target": 0,
+        "incident": 27897,
+        "object": 27897,
+        "self_loop": 0,
+        "subject": 0
+      },
+      "excluded": {
+        "cross_target": 0,
+        "incident": 13,
+        "object": 4,
+        "self_loop": 0,
+        "subject": 9
+      },
+      "physical": {
+        "cross_target": 0,
+        "incident": 27910,
+        "object": 27901,
+        "self_loop": 0,
+        "subject": 9
+      }
+    },
+    "union": {
+      "eligible": {
+        "cross_target": 0,
+        "incident": 117497,
+        "object": 117497,
+        "self_loop": 0,
+        "subject": 0
+      },
+      "excluded": {
+        "cross_target": 0,
+        "incident": 42,
+        "object": 10,
+        "self_loop": 0,
+        "subject": 32
+      },
+      "physical": {
+        "cross_target": 0,
+        "incident": 117539,
+        "object": 117507,
+        "self_loop": 0,
+        "subject": 32
+      }
+    }
+  },
+  "edge_rows": 17637435,
+  "edge_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "formal_credit": 0,
+  "ontology_keys": 40,
+  "ontology_sha256": "c5fc7f5fd88f85b4fe70fb87c690884125b348b72d084cdb1a5b398fa031ebc0",
+  "phase": "three"
+}

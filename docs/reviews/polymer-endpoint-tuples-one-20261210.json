@@ -1,0 +1,56 @@
+{
+  "counts": {
+    "CHEBI:15443": {
+      "eligible": {
+        "cross_target": 0,
+        "incident": 14634,
+        "object": 14634,
+        "self_loop": 0,
+        "subject": 0
+      },
+      "excluded": {
+        "cross_target": 0,
+        "incident": 6,
+        "object": 1,
+        "self_loop": 0,
+        "subject": 5
+      },
+      "physical": {
+        "cross_target": 0,
+        "incident": 14640,
+        "object": 14635,
+        "self_loop": 0,
+        "subject": 5
+      }
+    },
+    "union": {
+      "eligible": {
+        "cross_target": 0,
+        "incident": 14634,
+        "object": 14634,
+        "self_loop": 0,
+        "subject": 0
+      },
+      "excluded": {
+        "cross_target": 0,
+        "incident": 6,
+        "object": 1,
+        "self_loop": 0,
+        "subject": 5
+      },
+      "physical": {
+        "cross_target": 0,
+        "incident": 14640,
+        "object": 14635,
+        "self_loop": 0,
+        "subject": 5
+      }
+    }
+  },
+  "edge_rows": 17637435,
+  "edge_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "formal_credit": 0,
+  "ontology_keys": 6,
+  "ontology_sha256": "c5fc7f5fd88f85b4fe70fb87c690884125b348b72d084cdb1a5b398fa031ebc0",
+  "phase": "one"
+}
