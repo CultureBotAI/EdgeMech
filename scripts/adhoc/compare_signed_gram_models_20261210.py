@@ -167,6 +167,10 @@ def read_release(kg, manifest, chosen, full):
             edges.append({"ordinal": ordinal, "row_sha256": row_sha, "occurrence_id": urn, "subject": subject,
                           "predicate": pred.decode(), "object": target, "relation": rel.decode(), "signed": in_cohort})
     require({e["ordinal"] for e in edges} >= set(chosen), "Missing selected comparison occurrence")
+    return edges, endpoint_rows(directory, members, edges)
+
+
+def endpoint_rows(directory, members, edges):
     wanted = {e[side].encode() for e in edges for side in ("subject", "object")}
     nodes = defaultdict(list)
     name = "merged-kg_nodes.tsv"
@@ -176,13 +180,17 @@ def read_release(kg, manifest, chosen, full):
             category, label, _ = rest.decode().split("\t", 2)
             nodes[key.decode()].append({"node_ordinal": n, "row_sha256": sha(raw), "name": label,
                                         "categories": category.split("|") if category else []})
-    return edges, nodes
+    return nodes
+
+
+def biolink_types(model):
+    classes = model["classes"]
+    return {"biolink:" + "".join(word.capitalize() for word in term.split()): lineage(classes, term)
+            for term in classes}
 
 
 def report(edges, nodes, chosen, model, house, terms, pins):
-    classes = model["classes"]
-    types = {"biolink:" + "".join(word.capitalize() for word in term.split()): lineage(classes, term)
-             for term in classes}
+    types = biolink_types(model)
     slot = model["slots"]["has phenotype"]
     assessments, outcomes, counts, subjects = {}, {}, Counter(), set()
     for e in edges:
