@@ -16,7 +16,7 @@ from urllib.error import URLError
 from bacdive_exception_article_inventory_20261210 import PINS, encoded, title_key
 from bacdive_private_report_20261210 import publish
 from check_bacdive_deleted_doi_index_20261210 import FIRST as EARLIER_DOI
-from check_bacdive_deleted_doi_index_20261210 import lookup
+from check_bacdive_deleted_doi_index_20261210 import LiveIndexResponseError, lookup
 from field_med_abstract_access_20261210 import read_json
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
@@ -84,9 +84,10 @@ def measure(case, cache, online, capture_times=False):
     else:
         try:
             observation = lookup(doi, cache, online)
-        except (URLError, TimeoutError) as exc:
+        except (URLError, TimeoutError, LiveIndexResponseError) as exc:
             require(online, "Offline replay cannot create a network failure receipt")
-            error = {"work": doi, "error_type": type(exc).__name__}
+            details = exc.details if isinstance(exc, LiveIndexResponseError) else {"error_type": type(exc).__name__}
+            error = {"work": doi, **details}
             publish(failure, encoded(error))
         else:
             return {**case, "state": classify(observation, case["registry_titles"]),
