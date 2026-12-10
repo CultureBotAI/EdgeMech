@@ -1,7 +1,7 @@
 """Check keyword ownership, missing morphology, and physical row identity for the #763 audit."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -74,3 +74,17 @@ def test_physical_match_requires_signed_source_predicate_and_subject(tmp_path):
     assert audit.physical(path, audit.digest(data), selected, True)[2] == matches[:1]
     with pytest.raises(ValueError, match="Wrong physical release"):
         audit.physical(path, audit.digest(data), {1: {"bacdive_id": 7}}, True)
+
+
+def test_private_pilot_rejects_public_permissions_and_symlinks(tmp_path):
+    original = tmp_path / "pilot"
+    original.write_bytes(b"sealed")
+    original.chmod(0o644)
+    with pytest.raises(ValueError, match="Expected private file"):
+        audit.private_bytes(original)
+    original.chmod(0o600)
+    assert audit.private_bytes(original) == b"sealed"
+    linked = tmp_path / "other"
+    linked.symlink_to(original)
+    with pytest.raises(OSError):
+        audit.private_bytes(linked)
