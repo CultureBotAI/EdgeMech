@@ -8,7 +8,6 @@ import argparse
 import hashlib
 import json
 import os
-import runpy
 import shutil
 import stat
 import sys
@@ -97,8 +96,18 @@ def setup_sources(code, kg_data, revision):
             "Historical raw guard mismatch",
         )
     fixture = code / "tests/test_bacdive_run_references.py"
-    previous.checked(fixture, FIXTURE if revision == previous.KG_REV else CURRENT_FIXTURE)
-    return fixture
+    return authenticated_fixture(fixture, FIXTURE if revision == previous.KG_REV else CURRENT_FIXTURE)
+
+
+def authenticated_fixture(path, expected):
+    """Compile the bytes authenticated by this read. Retain the real resource base."""
+    return compile(previous.checked(path, expected), str(path), "exec")
+
+
+def fixture_runner(driver):
+    namespace = {"__name__": "bacdive_replay_fixture", "__file__": driver.co_filename}
+    exec(driver, namespace)
+    return namespace["_run_fixture"]
 
 
 def select_kit(doc, phase):
@@ -158,7 +167,7 @@ def native(args):
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(BacDiveTransform, "run", run_with_registered_well)
-        runpy.run_path(str(fixture))["_run_fixture"](args.out, mp, [record])
+        fixture_runner(fixture)(args.out, mp, [record])
 
     base = args.out / "transformed/bacdive"
     graph = {}

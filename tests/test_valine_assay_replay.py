@@ -52,3 +52,20 @@ def test_private_receipt_refuses_identical_public_material(tmp_path):
     path.chmod(0o644)
     with pytest.raises(ValueError, match="0600"):
         compare.read_private(path, b"same")
+
+
+def test_later_fixture_replacement_does_not_change_code_or_resource_base(tmp_path):
+    import replay_valine_well_20261210 as replay
+
+    path = tmp_path / "driver.py"
+    original = b"def _run_fixture():\n    return ('original', __file__)\n"
+    path.write_bytes(original)
+    driver = replay.authenticated_fixture(path, replay.previous.digest(original))
+    other = tmp_path / "other.py"
+    other.write_text("raise RuntimeError('unexpected replacement executed')")
+    other.replace(path)
+    run = replay.fixture_runner(driver)
+    assert run() == ("original", str(path))
+    assert run.__code__.co_filename == str(path)
+    with pytest.raises(ValueError, match="Wrong bytes"):
+        replay.authenticated_fixture(path, replay.previous.digest(original))
