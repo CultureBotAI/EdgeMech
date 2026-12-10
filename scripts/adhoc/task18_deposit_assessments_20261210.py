@@ -260,6 +260,7 @@ def summarize(root, prior_versioned, combined, added):
 
 def manifest(root, previous, ordinals):
     """Create a public append manifest from the case hashes and original IDs only."""
+    previous_bytes = previous.read_bytes()
     entries = []
     for n in ordinals:
         ref = {"path": f"{DIRECTORY}/case-{n}.source.sha256", "sha256": BUNDLES[n]}
@@ -281,8 +282,8 @@ def manifest(root, previous, ordinals):
         )
     return {
         "format": "edgemech-nonblind-append-manifest/v1",
-        "anchor_sha256": json.loads(previous.read_bytes())["anchor_sha256"],
-        "previous": {"path": previous.name, "sha256": core.sha(previous.read_bytes())},
+        "anchor_sha256": json.loads(previous_bytes)["anchor_sha256"],
+        "previous": {"path": previous.name, "sha256": core.sha(previous_bytes)},
         "entries": entries,
     }
 

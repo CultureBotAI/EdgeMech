@@ -90,3 +90,20 @@ def test_requires_new_ordinal_and_id_outside_all_prior_inventories(tmp_path, mon
     ]:
         with pytest.raises(ValueError, match="overlaps"):
             calc(n, oid)
+
+
+def test_anchor_and_digest_come_from_one_predecessor_snapshot(tmp_path, monkeypatch):
+    previous = tmp_path / "prior.json"
+    original = json.dumps({"anchor_sha256": "first"}).encode()
+    previous.write_bytes(original)
+    read = Path.read_bytes
+
+    def replace_after_read(path):
+        payload = read(path)
+        path.write_bytes(b'{"anchor_sha256": "replacement"}')
+        return payload
+
+    monkeypatch.setattr(Path, "read_bytes", replace_after_read)
+    result = deposit.manifest(tmp_path, previous, [])
+    assert result["anchor_sha256"] == "first"
+    assert result["previous"] == {"path": previous.name, "sha256": deposit.core.sha(original)}
