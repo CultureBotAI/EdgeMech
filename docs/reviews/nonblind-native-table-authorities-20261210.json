@@ -1,5 +1,306 @@
 {
   "cases": {
+    "6780499": {
+      "directory": "m5-native-task32-roster-20261210",
+      "required_predecessor": "11f3afe1a452eedde33e48e9b0eeeb5e0c4b60994a62d4b122b4a813c2b8407d",
+      "bundle": "60bab1e71bf8eb04f182a62f9a7196799191d4c0adf7ed5c8abc5765ac1862bb",
+      "attempt": "02",
+      "independent_final": "INDEPENDENT-6780499-FINAL-32-02.md",
+      "prospective": "INDEPENDENT-6780499-ACTUAL-STARTUP-32-02.md",
+      "caller_record": "INDEPENDENT-6780499-OUTER-EXIT-ADDENDUM-32-01.md",
+      "caller": 8557,
+      "exit_tool": "621fe3",
+      "completed": "05:59:12.653Z",
+      "observed_exit": "caller8557 returned exit0 in tool621fe3 during the measured observation window 2026-12-10T06:04:46Z–06:04:49Z",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/released_fields/edge",
+        "prospective_scope": "PASS for actual native identity, executed task/control binding, eighteen input hashes and measured acceptance before scientific inspection.",
+        "release_member": "released-original.tsv",
+        "provenance_file": "SOURCE-PINS.json",
+        "enum_member": "CATEGORIES-AND-DETAILS.txt",
+        "enum_values": "READBACK.json#/values_reopened_and_verified_against_axis_enum",
+        "independent_simple_bullets": true,
+        "independent_axis_order": "in claim/literature/relation/subject/object/fidelity order are ",
+        "axis_vector_separator": " / ",
+        "scope_statement": "PASS at own-case source/evidence consistency, six-axis saved-artifact and genuine native/CLI terminal scope.",
+        "qualification_text": "Initial recursive filename traversal is retained as a process limitation; it returned only two own control paths, with no unrelated filename or payload exposure established.",
+        "bind": {
+          "control_hashes": [
+            "SOURCE-PINS.json#/verified_controls_from_case"
+          ],
+          "task_sha": [
+            "ACCEPTANCE.json#/task_sha256"
+          ],
+          "manifest_sha": [
+            "ACCEPTANCE.json#/input_manifest_sha256"
+          ],
+          "registration_sha": [
+            "ACCEPTANCE.json#/registration_sha256",
+            "ASSESSMENT.json#/registration_sha256",
+            "COMPLETION.json#/registration_sha256"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/original_release_row_sha256",
+            "ACCEPTANCE.json#/original_release_row_sha256"
+          ],
+          "readback_sha": [
+            "COMPLETION.json#/readback_sha256"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/inputs_verified",
+            "READBACK.json#/registered_inputs/regular_files",
+            "READBACK.json#/registered_inputs/manifest_checks_passed"
+          ],
+          "inputs": [
+            "SOURCE-PINS.json#/verified_inputs"
+          ],
+          "case_count": [
+            "COMPLETION.json#/assessed_originals"
+          ],
+          "no_new": [
+            "COMPLETION.json#/assessed_comparators",
+            "COMPLETION.json#/new_literal_quotations",
+            "ASSESSMENT.json#/new_literal_quotations",
+            "READBACK.json#/new_literal_quotations"
+          ]
+        },
+        "literal": {
+          "ACCEPTANCE.json#/accepted_at_utc": "2026-12-10T05:54:16Z",
+          "READBACK.json#/accepted_at_utc": "2026-12-10T05:54:16Z",
+          "COMPLETION.json#/accepted_at_utc": "2026-12-10T05:54:16Z",
+          "COMPLETION.json#/completed_at_utc": "2026-12-10T05:58:57Z",
+          "COMPLETION.json#/status": "Single-occurrence assessment complete",
+          "REGISTRATION-6780499-02.json#/comparator_only_ordinal": 6780498,
+          "ASSESSMENT.json#/comparator_context/ordinal": 6780498,
+          "READBACK.json#/checks/acceptance_reopened_before_scientific_inspection": true,
+          "READBACK.json#/checks/each_axis_has_reason_required_details_locators_and_uncertainty": true,
+          "READBACK.json#/checks/edge_30_keys_and_values_byte_match_header_and_original": true,
+          "READBACK.json#/checks/eight_dois_and_their_available_same_item_pmids_and_reference_ids_checked_at_recorded_lines": true,
+          "READBACK.json#/checks/object_13_keys_and_values_byte_match_header_and_object": true,
+          "READBACK.json#/checks/pins_file_digest_list_byte_matches_input_manifest": true,
+          "READBACK.json#/checks/relation_has_separate_strict_mapping_domain_range_project_convention_and_primary_basis": true,
+          "READBACK.json#/checks/report_reopened": true,
+          "READBACK.json#/checks/subject_13_keys_and_values_byte_match_header_and_subject": true,
+          "READBACK.json#/checks/target_and_input_pins_agree_with_registration": true
+        },
+        "saved_tables": {
+          "READBACK.json#/reopened_artifacts": [
+            "COMPLETION.json",
+            "READBACK.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "additional_scope": {
+          "measured_source_access": "SOURCE-PINS.json#/personally_inspected",
+          "paper_access": "READBACK.json#/inspected_extent"
+        },
+        "measured_endpoints": {
+          "subject": "ASSESSMENT.json#/released_fields/subject",
+          "object": "ASSESSMENT.json#/released_fields/object"
+        }
+      }
+    },
+    "6782628": {
+      "directory": "m5-native-task32-roster-20261210",
+      "required_predecessor": "11f3afe1a452eedde33e48e9b0eeeb5e0c4b60994a62d4b122b4a813c2b8407d",
+      "bundle": "ecc51594b5111035f21bb36d3336321a457b6add2fd4f08471da1c4013260fa4",
+      "attempt": "03",
+      "independent_final": "INDEPENDENT-6782628-FINAL-32-03.md",
+      "prospective": "INDEPENDENT-6782628-ACTUAL-STARTUP-32-03.md",
+      "caller_record": "INDEPENDENT-6782628-OUTER-EXIT-ADDENDUM-32-01.md",
+      "caller": 27060,
+      "exit_tool": "223b10",
+      "completed": "06:03:47.610Z",
+      "observed_exit": "caller27060 returned exit0 in tool223b10",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/released_edge",
+        "prospective_scope": "PASS at this startup scope.",
+        "release_member": "released-original.tsv",
+        "provenance_file": "SOURCE-PINS.json",
+        "enum_member": "CATEGORIES-AND-DETAILS.txt",
+        "enum_values": "READBACK.json#/categories_read_from_saved_assessment",
+        "independent_simple_bullets": true,
+        "independent_axis_order": "in claim/literature/relation/subject/object/fidelity order are ",
+        "axis_vector_separator": " / ",
+        "scope_statement": "PASS for actual own-case input access, measured acceptance, source/evidence consistency, six-axis saved artifacts and genuine native/CLI terminal equality.",
+        "qualification_text": "Initial path errors and the corrected draft source-pin error remain in the history.",
+        "bind": {
+          "control_hashes": [
+            "SOURCE-PINS.json#/controls_verified"
+          ],
+          "task_sha": [
+            "ACCEPTANCE.json#/task_sha256"
+          ],
+          "manifest_sha": [
+            "ACCEPTANCE.json#/input_manifest_sha256"
+          ],
+          "registration_sha": [
+            "ACCEPTANCE.json#/registration_sha256"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/original_release_row_sha256",
+            "ACCEPTANCE.json#/original_release_row_sha256",
+            "COMPLETION.json#/original_release_row_sha256"
+          ],
+          "readback_sha": [
+            "COMPLETION.json#/readback_sha256"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/verified_regular_inputs"
+          ],
+          "target_list": [
+            "COMPLETION.json#/assessed_originals"
+          ],
+          "no_new": [
+            "SOURCE-PINS.json#/new_literal_quotations",
+            "SOURCE-PINS.json#/paper_access/personally_inspected_pages"
+          ]
+        },
+        "literal": {
+          "ACCEPTANCE.json#/accepted_at_utc": "2026-12-10T05:57:35Z",
+          "READBACK.json#/accepted_at_utc": "2026-12-10T05:57:35Z",
+          "COMPLETION.json#/accepted_at_utc": "2026-12-10T05:57:35Z",
+          "COMPLETION.json#/completed_at_utc": "2026-12-10T06:03:20Z",
+          "COMPLETION.json#/status": "private assessment complete",
+          "REGISTRATION-6782628-03.json#/comparator_only_ordinal": 6782629,
+          "ASSESSMENT.json#/comparison/ordinal": 6782629,
+          "COMPLETION.json#/comparator_only": [
+            6782629
+          ],
+          "COMPLETION.json#/elapsed_seconds": 345
+        },
+        "saved_tables": {},
+        "additional_scope": {
+          "measured_source_access": "SOURCE-PINS.json#/personal_access",
+          "paper_access": "SOURCE-PINS.json#/paper_access"
+        },
+        "named_input_pins": "SOURCE-PINS.json#/inputs",
+        "endpoint_cell_counts": "ASSESSMENT.json#/released_endpoints",
+        "saved_scalar_tables": {
+          "READBACK.json#/reopened_output_sha256": {
+            "omitted": [
+              "COMPLETION.json",
+              "READBACK.json",
+              "NATIVE-FINAL.md"
+            ],
+            "field": "sha256"
+          }
+        }
+      },
+      "supplements": [
+        "INDEPENDENT-6782628-STARTUP-CLOCK-CORRECTION-32-03A.md"
+      ],
+      "outer_window_correction": {
+        "document": "INDEPENDENT-TASK32-THIRD-OUTER-CLOCK-CORRECTION-01A.md",
+        "index": "INDEPENDENT-TASK32-THREE-ACTUAL-FINALS-INDEX-01.md",
+        "window": [
+          "2026-12-10T06:04:46Z",
+          "2026-12-10T06:05:58Z"
+        ]
+      }
+    },
+    "6715226": {
+      "directory": "m5-native-task32-roster-20261210",
+      "required_predecessor": "3590d6d1c95c004b3705c096c97e1d55970585468426e21d354e7a35db6f1765",
+      "bundle": "b2ca5a4a0c5d3e41bd063cb7c71f2856be2ce6e3636f56ad32877aa8ac7dc562",
+      "attempt": "02",
+      "independent_final": "INDEPENDENT-6715226-FINAL-32-02.md",
+      "prospective": "INDEPENDENT-6715226-ACTUAL-STARTUP-32-02.md",
+      "caller_record": "INDEPENDENT-6715226-OUTER-EXIT-ADDENDUM-32-01.md",
+      "caller": 98691,
+      "exit_tool": "5eb73f",
+      "completed": "05:59:13.661Z",
+      "observed_exit": "caller98691 returned exit0 in tool5eb73f during the measured observation window 2026-12-10T06:04:46Z–06:04:49Z",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/released_edge",
+        "measured_endpoints": {
+          "subject": "ASSESSMENT.json#/released_subject",
+          "object": "ASSESSMENT.json#/released_object"
+        },
+        "prospective_scope": "PASS for actual identity/model/task binding, input hash verification and measured acceptance chronology.",
+        "release_member": "released-original.tsv",
+        "provenance_file": "EVIDENCE-PINS.json",
+        "enum_member": "CATEGORIES-AND-DETAILS.txt",
+        "enum_values": "READBACK.json#/verified_axes",
+        "independent_simple_bullets": true,
+        "independent_axis_order": "in claim/literature/relation/subject/object/fidelity order, are ",
+        "axis_vector_separator": " / ",
+        "scope_statement": "PASS for saved own-case source/evidence consistency, six-axis artifact completeness and genuine native/CLI terminal equality.",
+        "qualification_text": "Strict input-isolation/process scope remains HOLD for the initial unrelated filename exposure recorded below.",
+        "bind": {
+          "inputs": [
+            "EVIDENCE-PINS.json#/reviewer_input_sha256"
+          ],
+          "control_hashes": [
+            "EVIDENCE-PINS.json#/controls"
+          ],
+          "task_sha": [
+            "ACCEPTANCE.json#/task_sha256"
+          ],
+          "manifest_sha": [
+            "ACCEPTANCE.json#/input_manifest_sha256"
+          ],
+          "registration_sha": [
+            "ACCEPTANCE.json#/registration_sha256"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/original_release_row_sha256"
+          ],
+          "case_count": [
+            "COMPLETION.json#/assessed_originals"
+          ],
+          "axis_count": [
+            "COMPLETION.json#/verified_axes"
+          ],
+          "readback_sha": [
+            "COMPLETION.json#/readback_sha256"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/verified_regular_inputs",
+            "COMPLETION.json#/verified_regular_inputs"
+          ],
+          "no_new": [
+            "COMPLETION.json#/new_literal_quotations",
+            "ASSESSMENT.json#/new_literal_quotations",
+            "READBACK.json#/new_literal_quotations",
+            "EVIDENCE-PINS.json#/new_literal_quotations"
+          ]
+        },
+        "literal": {
+          "ACCEPTANCE.json#/accepted_utc": "2026-12-10T05:53:29Z",
+          "READBACK.json#/accepted_utc_reopened": "2026-12-10T05:53:29Z",
+          "COMPLETION.json#/accepted_utc": "2026-12-10T05:53:29Z",
+          "COMPLETION.json#/completed_utc": "2026-12-10T05:58:53Z",
+          "COMPLETION.json#/status": "assessment completed and read back",
+          "REGISTRATION-6715226-02.json#/comparator_only_ordinal": 6715225,
+          "ASSESSMENT.json#/comparator_only/ordinal": 6715225
+        },
+        "saved_tables": {},
+        "saved_scalar_tables": {
+          "READBACK.json#/reopened_output_sha256": {
+            "omitted": [
+              "READBACK.json",
+              "COMPLETION.json",
+              "NATIVE-FINAL.md"
+            ],
+            "field": "sha256"
+          },
+          "READBACK.json#/verified_sizes_bytes": {
+            "omitted": [
+              "READBACK.json",
+              "COMPLETION.json",
+              "NATIVE-FINAL.md"
+            ],
+            "field": "bytes"
+          }
+        },
+        "additional_scope": {
+          "assessor_source_extent": "EVIDENCE-PINS.json#/private_paper",
+          "native_evidence_extent": "READBACK.json#/checks/evidence_extent",
+          "native_scope_disclosure": "READBACK.json#/checks/scope"
+        }
+      }
+    },
     "180763": {
       "directory": "m5-native-task30-32-roster-20261210",
       "required_predecessor": "6d1017a582f7f75ff2025373fd01728c61385ac9789f1a823339b29abd74bfc2",
