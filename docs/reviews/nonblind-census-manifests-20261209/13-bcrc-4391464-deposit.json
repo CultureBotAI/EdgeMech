@@ -1,0 +1,25 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "12-nbrc-5986454-deposit.json",
+    "sha256": "91f1745f4fa2fe1a27b5aaf414f8bde2f12fa1e4a30397963e78982822de79cb"
+  },
+  "entries": [
+    {
+      "ordinal": 4391464,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:53491d457bbf2e92bf41c9c552040a19d0a8159d8259ed900eb34e9cbca6d302",
+      "role": "M1 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "drc1506-bcrc-4391464-deposit-20261209/ASSESSMENT-v2.json",
+        "sha256": "967d0dc090e1c07f44315e596f303e6d67cbd52adbb26e3c30ab0de00e8755d0"
+      },
+      "independent_readback": {
+        "path": "drc1506-bcrc-4391464-deposit-20261209/INDEPENDENT-PASS.json",
+        "sha256": "44a51ee658d2a4e48f9c77c338b763632348c13c3994ab3b055ae9bccd2390d4"
+      }
+    }
+  ]
+}
