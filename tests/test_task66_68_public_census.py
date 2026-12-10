@@ -68,3 +68,17 @@ def test_private_pilot_rejects_symlinks_and_permissive_or_changed_files(tmp_path
         census.read_pilot(link)
     with pytest.raises(ValueError, match="Saved pilot differs"):
         census.read_pilot(regular)
+
+
+def test_private_pilot_rechecks_its_access_after_reading(tmp_path, monkeypatch):
+    path = tmp_path / "pilot"
+    path.write_bytes(b"{}")
+    path.chmod(0o600)
+
+    def change_permissions_during_verification(data):
+        path.chmod(0o644)
+        return "b61c6b51d262e0d8c3c7e2c137204e7d8855bf62891414d8c52ecc21f0413697"
+
+    monkeypatch.setattr(census.core, "sha", change_permissions_during_verification)
+    with pytest.raises(ValueError, match="access changed"):
+        census.read_pilot(path)

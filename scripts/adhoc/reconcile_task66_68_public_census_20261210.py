@@ -125,7 +125,9 @@ def read_pilot(path):
         data = stream.read()
         core.require(core.sha(data) == "b61c6b51d262e0d8c3c7e2c137204e7d8855bf62891414d8c52ecc21f0413697",
                      "Saved pilot differs")
-        core.require(os.path.samestat(info, path.lstat()), "Pilot was replaced during readback")
+        final = path.lstat()
+        core.require(os.path.samestat(info, final) and final.st_mode == info.st_mode
+                     and final.st_uid == info.st_uid, "Pilot identity or access changed during readback")
     return json.loads(data)
 
 
