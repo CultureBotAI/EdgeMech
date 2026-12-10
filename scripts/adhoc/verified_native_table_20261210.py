@@ -17,6 +17,24 @@ def checked_value(observed, expected, label):
     core.require(type(observed) is type(expected) and observed == expected, f"Different {label}")
 
 
+def verify_authored_axis_evidence(tag, item, *, structured):
+    if structured:
+        locators = item.get("locators")
+        core.require(
+            isinstance(locators, list) and locators
+            and all(isinstance(loc, str) and loc.strip() for loc in locators)
+            and all(isinstance(item.get(k), str) and item[k].strip() for k in ("reason", "uncertainty")),
+            f"Missing authored locators, reason or uncertainty for {tag}",
+        )
+    else:
+        core.require(
+            any(item.get(k) for k in ("locators", "evidence_locators", "source_locators", "evidence", "sources"))
+            and any(item.get(k) for k in ("limits", "uncertainty", "uncertainties", "limitations"))
+            and any(item.get(k) for k in ("reasoning", "finding", "primary_basis", "reasons", "reason")),
+            f"Missing author scope or interpretation of {tag}",
+        )
+
+
 def verify_saved_tables(profile, outputs, value):
     for location, omit in profile["saved_tables"].items():
         table = value(location)
@@ -347,6 +365,8 @@ def verify(authority, data, refs, entry, row, details):
         path_keys=profile.get("enum_path_keys", False),
         category_valid=profile.get("enum_category_valid", False),
     )
+    for tag in axes:
+        verify_authored_axis_evidence(tag, row["axes"][tag], structured=profile.get("independent_json", False))
     if profile.get("independent_json"):
         from verified_native_json_review_20261210 import verify_review
 
@@ -384,13 +404,6 @@ def verify(authority, data, refs, entry, row, details):
             core.require(
                 re.search(rf"\b{tag}(?:\s+|[ \t]*\|[ \t]*){category}\b", final), f"Independent {tag} differs",
             )
-        item = row["axes"][tag]
-        core.require(
-            any(item.get(k) for k in ("locators", "evidence_locators", "source_locators", "evidence", "sources"))
-            and any(item.get(k) for k in ("limits", "uncertainty", "uncertainties", "limitations"))
-            and any(item.get(k) for k in ("reasoning", "finding", "primary_basis", "reasons", "reason")),
-            f"Missing author scope or interpretation of {tag}",
-        )
     output_names = set(refs) - {
         regname,
         task,

@@ -49,6 +49,18 @@ def measured_artifacts(final, out, expected_outputs, data, refs):
     return measured
 
 
+def verify_observer_checks(authority, start, final):
+    owner = authority["independent_owner"]
+    checked_value(start["reviewer"], owner, "prospective independent observer")
+    checked_value(final["owner"], owner, "terminal independent observer")
+    required = authority["receipt_table"]["independent_check_names"]
+    flags = final["independent_checks"]
+    checked_value(flags["count"], len(required), "number of required independent checks")
+    checked_value(sorted(flags["checks"]), required, "required independent checks")
+    core.require(flags["all_pass"] is True and all(ok is True for ok in flags["checks"].values()),
+                 "Failed independent check")
+
+
 def verify_review(authority, data, refs, reg, row, original, inputs, controls, axes, value):
     final_name, start_name = authority["independent_final"], authority["prospective"]
     final, start = (json.loads(data[name]) for name in (final_name, start_name))
@@ -59,12 +71,12 @@ def verify_review(authority, data, refs, reg, row, original, inputs, controls, a
         and final["schema"] == "independent-nonblind-terminal-readback-v1"
         and final["disposition"] == "SAVED_NONBLIND_ASSESSMENT_AND_NATIVE_TERMINAL_CONFIRMED"
         and final["actual_readback_accepted"] is True
-        and final["scientific_reassessment_performed"] is False
-        and final["owner"] == authority["independent_owner"],
+        and final["scientific_reassessment_performed"] is False,
         "Different independent observation or saved-artifact disposition",
     )
     check_zero(final, required=True)
     check_zero(start)
+    verify_observer_checks(authority, start, final)
     prior = final["prior_startup"]
     core.require(
         PurePosixPath(prior["path"]).name == start_name
@@ -97,10 +109,6 @@ def verify_review(authority, data, refs, reg, row, original, inputs, controls, a
     core.require(counts and all(type(n) is int and n == len(inputs) for n in counts),
                  "Different startup source count")
     terminal, caller = confirmed_terminal(authority, case, final)
-    flags = final["independent_checks"]
-    checked_value(flags["count"], len(flags["checks"]), "number of independent checks")
-    core.require(flags["all_pass"] is True and flags["checks"]
-                 and all(ok is True for ok in flags["checks"].values()), "Failed independent check")
     checked_value(final["actual_saved_categories"], axes, "authored and observed axes")
     expected_outputs = set(data) - {final_name, start_name, *(PurePosixPath(k).name for k in controls)}
     measured = measured_artifacts(final, out, expected_outputs, data, refs)

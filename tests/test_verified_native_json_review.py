@@ -1,5 +1,6 @@
 """Guard the structured independent-review format in the nonblind census, 2026-12-10."""
 
+import json
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -10,7 +11,51 @@ from verified_native_json_review_20261210 import (  # noqa: E402
     confirmed_terminal,
     core,
     measured_artifacts,
+    verify_observer_checks,
 )
+from verified_native_table_20261210 import verify_authored_axis_evidence  # noqa: E402
+
+
+@pytest.mark.parametrize("key,invalid", [
+    ("reason", None), ("reason", " "), ("uncertainty", ""), ("uncertainty", False),
+    ("locators", []), ("locators", ["  "]), ("locators", "note"), ("locators", [{}]),
+])
+def test_structured_axes_require_authored_scope_and_locators(key, invalid):
+    item = {"reason": "interpretation", "uncertainty": "limited", "locators": ["file#position"],
+            "primary_basis": "independent relation convention"}
+    verify_authored_axis_evidence("relation", item, structured=True)
+    with pytest.raises(ValueError):
+        verify_authored_axis_evidence("relation", {**item, key: invalid}, structured=True)
+
+
+@pytest.mark.parametrize("ordinal,expected_count", [(6916620, 25), (7174344, 26)])
+@pytest.mark.parametrize("mutation", [None, "start", "final", "minimal", "replacement", "failed", "count"])
+def test_registered_observer_and_complete_case_checks(ordinal, expected_count, mutation):
+    source = Path(__file__).resolve().parents[1] / "docs/reviews/nonblind-native-table-authorities-20261210.json"
+    authority = json.loads(source.read_text())["cases"][str(ordinal)]
+    required = authority["receipt_table"]["independent_check_names"]
+    assert len(required) == expected_count
+    owner = authority["independent_owner"]
+    start = {"reviewer": owner}
+    checks = dict.fromkeys(required, True)
+    final = {"owner": owner, "independent_checks": {"all_pass": True, "checks": checks, "count": len(checks)}}
+    if mutation == "start":
+        start["reviewer"] = "other"
+    elif mutation == "final":
+        final["owner"] = "other"
+    elif mutation == "minimal":
+        final["independent_checks"].update(checks={"unrelated": True}, count=1)
+    elif mutation == "replacement":
+        checks["unrelated"] = checks.pop("reasons_uncertainties_locators")
+    elif mutation == "failed":
+        checks["reasons_uncertainties_locators"] = 1
+    elif mutation == "count":
+        final["independent_checks"]["count"] -= 1
+    if mutation:
+        with pytest.raises(ValueError):
+            verify_observer_checks(authority, start, final)
+    else:
+        verify_observer_checks(authority, start, final)
 
 
 @pytest.mark.parametrize("mutation", [None, "caller", "tool", "failed", "thread", "turn", "provenance"])
