@@ -32,6 +32,7 @@ PINS = {
 COUNTS = {"shape": 15576, "gram": 15615, "motility": 14422}
 COMPILATION = "10.1128/msphere.00237-17"
 PILOT = 3451217
+PILOT_LITERAL_KEYS_SHA256 = "edebe32efbcd388ec33157a5904c38907b14af33eb6285c2b3fc4edefeff8b8a"
 
 
 def cases(family, report, ordinal):
@@ -150,7 +151,7 @@ def main():
     pilot_rows = {name: [r for r in rows if r[0] == PILOT] for name, rows in families.items()}
     require([row[0] for rows in pilot_rows.values() for row in rows] == [PILOT], "Pilot occurrence differs")
     _, oid, row_sha, keys, _ = pilot_rows["shape"][0]
-    require(keys == {"10.1099/ijsem.0.001411"}, "Pilot field link differs")
+    require(digest(encoded(sorted(keys))) == PILOT_LITERAL_KEYS_SHA256, "Pilot field link differs")
     pilot_identity = {"ordinal": PILOT, "occurrence_id": oid, "row_sha256": row_sha, "literal_keys": sorted(keys)}
     common = {"inputs": PINS, "pilot_original": pilot_identity, "compilation": COMPILATION,
               "scientific_assessments_added": 0, "calibration_credit_added": 0, "production_credit_added": 0}

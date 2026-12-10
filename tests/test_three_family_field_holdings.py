@@ -1,5 +1,6 @@
 """Check literal keys, compilations, coverage denominators and physical identity in the 3-family join."""
 
+import ast
 import sys
 from pathlib import Path
 
@@ -15,6 +16,13 @@ def row(n, keys, aliases=()):
 
 def body():
     return {"kind": "pdf", "size_bytes": 42, "record_sha256": "a" * 64, "object_sha256": "b" * 64}
+
+
+def test_private_pilot_field_doi_is_not_a_public_source_literal():
+    tree = ast.parse(Path(join.__file__).read_text())
+    strings = (node.value for node in ast.walk(tree) if isinstance(node, ast.Constant)
+               and isinstance(node.value, str))
+    assert all(join.digest(join.encoded([value])) != join.PILOT_LITERAL_KEYS_SHA256 for value in strings)
 
 
 def test_distinct_occurrences_disjoint_keys_and_complementary_hosts():
