@@ -126,13 +126,19 @@ def publish(root, output, value):
 
 
 def verify_enrolled(root, ordinals):
-    from verified_native_task51_20261210 import FINAL_PINS, verify_native_local
+    import verified_native_task51_20261210 as first
+    import verified_native_task51_last_20261210 as last
+    import verified_native_task51_remaining_20261210 as remaining
 
-    core.require(ordinals and len(ordinals) == len(set(ordinals)) and set(ordinals) <= {PILOT, *FINAL_PINS},
+    readers = {**dict.fromkeys(first.FINAL_PINS, first.verify_native_local),
+               **dict.fromkeys(remaining.FINAL_PINS, remaining.verify_native_local),
+               last.ORIGINAL: last.verify_native_local}
+    checked_value(len(readers), len(first.FINAL_PINS) + len(remaining.FINAL_PINS) + 1, "distinct enrolled profiles")
+    core.require(PILOT not in readers and ordinals and len(ordinals) == len(set(ordinals)) and set(ordinals) <= {PILOT, *readers},
                  "Unknown or duplicate original in this delta")
     records = []
     for number in ordinals:
-        case = pilot(root) if number == PILOT else verify_native_local(root, number)
+        case = pilot(root) if number == PILOT else readers[number](root, number)
         records.append(checked_projection(case, number))
     checked_value(len({r["occurrence_id"] for r in records}), len(records), "unique local occurrence IDs")
     return records
@@ -142,6 +148,7 @@ def diagnostic(error):
     # The operator can locate a failed check in the reviewed public code without
     # receiving any exception text, filesystem paths or private values.
     allowed = {"verified_native_task50_20261210.py", "verified_native_task51_20261210.py",
+               "verified_native_task51_last_20261210.py", "verified_native_task51_remaining_20261210.py",
                "verify_native_local_assessment_delta_20261210.py"}
     stage = "input"
     frame = error.__traceback__
