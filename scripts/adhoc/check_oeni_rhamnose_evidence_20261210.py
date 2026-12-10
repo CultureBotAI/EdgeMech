@@ -65,11 +65,17 @@ def project(index, record, db):
     }
 
 
+def load_catalog(db, catalog):
+    snapshot = catalog.read_bytes()
+    if hashlib.sha256(snapshot).hexdigest() != CATALOG:
+        raise ValueError("Unrecognized DOI catalog")
+    db.deserialize(snapshot)
+    db.execute("PRAGMA query_only=ON")
+
+
 def report(raw, catalog, one):
-    with catalog.open("rb") as handle:
-        if hashlib.file_digest(handle, "sha256").hexdigest() != CATALOG:
-            raise ValueError("Unrecognized DOI catalog")
-    with closing(sqlite3.connect(catalog.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+    with closing(sqlite3.connect(":memory:")) as db:
+        load_catalog(db, catalog)
         db.row_factory = sqlite3.Row
         records = []
         for index, record in iter_records(raw):

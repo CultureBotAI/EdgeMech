@@ -1,11 +1,12 @@
 """Keep the source field, citation owner and assay scope distinct for occurrence 295096."""
 
+import hashlib
 import sqlite3
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from check_oeni_rhamnose_evidence_20261210 import project  # noqa: E402
+import check_oeni_rhamnose_evidence_20261210 as evidence  # noqa: E402
 
 
 def test_only_same_record_reference_owns_the_named_metabolite_observation():
@@ -35,7 +36,7 @@ def test_only_same_record_reference_owns_the_named_metabolite_observation():
               (0,'bibliography_doi','/0/External links/literature/0/DOI','b','b',NULL,NULL,0),
               (1,'reference_doi','/1/Reference/0/doi~1url','c','c','/1/Reference/0','4',0);
         """)
-        result = project(0, record, db)
+        result = evidence.project(0, record, db)
     finally:
         db.close()
     metabolite, well = result["fields"]
@@ -43,3 +44,20 @@ def test_only_same_record_reference_owns_the_named_metabolite_observation():
     assert [entry["normalized_doi"] for entry in metabolite["owner_doi_mentions"]] == ["a"]
     assert well["assay"] == "API 50CHac" and well["owner_doi_mentions"] == []
     assert len(result["all_record_doi_mentions"]) == 2
+
+
+def test_queries_keep_using_the_authenticated_image(tmp_path, monkeypatch):
+    catalog = tmp_path / "catalog.sqlite"
+    writer = sqlite3.connect(catalog)
+    reader = sqlite3.connect(":memory:")
+    try:
+        writer.executescript("CREATE TABLE records(id); INSERT INTO records VALUES (7);")
+        monkeypatch.setattr(evidence, "CATALOG", hashlib.sha256(catalog.read_bytes()).hexdigest())
+        evidence.load_catalog(reader, catalog)
+        writer.execute("UPDATE records SET id=9")
+        writer.commit()
+        assert reader.execute("SELECT id FROM records").fetchone() == (7,)
+        assert reader.execute("PRAGMA query_only").fetchone() == (1,)
+    finally:
+        reader.close()
+        writer.close()
