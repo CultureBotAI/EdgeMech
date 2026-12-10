@@ -25,6 +25,7 @@ from verify_bacdive_citation_sidecars_20261208 import (  # noqa: E402
 checked, digest, require = replay.previous.checked, replay.previous.digest, replay.previous.require
 PRIOR = "fed160b0dfaa549b5db3df31050c435abb9ea114589e12c8dc8ee7b4583bab65"
 SELECTOR = "0eb17171407694713851865f89018438ef6ab43af597c32b0f63ee2d5df656ed"
+PILOT = "a99ded30740638bea74d1a002c3866de1b95c70f32391c924d471b6e14a7a364"
 PREFIX = "Automatically annotated from "
 BLOCK = "Physiology and metabolism"
 
@@ -314,6 +315,13 @@ def publish(path, data):
         )
 
 
+def accepted_pilot(path, supplied_pin):
+    require(
+        path is not None and supplied_pin == PILOT, "Expected the frozen complete pilot receipt"
+    )
+    return json.loads(checked(path, PILOT))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("roster", "raw", "kit", "selector", "out"):
@@ -323,6 +331,7 @@ def main():
     p.add_argument("--pilot-sha256")
     args = p.parse_args()
     os.umask(0o077)
+    pilot = accepted_pilot(args.accepted_pilot, args.pilot_sha256) if args.phase == "full" else None
     selector = json.loads(checked(args.selector, SELECTOR))["original_ordinal"]
     kits = json.loads(checked(args.kit, NEW_KIT))
     prior = json.loads(checked(args.roster, PRIOR))["records"]
@@ -337,16 +346,6 @@ def main():
         len(lookup) == len(selected) == (1 if args.phase == "pilot" else 253),
         "Different automatic cohort",
     )
-    pilot = None
-    if args.phase == "full":
-        require(args.accepted_pilot and args.pilot_sha256, "Full requires a verified pilot")
-        pilot = json.loads(checked(args.accepted_pilot, args.pilot_sha256))
-        require(
-            pilot["phase"] == "pilot"
-            and len(pilot["records"]) == 1
-            and pilot["records"][0]["original_ec"]["ordinal"] == selector,
-            "Different pilot",
-        )
     rows = [trace(record, lookup[i], kits) for i, record in iter_records(args.raw) if i in lookup]
     require(len(rows) == len(selected), "Missing indexed record")
     rows.sort(key=lambda r: r["original_ec"]["ordinal"])

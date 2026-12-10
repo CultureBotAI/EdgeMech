@@ -92,3 +92,25 @@ def test_final_path_still_has_private_mode(tool, tmp_path, monkeypatch):
     monkeypatch.setattr(tool.replay, "read_private", change_mode_after_read)
     with pytest.raises(ValueError, match="identity changed"):
         tool.publish(path, b"private")
+
+
+@pytest.mark.parametrize("changed", ["summary", "raw_sha256"])
+def test_complete_pilot_pins_outer_metadata_as_well_as_its_row(
+    tool, tmp_path, monkeypatch, changed
+):
+    record = {
+        "phase": "pilot",
+        "records": [{"example": 1}],
+        "summary": {"records": 1},
+        "raw_sha256": "a" * 64,
+    }
+    path = tmp_path / "pilot.json"
+    path.write_bytes(tool.encoded(record))
+    canonical = tool.digest(path.read_bytes())
+    monkeypatch.setattr(tool, "PILOT", canonical)
+    assert tool.accepted_pilot(path, canonical) == record
+    path.write_bytes(tool.encoded({**record, changed: "different"}))
+    with pytest.raises(ValueError):
+        tool.accepted_pilot(path, tool.digest(path.read_bytes()))
+    with pytest.raises(ValueError):
+        tool.accepted_pilot(path, canonical)
