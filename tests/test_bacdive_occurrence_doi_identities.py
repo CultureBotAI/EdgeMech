@@ -79,6 +79,46 @@ def test_altered_identity_report_refused(tmp_path):
     wrong.write_bytes(b"{}")
     with pytest.raises(ValueError, match="source"):
         audit.load_identities(wrong, wrong)
+    with pytest.raises(ValueError, match="verified final export"):
+        audit.load_source_index(wrong)
+
+
+def test_optional_doi_level_observations_keep_native_and_literal_mentions_separate():
+    doi = "10.5817/csf2021-5-172"
+    pairs = [{"pmid": pmid, "status": "EXACT_ABSTRACT", "abstract_sha256": "same",
+              "core_response_sha256": ["response"], "abstract": "private content"} for pmid in ("34875839", "35114794")]
+    index = {"rows": {doi: {"work_doi": doi, "group": "historical_med_match", "pairs": pairs,
+                            "text_evidence": ["EXACT_ABSTRACT"], "library": []}},
+             "host_finished_utc": {"m1": "earlier", "m5": "later"}}
+    mentions = [{"role": role, "normalized_doi": doi, "pointer": "/" + role}
+                for role in ("bibliography_doi", "record_doi", "text_candidate")]
+    report = {"scope_disposition": "eligible", "strains": [], "bactotraits_native": {
+        "strains": [{"bacdive_id": 7, "records": [{"doi_occurrences": mentions}]}]}}
+    audit.attach_identities(report, {doi: {"identification": "med_exact"}}, {}, source_index=index)
+    view = report["doi_source_availability"]["by_literal_doi"]
+    assert list(view) == [doi]
+    observations = view[doi]["doi_level_med_pairs"]
+    assert [p["pmid"] for p in observations] == ["34875839", "35114794"]
+    assert all("abstract" not in p for p in observations)
+    assert all("pmid" not in mention for mention in mentions)
+    assert [m.get("identity") for m in mentions] == [{"basis": "med_exact", "acquisition_doi": doi}, None, None]
+
+
+def test_each_corrected_mention_requires_its_own_raw_item_even_after_first_source_match():
+    raw, work = "10.1234/short", "10.1234/full"
+    alias = {"raw_items": [{"bacdive_id": 1, "doi_pointer": "/0/Reference/4"}],
+             "raw_reference_id": 45, "indexed_doi": work, "indexed_pmid": "100"}
+    identifiers = {raw: {"identification": "external_citation_identity_only", "external_citation_identity": alias}}
+    exact = {"normalized_doi": raw, "role": "reference_doi", "reference_id": "45", "pointer": "/0/Reference/4"}
+    wrong = dict(exact, pointer="/0/Reference/5")
+    mentions = [exact, wrong]
+    report = {"scope_disposition": "eligible", "strains": [{"bacdive_id": 1, "records": [{"doi_occurrences": mentions}]}]}
+    index = {"rows": {raw: {"work_doi": work, "group": "no_same_item_pmid", "library": [],
+                            "text_evidence": [], "exception": {"literal": raw, "access_status": "prior_text"}}}}
+    with pytest.raises(ValueError, match="raw citation item"):
+        audit.attach_identities(report, identifiers, {}, source_index=index)
+    assert "doi_source_availability" not in report
+    assert all("identity" not in mention for mention in mentions)
 
 
 def test_private_lookup_replay(tmp_path):
