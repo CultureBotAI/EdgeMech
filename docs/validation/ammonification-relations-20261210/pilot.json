@@ -1,0 +1,98 @@
+{
+  "canary": {
+    "chemical_target": "pass",
+    "eligible": true,
+    "object": "CHEBI:16301",
+    "object_rows": [
+      {
+        "categories": [
+          "biolink:ChemicalEntity"
+        ],
+        "name": "nitrite",
+        "node_ordinal": 128,
+        "row_sha256": "f3329b9abd11ce07a8dd860f05d706aeb7baec7c6f35084508ba81e32a45a8b0"
+      }
+    ],
+    "occurrence_id": "urn:kg-microbe:occurrence:v1:fc24b2dcd1c5e45030a353f525515a884083e26a91ce56c885a24308db6277ba",
+    "ordinal": 7900,
+    "physical_line": 7901,
+    "predicate": "METPO:2000604",
+    "relation": "RO:0002215",
+    "row_sha256": "82d9ea0872d48a9c2cdb120cc4bd96c8dd00eb9d6a0424c7ca971682a87ad02c",
+    "source": "infores:metatraits",
+    "strict_relation_domain": "pass",
+    "strict_relation_range": "fail",
+    "subject": "NCBITaxon:100",
+    "subject_rows": [
+      {
+        "categories": [
+          "biolink:OrganismTaxon"
+        ],
+        "name": "Ancylobacter aquaticus",
+        "node_ordinal": 1315,
+        "row_sha256": "7ebcd92a2a9668309a332064e69cd1e623cb4dcee308392e51b71a71446f3fd7"
+      }
+    ]
+  },
+  "declarations": {
+    "biolink_exact_mappings": [
+      "RO:0002215"
+    ],
+    "biolink_slot_domain": "named thing",
+    "biolink_slot_range": "occurrent",
+    "biolink_version": "4.4.2",
+    "kg_lookup": "biolink:capable_of",
+    "metpo_release": "https://w3id.org/metpo/releases/2026-06-12/metpo.json",
+    "native_parent": "METPO:2000001",
+    "native_parent_domain": [
+      "microbe"
+    ],
+    "native_parent_label": "organism interacts with chemical",
+    "native_parent_range": [
+      "chemical entity"
+    ],
+    "native_predicates": {
+      "METPO:2000603": "ammonifies",
+      "METPO:2000604": "does not ammonify"
+    }
+  },
+  "eligible_occurrences": 1,
+  "excluded_groups": [],
+  "excluded_occurrences": 0,
+  "formal_credits_added": 0,
+  "groups": [
+    {
+      "chemical_target": "pass",
+      "count": 1,
+      "object_categories": [
+        "biolink:ChemicalEntity"
+      ],
+      "object_resolution": "unique",
+      "occurrent_target": "fail",
+      "predicate": "METPO:2000604",
+      "relation": "RO:0002215",
+      "source": "infores:metatraits",
+      "strict_relation_domain": "pass",
+      "strict_relation_range": "fail",
+      "subject_categories": [
+        "biolink:OrganismTaxon"
+      ],
+      "subject_resolution": "unique"
+    }
+  ],
+  "individual_scientific_reviews_added": 0,
+  "sources": {
+    "biolink_schema": {
+      "digest": "2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f",
+      "version": "4.4.2"
+    },
+    "edges": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "kg_clean_comparator": "1408e7099d039026d7611c240938d8e177753406",
+    "kg_predicate_map": "c1a260eacc20fb73c200a1f93ecba19c049ab24810074082d1caeccadeebdb00",
+    "manifest": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+    "metpo": "fbef7ad9b436b28c59d142876eac3d98ffcf1777edab33a67e35fabd841d391a",
+    "nodes": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5",
+    "scope": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+    "scope_replay": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028"
+  }
+}
