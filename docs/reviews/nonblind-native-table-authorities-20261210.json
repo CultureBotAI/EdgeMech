@@ -1,5 +1,75 @@
 {
   "cases": {
+    "3087054": {
+      "directory": "m5-native-task34-roster-20261210",
+      "required_predecessor": "9b0bc4573582e95b9a90eafefc43b3f2a75a324c9d2b6579606d17ec09d401d6",
+      "bundle": "ff179d5ef5d236bb5b692e0c753b92efcb4ae8353712abfc11ac77d7d9f74959",
+      "issued_review": {
+        "pins": "PINS.sha256",
+        "assertion": "release_row",
+        "layout": "full",
+        "row_digest": "original_release_row_sha256",
+        "pins_from_output": true,
+        "accepted_clock": "accepted_at_utc",
+        "complete_clock": "completed_at_utc",
+        "native_terminal": "06:25:18.360Z",
+        "caller": 24815,
+        "tool": "0d849e",
+        "scope": "PASS at bounded actual input/runtime, own-source, six-axis artifact and native-terminal scopes.",
+        "category_layout": "ordered",
+        "paper_extent": "/paper_inspection"
+      }
+    },
+    "3076343": {
+      "directory": "m5-native-task34-roster-20261210",
+      "required_predecessor": "9b0bc4573582e95b9a90eafefc43b3f2a75a324c9d2b6579606d17ec09d401d6",
+      "bundle": "7282b5afab3e5cfe7223c84eaf41d86fa4f785a0c915de40c20612504085342e",
+      "issued_review": {
+        "pins": "SOURCE-PINS.sha256",
+        "assertion": "assertion",
+        "layout": "populated",
+        "row_digest": "release_row_sha256",
+        "pins_from_output": false,
+        "accepted_clock": "accepted_utc",
+        "complete_clock": "completed_utc",
+        "native_terminal": "06:26:09.565Z",
+        "caller": 83469,
+        "tool": "581ac8",
+        "scope": "PASS at bounded original actual-input/runtime, own-source evidence, six-axis consistency and native-terminal scopes; HOLD only the two unsupported authority-version day labels",
+        "category_layout": "named",
+        "paper_extent": "/primary_reading",
+        "version_correction": {
+          "files": [
+            "VERSION-METADATA-CORRECTION-02.json",
+            "INDEPENDENT-3076343-UNSUPPORTED-DAY-LABEL-FINDING-34-01.md",
+            "INDEPENDENT-3076343-VERSION-CORRECTION-34-06.md"
+          ],
+          "original_review": "INDEPENDENT-3076343-FINAL-34-05.md",
+          "completed": "06:30:03.102Z",
+          "measured_utc": "2026-12-10T06:29:41Z"
+        }
+      }
+    },
+    "3436109": {
+      "directory": "m5-native-task34-roster-20261210",
+      "required_predecessor": "ea89b9dfe6676a547a9cb11fdd6cbbc30ce26f7095b0f9b1778ea356d2d2db60",
+      "bundle": "d64a42d6d112665a749102602339c02437d2aafd13a4419edbf492532cc2a6f0",
+      "issued_review": {
+        "pins": "SOURCE-PINS.sha256",
+        "assertion": "released_assertion",
+        "layout": "named_blanks",
+        "row_digest": "release_row_sha256",
+        "pins_from_output": false,
+        "accepted_clock": "accepted_at_utc",
+        "complete_clock": "completed_at_utc",
+        "native_terminal": "06:25:24.277Z",
+        "caller": 98086,
+        "tool": "7d749f",
+        "scope": "PASS at actual input/runtime, own-source evidence, six-axis artifact consistency and native-terminal scopes.",
+        "category_layout": "named",
+        "paper_extent": "/axes/literature/details/search_scope"
+      }
+    },
     "7044269": {
       "directory": "m5-native-task33-roster-20261210",
       "required_predecessor": "8c151f566ffc60dadd120608fe5e6483888d06f6573babb020caa30614ee9693",

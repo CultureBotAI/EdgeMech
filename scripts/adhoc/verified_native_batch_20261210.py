@@ -245,6 +245,10 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
+    if "issued_review" in authority:
+        from verified_native_issued_reviews_20261210 import verify as verify_issued
+
+        return verify_issued(authority, data, refs, entry, row, details)
     if "receipt_table" in authority:
         from verified_native_table_20261210 import verify as verify_table
 
