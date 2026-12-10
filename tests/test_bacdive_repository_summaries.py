@@ -80,3 +80,31 @@ def test_variant_requires_identity_beyond_the_final_notation():
     raw = {**record(check.SECOND, 22834838), "version": 1, "title": "Unrelated title (22 : 6 omega 3)"}
     with pytest.raises(ValueError, match="Title difference"):
         check.corroborate_colwellia(item, case, index, raw)
+
+
+def test_typed_work_relation_survives_repository_item_classification():
+    raw = {"related_materials": [
+        {"identifier": check.FIRST.upper(), "identifier_type": "DOI", "relation": "IsSupplementTo",
+         "link": "https://doi.org/" + check.FIRST},
+        {"identifier": check.SECOND, "identifier_type": "DOI", "relation": "Cites"}]}
+    assert check.resource_relations(raw, check.FIRST) == [
+        {"identifier": check.FIRST.upper(), "identifier_type": "DOI", "relation": "IsSupplementTo",
+         "link": "https://doi.org/" + check.FIRST}]
+
+
+def test_failed_second_item_control_refuses_any_new_search(monkeypatch, tmp_path):
+    first = {"search_response_sha256": [check.FIRST_SEARCH],
+             "items": [{"response_sha256": check.FIRST_RECORD, "description_sha256": check.FIRST_SUMMARY}]}
+    wrong = {"search_response_sha256": ["changed"], "items": []}
+    (tmp_path / "first-control.json").write_text(json.dumps(first))
+    (tmp_path / "second-control.json").write_text(json.dumps(wrong))
+    asked = []
+
+    def read(doi, case, cache, online):
+        asked.append((doi, online))
+        return first if doi == check.FIRST else wrong
+
+    monkeypatch.setattr(check, "check_case", read)
+    with pytest.raises(ValueError, match="Live control"):
+        check.run({check.FIRST: {}, check.SECOND: {}, "another": {}}, tmp_path, "full", True)
+    assert asked == [(check.FIRST, False), (check.SECOND, False)]

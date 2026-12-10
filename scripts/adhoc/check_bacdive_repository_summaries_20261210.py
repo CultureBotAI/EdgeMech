@@ -32,6 +32,7 @@ SECOND = "10.1099/00207713-48-4-1171"
 FIRST_SEARCH = "08fc68ca024d348063474fad9ec9e50223bb492a70bbc3adbf90a74f0fcccec3"
 FIRST_RECORD = "e97b3dcd4ce3c30b19a5600230ccf0f51188929f9c795e836c30b09e72a5bd45"
 FIRST_SUMMARY = "df17c23bd2f3ba3b4521a84ef32fadf11496d787e8e3668ff5cd2f5a186d754a"
+SECOND_CONTROL = "202eedfcff5d9172b880bf47979610c12d130780998af59a811494e7930cf0e4"
 PAGE = 10
 
 
@@ -127,6 +128,14 @@ def corroborate_colwellia(item, case, index, raw):
             "description_sha256": evidence["description_sha256"], "description_characters": evidence["description_characters"]}
 
 
+def resource_relations(raw, doi):
+    """Retain every typed DOI relation the repository item declares to the selected work."""
+    return [{"identifier": relation["identifier"], "identifier_type": relation["identifier_type"],
+             "relation": relation["relation"], "link": relation.get("link")}
+            for relation in raw["related_materials"] if relation["identifier_type"].upper() == "DOI"
+            and relation["identifier"].lower() == doi]
+
+
 def check_case(doi, case, cache, fetch):
     page = 1
     pages, items, ids = [], [], set()
@@ -181,6 +190,9 @@ def run(cases, directory, phase, fetch):
                     and len(observation["items"]) == 1 and observation["items"][0]["response_sha256"] == FIRST_RECORD
                     and observation["items"][0]["description_sha256"] == FIRST_SUMMARY,
                     "Original institutional control differs")
+        if doi == SECOND:
+            require(digest(encoded(observation)) == SECOND_CONTROL,
+                    "Live control did not reproduce its measured search and item identity")
         if doi in {FIRST, SECOND}:
             checkpoint = directory / ("first-control.json" if doi == FIRST else "second-control.json")
             if (doi == FIRST and phase == "first") or (doi == SECOND and phase == "second"):
@@ -233,11 +245,16 @@ def main():
         comparison = corroborate_colwellia(item, case, index, raw)
         strict["title_variant_evidence"] = comparison
         strict["status"] = "corroborated_title_variant_repository_summary"
-        report.update(phase="final", previous_index_sha256=PRIOR_INDEX,
+        for doi, row in report["rows"].items():
+            for observation in row.get("items", []):
+                raw = json.loads(checked_file(cache / f"item-{observation['item_id']}.json",
+                                              observation["response_sha256"]))
+                observation["typed_relations_to_resource_doi"] = resource_relations(raw, doi)
+        report.update(phase="final-v2", previous_index_sha256=PRIOR_INDEX,
                       counts=dict(Counter(r["status"] for r in report["rows"].values())))
     else:
         report = run(cases, args.directory, args.phase, args.fetch)
-    publish(args.directory / (args.phase + ".json"), encoded(report), allow_identical=True)
+    publish(args.directory / (report["phase"] + ".json"), encoded(report), allow_identical=True)
     print(report["counts"])
 
 
