@@ -38,6 +38,23 @@ def test_shared_pmid_and_missing_member_keep_all_four_source_pairs(tmp_path):
     assert (result["unique_source_pairs"], result["distinct_requested_pmids"], result["distinct_absent_pmids"]) == (4, 3, 1)
 
 
+@pytest.mark.parametrize("result_type", ["lite", "core"])
+def test_batch_echo_keeps_provider_lite_projection(tmp_path, result_type):
+    source, table = fixture(tmp_path)
+    pins = table["pages"][0]
+    path = tmp_path / (pins["query_sha256"] + ".json")
+    page = json.loads(path.read_bytes())
+    page["request"]["resultType"] = result_type
+    data = json.dumps(page).encode()
+    path.write_bytes(data)
+    pins["response_sha256"] = hashlib.sha256(data).hexdigest()
+    if result_type == "core":
+        with pytest.raises(ValueError, match="request scope"):
+            verify.check(source, table, tmp_path, first_page=True)
+    else:
+        assert verify.check(source, table, tmp_path, first_page=True)["unique_source_pairs"] == 4
+
+
 @pytest.mark.parametrize("mutation", ["duplicate", "missing", "changed_status", "changed_digest", "external_field"])
 def test_divergent_table_fails_closed(tmp_path, mutation):
     source, table = fixture(tmp_path)

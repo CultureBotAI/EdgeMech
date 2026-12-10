@@ -52,7 +52,7 @@ def expected_pair(doi, pmid, member):
     return {**expected, "status": status}
 
 
-def check(roster, table, cache, single=None):
+def check(roster, table, cache, single=None, *, first_page=False):
     sources = defaultdict(set)
     for doi, entry in roster["doi_keys"].items():
         for pmid in entry["same_item_pmids"]:
@@ -60,6 +60,9 @@ def check(roster, table, cache, single=None):
             if single is None or single == pmid:
                 sources[pmid].add(doi)
     ids = sorted(sources, key=int)
+    if first_page:
+        ids = ids[:128]
+        sources = {pmid: sources[pmid] for pmid in ids}
     require(ids and table["roster_sha256"] == ROSTER_SHA and table["endpoint"] == ENDPOINT,
             "Empty selection, changed source or wrong provider")
     require(type(table["batch_size"]) is int and table["batch_size"] == 128, "Expected the retained default acquisition")
@@ -81,7 +84,7 @@ def check(roster, table, cache, single=None):
         require(pins["query_sha256"] == key, "Query does not cover the expected ordered PMID block")
         page = json.loads(checked_file(cache / (key + ".json"), pins["response_sha256"]))
         request = page["request"]
-        require(request["queryString"] == query and request["resultType"] == "LITE"
+        require(request["queryString"] == query and request["resultType"] in ("LITE", "lite")
                 and request["cursorMark"] == "*" and type(request["pageSize"]) is int
                 and request["pageSize"] == len(ids_on_page), "Wrong provider request scope")
         observed = {}
@@ -116,11 +119,13 @@ def main():
     for name in ("roster", "table", "cache", "output"):
         cli.add_argument(name, type=Path)
     cli.add_argument("--table-sha256", required=True)
-    cli.add_argument("--only-pmid")
+    subset = cli.add_mutually_exclusive_group()
+    subset.add_argument("--only-pmid")
+    subset.add_argument("--first-page", action="store_true", help="Verify the first 128 requested PMIDs")
     args = cli.parse_args()
     source = json.loads(gzip.decompress(checked_file(args.roster, ROSTER_SHA)))
     table = json.loads(gzip.decompress(checked_file(args.table, args.table_sha256)))
-    counts = check(source, table, args.cache, args.only_pmid)
+    counts = check(source, table, args.cache, args.only_pmid, first_page=args.first_page)
     out = {**counts, "roster_sha256": ROSTER_SHA, "table_sha256": args.table_sha256,
            "format": "bacdive-med-offline-completeness/v1", "scientific_assessments_added": 0}
     save_once(args.output, encoded(out))
