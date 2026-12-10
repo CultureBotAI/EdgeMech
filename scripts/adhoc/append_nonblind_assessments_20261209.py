@@ -15,6 +15,7 @@ import extend_nonblind_six_axis_coverage_20261209 as initial
 import nonblind_six_axis_coverage_20261209 as core
 import parallel_nonblind_receipts_20261209 as parallel
 import scoped_deposit_nonblind_20261210 as deposit
+import task18_deposit_assessments_20261210 as task18
 import wave_nonblind_decisions_20261209 as wave
 
 ANCHOR = "nonblind-assessment-coverage-20261209/increment-full.json"
@@ -184,7 +185,7 @@ def verify_native(root, entry, row, data):
     return axes
 
 
-def source_decision(root, entry):
+def source_decision(root, entry, details=None):
     required = {"ordinal", "occurrence_id", "role", "source", "case_pointer", "supersedes_sha256"}
     native = entry["role"] == "M5 independently accepted nonblind"
     if entry["role"] == "M1 independently accepted nonblind":
@@ -203,6 +204,10 @@ def source_decision(root, entry):
         "Declared source origin contradicts the assessment role",
     )
     core.require(source_id(row) == core.identify(entry), "Manifest and source identity disagree")
+    if entry["ordinal"] in task18.BUNDLES and entry["supersedes_sha256"] is None:
+        core.require(native and entry["native"].get("format") == task18.FORMAT,
+                     "Registered Task18 original requires its scoped native proof")
+        return task18.verify(root, entry, row, checked_file, details if details is not None else {})
     if native and entry["native"].get("format") == parallel.FORMAT:
         return parallel.verify(root, entry, row, data, checked_file)
     if native and entry["native"].get("format") == deposit.FORMAT:
@@ -312,20 +317,30 @@ def run(args):
     anchored = anchor_rows(args.root)
     manifests = manifest_chain(args.manifest, args.manifest_sha256, args.previous_sha256)
     ledger, hashes = {}, {}
+    new_deposits = set()
     for ref, entries in manifests:
         for entry in entries:
-            digest, axes = source_decision(args.root, entry)
+            details = {}
+            digest, axes = source_decision(args.root, entry, details)
             n = entry["ordinal"]
             core.require(
                 hashes.setdefault(n, digest) == digest, "Case versions bind different rows"
             )
             apply_version(ledger, anchored, entry, axes)
+            if details:
+                ledger[n]["versions"][-1].update(details)
+                new_deposits.add(n)
     audit = core.census(args.root, args.release, ledger, {}, False)
     for row in audit["rows"]:
         core.require(
             row["row_sha256"] == hashes[row["ordinal"]], "Physical and authored row differ"
         )
     combined = anchored | ledger
+    authored = {}
+    if new_deposits:
+        prior = json.loads(core.pinned(args.root / task18.VERSIONED, task18.VERSIONED_SHA))
+        authored = task18.summarize(args.root, anchored | {r["ordinal"]: r for r in prior["rows"]},
+                                    combined, new_deposits)
     core.require(
         len(combined) == len({r["occurrence_id"] for r in combined.values()}),
         "One occurrence ID has multiple ordinals",
@@ -373,6 +388,7 @@ def run(args):
                 axis: Counter(v["categories"][axis] for v in standard) for axis in core.CATEGORIES
             },
             **literal_summary,
+            **authored,
             "new_formal_scientific_credit": 0,
             "new_calibration_credit": 0,
             "new_production_credit": 0,
