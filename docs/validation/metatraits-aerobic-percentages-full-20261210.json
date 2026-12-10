@@ -1,0 +1,136 @@
+{
+  "cohort": {
+    "column": "has_percentage",
+    "object": "METPO:1000602",
+    "predicate": "METPO:2000102",
+    "primary_knowledge_source": "infores:metatraits",
+    "subject": "NCBITaxon:[0-9]+"
+  },
+  "complete_eligible_producer_occurrences": 4365897,
+  "counts": {
+    "disjoint_subject_combinations": {
+      "hundred": {
+        "occurrences_by_class": {
+          "hundred": 241
+        },
+        "subjects": 241,
+        "subjects_by_row_count": {
+          "1": 241
+        }
+      },
+      "hundred+intermediate": {
+        "occurrences_by_class": {
+          "hundred": 23,
+          "intermediate": 23
+        },
+        "subjects": 23,
+        "subjects_by_row_count": {
+          "2": 23
+        }
+      },
+      "intermediate": {
+        "occurrences_by_class": {
+          "intermediate": 123
+        },
+        "subjects": 86,
+        "subjects_by_row_count": {
+          "1": 49,
+          "2": 37
+        }
+      },
+      "zero": {
+        "occurrences_by_class": {
+          "zero": 20617
+        },
+        "subjects": 20617,
+        "subjects_by_row_count": {
+          "1": 20617
+        }
+      },
+      "zero+hundred": {
+        "occurrences_by_class": {
+          "hundred": 16750,
+          "zero": 16750
+        },
+        "subjects": 16750,
+        "subjects_by_row_count": {
+          "2": 16750
+        }
+      },
+      "zero+hundred+intermediate": {
+        "occurrences_by_class": {
+          "hundred": 1,
+          "intermediate": 1,
+          "zero": 1
+        },
+        "subjects": 1,
+        "subjects_by_row_count": {
+          "3": 1
+        }
+      },
+      "zero+intermediate": {
+        "occurrences_by_class": {
+          "intermediate": 483,
+          "zero": 483
+        },
+        "subjects": 483,
+        "subjects_by_row_count": {
+          "2": 483
+        }
+      }
+    },
+    "distinct_subjects": 38201,
+    "occurrences_by_class": {
+      "hundred": 17015,
+      "intermediate": 630,
+      "invalid": 0,
+      "missing": 0,
+      "zero": 37851
+    },
+    "original_occurrences": 55496,
+    "subjects_with_each_class": {
+      "hundred": 17015,
+      "intermediate": 593,
+      "invalid": 0,
+      "missing": 0,
+      "zero": 37851
+    }
+  },
+  "eligibility_census_sha256": "e428ec077cac259f12b711ae3b0db398b4476c4fb0b16cd441a4ddfb631c53dc",
+  "format": "metatraits-aerobic-percentage-counts/v1",
+  "phase": "full",
+  "pilot_subject_in_this_scope": {
+    "disjoint_subject_combinations": {
+      "zero+hundred": {
+        "occurrences_by_class": {
+          "hundred": 1,
+          "zero": 1
+        },
+        "subjects": 1,
+        "subjects_by_row_count": {
+          "2": 1
+        }
+      }
+    },
+    "distinct_subjects": 1,
+    "occurrences_by_class": {
+      "hundred": 1,
+      "intermediate": 0,
+      "invalid": 0,
+      "missing": 0,
+      "zero": 1
+    },
+    "original_occurrences": 2,
+    "subjects_with_each_class": {
+      "hundred": 1,
+      "intermediate": 0,
+      "invalid": 0,
+      "missing": 0,
+      "zero": 1
+    }
+  },
+  "production_credit": 0,
+  "release_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "scientific_review_credit": 0,
+  "whole_release_verified": true
+}
