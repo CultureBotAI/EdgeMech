@@ -1,0 +1,18 @@
+# Query BacDive Reference identifiers for the enrolled VALUES, 2026-12-10.
+# Return a row even for an absent IRI. Only citation metadata is requested.
+PREFIX d3o: <https://purl.dsmz.de/schema/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT DISTINCT ?reference ?kind ?property ?value WHERE {
+  VALUES ?reference { __REFERENCE_IRIS__ }
+  OPTIONAL {
+    VALUES ?kind { d3o:Reference }
+    ?reference a ?kind .
+  }
+  OPTIONAL {
+    VALUES ?property { dcterms:identifier rdfs:seeAlso d3o:hasDocumentType }
+    ?reference ?property ?value .
+  }
+}
+ORDER BY ?reference ?property ?value
