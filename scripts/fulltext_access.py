@@ -744,6 +744,8 @@ def fetch_to_staging(
                 f"{src_path}"
             )
         payload = safe_src.read_bytes()
+        if not payload.startswith(b"%PDF-"):
+            return False, "The local Zotero attachment has no PDF header"
         _atomic_write_bytes(resolved, payload)
         return True, f"Copied local PDF ({len(payload)} bytes)"
 
@@ -983,7 +985,7 @@ def main() -> int:
     ap.add_argument(
         "--stage",
         action="store_true",
-        help="Download best full text into gitignored .temp/fulltext/",
+        help="Download the selected full text into .temp/fulltext/ and exit 2 if no file is staged",
     )
     ap.add_argument(
         "--stage-dir",
@@ -1004,6 +1006,8 @@ def main() -> int:
         stage_dir=args.stage_dir if args.stage else None,
     )
     print(json.dumps(asdict(report), indent=2))
+    if args.stage:
+        return 0 if report.local_staged_path is not None else 2
     return 0 if report.fulltext_available else 2
 
 

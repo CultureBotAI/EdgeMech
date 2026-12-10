@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -13,6 +14,43 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import fulltext_access as fa  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("stage", "discovered", "saved", "expected_exit"),
+    [
+        (False, False, False, 2),
+        (False, True, False, 0),
+        (True, False, False, 2),
+        (True, True, False, 2),
+        (True, True, True, 0),
+    ],
+)
+def test_cli_reports_success_for_the_requested_operation(
+    monkeypatch, tmp_path, capsys, stage, discovered, saved, expected_exit
+):
+    output = tmp_path / "article.pdf"
+    if saved:
+        output.write_bytes(b"%PDF-1.4\n")
+    report = fa.AccessReport(
+        doi="10.1000/example",
+        fulltext_available=discovered,
+        local_staged_path=str(output) if saved else None,
+    )
+    if stage and discovered and not saved:
+        report.attempts.append(fa.AccessAttempt("stage_download", "error"))
+    monkeypatch.setattr(fa, "check_availability", lambda **kwargs: report)
+    argv = ["fulltext_access.py", "--doi", report.doi]
+    if stage:
+        argv.append("--stage")
+    monkeypatch.setattr(sys, "argv", argv)
+
+    assert fa.main() == expected_exit
+    result = json.loads(capsys.readouterr().out)
+    assert result["local_staged_path"] == report.local_staged_path
+    assert result["fulltext_available"] is discovered
+    if report.attempts:
+        assert result["attempts"][0]["status"] == "error"
 
 
 def test_user_agent_has_no_email_or_at_sign():
@@ -270,6 +308,28 @@ def test_stage_fulltext_for_curation_guards_symlink_root_and_path_escape(tmp_pat
     # Also reject staging inside tracked repo paths such as REPO_ROOT / "src" / "bad.pdf"
     with pytest.raises(ValueError, match="use .temp/fulltext/"):
         fa.fetch_to_staging("https://example.org/paper.pdf", fa.REPO_ROOT / "src" / "bad.pdf")
+
+
+@pytest.mark.parametrize("payload", [b"", b"<html>Article landing page</html>"])
+def test_staging_rejects_invalid_local_pdf_without_replacing_a_prior_copy(
+    tmp_path, monkeypatch, payload
+):
+    zotero = tmp_path / "Zotero"
+    source = zotero / "storage" / "ABCD1234" / "article.pdf"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(payload)
+    monkeypatch.setenv("ZOTERO_DATA_DIR", str(zotero))
+    target = tmp_path / "staging" / "article.pdf"
+    target.parent.mkdir()
+    target.write_bytes(b"%PDF-1.4 preserved copy")
+
+    ok, _, staged = fa.stage_fulltext_for_curation(
+        source.as_uri(), target.name, output_root=target.parent
+    )
+
+    assert not ok
+    assert staged is None
+    assert target.read_bytes() == b"%PDF-1.4 preserved copy"
 
 
 def test_fetch_to_staging_writes_pdf_to_temp(tmp_path, monkeypatch):
