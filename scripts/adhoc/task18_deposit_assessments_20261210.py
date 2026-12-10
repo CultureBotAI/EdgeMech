@@ -231,7 +231,8 @@ def verify(root, entry, row, read, detail):
     return row["row_sha256"], axes
 
 
-def summarize(root, prior_versioned, combined, added):
+def summarize(root, prior_versioned, combined, added, *, prior_count=74, prior_sha=PRIOR_SHA,
+              count_key="new_task18_originals"):
     audit = json.loads(core.pinned(root / PRIOR, PRIOR_SHA))
     native = {
         r["ordinal"]: r["occurrence_id"]
@@ -239,7 +240,7 @@ def summarize(root, prior_versioned, combined, added):
         if r["native_extent"] in {"authored_categories", "authored_narrative"}
     }
     prior = {n: r["occurrence_id"] for n, r in prior_versioned.items()} | native
-    core.require(len(prior) == len(set(prior.values())) == 74, "Wrong prior authored baseline")
+    core.require(len(prior) == len(set(prior.values())) == prior_count, "Wrong prior authored baseline")
     history = core.historical_pairs(root)
     frozen = set(core.pinned(root / core.FROZEN, core.FROZEN_SHA).decode().splitlines())
     seen = set(prior.values()) | set(history.values()) | frozen
@@ -250,11 +251,11 @@ def summarize(root, prior_versioned, combined, added):
         )
     current = set(prior.values()) | {r["occurrence_id"] for r in combined.values()}
     return {
-        "prior_authored_sha256": PRIOR_SHA,
+        "prior_authored_sha256": prior_sha,
         "prior_distinct_authored": len(prior),
         "distinct_current_authored": len(current),
         "current_authored_or_historical": len(current | set(history.values())),
-        "new_task18_originals": len(added),
+        count_key: len(added),
     }
 
 

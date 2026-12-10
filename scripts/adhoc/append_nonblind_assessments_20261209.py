@@ -16,6 +16,7 @@ import nonblind_six_axis_coverage_20261209 as core
 import parallel_nonblind_receipts_20261209 as parallel
 import scoped_deposit_nonblind_20261210 as deposit
 import task18_deposit_assessments_20261210 as task18
+import task19_deposit_assessments_20261210 as task19
 import wave_nonblind_decisions_20261209 as wave
 
 ANCHOR = "nonblind-assessment-coverage-20261209/increment-full.json"
@@ -203,6 +204,10 @@ def source_decision(root, entry, details=None):
         "origin" not in doc or doc["origin"] == ("M5" if native else "M1"),
         "Declared source origin contradicts the assessment role",
     )
+    if entry["ordinal"] in task19.BUNDLES and entry["supersedes_sha256"] is None:
+        core.require(native and entry["native"].get("format") == task19.FORMAT,
+                     "Registered Task19 original requires its scoped native proof")
+        return task19.verify(root, entry, row, checked_file, details if details is not None else {})
     core.require(source_id(row) == core.identify(entry), "Manifest and source identity disagree")
     if entry["ordinal"] in task18.BUNDLES and entry["supersedes_sha256"] is None:
         core.require(native and entry["native"].get("format") == task18.FORMAT,
@@ -337,7 +342,13 @@ def run(args):
         )
     combined = anchored | ledger
     authored = {}
-    if new_deposits:
+    added19 = new_deposits & task19.BUNDLES.keys()
+    if added19:
+        prior = json.loads(core.pinned(args.root / task19.PREVIOUS, task19.PREVIOUS_SHA))
+        authored = task18.summarize(args.root, anchored | {r["ordinal"]: r for r in prior["rows"]},
+                                    combined, added19, prior_count=79, prior_sha=task19.PREVIOUS_SHA,
+                                    count_key="new_task19_originals")
+    elif new_deposits:
         prior = json.loads(core.pinned(args.root / task18.VERSIONED, task18.VERSIONED_SHA))
         authored = task18.summarize(args.root, anchored | {r["ordinal"]: r for r in prior["rows"]},
                                     combined, new_deposits)
