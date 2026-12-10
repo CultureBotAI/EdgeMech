@@ -63,9 +63,12 @@ def test_incomplete_article_body_proof_cannot_count_toward_coverage(key, value):
 @pytest.mark.parametrize("change", [
     {"only_doi": "doi:one"}, {"source_roster_sha256": "other"},
     {"source_mentions_sha256": "other"}, {"distinct_dois": 1},
+    {"m1_measurement_sha256": None}, {"m5_measurement_sha256": "z" * 64},
+    {"m5_measurement_sha256": "a" * 64},
 ])
 def test_holdings_requires_complete_index_for_the_enrolled_mention_roster(change):
     holdings = {"only_doi": None, "source_roster_sha256": ROSTER, "source_mentions_sha256": MENTIONS,
+                "m1_measurement_sha256": "a" * 64, "m5_measurement_sha256": "b" * 64,
                 "resources": {}, "distinct_dois": 0}
     validate_holdings(holdings)
     with pytest.raises(ValueError):
