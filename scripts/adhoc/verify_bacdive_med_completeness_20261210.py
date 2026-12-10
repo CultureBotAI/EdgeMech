@@ -62,7 +62,10 @@ def check(roster, table, cache, single=None):
     ids = sorted(sources, key=int)
     require(ids and table["roster_sha256"] == ROSTER_SHA and table["endpoint"] == ENDPOINT,
             "Empty selection, changed source or wrong provider")
-    require(table["batch_size"] == 128, "Expected the retained default acquisition")
+    require(type(table["batch_size"]) is int and table["batch_size"] == 128, "Expected the retained default acquisition")
+    reported = table["counts_by_pair"]
+    require(type(table["distinct_raw_keys"]) is int and isinstance(reported, dict)
+            and all(type(n) is int and n > 0 for n in reported.values()), "Malformed integer counts")
     groups = [ids[i:i + 128] for i in range(0, len(ids), 128)]
     require(len(table["pages"]) == len(groups), "Missing or extra query page")
     recorded = {}
@@ -82,7 +85,9 @@ def check(roster, table, cache, single=None):
                 and request["cursorMark"] == "*" and type(request["pageSize"]) is int
                 and request["pageSize"] == len(ids_on_page), "Wrong provider request scope")
         observed = {}
-        for item in page["resultList"]["result"]:
+        items = page["resultList"]["result"]
+        require(isinstance(items, list), "Provider results must be a JSON array")
+        for item in items:
             pmid = item["id"]
             require(item["source"] == "MED" and item["pmid"] == pmid
                     and pmid in ids_on_page and pmid not in observed, "Unexpected provider identity")
@@ -99,7 +104,7 @@ def check(roster, table, cache, single=None):
                 require(recorded.pop((pmid, doi), None) == row, "Expected source pair or index fields differ")
                 statuses[row["status"]] += 1
     distinct_keys = len(set().union(*sources.values()))
-    require(not recorded and table["distinct_raw_keys"] == distinct_keys and table["counts_by_pair"] == statuses,
+    require(not recorded and table["distinct_raw_keys"] == distinct_keys and reported == dict(statuses),
             "Unexpected pairs, distinct DOI count or category totals")
     return {"distinct_source_dois": distinct_keys, "distinct_requested_pmids": len(ids),
             "distinct_returned_pmids": found, "distinct_absent_pmids": missing, "distinct_pmids_with_pmcid": pmc,

@@ -53,3 +53,30 @@ def test_divergent_table_fails_closed(tmp_path, mutation):
         table["pairs"][0]["title"] = "extra"
     with pytest.raises(ValueError):
         verify.check(source, table, tmp_path)
+
+
+@pytest.mark.parametrize("value", [{}, "", None])
+def test_declared_empty_page_requires_a_json_array(tmp_path, value):
+    source, table = fixture(tmp_path)
+    pins = table["pages"][0]
+    path = tmp_path / (pins["query_sha256"] + ".json")
+    page = json.loads(path.read_bytes())
+    page["hitCount"] = 0
+    page["resultList"]["result"] = value
+    data = json.dumps(page).encode()
+    path.write_bytes(data)
+    pins["response_sha256"] = hashlib.sha256(data).hexdigest()
+    with pytest.raises(ValueError, match="JSON array"):
+        verify.check(source, table, tmp_path)
+
+
+@pytest.mark.parametrize(("key", "value"), [("batch_size", 128.0), ("distinct_raw_keys", 2.0),
+                                           ("distinct_raw_keys", True), ("DOI_MATCH", True), ("DOI_MATCH", 1.0)])
+def test_integer_counts_reject_boolean_and_floats(tmp_path, key, value):
+    source, table = fixture(tmp_path)
+    if key == "DOI_MATCH":
+        table["counts_by_pair"][key] = value
+    else:
+        table[key] = value
+    with pytest.raises(ValueError):
+        verify.check(source, table, tmp_path)
