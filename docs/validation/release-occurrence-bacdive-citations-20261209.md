@@ -28,6 +28,22 @@ The two inputs cover 84,671 distinct literal reference and bibliography DOI keys
 
 For example, release row 6,867,146 contains DOI `10.1099/00207713-37-4-465`. The MED record for the compared PMID 10319519 describes another paper. The lookup keeps the DOI for retrieval and sets `interchangeable_pmid` to null. The DOI-level comparison can recur on several mentions of one DOI. To attribute a PMID to a particular raw field, inspect its own reference entry. To assess a claim, check the source passage and the strain or group it describes.
 
+### Source availability for an occurrence
+
+Alongside both identity inputs, supply the private final index to the ordinary CLI.
+
+```sh
+--citation-source-index "$PRIVATE_AUDIT/bacdive-citation-source-index-20261210/all-final.json.gz"
+```
+
+The reader checks the exact compressed SHA-256, `f255e8b2f05a49797a3facbd02cf64e489446c1cad2ef346f300b0f09e9794d8`. The optional `doi_source_availability.by_literal_doi` table lists each distinct typed DOI in the selected occurrence. Join its key to `normalized_doi` on a reference or bibliography mention in either the ordinary strain records or the optional native BactoTraits records. Every mention still undergoes its own identity check. In particular, a corrected acquisition DOI requires the exact source strain, role, numbered reference and pointer. A lookup with no typed DOI yields an empty table.
+
+Dataset rows report the DataCite registration. Historical MED rows identify each DOI-level PMID observation, abstract status and available source digests. The two PMID observations for `10.5817/csf2021-5-172` remain at DOI level and may point to the same abstract bytes. A PMID’s attribution to a specific field requires its own raw citation item. Exceptional citations retain their work DOI and source-access disposition. The library records give each host, payload kind, byte count, record and payload digests, and the matched literal or corrected DOI. `catalog_only` describes a catalog entry. `verified_local_bytes` records an actual payload check at the host time in `host_finished_utc`. The source-index file binds those observations to the dated M1 and M5 snapshots. A reviewer’s reading and the scientific claim remain separate questions. The output contains source identifiers and availability metadata and adds zero scientific credit. [Source index and verified coverage](https://github.com/CultureBotAI/EdgeMech/pull/816)
+
+For an interactive session, load the verified index once with `load_source_index(path)` and pass the result as `source_index=` to `attach_identities` on each eligible lookup. Omitting the new input preserves the existing JSON output.
+
+The first ordinary CLI run reopened one eligible occurrence with 78 bibliography mentions, seven reference mentions and one record-version DOI. Its private table covered all 85 typed publication or dataset keys. Five subsequent CLI runs exercised an item-specific DOI correction, the two-PMID case, a missing locator, a separate malformed lead and a native BactoTraits route. Each saved result retained zero scientific credit. A run without the index reproduced the earlier occurrence report byte-for-byte.
+
 ## Reading a lookup
 
 - `scope_disposition` reports eligibility under the selected exact ontology-tuple rule independently of source discovery.
