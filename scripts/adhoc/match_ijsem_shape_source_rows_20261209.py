@@ -85,18 +85,18 @@ class Compilation:
         return exact(fields["Genus name"] + " " + fields["species name"])
 
     @classmethod
-    def read(cls, handle):
+    def read(cls, handle, fields=FIELDS):
         blob = handle.read(SIZE + 1)
         if (len(blob) != SIZE or hashlib.sha256(blob).hexdigest() != DATASET_SHA
                 or hashlib.md5(blob, usedforsecurity=False).hexdigest() != DATASET_MD5):
             raise ValueError("Wrong Figshare v3 file 6994457")
         with io.TextIOWrapper(io.BytesIO(blob), encoding="latin-1", newline="") as stream:
             reader = csv.DictReader(stream, delimiter="\t")
-            if not all(reader.fieldnames.count(k) == 1 for k in FIELDS):
+            if not all(reader.fieldnames.count(k) == 1 for k in fields):
                 raise ValueError("Missing or duplicate selected dataset columns")
-            return cls((n, {k: r[k] for k in FIELDS}) for n, r in enumerate(reader, 1))
+            return cls((n, {k: r[k] for k in fields}) for n, r in enumerate(reader, 1))
 
-    def match(self, species, designation, raw_deposits, raw_shapes):
+    def literal_identity(self, species, designation, raw_deposits):
         accessions = set().union(*(deposits(x, False) for x in raw_deposits))
         raw_collections = collections(accessions)
         candidates = set().union(*(self.by_deposit.get(x, ()) for x in accessions))
@@ -134,6 +134,13 @@ class Compilation:
         if not ((shared and item["same_designation"] and item["same_taxon_name"])
                 or len({x.split(" ", 1)[0] for x in shared}) >= 2):
             return "insufficient_independent_strain_identity", evidence, None
+        return "literal_identity", evidence, item["data_row"]
+
+    def match(self, species, designation, raw_deposits, raw_shapes):
+        state, evidence, number = self.literal_identity(species, designation, raw_deposits)
+        if number is None:
+            return state, evidence, None
+        fields = self.rows[number]
         value = literal_shape(fields["cell shape"])
         if not value or {literal_shape(x) for x in raw_shapes} != {value}:
             return "absent_or_incompatible_literal_cell_shape", evidence, None
