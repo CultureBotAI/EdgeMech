@@ -17,4 +17,3 @@ The two publisher observations retain the actual article URL, observation time, 
 ## Offline reproduction
 
 Run `scripts/adhoc/join_bacdive_53_source_observations_20261210.py --root PRIVATE_AUDIT --out PRIVATE_OUTPUT/pilot.json`. Reopen the single pilot for `10.1099/00207713-30-1-53` and verify its publisher abstract digest before rerunning the same command with `--verified-pilot PRIVATE_OUTPUT/pilot.json --out PRIVATE_OUTPUT/full.json`. Both directories must already exist. The program verifies the five source reports, the two private graph response files and the two publisher observation receipts. It checks the residual set against every literal in the earlier index and reopens each private result. The pilot SHA-256 is `4fb543a056622f931b77a60ac91f4cabd5d0a9928abdb37d6fa8a60b7a87809f`, and the 53-row result is `596ee921fff2ea140b9fe7423e684ab52ba09c4f3b2102ae78a0b5149c811ed1`.
-

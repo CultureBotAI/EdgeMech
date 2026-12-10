@@ -40,4 +40,3 @@ def test_med_abstract_requires_same_historical_pmid_and_response(tmp_path):
     med = {"pmid": "123", "core_response_sha256": "different-response"}
     with pytest.raises(ValueError, match="Historical MED identity"):
         join.med_observations(tmp_path, "10.1234/med", {"pairs": [pair]}, med, {})
-
