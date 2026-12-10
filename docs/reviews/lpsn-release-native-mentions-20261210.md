@@ -33,3 +33,14 @@ python "$script" "${inputs[@]}" --phase full --reference "$reference-full-202612
 ```
 
 The native transform receipt SHA-256 is `b2f628dda822999a520e591bb9536936d5d4a98d11d8ad72d6292a0c19a487f4`. The native table contained 137,627 physical data rows and hashed to `35cf0401dbf940d3d0f9f048954b4b5148588a471480bb87138f38f20dfa1c80`. The private pilot and full receipt hashes are `f7da0396238fa22990a14619c52a0ba0fe0f7bd0e83fc5010237326ffe91e361` and `36444c3bef43a98bd5984469917598aafc6ec8e6fa23e2b39834d6182adadaaf`.
+
+## Independent producer comparison
+
+A separate DuckDB check starts with the historical LPSN API producer table. It verified the digest of each input and parsed the exact bytes it verified. All 95,530 historical rows had distinct pairs and exactly one corresponding corrected publication-to-taxon row. None retained the old direction. Independent negative controls rejected missing, substituted and multiple files and an invalid phase. [Missing-input correction](https://github.com/CultureBotAI/EdgeMech/issues/663)
+
+Set `LPSN_OLD` to the historical LPSN API edge TSV and `LPSN_NEW` to the completed producer edge TSV. Export both. The single-pair pilot output should report one historical row and one corrected row.
+
+```sh
+LPSN_PHASE=pilot duckdb -bail -json < scripts/adhoc/compare_lpsn_producer_publications_20261210.sql
+LPSN_PHASE=full duckdb -bail -json < scripts/adhoc/compare_lpsn_producer_publications_20261210.sql
+```
