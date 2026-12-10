@@ -33,7 +33,8 @@ for _number, _record in TABLE_REGISTRY["cases"].items():
 CERTIFICATES = Path(__file__).resolve().parents[2] / "docs/reviews/native-task41-45-certificates-20261210.json"
 for registry_path in (CERTIFICATES, CERTIFICATES.with_name("native-task46-certificates-20261210.json"),
                       CERTIFICATES.with_name("native-task47-certificates-20261210.json"),
-                      CERTIFICATES.with_name("native-task48-49-certificates-20261210.json")):
+                      CERTIFICATES.with_name("native-task48-49-certificates-20261210.json"),
+                      CERTIFICATES.with_name("native-task50-51-certificates-20261210.json")):
     for _number, _record in json.loads(registry_path.read_bytes())["cases"].items():
         core.require(int(_number) not in CASES, "Conflicting native certificate")
         CASES[int(_number)] = _record
@@ -252,7 +253,11 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
-    if "task49_paired" in authority:
+    if "task50" in authority:
+        from verified_native_task50_20261210 import verify as verify_task50
+
+        result = verify_task50(data, refs, entry, row, details)
+    elif "task49_paired" in authority:
         from verified_native_paired_json_20261210 import verify as verify_pair
 
         result = verify_pair(authority["task49_paired"], data, refs, entry, row, details)
