@@ -17,6 +17,13 @@ NAMES = {
 }
 
 
+def check_dense_counts(counts, expected_names):
+    if not isinstance(counts, dict) or counts.keys() != set(expected_names):
+        raise ValueError("Incomplete or unrecognized dense count fields")
+    if any(type(value) is not int or value < 0 for value in counts.values()):
+        raise ValueError("Dense counts must be nonnegative integers")
+
+
 def compare(primary, independent):
     first = primary["doi_mention_counts"]
     second = independent["rows"]
@@ -30,11 +37,15 @@ def compare(primary, independent):
         if any(type(count) is not int or count < 1 for count in counts.values()):
             raise ValueError("Primary sparse counts must be positive integers")
         decoded = {column: counts.get(name, 0) for name, column in NAMES.items()}
-        if decoded != second[doi]:
+        actual = second[doi]
+        check_dense_counts(actual, NAMES.values())
+        if decoded != actual:
             raise ValueError("A DOI attribution vector differs")
         strongest[next(name for name in NAMES if name in counts)] += 1
         mixed += len(counts) > 1
-    if dict(strongest) != primary["summary"]["keys_by_strongest_link_class"]:
+    reported = primary["summary"]["keys_by_strongest_link_class"]
+    check_dense_counts(reported, NAMES)
+    if dict(strongest) != reported:
         raise ValueError("Strongest-link summary differs")
     return {"exactly_matching_doi_vectors": len(first), "keys_with_multiple_classes": mixed}
 

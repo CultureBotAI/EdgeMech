@@ -91,3 +91,10 @@ def test_per_key_comparison_rejects_swap_that_preserves_all_class_totals(db, aud
     }
     with pytest.raises(ValueError, match="vector differs"):
         comparison.compare(primary, {"rows": {"a": rows["b"], "b": rows["a"]}})
+    for invalid in (True, 1.0):
+        altered = {**rows, "b": {**rows["b"], "unlinked_reference": invalid}}
+        with pytest.raises(ValueError, match="nonnegative integers"):
+            comparison.compare(primary, {"rows": altered})
+    primary["summary"]["keys_by_strongest_link_class"]["bibliography"] = False
+    with pytest.raises(ValueError, match="nonnegative integers"):
+        comparison.compare(primary, {"rows": rows})
