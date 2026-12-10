@@ -84,6 +84,14 @@ def index_rows(index, ordinal):
             yield dict(zip(headers, cells, strict=True))
 
 
+def disposition_code(cell):
+    # The enrolled operator puts its decision first, followed by its scope.
+    match = re.match(r"^(PASS|HOLD)(?=$|[\s:;,(/–—-])", cell)
+    decisions = re.findall(r"\b(?:PASS|HOLD|FAIL|REFUSE|REFUSED)\b", cell, flags=re.I)
+    core.require(match is not None and decisions == [match[1]], "Expected one leading operator decision")
+    return match[1]
+
+
 def read_scope(ordinal, digests, index):
     profile = PROFILES[ordinal]
     rows = list(index_rows(index, ordinal))
@@ -93,8 +101,8 @@ def read_scope(ordinal, digests, index):
                 {"case", "nativetaskstartedutc", "nativetaskcompleteutc", "completionartifactsha"} <= row.keys()]
     checked_value((len(disposition), len(terminal)), (1, 1), "single disposition and terminal table row")
     record = disposition[0]
-    checked_value(record["sourceartifactnative"], "PASS", "case-specific combined disposition")
-    checked_value(record["process"], profile.process, "case-specific process disposition")
+    checked_value(disposition_code(record["sourceartifactnative"]), "PASS", "case-specific combined disposition")
+    checked_value(disposition_code(record["process"]), profile.process, "case-specific process disposition")
     checked_value(record["exactfinalreviewfilename"], f"INDEPENDENT-TASK54-{ordinal}-ACTUAL-FINAL-01.md",
                   "individual final name in original index row")
     checked_value(record["sha"], profile.final, "individual final digest in original index row")

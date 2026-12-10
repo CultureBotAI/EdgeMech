@@ -64,3 +64,15 @@ def test_losing_an_affirmative_finite_assessor_field_returns_unknown():
     renamed = profiled.replace(b"Assessor reading depth", b"Operator reading depth")
     assert reader.read_scope(original, {}, renamed)[0]["source_extent"] == "UNKNOWN"
     assert reader.read_scope(original, {}, regular)[0]["source_extent"] == "UNKNOWN"
+
+
+def test_qualified_decisions_preserve_their_column_scope():
+    _, index = records(5847545)
+    scoped = index.replace(b" | PASS | PASS |", b" | PASS bounded | PASS for the listed controls |")
+    assert reader.read_scope(5847545, {}, scoped) == reader.read_scope(5847545, {}, index)
+
+
+@pytest.mark.parametrize("cell", ["NOT PASS", "PASS?", "HOLD / PASS", "PASS then FAIL", "PASSING", "PASS and pass"])
+def test_negated_ambiguous_or_partial_decisions_are_refused(cell):
+    with pytest.raises(ValueError):
+        reader.disposition_code(cell)
