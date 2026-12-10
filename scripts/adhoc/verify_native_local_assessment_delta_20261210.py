@@ -125,23 +125,50 @@ def publish(root, output, value):
     return hashlib.sha256(payload).hexdigest()
 
 
+def verify_enrolled(root, ordinals):
+    from verified_native_task51_20261210 import FINAL_PINS, verify_native_local
+
+    core.require(ordinals and len(ordinals) == len(set(ordinals)) and set(ordinals) <= {PILOT, *FINAL_PINS},
+                 "Unknown or duplicate original in this delta")
+    records = []
+    for number in ordinals:
+        case = pilot(root) if number == PILOT else verify_native_local(root, number)
+        records.append(checked_projection(case, number))
+    checked_value(len({r["occurrence_id"] for r in records}), len(records), "unique local occurrence IDs")
+    return records
+
+
+def diagnostic(error):
+    # The operator can locate a failed check in the reviewed public code without
+    # receiving any exception text, filesystem paths or private values.
+    allowed = {"verified_native_task50_20261210.py", "verified_native_task51_20261210.py",
+               "verify_native_local_assessment_delta_20261210.py"}
+    stage = "input"
+    frame = error.__traceback__
+    while frame is not None:
+        name = Path(frame.tb_frame.f_code.co_filename).name
+        if name in allowed:
+            stage = name.removesuffix(".py") + "-" + str(frame.tb_lineno)
+        frame = frame.tb_next
+    return stage
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign-root", type=Path, required=True)
-    parser.add_argument("--ordinal", required=True, type=int)
+    parser.add_argument("--ordinal", required=True, type=int, action="append")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     root = args.campaign_root.resolve(strict=True)
     try:
-        checked_value(args.ordinal, PILOT, "enrolled original")
-        record = checked_projection(pilot(root), args.ordinal)
-        result = {"format": FORMAT, "originals": [record], "accepted_in_this_delta": 1,
+        records = verify_enrolled(root, args.ordinal)
+        result = {"format": FORMAT, "originals": records, "accepted_in_this_delta": len(records),
                   "cumulative_predecessor_verified": False, "new_formal_credit": 0, "new_calibration_credit": 0,
                   "new_production_credit": 0}
         digest = publish(root, args.out.absolute(), result)
-    except Exception:
-        parser.exit(1, "Native-local verification failed. No successful receipt is certified.\n")
-    print(json.dumps({"format": FORMAT, "verified_originals": 1, "receipt_sha256": digest}, sort_keys=True))
+    except Exception as error:
+        parser.exit(1, "Native-local verification failed at " + diagnostic(error) + ".\n")
+    print(json.dumps({"format": FORMAT, "verified_originals": len(records), "receipt_sha256": digest}, sort_keys=True))
 
 
 if __name__ == "__main__":

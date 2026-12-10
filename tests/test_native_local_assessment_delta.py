@@ -82,3 +82,18 @@ def test_original_pilot_when_available():
         result = local.checked_projection(local.pilot(Path(campaign)), local.PILOT)
         assert result["verified_file_count"] == 22
         assert result["independent_final_sha256"] == local.PILOT_FINAL
+
+
+def test_unknown_or_repeated_requested_originals_refuse_before_reading(tmp_path):
+    for entries in ([], [local.PILOT, local.PILOT], [111]):
+        with pytest.raises(ValueError, match="Unknown or duplicate"):
+            local.verify_enrolled(tmp_path, entries)
+
+
+def test_diagnostic_contains_only_public_code_location():
+    try:
+        local.checked_projection({"private": "original paper text"}, local.PILOT)
+    except ValueError as error:
+        result = local.diagnostic(error)
+    assert result.startswith("verify_native_local_assessment_delta_20261210-")
+    assert result.rsplit("-", 1)[1].isdigit()
