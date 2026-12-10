@@ -18,8 +18,17 @@ REGISTRY_SHA = "b6a2f3b07300579d05affa0f207348e3997464de455248c10e7be24f62b9ce13
 IDENTITIES_SHA = "ac8ffc8a7d65eaa58ba2620eab3cbeb32820fb5a269461dfd99361ec864bfefd"
 RESOLVER_SHA = "9bf3a6f9b8923eae904cd068411371626d9ce06917fe93dbfdc6f7d4749b9d21"
 CANARY_RECEIPT = "a6f7e6aee9f0c2cc30134b7824b290474c6698959cae1170c95b457a4a9d019f"
+FULL_RECEIPT = "1b0501f2680945fef94004c9507381673557890200bc85aa3acc98c4f8a0bfab"
 CANARY_DOI = "10.1099/ijs.0.02911-0"
 ROLES = ("reference_doi", "bibliography_doi")
+
+
+def read_accepted_med(phase, table_path, receipt_path, selected_digest):
+    expected = CANARY_RECEIPT if phase == "canary" else FULL_RECEIPT
+    require(selected_digest == expected, "Expected the independently reviewed MED receipt")
+    receipt = json.loads(checked_file(receipt_path, expected))
+    table = json.loads(gzip.decompress(checked_file(table_path, receipt["table_sha256"])))
+    return receipt, table
 
 
 def aliases_by_literal(identities, resolver):
@@ -129,13 +138,11 @@ def main():
     require(registry["prior_roster_sha256"] == ROSTER_SHA and registry["phase"] == "full", "Wrong registry scope")
     aliases = aliases_by_literal(json.loads(checked_file(args.identities, IDENTITIES_SHA)),
                                  json.loads(checked_file(args.resolver, RESOLVER_SHA)))
-    receipt = json.loads(checked_file(args.med_receipt, args.receipt_sha256))
-    table = json.loads(gzip.decompress(checked_file(args.med_table, receipt["table_sha256"])))
+    receipt, table = read_accepted_med(args.phase, args.med_table, args.med_receipt, args.receipt_sha256)
     require(receipt["format"] == "bacdive-med-offline-completeness/v1"
             and receipt["roster_sha256"] == table["roster_sha256"] == ROSTER_SHA,
             "MED receipt or table refers to another source")
     if args.phase == "canary":
-        require(args.receipt_sha256 == CANARY_RECEIPT, "Expected the accepted one-PMID control")
         result = census({CANARY_DOI: all_keys[CANARY_DOI]}, {}, {}, table["pairs"])
     else:
         result = census(all_keys, registry["records"], aliases, table["pairs"])

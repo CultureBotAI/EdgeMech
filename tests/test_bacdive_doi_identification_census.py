@@ -1,12 +1,15 @@
 """Check disjoint literal DOI accounting and the separate citation-identity overlay."""
 
+import gzip
+import hashlib
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from bacdive_doi_identification_census_20261210 import census  # noqa: E402
+from bacdive_doi_identification_census_20261210 import census, read_accepted_med  # noqa: E402
 
 
 def sources():
@@ -71,3 +74,26 @@ def test_absence_and_lookup_failure_remain_explicit():
     assert summary["same_item_pair_status"] == {"PMID_NOT_RETURNED": 1, "INDEXED_DOI_ABSENT": 1}
     assert summary["identification_by_literal"]["med_no_exact_doi_confirmation"] == 1
     assert summary["residual_registry_states"] == {"registry_error": 1}
+
+
+def test_full_refuses_replacement_table_and_matching_receipt(tmp_path, monkeypatch):
+    table = tmp_path / "table.gz"
+    receipt = tmp_path / "receipt.json"
+
+    def write_pair(publication_type):
+        table.write_bytes(gzip.compress(json.dumps({
+            "pairs": [{"status": "DOI_MATCH", "indexed_publication_type": publication_type}],
+        }).encode(), mtime=0))
+        receipt.write_text(json.dumps({
+            "table_sha256": hashlib.sha256(table.read_bytes()).hexdigest(),
+            "counts_by_pair": {"DOI_MATCH": 1},
+        }))
+        return hashlib.sha256(receipt.read_bytes()).hexdigest()
+
+    original = write_pair("journal article")
+    monkeypatch.setattr("bacdive_doi_identification_census_20261210.FULL_RECEIPT", original)
+    _, accepted = read_accepted_med("full", table, receipt, original)
+    assert accepted["pairs"][0]["indexed_publication_type"] == "journal article"
+    revised = write_pair("book")
+    with pytest.raises(ValueError, match="reviewed MED receipt"):
+        read_accepted_med("full", table, receipt, revised)
