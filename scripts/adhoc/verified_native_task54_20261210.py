@@ -84,25 +84,21 @@ def index_rows(index, ordinal):
             yield dict(zip(headers, cells, strict=True))
 
 
-def field(row, token):
-    matches = [value for name, value in row.items() if token in name]
-    checked_value(len(matches), 1, "one named index field: " + token)
-    return matches[0]
-
-
 def read_scope(ordinal, digests, index):
     profile = PROFILES[ordinal]
     rows = list(index_rows(index, ordinal))
-    disposition = [row for row in rows if any("artifact" in k for k in row)]
-    terminal = [row for row in rows if any("complete" in k for k in row)]
+    disposition = [row for row in rows if
+                   {"case", "exactfinalreviewfilename", "sha", "sourceartifactnative", "process"} <= row.keys()]
+    terminal = [row for row in rows if
+                {"case", "nativetaskstartedutc", "nativetaskcompleteutc", "completionartifactsha"} <= row.keys()]
     checked_value((len(disposition), len(terminal)), (1, 1), "single disposition and terminal table row")
     record = disposition[0]
-    checked_value(field(record, "artifact"), "PASS", "case-specific artifact disposition")
-    checked_value(field(record, "process"), profile.process, "case-specific process disposition")
-    joined = " ".join(record.values())
-    core.require(f"INDEPENDENT-TASK54-{ordinal}-ACTUAL-FINAL-01.md" in joined and profile.final in joined,
-                 "individual final in original index row")
-    stamp = field(terminal[0], "complete")
+    checked_value(record["sourceartifactnative"], "PASS", "case-specific combined disposition")
+    checked_value(record["process"], profile.process, "case-specific process disposition")
+    checked_value(record["exactfinalreviewfilename"], f"INDEPENDENT-TASK54-{ordinal}-ACTUAL-FINAL-01.md",
+                  "individual final name in original index row")
+    checked_value(record["sha"], profile.final, "individual final digest in original index row")
+    stamp = terminal[0]["nativetaskcompleteutc"]
     checked_value(stamp.removeprefix("2026-12-10T"), profile.clock, "case-specific native terminal")
     # Operator reading and assessor reading are different facts. A missing
     # assessor-specific field stays unknown, regardless of narrative elsewhere.

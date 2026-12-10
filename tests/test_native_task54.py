@@ -13,10 +13,10 @@ def records(number):
     profile = reader.PROFILES[number]
     name = f"INDEPENDENT-TASK54-{number}-ACTUAL-FINAL-01.md"
     final = b"\xffopaque observer bytes"
-    index = (f"| Ordinal | File | SHA-256 | Artifact | Process |\n|---|---|---|---|---|\n"
+    index = (f"| Case | Exact final review filename | SHA256 | Source/artifact/native | Process |\n|---|---|---|---|---|\n"
              f"| {number} | {name} | {profile.final} | PASS | {profile.process} |\n\n"
-             f"| Ordinal | Native started | Native task_complete |\n|---|---|---|\n"
-             f"| {number} | 00:00:00.000Z | {profile.clock} |\n"
+             f"| Case | Native task_started UTC | Native task_complete UTC | Completion artifact SHA256 |\n|---|---|---|---|\n"
+             f"| {number} | 00:00:00.000Z | {profile.clock} | {'a' * 64} |\n"
              f"An operator opened all article pages. Original {number}, outer exit0.").encode()
     return final, index
 
@@ -35,7 +35,7 @@ def test_each_original_retains_finite_scope(number):
     (b" | PASS | HOLD |", b" | PASS | PASS |"),
     (b"| 5845507 |", b"| 5847545 |"),
     (b"Native task_complete", b"Operator article read"),
-    (b"| Native started | Native task_complete |", b"| Native task_complete | Native started |"),
+    (b"| Native task_started UTC | Native task_complete UTC |", b"| Native task_complete UTC | Native task_started UTC |"),
 ])
 def test_wrong_ordinal_process_or_named_clock_cannot_certify_original(before, after):
     final, index = records(5845507)
