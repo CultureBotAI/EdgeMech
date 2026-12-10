@@ -1,5 +1,19 @@
 {
   "cases": {
+    "3139355": {
+      "directory": "m5-native-task38-39-roster-20261210",
+      "required_predecessor": "dbb3b0a770d9f0333640b14343e144089661344f42da1a6110ef9275fd2fa957",
+      "bundle": "a1a6d01cf9b9f66cd774ef6fc676ee283b0ecf52bcb6f0c70acdb61cec625534",
+      "comparison_review": {
+        "comparison": 3139354,
+        "final": "INDEPENDENT-3139355-FINAL-38-03.md",
+        "prep": "INDEPENDENT-3139355-TASK38-INPUT-CALLER-01.md",
+        "start": "INDEPENDENT-3139355-ACTUAL-START-38-02.md",
+        "scope": "PASS at the actual assignment, own-case input/access, reported evidence/artifact consistency and native-terminal boundary.",
+        "limits": "outside these26 inputs and was not injected into this completed assessment.",
+        "access": "does not claim a separately tabulated KSL-1 assay, article methods, figures or full-text body."
+      }
+    },
     "4391460": {
       "directory": "m5-native-task35-37-roster-20261210",
       "required_predecessor": "3362468aaf14607634afb801b382303e5560a2903f5b37671818a7e18c1538cf",
