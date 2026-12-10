@@ -8,6 +8,7 @@ import argparse
 import json
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from crosswalk_oeni_growth_panel_20261210 import (
@@ -20,6 +21,20 @@ from crosswalk_oeni_growth_panel_20261210 import (
 
 CROSSWALK = "0fefab92ccf4a05147b9a03bd4e4ae97f9549a738c5ac1f67534879479a836bf"
 XYLOSE = "44992a20cb8de3947c072c1beac559dba41d01d80ec9f0d72c5bba163c1cd7f9"
+
+
+def annotated_names(page_xml):
+    """Identify superscript a only when the PDF positions it above the name."""
+    result = {}
+    for line in ET.fromstring(page_xml).findall(".//{*}line"):
+        words = line.findall("{*}word")
+        if len(words) != 2 or words[1].text != "a":
+            continue
+        name, marker = words
+        if (float(marker.get("yMin")) < float(name.get("yMin"))
+                and float(marker.get("yMax")) < float(name.get("yMax"))):
+            result[name.text + marker.text] = (name.text, marker.text)
+    return result
 
 
 def measured_rows(pdf):
@@ -36,6 +51,11 @@ def measured_rows(pdf):
         .split("\f")
     )
     names = [line.split()[1] for line in pages[0].splitlines() if re.match(r"^[ABC]\s", line)]
+    name_boxes = subprocess.run(
+        ["pdftotext", "-bbox-layout", "-f", "3", "-l", "3", "-", "-"],
+        input=data, capture_output=True, check=True,
+    ).stdout
+    annotations = annotated_names(name_boxes)
     rows = [line for line in pages[1].splitlines() if re.match(r"^[ABC]\s", line)]
     if len(names) != len(rows) or len(rows) != len(accessions):
         raise ValueError("Strain, chromosome and measurement columns differ in length")
@@ -46,7 +66,11 @@ def measured_rows(pdf):
         cell = row[start:end].strip()
         if cell not in {"1", ""}:
             raise ValueError(f"Unexpected xylose cell for {accession}")
-        result[accession] = {"printed_strain_label": name, "growth_positive": cell == "1"}
+        label, footnote = annotations.get(name, (name, None))
+        result[accession] = {
+            "printed_strain_label": label, "strain_footnote": footnote,
+            "growth_positive": cell == "1",
+        }
     return result
 
 
