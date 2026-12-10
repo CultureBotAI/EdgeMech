@@ -32,11 +32,13 @@ class Substrate:
     name: str
     chebi: str
     well: str
+    additional_wells: tuple[str, ...] = ()
 
 
 RHAMNOSE = Substrate(295096, "L-rhamnose", "62345", "RHA")
 LACTOSE = Substrate(295128, "lactose", "17716", "LAC")
-SUBSTRATES = {item.ordinal: item for item in (RHAMNOSE, LACTOSE)}
+XYLOSE = Substrate(295121, "D-xylose", "65327", "DXYL", ("XYL",))
+SUBSTRATES = {item.ordinal: item for item in (RHAMNOSE, LACTOSE, XYLOSE)}
 
 
 def observations(index, record, substrate):
@@ -53,9 +55,10 @@ def observations(index, record, substrate):
     for name in physiology:
         if name.startswith("API "):
             for path, row in nested_entries(physiology, name, base):
-                if substrate.well in row:
-                    yield {"assay": name, "analyte": substrate.well,
-                           **qualified_field(path + "/" + substrate.well, row[substrate.well], row, index, record)}
+                for well in (substrate.well, *substrate.additional_wells):
+                    if well in row:
+                        yield {"assay": name, "analyte": well,
+                               **qualified_field(path + "/" + well, row[well], row, index, record)}
 
 
 def project(index, record, db, substrate=RHAMNOSE):
