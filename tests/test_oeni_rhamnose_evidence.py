@@ -106,6 +106,18 @@ def test_xylose_preserves_named_and_unspecified_well_labels():
     assert [item["refs"][0]["id"] for item in items] == [2, 3]
 
 
+def test_missing_analyte_and_activity_cannot_generate_a_synthetic_observation():
+    record = {"Physiology and metabolism": {"metabolite utilization": [
+        {"metabolite": None, "Chebi-ID": "2", "utilization activity": "-"},
+        {"Chebi-ID": "2", "utilization activity": "+"},
+        {"metabolite": "None"},
+        {"Chebi-ID": "7", "utilization activity": "-"},
+        {"metabolite": "None", "utilization activity": None},
+    ]}}
+    fields = list(evidence.observations(0, record, evidence.Substrate(8, "none", "7", "W")))
+    assert [(f["pointer"].split("/")[-2], f["value"]) for f in fields] == [("3", "-"), ("4", None)]
+
+
 def test_only_same_record_reference_owns_the_named_metabolite_observation():
     record = {
         "General": {"BacDive-ID": 7},

@@ -47,11 +47,13 @@ def observations(index, record, substrate):
     base = f"/{index}/{section}"
     physiology = record.get(section, {})
     for path, row in nested_entries(physiology, "metabolite utilization", base):
-        if str(row.get("metabolite")).lower() == substrate.name.lower() or str(row.get("Chebi-ID")) == substrate.chebi:
+        name = row.get("metabolite")
+        named = isinstance(name, str) and name.lower() == substrate.name.lower()
+        if "utilization activity" in row and (named or str(row.get("Chebi-ID")) == substrate.chebi):
             yield {
                 "assay": "metabolite utilization", "activity": row.get("kind of utilization tested"),
                 "analyte": row.get("metabolite"), "chebi": row.get("Chebi-ID"),
-                **qualified_field(path + "/utilization activity", row.get("utilization activity"), row, index, record),
+                **qualified_field(path + "/utilization activity", row["utilization activity"], row, index, record),
             }
     for name in physiology:
         if name.startswith("API "):
