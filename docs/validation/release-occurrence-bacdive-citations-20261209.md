@@ -15,6 +15,19 @@ The optional occurrence ID provides a second identity check. An ID from another 
 
 For repeated interactive lookups, import the module from `scripts/adhoc`, open one `with open_lookup(census, scope, catalog, verifier_receipt) as reader:` context using `pathlib.Path` inputs, and call `reader.lookup(ordinal, expected_id)`. Each context authenticates and loads the 206 MB SQLite catalogue once, then caches the most recently requested census partition. The CLI creates one context per invocation.
 
+## Finding sources for an eligible occurrence
+
+To identify what to retrieve, add both arguments below to the lookup above. Use a separate output path to retain an earlier raw lookup. The command verifies both files by SHA-256 before attaching any identities.
+
+```sh
+--doi-identities "$PRIVATE_AUDIT/bacdive-99-reuse-check-20261210/integrated-full.json.gz" \
+--pmid-dispositions "$PRIVATE_AUDIT/bacdive-nlm-deleted-pmids-20261210/full-700.json"
+```
+
+The two inputs cover 84,671 distinct literal reference and bibliography DOI keys and resolve 26 exceptional DOI/PMID comparisons. Each typed mention gets its own `identity` at the original raw pointer. A StrainInfo DOI has a dataset role. An external article identifier applies only when the source strain, reference ID, role and pointer match its verified citation item. Record-version DOIs, text candidates and separately attributed malformed leads retain their original fields. For repeated lookups, call `load_identities` once and `attach_identities(report, identifiers, exceptions)` on each eligible report. [Full DOI census](https://github.com/CultureBotAI/EdgeMech/pull/688) · [PMID dispositions](https://github.com/CultureBotAI/EdgeMech/pull/702)
+
+For example, release row 6,867,146 contains DOI `10.1099/00207713-37-4-465`. The MED record for the compared PMID 10319519 describes another paper. The lookup keeps the DOI for retrieval and sets `interchangeable_pmid` to null. The DOI-level comparison can recur on several mentions of one DOI. To attribute a PMID to a particular raw field, inspect its own reference entry. To assess a claim, check the source passage and the strain or group it describes.
+
 ## Reading a lookup
 
 - `scope_disposition` reports eligibility under the selected exact ontology-tuple rule independently of source discovery.
