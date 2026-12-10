@@ -34,6 +34,7 @@ Staging rule:
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -230,27 +231,30 @@ def try_zotero_local(
             clean = _clean_doi(doi).lower()
             cur.execute(
                 """
-                SELECT iv.itemID
+                SELECT iv.itemID, idv.value
                 FROM itemData iv
                 JOIN itemDataValues idv ON iv.valueID = idv.valueID
                 JOIN fields f ON iv.fieldID = f.fieldID
-                WHERE f.fieldName = 'DOI' AND lower(idv.value) LIKE ?
+                WHERE f.fieldName = 'DOI' AND instr(lower(idv.value), ?) > 0
                 """,
-                (f"%{clean}%",),
+                (clean,),
             )
-            candidate_item_ids.update(r[0] for r in cur.fetchall())
+            candidate_item_ids.update(item for item, value in cur if _clean_doi(value).lower() == clean)
 
         if pmid and not candidate_item_ids:
             cur.execute(
                 """
-                SELECT iv.itemID
+                SELECT iv.itemID, idv.value
                 FROM itemData iv
                 JOIN itemDataValues idv ON iv.valueID = idv.valueID
-                WHERE idv.value LIKE ?
+                WHERE instr(lower(idv.value), 'pmid:') > 0 AND instr(idv.value, ?) > 0
                 """,
-                (f"%PMID: {pmid}%",),
+                (pmid,),
             )
-            candidate_item_ids.update(r[0] for r in cur.fetchall())
+            pmid_line = re.compile(r"PMID:\s*" + re.escape(pmid), re.IGNORECASE)
+            candidate_item_ids.update(
+                item for item, value in cur if any(pmid_line.fullmatch(line.strip()) for line in value.splitlines())
+            )
 
         if title and not candidate_item_ids and len(title) >= 12:
             cur.execute(
@@ -797,15 +801,26 @@ def check_availability(
     cleaned_doi = _clean_doi(doi) if doi else None
     report = AccessReport(doi=cleaned_doi or doi, pmid=pmid, pmcid=pmcid, title=title)
 
-    # Hydrate identifiers from Europe PMC first
-    rec = epmc_core(pmid=pmid, pmcid=pmcid, doi=cleaned_doi)
+    # A failed metadata request leaves the caller's identifiers usable for other rungs.
+    rec = None
+    metadata_error = None
+    try:
+        rec = epmc_core(pmid=pmid, pmcid=pmcid, doi=cleaned_doi)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (408, 429) and not 500 <= exc.code < 600:
+            raise
+        metadata_error = f"HTTPError {exc.code}"
+    except (TimeoutError, ConnectionError, urllib.error.URLError, http.client.IncompleteRead) as exc:
+        metadata_error = type(exc).__name__
+    if metadata_error is not None:
+        report.attempts.append(AccessAttempt("europe_pmc_metadata", "error", note=metadata_error))
     if rec:
         report.doi = report.doi or (_clean_doi(rec["doi"]) if rec.get("doi") else None)
         report.pmid = report.pmid or rec.get("pmid")
         report.pmcid = report.pmcid or rec.get("pmcid")
         report.title = report.title or rec.get("title")
 
-    if not report.title and report.doi:
+    if metadata_error is None and not report.title and report.doi:
         cr = crossref_meta(report.doi)
         if cr and cr.get("title"):
             report.title = cr["title"][0]
@@ -824,7 +839,7 @@ def check_availability(
         report.attempts.append(AccessAttempt("zotero_local", "not_found"))
 
     # 2. Europe PMC
-    epmc_hit = try_epmc_fulltext(rec)
+    epmc_hit = try_epmc_fulltext(rec) if metadata_error is None else None
     if epmc_hit:
         url, ctype, note = epmc_hit
         report.attempts.append(AccessAttempt("europe_pmc", "found", url, ctype, note))
@@ -832,6 +847,8 @@ def check_availability(
             report.fulltext_available = True
             report.best_rung = "europe_pmc"
             report.best_url = url
+    elif metadata_error is not None:
+        report.attempts.append(AccessAttempt("europe_pmc", "skipped", note="Initial metadata unavailable"))
     else:
         report.attempts.append(AccessAttempt("europe_pmc", "not_found"))
 

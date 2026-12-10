@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -190,6 +191,127 @@ def test_try_zotero_local_finds_pdf_by_doi(tmp_path, monkeypatch):
     url, note = hit
     assert url == f"file://{pdf_path.resolve()}"
     assert "ABCD1234" in note
+
+
+@pytest.mark.parametrize(("route", "exit_code"), [("zotero_local", 0), ("zotero_local", 2), ("openalex_oa", 0), (None, 2)])
+def test_cli_continues_after_initial_metadata_timeout(tmp_path, monkeypatch, capsys, route, exit_code):
+    doi = "10.1000/test-id"
+    zotero = tmp_path / "Zotero"
+    attachment = zotero / "storage" / "ABCD1234" / "example.pdf"
+    attachment.parent.mkdir(parents=True)
+    attachment.write_bytes(b"%PDF-1.4 synthetic attachment")
+    # A longer DOI must never win over an exact later route.
+    stored_doi = "https://doi.org/" + (doi if route == "zotero_local" else doi + "-other")
+    _init_zotero_db(zotero / "zotero.sqlite", "ABCD1234", "storage:example.pdf", stored_doi)
+    monkeypatch.setenv("ZOTERO_DATA_DIR", str(zotero))
+    for key in ("LBNL_LIBKEY_ID", "LBNL_LIBKEY_TOKEN", "LBNL_PROXY_PREFIX", "CORE_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    calls = []
+
+    def request(url, **kwargs):
+        calls.append(url)
+        if url.startswith("https://www.ebi.ac.uk/"):
+            raise TimeoutError("synthetic-private-transport-message")
+        if url.startswith("https://api.openalex.org/") and route == "openalex_oa":
+            assert url.endswith(doi)
+            return {"best_oa_location": {"pdf_url": "https://example.invalid/open.pdf"}}
+        return {}
+
+    monkeypatch.setattr(fa, "_http_get_json", request)
+    argv = ["fulltext_access.py", "--doi", doi]
+    if route == "zotero_local":
+        output = tmp_path / "staged"
+        argv.extend(["--stage", "--stage-dir", str(output)])
+        if exit_code == 2:
+            (output / "10.1000_test-id.pdf").mkdir(parents=True)
+    monkeypatch.setattr(sys, "argv", argv)
+    assert fa.main() == exit_code
+    captured = capsys.readouterr()
+    assert "synthetic-private-transport-message" not in captured.out + captured.err
+    report = json.loads(captured.out)
+    assert (report["doi"], report["pmid"], report["pmcid"]) == (doi, None, None)
+    assert report["best_rung"] == route
+    assert report["fulltext_available"] is (route is not None)
+    attempts = {item["rung"]: item for item in report["attempts"]}
+    assert attempts["europe_pmc_metadata"]["status"] == "error"
+    assert attempts["europe_pmc_metadata"]["note"] == "TimeoutError"
+    assert attempts["europe_pmc"]["status"] == "skipped"
+    assert sum(url.startswith("https://www.ebi.ac.uk/") for url in calls) == 1
+    if route == "zotero_local" and exit_code == 0:
+        assert Path(report["local_staged_path"]).read_bytes() == attachment.read_bytes()
+    elif route == "zotero_local":
+        assert attempts["stage_download"]["status"] == "error"
+        assert report["local_staged_path"] is None
+
+
+@pytest.mark.parametrize(("error", "reason"), [
+    (urllib.error.URLError("private-url"), "URLError"),
+    (ConnectionResetError("private-url"), "ConnectionResetError"),
+    (urllib.error.HTTPError("private-url", 503, "private-reason", {}, None), "HTTPError 503"),
+])
+def test_metadata_outage_keeps_exact_pmid_for_later_rung(tmp_path, monkeypatch, error, reason):
+    pmid = "12345"
+    zotero = tmp_path / "Zotero"
+    attachment = zotero / "storage" / "ABCD1234" / "example.pdf"
+    attachment.parent.mkdir(parents=True)
+    attachment.write_bytes(b"%PDF-1.4")
+    _init_zotero_db(zotero / "zotero.sqlite", "ABCD1234", "storage:example.pdf", "10.1000/other")
+    with sqlite3.connect(zotero / "zotero.sqlite") as db:
+        db.execute("INSERT INTO fields VALUES (2, 'extra')")
+        db.execute("INSERT INTO itemData VALUES (100, 2, 11)")
+        db.execute("INSERT INTO itemDataValues VALUES (11, 'PMID: 123456')")
+    monkeypatch.setenv("ZOTERO_DATA_DIR", str(zotero))
+    monkeypatch.delenv("CORE_API_KEY", raising=False)
+    calls = []
+
+    def request(url, **kwargs):
+        calls.append(url)
+        if url.startswith("https://www.ebi.ac.uk/"):
+            raise error
+        assert "/paper/PMID:12345?" in url
+        return {"openAccessPdf": {"url": "https://example.invalid/pmid.pdf"}}
+
+    monkeypatch.setattr(fa, "_http_get_json", request)
+    report = fa.check_availability(pmid=pmid)
+    assert len(calls) == 2
+    assert report.doi is None and report.pmcid is None
+    assert report.best_rung == "semantic_scholar"
+    assert report.attempts[0] == fa.AccessAttempt("europe_pmc_metadata", "error", note=reason)
+    assert "private-" not in repr(report)
+    with sqlite3.connect(zotero / "zotero.sqlite") as db:
+        db.execute("UPDATE itemDataValues SET value = ? WHERE valueID = 11", ("note\nPMID: 12345\nextra",))
+    assert fa.try_zotero_local(pmid=pmid)[0] == attachment.resolve().as_uri()
+
+
+@pytest.mark.parametrize("error", [
+    ValueError("invalid query"), TypeError("programming error"),
+    json.JSONDecodeError("invalid provider response", "invalid", 0),
+    urllib.error.HTTPError("private-url", 400, "invalid query", {}, None),
+])
+def test_metadata_input_and_programming_errors_propagate(monkeypatch, error):
+    def fail(url, **kwargs):
+        raise error
+
+    monkeypatch.setattr(fa, "_http_get_json", fail)
+    with pytest.raises(type(error)) as caught:
+        fa.check_availability(doi="10.1000/example")
+    assert caught.value is error
+
+
+def test_empty_metadata_result_remains_a_lookup_miss(tmp_path, monkeypatch):
+    monkeypatch.setenv("ZOTERO_DATA_DIR", str(tmp_path))
+    calls = []
+
+    def request(url, **kwargs):
+        calls.append(url)
+        return {"resultList": {"result": []}}
+
+    monkeypatch.setattr(fa, "_http_get_json", request)
+    report = fa.check_availability(pmcid="PMC100000")
+    assert len(calls) == 1
+    assert report.pmcid == "PMC100000" and report.doi is None and report.pmid is None
+    assert not any(item.rung == "europe_pmc_metadata" for item in report.attempts)
+    assert fa.AccessAttempt("europe_pmc", "not_found") in report.attempts
 
 
 def test_try_zotero_local_rejects_external_traversal_and_symlink_paths(tmp_path, monkeypatch):
