@@ -29,4 +29,15 @@ The genuine pilot `10.1007/bf00305357` returned one exact Crossref journal-artic
 | Saved real pilot | `01e23b39dafabfbd55d4c7f8a4847834001c57e74dcb0a56bad9b23270750edf` |
 | Full 99 and full offline replay | `b6a2f3b07300579d05affa0f207348e3997464de455248c10e7be24f62b9ce13` |
 
-One of the four unresolved literal keys, `10.1099/ijs.0.02064-0`, has a documented publisher redirect to a different paper. An earlier case-level investigation identified a separate publication for two occurrences through the raw title and strain accessions. That result stays with those two occurrences. [EdgeMech #368](https://github.com/CultureBotAI/EdgeMech/pull/368)
+## Identifying the four cited publications
+
+The four literals with no exact registry match occur in six BacDive reference items. The author lists, titles, dates, volumes and page ranges identify the papers in PubMed and Crossref. Use the indexed DOI to acquire the paper and retain the original identifier on its source item. The resolver observations below were made on December 10, 2026 UTC.
+
+| BacDive reference and literal DOI | Resolver result for that literal | Indexed publication |
+| --- | --- | --- |
+| 43356, `10.1046/j.1365-2672.2003.01932` | HTTP 404. The indexed DOI includes a final `.x`. | Sullivan et al., `10.1046/j.1365-2672.2003.01932.x`. [PMID 12752818](https://pubmed.ncbi.nlm.nih.gov/12752818/) |
+| 23233, `10.1099/ijs.0.02064-0` | The article prints this ahead-of-print identifier. It now redirects to an unrelated paper at `10.1099/00207713-52-5-1603`. | Cleenwerck et al., `10.1099/00207713-52-5-1551`. [PMID 12361257](https://pubmed.ncbi.nlm.nih.gov/12361257/) · [Page-level verification](https://github.com/CultureBotAI/EdgeMech/pull/368) |
+| 43383, `10.1099/ijs.0.02125-0` | HTTP 301 to the indexed DOI of the cited paper. | Warnick et al., `10.1099/00207713-52-4-1155`. [PMID 12148621](https://pubmed.ncbi.nlm.nih.gov/12148621/) |
+| 43398, `10.1111/j.1574-6968.2007.00694` | HTTP 404. The indexed DOI includes a final `.x`. | Qin et al., `10.1111/j.1574-6968.2007.00694.x`. [PMID 17391365](https://pubmed.ncbi.nlm.nih.gov/17391365/) |
+
+Three indexed DOIs already occur elsewhere in the frozen roster of 84,671 typed DOI keys. Sullivan’s indexed DOI is the one additional retrieval key. Each PMID in the table comes from the external publication lookup. A reviewer still needs to match an actual passage to the organism and the edge claim.
