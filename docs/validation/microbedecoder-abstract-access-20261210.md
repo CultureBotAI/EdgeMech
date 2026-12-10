@@ -1,5 +1,13 @@
 # Europe PMC abstract access for the September literature cohort
 
+## Indexed archive copies
+
+The same saved responses contain a Europe PMC PDF link for 18 DOI keys. Fifteen carry the provider’s free-access code and three carry its open-access code. Seventeen links are for articles cited as primary sources, covering 143 distinct original edges. One link is for a correction notice. Among the 192 originals that lacked earlier text or a verified abstract at this measurement, 77 have an indexed primary PDF link. Actual article retrieval and individual assessment require separate evidence.
+
+Pass `--pmc-locators` to both the one-DOI pilot and the full run. The reader requires a validated DOI, title and MED identity, a matching deposited PMCID, the PMC and PDF flags, and an explicit free PDF link for that PMCID. Each record retains its provider access code. The one-key output has SHA-256 `db79173581f45a26634a640bfe285a101a87f9abcdae69b8b23dd371548390e5`. The full output has SHA-256 `b510f484e79f6930c91eea9d8b9629690625911ea82462512d58f058ca36c06e`.
+
+## Abstracts and prior holdings
+
 The December 10 Europe PMC lookup returned 45 nonempty abstracts for the 71 historical DOI keys and two separately proposed primary article keys for 463 originals. The other results were 13 verified MED records without an abstract and 15 keys without a hit on either the exact DOI or the enrolled full-title queries. Other title spellings and publishers were outside this measurement.
 
 | DOI role | Verified abstract | Record without abstract | No hit in tested queries |

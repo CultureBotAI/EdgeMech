@@ -109,3 +109,63 @@ def test_only_primary_roles_increment_original_coverage(audit):
             "november_retrieval": {"documents": [{"kind": "oa_fulltext"}]},
         }
     ) == ["oa_fulltext"]
+
+
+def test_pdf_locator_requires_same_pmc_article_and_free_index_entry(audit):
+    link = {
+        "site": "Europe_PMC",
+        "availabilityCode": "F",
+        "documentStyle": "pdf",
+        "url": "https://europepmc.org/articles/PMC123?pdf=render",
+    }
+    source = {
+        "pmcid": "PMC123",
+        "inPMC": "Y",
+        "hasPDF": "Y",
+        "isOpenAccess": "N",
+        "fullTextIdList": {"fullTextId": ["PMC123"]},
+        "fullTextUrlList": {"fullTextUrl": [link]},
+    }
+    assert audit.pmc_pdf_locator(source) == {
+        "pmcid": "PMC123",
+        "url": link["url"],
+        "availability_code": "F",
+        "indexed_open_access": "N",
+    }
+    oa = {
+        **source,
+        "isOpenAccess": "Y",
+        "fullTextUrlList": {"fullTextUrl": [{**link, "availabilityCode": "OA"}]},
+    }
+    assert audit.pmc_pdf_locator(oa)["availability_code"] == "OA"
+    for patch in (
+        {"pmcid": None},
+        {"hasPDF": "N"},
+        {"inPMC": "N"},
+        {"fullTextIdList": {"fullTextId": ["PMC999"]}},
+        {"fullTextIdList": {"fullTextId": "PMC1234"}},
+        {"fullTextUrlList": {"fullTextUrl": [{**link, "availabilityCode": "S"}]}},
+        {"fullTextUrlList": {"fullTextUrl": [{**link, "url": link["url"].replace("123", "99")}]}},
+    ):
+        assert audit.pmc_pdf_locator({**source, **patch}) is None
+
+
+def test_indexed_pdf_coverage_excludes_notice_and_already_covered_original(audit):
+    primary = {
+        "occurrences_by_role": {"historical_title_match": [1, 2]},
+        "pmc_pdf_locator": {"pmcid": "PMC1"},
+        "previous_text_kinds": [],
+        "status": "verified_record_without_abstract",
+    }
+    notice = {**primary, "occurrences_by_role": {"historical_correction_notice": [2, 3, 4]}}
+    held = {
+        **primary,
+        "occurrences_by_role": {"literal": [1, 3]},
+        "pmc_pdf_locator": None,
+        "status": "verified_abstract",
+    }
+    assert audit.locator_summary([primary, notice, held]) == {
+        "doi_keys_with_indexed_pdf": 2,
+        "originals_with_indexed_primary_pdf": 2,
+        "originals_with_indexed_primary_pdf_without_prior_or_current_text": 1,
+    }
