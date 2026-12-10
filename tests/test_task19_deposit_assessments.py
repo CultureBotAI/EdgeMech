@@ -57,3 +57,47 @@ def test_scoped_final_table_cannot_rebind_the_assessment_or_repeat_its_hash():
     for bad in [lines[1:], lines + [lines[0]], [lines[0].replace("0", "a"), *lines[1:]]]:
         with pytest.raises(ValueError):
             task19.signed_outputs("\n".join(bad), refs, names[-1])
+
+
+def test_genuine_task18_canary_cannot_authorize_a_task19_manifest():
+    directory = (
+        Path(__file__).resolve().parents[1] / "docs/reviews/nonblind-census-manifests-20261209"
+    )
+    for name in ("15-task18-deposit-remainder.json", "16-task19-accession-canary.json"):
+        task19.require_task18_predecessor(directory, (directory / name).read_bytes())
+    stale = directory / "14-task18-deposit-canary.json"
+    with pytest.raises(ValueError, match="complete Task18 predecessor"):
+        task19.manifest(Path("unused"), stale, [6611523])
+    with pytest.raises(ValueError, match="complete Task18 predecessor"):
+        task19.prior_rows(
+            Path("unused"), [({"sha256": task19.core.sha(stale.read_bytes())}, [])], {}, {}
+        )
+
+
+@pytest.mark.parametrize("change", ["missing", "occurrence", "row_sha", "old_version"])
+def test_replay_requires_every_frozen_predecessor_and_its_versions(monkeypatch, tmp_path, change):
+    import json
+
+    old = {
+        "ordinal": 10,
+        "occurrence_id": "original",
+        "row_sha256": "row-hash",
+        "versions": [{"sha256": "decision"}],
+    }
+    monkeypatch.setattr(task19.core, "pinned", lambda *args: json.dumps({"rows": [old]}).encode())
+    manifests = [({"sha256": task19.PREVIOUS_MANIFEST}, [])]
+    ledger = {
+        10: {"occurrence_id": "original", "versions": [{"sha256": "decision"}, {"sha256": "later"}]}
+    }
+    hashes = {10: "row-hash"}
+    assert task19.prior_rows(tmp_path, manifests, ledger, hashes)[10] == old
+    if change == "missing":
+        ledger.clear()
+    elif change == "occurrence":
+        ledger[10]["occurrence_id"] = "other"
+    elif change == "row_sha":
+        hashes[10] = "other"
+    else:
+        ledger[10]["versions"][0]["sha256"] = "other"
+    with pytest.raises(ValueError, match="predecessor occurrence"):
+        task19.prior_rows(tmp_path, manifests, ledger, hashes)

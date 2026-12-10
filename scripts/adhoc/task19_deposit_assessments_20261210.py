@@ -17,6 +17,7 @@ FORMAT = "edgemech-task19-native-deposit/v1"
 DIRECTORY = "m5-task19-deposit-followons-20261210"
 PREVIOUS = "m5-task18-deposit-followons-20261210/append-full-01.json"
 PREVIOUS_SHA = "3c89ceb2326e7d47a9a2e7f53cd62b4e479d80d010ecdb54d8ded55055573218"
+PREVIOUS_MANIFEST = "22ebd98b8e3c924d60ce09c917fe00cb25b9322121912f4330d5af03d8b17d3f"
 BUNDLES = {
     6611523: "6c2e6e2c58b955da2c13eb676f717fce5bf19d9e7d5f911a7fee539188fa530e",
     4381752: "4656e229951d631815a6863da92ca4e6ee0d7d9b72c3144ba77a1ed36abd540b",
@@ -189,8 +190,52 @@ def verify(root, entry, row, read, detail):
     return row_hashes[0], categories
 
 
+def require_task18_predecessor(directory, data):
+    """Follow the bytes chosen by the generator to the complete accepted Task18 manifest."""
+    seen = set()
+    while core.sha(data) != PREVIOUS_MANIFEST:
+        parent = json.loads(data)["previous"]
+        core.require(
+            parent
+            and set(parent) == {"path", "sha256"}
+            and Path(parent["path"]).name == parent["path"]
+            and re.fullmatch(r"[0-9a-f]{64}", parent["sha256"])
+            and parent["sha256"] not in seen,
+            "Task19 requires the complete Task18 predecessor",
+        )
+        seen.add(parent["sha256"])
+        data = core.pinned(directory / parent["path"], parent["sha256"])
+
+
+def prior_rows(root, manifests, ledger, hashes):
+    """Require the real #539 manifest and independently replayed original/decision bindings."""
+    prefix = [i for i, (ref, _) in enumerate(manifests) if ref["sha256"] == PREVIOUS_MANIFEST]
+    core.require(
+        len(prefix) == 1
+        and all(
+            entry["ordinal"] not in BUNDLES
+            for _, entries in manifests[: prefix[0] + 1]
+            for entry in entries
+        ),
+        "Task19 requires the complete Task18 predecessor",
+    )
+    report = json.loads(core.pinned(root / PREVIOUS, PREVIOUS_SHA))
+    prior = {r["ordinal"]: r for r in report["rows"]}
+    for n, old in prior.items():
+        current = ledger.get(n)
+        core.require(
+            current
+            and current["occurrence_id"] == old["occurrence_id"]
+            and hashes[n] == old["row_sha256"]
+            and current["versions"][: len(old["versions"])] == old["versions"],
+            "A required Task18 predecessor occurrence or decision differs",
+        )
+    return prior
+
+
 def manifest(root, previous, ordinals):
     previous_bytes = previous.read_bytes()
+    require_task18_predecessor(previous.parent, previous_bytes)
     entries = []
     for number in ordinals:
         ref, named = bundle(root, number)

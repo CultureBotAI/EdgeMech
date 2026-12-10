@@ -344,8 +344,8 @@ def run(args):
     authored = {}
     added19 = new_deposits & task19.BUNDLES.keys()
     if added19:
-        prior = json.loads(core.pinned(args.root / task19.PREVIOUS, task19.PREVIOUS_SHA))
-        authored = task18.summarize(args.root, anchored | {r["ordinal"]: r for r in prior["rows"]},
+        prior = task19.prior_rows(args.root, manifests, ledger, hashes)
+        authored = task18.summarize(args.root, anchored | prior,
                                     combined, added19, prior_count=79, prior_sha=task19.PREVIOUS_SHA,
                                     count_key="new_task19_originals")
     elif new_deposits:
