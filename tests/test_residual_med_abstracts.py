@@ -1,0 +1,67 @@
+"""Residual MED selection and observation tests, including multiple PMIDs per DOI."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
+import measure_bacdive_residual_med_abstracts_20261210 as access  # noqa: E402
+import select_bacdive_residual_med_abstracts_20261210 as inventory  # noqa: E402
+
+
+def test_duplicate_doi_retains_each_pmid_and_previous_measurement():
+    pairs = [("a", "1"), ("a", "2"), ("b", "3"), ("c", "4"), ("d", "5")]
+    roles = {d: {"bibliography": 1} for d, _ in pairs}
+    rows = inventory.rows_for(
+        pairs,
+        roles,
+        {"b"},
+        {("a", "1"): [{"abstract_sha256": None}]},
+        {"c": {"historical_pdf"}},
+        {"5": {"m1_pmid_abstract"}},
+    )
+    assert [r["selection"] for r in rows] == [
+        "previously_measured_CORE",
+        "unmeasured_for_this_enrollment",
+        "active_separate_owner",
+        "other_retained_publication_text",
+        "other_retained_publication_text",
+    ]
+    assert rows[0]["prior_core"] != rows[1]["prior_core"]
+    assert rows[-1]["prior_text_sources"] == ["m1_pmid_abstract"]
+
+
+def test_groups_reuse_exact_first_and_second_queries():
+    targets = {str(n): "a" for n in range(1, 149)}
+    targets[access.PILOT] = access.PILOT_DOI
+    full = access.select_groups(targets, "full")
+    assert access.select_groups(targets, "pilot") == full[:1]
+    assert access.select_groups(targets, "page") == full[:2]
+    flat = [p for page in full for p in page]
+    assert len(flat) == len(set(flat)) == len(targets)
+
+
+@pytest.mark.parametrize(
+    ("item", "state"),
+    [
+        (None, "PMID_NOT_RETURNED"),
+        ({"title": "Old"}, "INDEXED_DOI_ABSENT"),
+        ({"title": "Old", "doi": "b", "abstractText": "Other paper"}, "DOI_DIFFERS"),
+        ({"title": "Old", "doi": "a", "abstractText": "<p>&nbsp;</p>"}, "EXACT_NO_ABSTRACT"),
+        ({"title": "New", "doi": "a", "abstractText": "<p>Abstract</p>"}, "EXACT_ABSTRACT"),
+    ],
+)
+def test_observation_preserves_returned_identity_and_missing_text(item, state):
+    row = access.measured("1", "a", ("Old", "lite"), item, "core")
+    assert row["status"] == state
+    assert bool(row["abstract_sha256"]) == (state == "EXACT_ABSTRACT")
+    if state == "EXACT_ABSTRACT":
+        assert row["title_agrees_literally"] is False
+
+
+def test_wrong_abstract_shape_does_not_become_a_zero():
+    with pytest.raises(ValueError, match="Abstract must be text"):
+        access.measured(
+            "1", "a", ("T", "old"), {"doi": "a", "title": "T", "abstractText": []}, "new"
+        )
