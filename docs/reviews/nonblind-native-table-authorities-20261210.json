@@ -1,5 +1,107 @@
 {
   "cases": {
+    "4391460": {
+      "directory": "m5-native-task35-37-roster-20261210",
+      "required_predecessor": "3362468aaf14607634afb801b382303e5560a2903f5b37671818a7e18c1538cf",
+      "bundle": "01123bdc88f7142dd59add6b56e3fe0d38bb9d9608e20b2adc086cfd010ea04f",
+      "outer_index": {
+        "pins": "SOURCE-PINS.json",
+        "row_fields": "/release_read",
+        "row_digest": "/original_release_row_sha256",
+        "layout": "positions",
+        "rb_categories": "categories_reopened_from_assessment",
+        "final_caller": true,
+        "scope": "PASS at actual own-case input, execution and saved-artifact/source-evidence consistency scope.",
+        "access": "targeted physical1/4/5/6",
+        "qualification": "no precise outer observation UTC is invented",
+        "final": "INDEPENDENT-4391460-FINAL-37-03.md",
+        "prep": "INDEPENDENT-4391460-TASK37-INPUT-CALLER-01.md",
+        "start": "INDEPENDENT-TASK37-TWO-ACTUAL-STARTS-02.md"
+      }
+    },
+    "6946173": {
+      "directory": "m5-native-task35-37-roster-20261210",
+      "required_predecessor": "3362468aaf14607634afb801b382303e5560a2903f5b37671818a7e18c1538cf",
+      "bundle": "c84cd584db054bcd30d413aecb1a809469f202338eeeb2060f86dc224865a2e1",
+      "outer_index": {
+        "pins": "SOURCE-PINS.sha256",
+        "row_fields": "/release",
+        "row_digest": "/release/original_release_row_sha256",
+        "layout": "ranges",
+        "rb_categories": "assessment_categories_read_from_disk",
+        "final_caller": true,
+        "scope": "PASS at the actual assignment, own-case input, reported evidence/artifact consistency and native-terminal boundary only.",
+        "access": "XML/text inspection",
+        "qualification": "failed optional subject-prefix lookup",
+        "final": "INDEPENDENT-6946173-FINAL-37-03.md",
+        "prep": "INDEPENDENT-6946173-TASK37-INPUT-CALLER-01.md",
+        "start": "INDEPENDENT-TASK37-TWO-ACTUAL-STARTS-02.md"
+      }
+    },
+    "3436123": {
+      "directory": "m5-native-task35-37-roster-20261210",
+      "required_predecessor": "0275d05f23654d14322a786273f510523abed83799fdb1af134696f24638f5c3",
+      "bundle": "f17e9e5b62cf0fb33112bd9562d0a218ef11b00d48e69fc282c1ec35def7b2f7",
+      "outer_index": {
+        "pins": "SOURCE-PINS.sha256",
+        "row_fields": "/release_evidence/original_fields",
+        "row_digest": "/original_release_row_sha256",
+        "layout": "full",
+        "scope": "PASS at actual own-input/process, source-bound artifact consistency and native-terminal scope.",
+        "access": "physical1/printed1114abstract",
+        "qualification": "one retained unsuccessful physicalPDF3 Figure2-caption search",
+        "final": "INDEPENDENT-3436123-FINAL-36-03.md",
+        "prep": "INDEPENDENT-3436123-TASK36-INPUT-CALLER-01.md",
+        "start": "INDEPENDENT-3436123-ACTUAL-START-36-02.md",
+        "index": "INDEPENDENT-TASK35-36-THREE-FINAL-OUTER-INDEX-04.md"
+      }
+    },
+    "4442240": {
+      "directory": "m5-native-task35-37-roster-20261210",
+      "required_predecessor": "0275d05f23654d14322a786273f510523abed83799fdb1af134696f24638f5c3",
+      "bundle": "3ea55c71143e613d344a10c46b2bd369101654a375650662e312584da2cee84e",
+      "outer_index": {
+        "pins": "SOURCE-PINS.json",
+        "row_fields": "/released_assertion",
+        "row_digest": "/released_assertion/row_sha256",
+        "layout": "inline",
+        "pin_inputs": "verified_sha256",
+        "pin_controls": "controls_verified_against_caller",
+        "readback": "saved_file_sha256",
+        "n_orig": "occurrences_assessed",
+        "n_axes": "axes_assessed",
+        "scope": "PASS at actual own-input/process, source-bound artifact consistency and native-terminal scope.",
+        "access": "targeted physical1/2/3/5",
+        "qualification": "final outer result was not yet supplied",
+        "final": "INDEPENDENT-4442240-FINAL-35-03.md",
+        "prep": "INDEPENDENT-4442240-TASK35-ASSESSMENT-INPUT-CALLER-01.md",
+        "start": "INDEPENDENT-TASK35-TWO-ACTUAL-STARTS-02.md",
+        "index": "INDEPENDENT-TASK35-36-THREE-FINAL-OUTER-INDEX-04.md"
+      }
+    },
+    "4407370": {
+      "directory": "m5-native-task35-37-roster-20261210",
+      "required_predecessor": "9b1db99b7a64041fea4126ad16c69f234200baaaa4154dd10d973aee873cfdb7",
+      "bundle": "07334d80625d6336cafe77bfc678dd7152769c62f7a139a78f895460c5154676",
+      "outer_index": {
+        "pins": "SOURCE-PINS.json",
+        "row_fields": "/release/nonempty_columns",
+        "row_digest": "/release/row_sha256",
+        "layout": "nonempty",
+        "pin_inputs": "verified_reviewer_input_sha256",
+        "pin_controls": "control_sha256",
+        "readback": "reopened_sha256",
+        "n_orig": "reviewed_occurrences",
+        "n_axes": "assessed_axes",
+        "scope": "PASS at actual own-case input, native/runtime and saved-artifact/source-evidence consistency scope.",
+        "access": "physical1–5, printed3462–3466",
+        "qualification": "prefinal sed call",
+        "final": "INDEPENDENT-4407370-FINAL-35-03.md",
+        "prep": "INDEPENDENT-4407370-TASK35-ASSESSMENT-INPUT-CALLER-01.md",
+        "start": "INDEPENDENT-TASK35-TWO-ACTUAL-STARTS-02.md",
+        "index": "INDEPENDENT-TASK35-36-THREE-FINAL-OUTER-INDEX-04.md"
+      }
+    },
     "3087054": {
       "directory": "m5-native-task34-roster-20261210",
       "required_predecessor": "9b0bc4573582e95b9a90eafefc43b3f2a75a324c9d2b6579606d17ec09d401d6",

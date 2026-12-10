@@ -1,0 +1,46 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "45-task35-canary.json",
+    "sha256": "0275d05f23654d14322a786273f510523abed83799fdb1af134696f24638f5c3"
+  },
+  "entries": [
+    {
+      "ordinal": 4442240,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:cb1bfb55a4ae1a537ad398dc1eef14e33277562192128eb0f99d31bacfc3305f",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task35-37-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-4442240/reviewer-output-4442240-01/ASSESSMENT.json",
+        "sha256": "e497224e7af09da43339e2cf75bb272a5e54c722a56d1eb8d61cbc1f45e71f43"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task35-37-roster-20261210/4442240.sha256",
+          "sha256": "3ea55c71143e613d344a10c46b2bd369101654a375650662e312584da2cee84e"
+        }
+      }
+    },
+    {
+      "ordinal": 3436123,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:9745cd03f5b022164615ac76d77bcb2b8470f015585f529fb3dfe2a27ce39ed4",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task35-37-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-3436123/reviewer-output-3436123-01/ASSESSMENT.json",
+        "sha256": "b9b7d74a87345f8f63f1443f95dcc9cc8fe2438154388de558f00429b6703b80"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task35-37-roster-20261210/3436123.sha256",
+          "sha256": "f17e9e5b62cf0fb33112bd9562d0a218ef11b00d48e69fc282c1ec35def7b2f7"
+        }
+      }
+    }
+  ]
+}

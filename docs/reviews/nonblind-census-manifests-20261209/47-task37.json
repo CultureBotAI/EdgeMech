@@ -1,0 +1,46 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "46-task35-36.json",
+    "sha256": "3362468aaf14607634afb801b382303e5560a2903f5b37671818a7e18c1538cf"
+  },
+  "entries": [
+    {
+      "ordinal": 4391460,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:156658f68cc877ead72de8f4327cefa027cb0ea4cd4984c4ecec7009982d6e1b",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task35-37-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-4391460/reviewer-output-4391460-01/ASSESSMENT.json",
+        "sha256": "5e518d52646143b79ea1101b6fc73296e2edc91b88a5fddb72a5345c817c7039"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task35-37-roster-20261210/4391460.sha256",
+          "sha256": "01123bdc88f7142dd59add6b56e3fe0d38bb9d9608e20b2adc086cfd010ea04f"
+        }
+      }
+    },
+    {
+      "ordinal": 6946173,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:e0d343d97925b4501502814e57bd8292c9b7d84a8e50ac55f4c256dbcc1b9dd0",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-task35-37-roster-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-6946173/reviewer-output-6946173-01/ASSESSMENT.json",
+        "sha256": "61aca74b62eb98f55aa6a450b178387ac7f398583518774efd17fcb19ea73fa5"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-task35-37-roster-20261210/6946173.sha256",
+          "sha256": "c84cd584db054bcd30d413aecb1a809469f202338eeeb2060f86dc224865a2e1"
+        }
+      }
+    }
+  ]
+}

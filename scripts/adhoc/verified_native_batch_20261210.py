@@ -245,6 +245,10 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
+    if "outer_index" in authority:
+        from verified_native_outer_index_20261210 import verify as verify_outer_index
+
+        return verify_outer_index(authority["outer_index"], data, refs, entry, row, details)
     if "issued_review" in authority:
         from verified_native_issued_reviews_20261210 import verify as verify_issued
 
