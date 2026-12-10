@@ -1,0 +1,45 @@
+{
+  "format": "edgemech-native-certificate-registry/v1",
+  "cases": {
+    "160219": {
+      "directory": "m5-native-task48-49-roster-20261210",
+      "required_predecessor": "e885f4b6b8e7c5e1d0bbff2afed6b182a335200571355fd7bcb85a0898104249",
+      "bundle": "e07d8b56b11b04391500abf0f646a5b8d2b72c1933d0068bb2b08a7c906e49e2",
+      "task49_paired": {
+        "roster": [
+          160219,
+          7094918
+        ]
+      }
+    },
+    "3109976": {
+      "directory": "m5-native-task48-49-roster-20261210",
+      "required_predecessor": "1f5a536920c492f2de008748ff30ef99fcdbadefebf6411fdef3dfac67d45113",
+      "bundle": "4629e10dd8e44269273a01d6682d584b4a45b48d0d849567ae1b2c7ff039726e",
+      "task48_markdown": {}
+    },
+    "3118179": {
+      "directory": "m5-native-task48-49-roster-20261210",
+      "required_predecessor": "e885f4b6b8e7c5e1d0bbff2afed6b182a335200571355fd7bcb85a0898104249",
+      "bundle": "51a3f9bf53a452e89399445b047699ced121e40486c8193abf5c8b88f9d09599",
+      "task48_markdown": {}
+    },
+    "5986434": {
+      "directory": "m5-native-task48-49-roster-20261210",
+      "required_predecessor": "e885f4b6b8e7c5e1d0bbff2afed6b182a335200571355fd7bcb85a0898104249",
+      "bundle": "066fc782303165997fb3cdf223cfa05fa39d6ca01a44eff8f3d00e6a483e9f57",
+      "task48_markdown": {}
+    },
+    "7094918": {
+      "directory": "m5-native-task48-49-roster-20261210",
+      "required_predecessor": "e885f4b6b8e7c5e1d0bbff2afed6b182a335200571355fd7bcb85a0898104249",
+      "bundle": "53853516e44df19db99eec47a82825674a40697980ef64fa581ec4d6c067edb1",
+      "task49_paired": {
+        "roster": [
+          160219,
+          7094918
+        ]
+      }
+    }
+  }
+}

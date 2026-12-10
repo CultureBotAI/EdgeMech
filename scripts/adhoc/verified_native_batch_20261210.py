@@ -32,7 +32,8 @@ for _number, _record in TABLE_REGISTRY["cases"].items():
     CASES[int(_number)] = _record
 CERTIFICATES = Path(__file__).resolve().parents[2] / "docs/reviews/native-task41-45-certificates-20261210.json"
 for registry_path in (CERTIFICATES, CERTIFICATES.with_name("native-task46-certificates-20261210.json"),
-                      CERTIFICATES.with_name("native-task47-certificates-20261210.json")):
+                      CERTIFICATES.with_name("native-task47-certificates-20261210.json"),
+                      CERTIFICATES.with_name("native-task48-49-certificates-20261210.json")):
     for _number, _record in json.loads(registry_path.read_bytes())["cases"].items():
         core.require(int(_number) not in CASES, "Conflicting native certificate")
         CASES[int(_number)] = _record
@@ -251,7 +252,20 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
-    if "task47_markdown" in authority:
+    if "task49_paired" in authority:
+        from verified_native_paired_json_20261210 import verify as verify_pair
+
+        result = verify_pair(authority["task49_paired"], data, refs, entry, row, details)
+    elif "task48_markdown" in authority:
+        from verified_native_scaffold_index_20261210 import NAME
+        from verified_native_scaffold_index_20261210 import verify as verify_scaffold_index
+        from verified_native_task48_markdown_20261210 import verify as verify_task48
+
+        result = verify_task48(authority["task48_markdown"], data, refs, entry, row, details)
+        enrolled = {n for n, case in CASES.items() if "task48_markdown" in case}
+        earlier = details["independent_disposition"]
+        earlier["later_operator_caller"] = verify_scaffold_index(data[NAME].decode(), refs, number, earlier, enrolled)
+    elif "task47_markdown" in authority:
         from verified_native_task47_markdown_20261210 import verify as verify_task47
 
         result = verify_task47(authority["task47_markdown"], data, refs, entry, row, details)
