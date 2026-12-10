@@ -1,0 +1,80 @@
+{
+  "control": {
+    "native_predicate": "METPO:2000033",
+    "object": "ENVO:06105101",
+    "ordinal": 7886,
+    "row_sha256": "04bcfee1f4d9b2f3258991ff01a28c62674df9b91b303561b93adee4f4a84d51",
+    "source": "infores:metatraits"
+  },
+  "eligible_counts": [
+    {
+      "count": 265,
+      "native_predicate": "METPO:2000007",
+      "object": "ENVO:06105101",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 30252,
+      "native_predicate": "METPO:2000033",
+      "object": "ENVO:06105101",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "count": 472,
+      "native_predicate": "METPO:2000007",
+      "object": "ENVO:06105101",
+      "source": "infores:metatraits"
+    },
+    {
+      "count": 37704,
+      "native_predicate": "METPO:2000033",
+      "object": "ENVO:06105101",
+      "source": "infores:metatraits"
+    }
+  ],
+  "eligible_occurrences": 68693,
+  "envo": {
+    "is_a": [
+      {
+        "id": "ENVO:06105101",
+        "label": "plastic"
+      },
+      {
+        "id": "ENVO:00010483",
+        "label": "environmental material"
+      },
+      {
+        "id": "BFO:0000040",
+        "label": "material entity"
+      }
+    ],
+    "sha256": "d676aae57774fee7f8818130c47e098367e6a5d8540a8c69d150b6575a3aebee",
+    "version": "http://purl.obolibrary.org/obo/envo/releases/2026-06-26/envo.json"
+  },
+  "excluded_occurrences": 0,
+  "member_sha256": {
+    "merged-kg_edges.tsv": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "merged-kg_nodes.tsv": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5"
+  },
+  "prior_sha256": "ed32acc8229ecd25c18be0ec81c1ebed1e51152ce242469c947fef9448c04bfb",
+  "scientific_assessments_added": 0,
+  "strict_selected_biolink_range": "UNKNOWN",
+  "targets": {
+    "ENVO:06105101": {
+      "label": "plastic",
+      "mapping": {
+        "file": "special_chemical_mappings.tsv",
+        "file_sha256": "1e6648b8489c758099c7bbb8afa4a8990cdcaa4e2bbf6296026a08884d3f4e7a",
+        "line": 7,
+        "object_id": "ENVO:06105101",
+        "object_label": "plastic",
+        "predicate_id": "skos:exactMatch",
+        "subject_label": "degradation: plastic"
+      },
+      "node_data_ordinal": 1421954,
+      "node_row_sha256": "c775f09ddc6838c3776364cc70effab3b40daccee7f2d30cd815d35f91fa2796",
+      "provided_by": "envo.json|infores:gtdb-metatraits|infores:metatraits",
+      "raw_category": "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+    }
+  }
+}
