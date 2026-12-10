@@ -1,0 +1,139 @@
+{
+  "cases": {
+    "3401969": {
+      "directory": "m5-native-task47-roster-20261210",
+      "required_predecessor": "9f0266bfd32bf49b0461db757ac2fc7a0e5bd954f1ca821eea09fe731f4c97e8",
+      "bundle": "6dbd54c6202a71f85d41d63028798dc3c5de409d0ff30ca778c6fd6434b75be0",
+      "task47_markdown": {
+        "target_term": "METPO:1000699"
+      },
+      "task47_outer": {
+        "index": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-ACTUAL-FINAL-INDEX-01.md",
+          "sha256": "e4f4deb0181b652adcb95722fd47e3da434170b3b3251b5a4bf8208f6f4b26b9"
+        },
+        "addendum": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-OUTER-NOTIFICATION-ADDENDUM-02.md",
+          "sha256": "d9841341c01a81733f18bb3d0786a65ed05ecefd3e8793fdc5e044226b10c51a"
+        }
+      }
+    },
+    "4407484": {
+      "directory": "m5-native-task47-roster-20261210",
+      "required_predecessor": "e8062da4ef4f3eb43deb3b9e756b9ebf745894c37f82d5dd64195c67a731c6de",
+      "bundle": "d2ed93aacbcb8038f66503d404bb9d8577dc1d52f9d2736c1d01a269b04010f5",
+      "certificate": {
+        "final": "TASK47-4407484-ACTUAL-FINAL-REVIEW-03.json",
+        "prep": "TASK47-4407484-PROSPECTIVE-BOUNDARY-REVIEW-01.json",
+        "axis_pointer": "/actual_native_and_artifact_checks/saved_categories",
+        "session_pointer": "/actual_native_and_artifact_checks/native_session",
+        "turn_pointer": "/actual_native_and_artifact_checks/turn_id",
+        "terminal_pointer": "/actual_native_and_artifact_checks/native_terminal_utc",
+        "output_pins": "/actual_native_and_artifact_checks/artifacts",
+        "decision": [
+          "/disposition",
+          "PASS_ACTUAL_NONBLIND_ARTIFACT_AND_BOUNDARY_READBACK_WITH_RETAINED_SOURCE_LIMITS"
+        ],
+        "claims": {
+          "/actual_native_and_artifact_checks/controls_and_all26_current_inputs_match": true,
+          "/actual_native_and_artifact_checks/readback_and_completion_artifact_pins_match": true,
+          "/actual_native_and_artifact_checks/six_axes_and_19_details_valid_present": true,
+          "/actual_native_and_artifact_checks/whole25_text_input_readback_equal": true,
+          "/actual_native_and_artifact_checks/recorded_task_message/0/exact_issuance_equal": true,
+          "/outer_exit/handle": 96747,
+          "/outer_exit/tool": "097b98",
+          "/outer_exit/exit_code": 0,
+          "/preserved_boundaries/same_original_count": 1,
+          "/preserved_boundaries/case_5986436_hold": true
+        },
+        "scope_pointers": [
+          "/scope",
+          "/acceptance_sequence",
+          "/source_reading",
+          "/outer_exit",
+          "/scientific_record_scope",
+          "/preserved_boundaries",
+          "/retained_warnings"
+        ],
+        "row_digest_pointer": "/original_release_row_sha256",
+        "author_scope_pointers": [
+          "/paper_inspection",
+          "/reference_roles",
+          "/axes/relation",
+          "/axes/source_fidelity",
+          "/review_scope"
+        ],
+        "readback_categories": "/verified_categories",
+        "readback_table": "/artifacts_reopened",
+        "completed_pointer": "/completed_utc",
+        "prior_pins": {
+          "/prospective_review": "TASK47-4407484-PROSPECTIVE-BOUNDARY-REVIEW-01.json",
+          "/caller": "INVOKE-ASSESSMENT-4407484-01.sh"
+        },
+        "comparison": null,
+        "target_term": "METPO:1000699",
+        "completion_pin_table": "/measured_sha256",
+        "completion_claims": {
+          "/status": "case-local assessment and readback complete",
+          "/readback_verified": true
+        },
+        "nonempty_edge_fields": "/release_reading",
+        "prospective_decision": "PASS_EXACT_PROSPECTIVE_CALLER_AND_CASE_INPUT_BOUNDARY"
+      }
+    },
+    "4442311": {
+      "directory": "m5-native-task47-roster-20261210",
+      "required_predecessor": "9f0266bfd32bf49b0461db757ac2fc7a0e5bd954f1ca821eea09fe731f4c97e8",
+      "bundle": "1a91ee109abd9582719d485c25bb6edc84f53965f1cab3a613bb4265fc91c757",
+      "task47_markdown": {
+        "target_term": "METPO:1000698"
+      },
+      "task47_outer": {
+        "index": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-ACTUAL-FINAL-INDEX-01.md",
+          "sha256": "e4f4deb0181b652adcb95722fd47e3da434170b3b3251b5a4bf8208f6f4b26b9"
+        },
+        "addendum": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-OUTER-NOTIFICATION-ADDENDUM-02.md",
+          "sha256": "d9841341c01a81733f18bb3d0786a65ed05ecefd3e8793fdc5e044226b10c51a"
+        }
+      }
+    },
+    "6943887": {
+      "directory": "m5-native-task47-roster-20261210",
+      "required_predecessor": "9f0266bfd32bf49b0461db757ac2fc7a0e5bd954f1ca821eea09fe731f4c97e8",
+      "bundle": "4fb25e3d2f33567f30164bf5a20c2203a5f16687637faa1d9ffe34af6b3ee560",
+      "task47_markdown": {
+        "target_term": "METPO:1000699"
+      },
+      "task47_outer": {
+        "index": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-ACTUAL-FINAL-INDEX-01.md",
+          "sha256": "e4f4deb0181b652adcb95722fd47e3da434170b3b3251b5a4bf8208f6f4b26b9"
+        },
+        "addendum": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-OUTER-NOTIFICATION-ADDENDUM-02.md",
+          "sha256": "d9841341c01a81733f18bb3d0786a65ed05ecefd3e8793fdc5e044226b10c51a"
+        }
+      }
+    },
+    "7094926": {
+      "directory": "m5-native-task47-roster-20261210",
+      "required_predecessor": "9f0266bfd32bf49b0461db757ac2fc7a0e5bd954f1ca821eea09fe731f4c97e8",
+      "bundle": "d8945b33512add5638d1540ce79a26e7c7f864f76129dc6af60470adb40fc3b7",
+      "task47_markdown": {
+        "target_term": "METPO:1000699"
+      },
+      "task47_outer": {
+        "index": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-ACTUAL-FINAL-INDEX-01.md",
+          "sha256": "e4f4deb0181b652adcb95722fd47e3da434170b3b3251b5a4bf8208f6f4b26b9"
+        },
+        "addendum": {
+          "path": "m5-native-task47-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/native-bacdive-field-shape-wave-20261209-216-01/INDEPENDENT-TASK47-FOUR-OUTER-NOTIFICATION-ADDENDUM-02.md",
+          "sha256": "d9841341c01a81733f18bb3d0786a65ed05ecefd3e8793fdc5e044226b10c51a"
+        }
+      }
+    }
+  }
+}

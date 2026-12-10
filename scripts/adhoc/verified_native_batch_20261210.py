@@ -31,7 +31,8 @@ for _number, _record in TABLE_REGISTRY["cases"].items():
     core.require(int(_number) not in CASES, "Conflicting native authority enrollment")
     CASES[int(_number)] = _record
 CERTIFICATES = Path(__file__).resolve().parents[2] / "docs/reviews/native-task41-45-certificates-20261210.json"
-for registry_path in (CERTIFICATES, CERTIFICATES.with_name("native-task46-certificates-20261210.json")):
+for registry_path in (CERTIFICATES, CERTIFICATES.with_name("native-task46-certificates-20261210.json"),
+                      CERTIFICATES.with_name("native-task47-certificates-20261210.json")):
     for _number, _record in json.loads(registry_path.read_bytes())["cases"].items():
         core.require(int(_number) not in CASES, "Conflicting native certificate")
         CASES[int(_number)] = _record
@@ -250,7 +251,11 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
-    if "task46_markdown" in authority:
+    if "task47_markdown" in authority:
+        from verified_native_task47_markdown_20261210 import verify as verify_task47
+
+        result = verify_task47(authority["task47_markdown"], data, refs, entry, row, details)
+    elif "task46_markdown" in authority:
         from verified_native_task46_markdown_20261210 import verify as verify_markdown
 
         result = verify_markdown(authority["task46_markdown"], data, refs, entry, row, details)
@@ -264,6 +269,15 @@ def verify(root, entry, row, read, details):
     else:
         result = None
     if result is not None:
+        if "task47_outer" in authority:
+            from verified_native_notification_20261210 import verify as verify_notification
+
+            sources = authority["task47_outer"]
+            scope = details["independent_disposition"]
+            scope["later_operator_caller"] = verify_notification(
+                sources, read(root, sources["index"]).decode(), read(root, sources["addendum"]).decode(),
+                number, scope
+            )
         if "task46_outer" in authority:
             from verified_native_certificate_20261210 import (
                 confirm_observer_caller,
