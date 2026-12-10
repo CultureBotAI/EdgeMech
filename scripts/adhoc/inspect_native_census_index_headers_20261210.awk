@@ -26,7 +26,8 @@ function normalized(s) {
         block = 0
         next
     }
-    if (fence || $0 !~ /^ {0,3}[|].*[|][[:space:]]*$/) {
+    if (active_table && $0 ~ /^[[:space:]]*$/) active_table = 0
+    if (fence || active_table || $0 !~ /^ {0,3}[|].*[|][[:space:]]*$/) {
         block = 0
         next
     }
@@ -43,6 +44,7 @@ function normalized(s) {
         if ($i !~ /^[[:space:]]*:?-{2,}:?[[:space:]]*$/) sep = 0
     }
     if (sep) {
+        active_table = 1
         total++
         split(previous_line, headings, /[|]/)
         printf "table=%d columns=%d fields=", total, width

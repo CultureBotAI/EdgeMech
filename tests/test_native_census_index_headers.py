@@ -15,7 +15,7 @@ def scan(document):
 
 
 def test_closed_headings_exclude_case_rows_and_narrative():
-    body = "| artifact | source extent | decision |\n| --- | --- | --- |\n| --- | --- | --- |\n"
+    body = "5 | mixed pipe style\n| artifact | source extent | decision |\n| --- | --- | --- |\n| --- | --- | --- |\n"
     assert scan(TABLE + body + "\noperator paragraph\n") == [
         "table=1 columns=3 fields=ordinal,assessmentsha256,other", "tables=1",
     ]
