@@ -16,6 +16,7 @@ import nonblind_six_axis_coverage_20261209 as core
 import parallel_nonblind_receipts_20261209 as parallel
 import scoped_deposit_nonblind_20261210 as deposit
 import task18_deposit_assessments_20261210 as task18
+import task19_accession_pair_20261210 as pair19
 import task19_deposit_assessments_20261210 as task19
 import wave_nonblind_decisions_20261209 as wave
 
@@ -204,6 +205,12 @@ def source_decision(root, entry, details=None):
         "origin" not in doc or doc["origin"] == ("M5" if native else "M1"),
         "Declared source origin contradicts the assessment role",
     )
+    if entry["ordinal"] in pair19.CASES and entry["supersedes_sha256"] is None:
+        core.require(
+            native and entry["native"].get("format") == pair19.FORMAT,
+            "Additional Task19 original requires its scoped native proof",
+        )
+        return pair19.verify(root, entry, row, checked_file, details if details is not None else {})
     if entry["ordinal"] in task19.BUNDLES and entry["supersedes_sha256"] is None:
         core.require(native and entry["native"].get("format") == task19.FORMAT,
                      "Registered Task19 original requires its scoped native proof")
@@ -343,7 +350,10 @@ def run(args):
     combined = anchored | ledger
     authored = {}
     added19 = new_deposits & task19.BUNDLES.keys()
-    if added19:
+    added_pair = new_deposits & pair19.CASES.keys()
+    if added_pair:
+        authored = pair19.summarize(args.root, manifests, combined, hashes, added_pair)
+    elif added19:
         prior = task19.prior_rows(args.root, manifests, ledger, hashes)
         authored = task18.summarize(args.root, anchored | prior,
                                     combined, added19, prior_count=79, prior_sha=task19.PREVIOUS_SHA,

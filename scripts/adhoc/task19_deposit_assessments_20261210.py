@@ -37,11 +37,11 @@ def identity(doc):
     return core.identify({"ordinal": values[0], "occurrence_id": doc["occurrence_id"]})
 
 
-def bundle(root, number):
-    ref = {"path": f"{DIRECTORY}/{number}.sha256", "sha256": BUNDLES[number]}
+def bundle(root, number, directory=DIRECTORY, bundles=BUNDLES):
+    ref = {"path": f"{directory}/{number}.sha256", "sha256": bundles[number]}
     paths = members(core.pinned(root / ref["path"], ref["sha256"]))
     named = {
-        Path(path).name: {"path": f"{DIRECTORY}/{path}", "sha256": sha}
+        Path(path).name: {"path": f"{directory}/{path}", "sha256": sha}
         for path, sha in paths.items()
     }
     core.require(len(named) == len(paths), "Repeated artifact basename")
@@ -246,10 +246,10 @@ def verify(root, entry, row, read, detail):
     return row_hashes[0], categories
 
 
-def require_task18_predecessor(directory, data):
-    """Follow the bytes chosen by the generator to the complete accepted Task18 manifest."""
+def require_task18_predecessor(directory, data, expected=PREVIOUS_MANIFEST):
+    """Follow the bytes chosen by the generator to the complete, expected manifest."""
     seen = set()
-    while core.sha(data) != PREVIOUS_MANIFEST:
+    while core.sha(data) != expected:
         parent = json.loads(data)["previous"]
         core.require(
             parent
@@ -257,7 +257,8 @@ def require_task18_predecessor(directory, data):
             and Path(parent["path"]).name == parent["path"]
             and re.fullmatch(r"[0-9a-f]{64}", parent["sha256"])
             and parent["sha256"] not in seen,
-            "Task19 requires the complete Task18 predecessor",
+            "Task19 requires the complete Task18 predecessor" if expected == PREVIOUS_MANIFEST
+            else "Additional Task19 cases require the complete #545 predecessor",
         )
         seen.add(parent["sha256"])
         data = core.pinned(directory / parent["path"], parent["sha256"])
@@ -289,12 +290,14 @@ def prior_rows(root, manifests, ledger, hashes):
     return prior
 
 
-def manifest(root, previous, ordinals):
+def manifest(
+    root, previous, ordinals, *, resolve=bundle, expected=PREVIOUS_MANIFEST, native_format=FORMAT
+):
     previous_bytes = previous.read_bytes()
-    require_task18_predecessor(previous.parent, previous_bytes)
+    require_task18_predecessor(previous.parent, previous_bytes, expected)
     entries = []
     for number in ordinals:
-        ref, named = bundle(root, number)
+        ref, named = resolve(root, number)
         source = named["ASSESSMENT.json"]
         row = json.loads(core.pinned(root / source["path"], source["sha256"]))
         n, oid = identity(row)
@@ -307,7 +310,7 @@ def manifest(root, previous, ordinals):
                 "source": source,
                 "case_pointer": "",
                 "supersedes_sha256": None,
-                "native": {"format": FORMAT, "bundle": ref},
+                "native": {"format": native_format, "bundle": ref},
             }
         )
     return {
