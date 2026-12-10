@@ -7,6 +7,7 @@ Scientific assessment and evidence depth are independent of these holdings.
 
 import argparse
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -19,6 +20,7 @@ ROSTER = "82fadd10ca92289a5253388bc1f272c553f79f285f2bef344f79115d513237f0"
 MENTIONS = "c5de277273e2ac143f2423a2eec985ab8ea28274ff43028c53391385be3eb0fa"
 PILOT = 3451217
 HOSTS = ("m1", "m5")
+SHA256 = re.compile(r"[a-f0-9]{64}")
 
 
 def validate_holdings(holdings):
@@ -26,6 +28,17 @@ def validate_holdings(holdings):
     require(holdings["source_roster_sha256"] == ROSTER and holdings["source_mentions_sha256"] == MENTIONS,
             "Two-host measurement used different BacDive inputs")
     require(holdings["distinct_dois"] == len(holdings["resources"]), "Incomplete DOI resource index")
+
+
+def body_records(records):
+    selected = [item for item in records if item["kind"] in BODY]
+    for item in selected:
+        size = item.get("size_bytes")
+        require(type(size) is int and size > 0, "Article body lacks a positive byte size")
+        for key in ("record_sha256", "object_sha256"):
+            value = item.get(key)
+            require(isinstance(value, str) and SHA256.fullmatch(value), f"Article body lacks a valid {key}")
+    return selected
 
 
 def compare(worklist, holdings, selected_ordinal):
@@ -42,7 +55,7 @@ def compare(worklist, holdings, selected_ordinal):
     empty = {host: [] for host in HOSTS}
     for doi in sorted(keys):
         observed = holdings["resources"].get(doi, empty)
-        bodies[doi] = {host: [item for item in observed[host] if item["kind"] in BODY] for host in HOSTS}
+        bodies[doi] = {host: body_records(observed[host]) for host in HOSTS}
     rows = {}
     for ordinal, bindings in sorted(cases.items()):
         available = {host: sorted(doi for doi in bindings if bodies[doi][host]) for host in HOSTS}
