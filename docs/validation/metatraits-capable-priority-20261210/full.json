@@ -1,0 +1,3032 @@
+{
+  "chemical_families": [
+    {
+      "chemical_only_fail": 1192728,
+      "chemical_with_other_labels_fail": 514,
+      "confirmed_fail": 1193267,
+      "family": "growth",
+      "other_known_fail": 25,
+      "pass": 0,
+      "producer_pr": 2173,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 435647,
+          "chemical_with_other_labels_fail": 158,
+          "confirmed_fail": 435825,
+          "id": "METPO:2000012",
+          "label": "uses for growth",
+          "other_known_fail": 20,
+          "pass": 0,
+          "total": 435825,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 757081,
+          "chemical_with_other_labels_fail": 356,
+          "confirmed_fail": 757442,
+          "id": "METPO:2000038",
+          "label": "does not use for growth",
+          "other_known_fail": 5,
+          "pass": 0,
+          "total": 757442,
+          "unknown": 0
+        }
+      },
+      "total": 1193267,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 619681,
+      "chemical_with_other_labels_fail": 68928,
+      "confirmed_fail": 688609,
+      "family": "electron acceptor",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": 2181,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 7199,
+          "chemical_with_other_labels_fail": 47,
+          "confirmed_fail": 7246,
+          "id": "METPO:2000008",
+          "label": "uses as electron acceptor",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 7246,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 612482,
+          "chemical_with_other_labels_fail": 68881,
+          "confirmed_fail": 681363,
+          "id": "METPO:2000034",
+          "label": "does not use as electron acceptor",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 681363,
+          "unknown": 0
+        }
+      },
+      "total": 688609,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 184616,
+      "chemical_with_other_labels_fail": 129418,
+      "confirmed_fail": 433327,
+      "family": "hydrolysis",
+      "other_known_fail": 119293,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 62198,
+          "chemical_with_other_labels_fail": 21316,
+          "confirmed_fail": 136749,
+          "id": "METPO:2000013",
+          "label": "hydrolyzes",
+          "other_known_fail": 53235,
+          "pass": 0,
+          "total": 136749,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 122418,
+          "chemical_with_other_labels_fail": 108102,
+          "confirmed_fail": 296578,
+          "id": "METPO:2000039",
+          "label": "does not hydrolyze",
+          "other_known_fail": 66058,
+          "pass": 0,
+          "total": 296578,
+          "unknown": 0
+        }
+      },
+      "total": 433327,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 209575,
+      "chemical_with_other_labels_fail": 206535,
+      "confirmed_fail": 416272,
+      "family": "degradation",
+      "other_known_fail": 162,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 4106,
+          "chemical_with_other_labels_fail": 6471,
+          "confirmed_fail": 10652,
+          "id": "METPO:2000007",
+          "label": "degrades",
+          "other_known_fail": 75,
+          "pass": 0,
+          "total": 11389,
+          "unknown": 737
+        },
+        "-": {
+          "chemical_only_fail": 205469,
+          "chemical_with_other_labels_fail": 200064,
+          "confirmed_fail": 405620,
+          "id": "METPO:2000033",
+          "label": "does not degrade",
+          "other_known_fail": 87,
+          "pass": 0,
+          "total": 473576,
+          "unknown": 67956
+        }
+      },
+      "total": 484965,
+      "unknown": 68693
+    },
+    {
+      "chemical_only_fail": 275385,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 275385,
+      "family": "oxidation in darkness",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 3411,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 3411,
+          "id": "METPO:2000605",
+          "label": "oxidizes in darkness",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 3411,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 271974,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 271974,
+          "id": "METPO:2000606",
+          "label": "does not oxidize in darkness",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 271974,
+          "unknown": 0
+        }
+      },
+      "total": 275385,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 199011,
+      "chemical_with_other_labels_fail": 68933,
+      "confirmed_fail": 267945,
+      "family": "oxidation",
+      "other_known_fail": 1,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 27577,
+          "chemical_with_other_labels_fail": 177,
+          "confirmed_fail": 27754,
+          "id": "METPO:2000016",
+          "label": "oxidizes",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 27754,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 171434,
+          "chemical_with_other_labels_fail": 68756,
+          "confirmed_fail": 240191,
+          "id": "METPO:2000042",
+          "label": "does not oxidize",
+          "other_known_fail": 1,
+          "pass": 0,
+          "total": 240191,
+          "unknown": 0
+        }
+      },
+      "total": 267945,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 257909,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 257909,
+      "family": "reduction",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 24188,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 24188,
+          "id": "METPO:2000017",
+          "label": "reduces",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 24188,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 233721,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 233721,
+          "id": "METPO:2000044",
+          "label": "does not reduce",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 233721,
+          "unknown": 0
+        }
+      },
+      "total": 257909,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 206327,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 206327,
+      "family": "denitrification",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 3000,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 3000,
+          "id": "METPO:2000601",
+          "label": "denitrifies",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 3000,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 203327,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 203327,
+          "id": "METPO:2000602",
+          "label": "does not denitrify",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 203327,
+          "unknown": 0
+        }
+      },
+      "total": 206327,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 139335,
+      "chemical_with_other_labels_fail": 37,
+      "confirmed_fail": 139372,
+      "family": "respiration",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 4024,
+          "chemical_with_other_labels_fail": 21,
+          "confirmed_fail": 4045,
+          "id": "METPO:2000019",
+          "label": "uses for respiration",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 4045,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 135311,
+          "chemical_with_other_labels_fail": 16,
+          "confirmed_fail": 135327,
+          "id": "METPO:2000046",
+          "label": "does not use for respiration",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 135327,
+          "unknown": 0
+        }
+      },
+      "total": 139372,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 137794,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 137794,
+      "family": "ammonification",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": 2171,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 334,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 334,
+          "id": "METPO:2000603",
+          "label": "ammonifies",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 334,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 137460,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 137460,
+          "id": "METPO:2000604",
+          "label": "does not ammonify",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 137460,
+          "unknown": 0
+        }
+      },
+      "total": 137794,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 104702,
+      "chemical_with_other_labels_fail": 1007,
+      "confirmed_fail": 105725,
+      "family": "carbon source",
+      "other_known_fail": 16,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 31723,
+          "chemical_with_other_labels_fail": 879,
+          "confirmed_fail": 32612,
+          "id": "METPO:2000006",
+          "label": "uses as carbon source",
+          "other_known_fail": 10,
+          "pass": 0,
+          "total": 32612,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 72979,
+          "chemical_with_other_labels_fail": 128,
+          "confirmed_fail": 73113,
+          "id": "METPO:2000031",
+          "label": "does not use as carbon source",
+          "other_known_fail": 6,
+          "pass": 0,
+          "total": 73113,
+          "unknown": 0
+        }
+      },
+      "total": 105725,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 74651,
+      "chemical_with_other_labels_fail": 669,
+      "confirmed_fail": 75323,
+      "family": "fermentation",
+      "other_known_fail": 3,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 29206,
+          "chemical_with_other_labels_fail": 62,
+          "confirmed_fail": 29270,
+          "id": "METPO:2000011",
+          "label": "ferments",
+          "other_known_fail": 2,
+          "pass": 0,
+          "total": 29270,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 45445,
+          "chemical_with_other_labels_fail": 607,
+          "confirmed_fail": 46053,
+          "id": "METPO:2000037",
+          "label": "does not ferment",
+          "other_known_fail": 1,
+          "pass": 0,
+          "total": 46053,
+          "unknown": 0
+        }
+      },
+      "total": 75323,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 1740,
+      "chemical_with_other_labels_fail": 26,
+      "confirmed_fail": 1770,
+      "family": "energy source",
+      "other_known_fail": 4,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 525,
+          "chemical_with_other_labels_fail": 16,
+          "confirmed_fail": 545,
+          "id": "METPO:2000010",
+          "label": "uses as energy source",
+          "other_known_fail": 4,
+          "pass": 0,
+          "total": 545,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 1215,
+          "chemical_with_other_labels_fail": 10,
+          "confirmed_fail": 1225,
+          "id": "METPO:2000036",
+          "label": "does not use as energy source",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 1225,
+          "unknown": 0
+        }
+      },
+      "total": 1770,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 537,
+      "chemical_with_other_labels_fail": 14,
+      "confirmed_fail": 557,
+      "family": "nitrogen source",
+      "other_known_fail": 6,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 379,
+          "chemical_with_other_labels_fail": 9,
+          "confirmed_fail": 394,
+          "id": "METPO:2000014",
+          "label": "uses as nitrogen source",
+          "other_known_fail": 6,
+          "pass": 0,
+          "total": 394,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 158,
+          "chemical_with_other_labels_fail": 5,
+          "confirmed_fail": 163,
+          "id": "METPO:2000040",
+          "label": "does not use as nitrogen source",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 163,
+          "unknown": 0
+        }
+      },
+      "total": 557,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 506,
+      "chemical_with_other_labels_fail": 19,
+      "confirmed_fail": 527,
+      "family": "electron donor",
+      "other_known_fail": 2,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 280,
+          "chemical_with_other_labels_fail": 1,
+          "confirmed_fail": 281,
+          "id": "METPO:2000009",
+          "label": "uses as electron donor",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 281,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 226,
+          "chemical_with_other_labels_fail": 18,
+          "confirmed_fail": 246,
+          "id": "METPO:2000035",
+          "label": "does not use as electron donor",
+          "other_known_fail": 2,
+          "pass": 0,
+          "total": 246,
+          "unknown": 0
+        }
+      },
+      "total": 527,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 27,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 35,
+      "family": "required for growth",
+      "other_known_fail": 8,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 0,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 8,
+          "id": "METPO:2000018",
+          "label": "requires for growth",
+          "other_known_fail": 8,
+          "pass": 0,
+          "total": 8,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 27,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 27,
+          "id": "METPO:2000045",
+          "label": "is not required for growth",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 27,
+          "unknown": 0
+        }
+      },
+      "total": 35,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 19,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 19,
+      "family": "aerobic catabolization",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 18,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 18,
+          "id": "METPO:2000032",
+          "label": "uses for aerobic catabolization",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 18,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 1,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 1,
+          "id": "METPO:2000021",
+          "label": "does not use for aerobic catabolization",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 1,
+          "unknown": 0
+        }
+      },
+      "total": 19,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 8,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 8,
+      "family": "anaerobic catabolization",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 8,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 8,
+          "id": "METPO:2000048",
+          "label": "uses for anaerobic catabolization",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 8,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 0,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 0,
+          "id": "METPO:2000023",
+          "label": "does not use for anaerobic catabolization",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 0,
+          "unknown": 0
+        }
+      },
+      "total": 8,
+      "unknown": 0
+    },
+    {
+      "chemical_only_fail": 4,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 4,
+      "family": "sulfur source",
+      "other_known_fail": 0,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 2,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 2,
+          "id": "METPO:2000020",
+          "label": "uses as sulfur source",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 2,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 2,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 2,
+          "id": "METPO:2000047",
+          "label": "does not use as sulfur source",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 2,
+          "unknown": 0
+        }
+      },
+      "total": 4,
+      "unknown": 0
+    }
+  ],
+  "chemical_totals": {
+    "addressed_in_producer_pr": {
+      "chemical_only_fail": 1950203,
+      "chemical_with_other_labels_fail": 69442,
+      "confirmed_fail": 2019670,
+      "other_known_fail": 25,
+      "pass": 0,
+      "total": 2019670,
+      "unknown": 0
+    },
+    "remaining": {
+      "chemical_only_fail": 1654352,
+      "chemical_with_other_labels_fail": 406658,
+      "confirmed_fail": 2180505,
+      "other_known_fail": 119495,
+      "pass": 0,
+      "total": 2249198,
+      "unknown": 68693
+    }
+  },
+  "formal_credits_added": 0,
+  "format": "edgemech-metatraits-capable-priority/v1",
+  "input_sha256": {
+    "metpo_properties": "8ef8929f3f8d3ed61ba41f062548a3d4d2e058932c522b7ddb3a01d1e06cef63",
+    "range_report_669": "ed32acc8229ecd25c18be0ec81c1ebed1e51152ce242469c947fef9448c04bfb"
+  },
+  "outside_signed_chemical_parent": {
+    "fail": 0,
+    "pass": 821118,
+    "unknown": 77882
+  },
+  "relation_range_selector": {
+    "biolink_version": "4.4.2",
+    "column": "relation",
+    "literal": "RO:0002215",
+    "range": "occurrent",
+    "range_is_mixin": true,
+    "slot": "capable of"
+  },
+  "release_sources": {
+    "edges": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "manifest": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+    "nodes": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5",
+    "prior_receipts": {
+      "aerobic_593": "d174b79c246d276d43f45d97af185b7e44dff4671674670babadbd4c0fc283db",
+      "ammonification_667": "0342ca03b5e2fb51af44e79c747f4bedf67d20f78e8fa5b9cd16dd75f6b155a4",
+      "bacdive_cell_shape": "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514",
+      "bacdive_native_580": "924f6ecdd9df015e99f54b9df37133e9997ed3eab932a1754845c54dccac0d01",
+      "signed_gram_638": "98b891789b0b58b6f9299c20489cd3824d6d11b2a0e321605c6a515342cffc76"
+    },
+    "schema": {
+      "digest": "2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f",
+      "version": "4.4.2"
+    },
+    "scope": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+    "scope_replay": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028"
+  },
+  "scientific_assessments_added": 0,
+  "selected_predicate": null,
+  "source_parent": {
+    "DOMAIN": "microbe",
+    "ID": "METPO:2000001",
+    "RANGE": "chemical entity",
+    "label": "organism interacts with chemical"
+  },
+  "source_predicate_category_counts": [
+    {
+      "classification": "chemical_only_fail",
+      "count": 12752,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 321,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 23,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 5,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1486,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 773,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2128,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 9,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "unknown",
+      "count": 265,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 34,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 3416,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000008",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 29,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000008",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 103,
+      "family": "electron donor",
+      "predicate": "METPO:2000009",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 218,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 5,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 3,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 2,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 12280,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 16,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 9,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 181563,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 4,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 44,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 15,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 6,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 25743,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 9558,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 22,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 23156,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 148,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 1,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 3,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 11568,
+      "family": "oxidation",
+      "predicate": "METPO:2000016",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 7,
+      "family": "oxidation",
+      "predicate": "METPO:2000016",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 33,
+      "family": "oxidation",
+      "predicate": "METPO:2000016",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 9641,
+      "family": "reduction",
+      "predicate": "METPO:2000017",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "required for growth",
+      "predicate": "METPO:2000018",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 2,
+      "family": "required for growth",
+      "predicate": "METPO:2000018",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1661,
+      "family": "respiration",
+      "predicate": "METPO:2000019",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 6,
+      "family": "respiration",
+      "predicate": "METPO:2000019",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "respiration",
+      "predicate": "METPO:2000019",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1,
+      "family": "sulfur source",
+      "predicate": "METPO:2000020",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 32120,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 22,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 26,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 3,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 9,
+      "family": "aerobic catabolization",
+      "predicate": "METPO:2000032",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 91472,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 29774,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 59782,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "unknown",
+      "count": 30252,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 33,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 271937,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000034",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 30553,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000034",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 79,
+      "family": "electron donor",
+      "predicate": "METPO:2000035",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 6,
+      "family": "electron donor",
+      "predicate": "METPO:2000035",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "electron donor",
+      "predicate": "METPO:2000035",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 513,
+      "family": "energy source",
+      "predicate": "METPO:2000036",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "energy source",
+      "predicate": "METPO:2000036",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "energy source",
+      "predicate": "METPO:2000036",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 19366,
+      "family": "fermentation",
+      "predicate": "METPO:2000037",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 239,
+      "family": "fermentation",
+      "predicate": "METPO:2000037",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 5,
+      "family": "fermentation",
+      "predicate": "METPO:2000037",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 329555,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 125,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 17,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 53289,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 47412,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 6,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 28278,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 61,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000040",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000040",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 75442,
+      "family": "oxidation",
+      "predicate": "METPO:2000042",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "oxidation",
+      "predicate": "METPO:2000042",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 30534,
+      "family": "oxidation",
+      "predicate": "METPO:2000042",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 102682,
+      "family": "reduction",
+      "predicate": "METPO:2000044",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 11,
+      "family": "required for growth",
+      "predicate": "METPO:2000045",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 60148,
+      "family": "respiration",
+      "predicate": "METPO:2000046",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 7,
+      "family": "respiration",
+      "predicate": "METPO:2000046",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 1,
+      "family": "respiration",
+      "predicate": "METPO:2000046",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1,
+      "family": "sulfur source",
+      "predicate": "METPO:2000047",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 4,
+      "family": "anaerobic catabolization",
+      "predicate": "METPO:2000048",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1497,
+      "family": "denitrification",
+      "predicate": "METPO:2000601",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 90337,
+      "family": "denitrification",
+      "predicate": "METPO:2000602",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 116,
+      "family": "ammonification",
+      "predicate": "METPO:2000603",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 61019,
+      "family": "ammonification",
+      "predicate": "METPO:2000604",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1604,
+      "family": "oxidation in darkness",
+      "predicate": "METPO:2000605",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 120867,
+      "family": "oxidation in darkness",
+      "predicate": "METPO:2000606",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 18971,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 502,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 33,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 5,
+      "family": "carbon source",
+      "predicate": "METPO:2000006",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 2620,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 1169,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2380,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 12,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "unknown",
+      "count": 472,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 41,
+      "family": "degradation",
+      "predicate": "METPO:2000007",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 3783,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000008",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 18,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000008",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 177,
+      "family": "electron donor",
+      "predicate": "METPO:2000009",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 1,
+      "family": "electron donor",
+      "predicate": "METPO:2000009",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 307,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 5,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 3,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 2,
+      "family": "energy source",
+      "predicate": "METPO:2000010",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 16926,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 25,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 10,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "fermentation",
+      "predicate": "METPO:2000011",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 254084,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 6,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 64,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 25,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 14,
+      "family": "growth",
+      "predicate": "METPO:2000012",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity|biolink:EnvironmentalFeature|biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 36455,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 11706,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 30,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 30078,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000013",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 231,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 1,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 5,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 3,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000014",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 16009,
+      "family": "oxidation",
+      "predicate": "METPO:2000016",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 11,
+      "family": "oxidation",
+      "predicate": "METPO:2000016",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 126,
+      "family": "oxidation",
+      "predicate": "METPO:2000016",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 14547,
+      "family": "reduction",
+      "predicate": "METPO:2000017",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "required for growth",
+      "predicate": "METPO:2000018",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 4,
+      "family": "required for growth",
+      "predicate": "METPO:2000018",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 2363,
+      "family": "respiration",
+      "predicate": "METPO:2000019",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 11,
+      "family": "respiration",
+      "predicate": "METPO:2000019",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "respiration",
+      "predicate": "METPO:2000019",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1,
+      "family": "sulfur source",
+      "predicate": "METPO:2000020",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1,
+      "family": "aerobic catabolization",
+      "predicate": "METPO:2000021",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 40859,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 43,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 37,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 3,
+      "family": "carbon source",
+      "predicate": "METPO:2000031",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 9,
+      "family": "aerobic catabolization",
+      "predicate": "METPO:2000032",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity|biolink:EnvironmentalFeature|biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 113997,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 36991,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 73510,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 5,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "unknown",
+      "count": 37704,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 53,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 340545,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000034",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 38328,
+      "family": "electron acceptor",
+      "predicate": "METPO:2000034",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 147,
+      "family": "electron donor",
+      "predicate": "METPO:2000035",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 12,
+      "family": "electron donor",
+      "predicate": "METPO:2000035",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "electron donor",
+      "predicate": "METPO:2000035",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 702,
+      "family": "energy source",
+      "predicate": "METPO:2000036",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 3,
+      "family": "energy source",
+      "predicate": "METPO:2000036",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 3,
+      "family": "energy source",
+      "predicate": "METPO:2000036",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 26079,
+      "family": "fermentation",
+      "predicate": "METPO:2000037",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 358,
+      "family": "fermentation",
+      "predicate": "METPO:2000037",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 5,
+      "family": "fermentation",
+      "predicate": "METPO:2000037",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "fermentation",
+      "predicate": "METPO:2000037",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 427526,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 192,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 22,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 4,
+      "family": "growth",
+      "predicate": "METPO:2000038",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 69129,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 60673,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 11,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 37780,
+      "family": "hydrolysis",
+      "predicate": "METPO:2000039",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 97,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000040",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 3,
+      "family": "nitrogen source",
+      "predicate": "METPO:2000040",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 95992,
+      "family": "oxidation",
+      "predicate": "METPO:2000042",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 3,
+      "family": "oxidation",
+      "predicate": "METPO:2000042",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 38217,
+      "family": "oxidation",
+      "predicate": "METPO:2000042",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "oxidation",
+      "predicate": "METPO:2000042",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 131039,
+      "family": "reduction",
+      "predicate": "METPO:2000044",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 16,
+      "family": "required for growth",
+      "predicate": "METPO:2000045",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 75163,
+      "family": "respiration",
+      "predicate": "METPO:2000046",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 7,
+      "family": "respiration",
+      "predicate": "METPO:2000046",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 1,
+      "family": "respiration",
+      "predicate": "METPO:2000046",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1,
+      "family": "sulfur source",
+      "predicate": "METPO:2000047",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 4,
+      "family": "anaerobic catabolization",
+      "predicate": "METPO:2000048",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1503,
+      "family": "denitrification",
+      "predicate": "METPO:2000601",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 112990,
+      "family": "denitrification",
+      "predicate": "METPO:2000602",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 218,
+      "family": "ammonification",
+      "predicate": "METPO:2000603",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 76441,
+      "family": "ammonification",
+      "predicate": "METPO:2000604",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 1807,
+      "family": "oxidation in darkness",
+      "predicate": "METPO:2000605",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "+",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 151107,
+      "family": "oxidation in darkness",
+      "predicate": "METPO:2000606",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    }
+  ],
+  "sources": [
+    "infores:metatraits",
+    "infores:gtdb-metatraits"
+  ]
+}
