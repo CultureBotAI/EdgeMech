@@ -6,6 +6,7 @@ final with an independently observed caller. Output is the case-specific review 
 
 import json
 import re
+from datetime import datetime
 
 import nonblind_six_axis_coverage_20261209 as core
 import task19_deposit_assessments_20261210 as prior
@@ -20,6 +21,19 @@ def tsv(values):
     return ("\t".join(values) + "\n").encode()
 
 
+def annotated_fields(entries):
+    """Recover ordered column names and values from native [name, value, interpretation] rows."""
+    fields = {}
+    for name, value, interpretation in entries:
+        core.require(
+            isinstance(name, str) and name and name not in fields and isinstance(value, str)
+            and isinstance(interpretation, str) and interpretation,
+            "Missing or repeated annotated release field",
+        )
+        fields[name] = value
+    return fields
+
+
 def receipt_rows(outputs, final):
     pattern = r"(?m)^\|[ \t]*([^|\s]+)[ \t]*\|[ \t]*(\d+|retained stream)[ \t]*\|[ \t]*([a-f0-9]{64})[ \t]*\|$"
     rows = [
@@ -31,7 +45,7 @@ def receipt_rows(outputs, final):
     core.require(sorted(rows) == sorted(expected), "Different independent artifact table")
 
 
-def verified_categories(readback, axes, *, line_citations=False):
+def verified_categories(readback, axes, *, line_citations=False, match_key="valid"):
     if line_citations:
         core.require(
             all(re.fullmatch(r"[0-9]+(?:[–, -]+[0-9]+)*", v["excerpt_lines"]) for v in readback.values()),
@@ -41,7 +55,7 @@ def verified_categories(readback, axes, *, line_citations=False):
         return
     if isinstance(readback, list):
         expected = {f"axes.{key}.category": value for key, value in axes.items()}
-        actual = {item["path"]: item["value"] for item in readback if item["valid"] is True}
+        actual = {item["path"]: item["value"] for item in readback if item[match_key] is True}
         core.require(len(actual) == len(readback) and actual == expected, "Different enum readback")
     else:
         if readback and all(isinstance(v, dict) for v in readback.values()):
@@ -71,6 +85,8 @@ def verify(authority, data, refs, entry, row, details):
         control_dir + "/" + name: refs[name]["sha256"] for name in ("INPUTS.sha256", regname, task)
     }
     original = value(profile["ordered_fields"])
+    if profile.get("field_format") == "annotated_columns":
+        original = annotated_fields(original)
     row_bytes = tsv(original.values())
     row_hash = core.sha(row_bytes)
     zeroes = dict(scientific=0, production=0, calibration=0)
@@ -78,11 +94,15 @@ def verify(authority, data, refs, entry, row, details):
     expected = {
         "inputs": inputs,
         "control_hashes": controls,
+        "task_sha": refs[task]["sha256"],
+        "registration_sha": refs[regname]["sha256"],
         "input_count": len(inputs),
         "input_and_control_count": len(inputs) + len(controls),
         "manifest_sha": refs["INPUTS.sha256"]["sha256"],
         "row_hash": row_hash,
         "row_bytes": len(row_bytes),
+        "header_bytes": len(tsv(original)),
+        "populated_fields": len(original) - list(original.values()).count(""),
         "fields": 30,
         "empty_fields": list(original.values()).count(""),
         "endpoint_count": 2,
@@ -95,6 +115,7 @@ def verify(authority, data, refs, entry, row, details):
         "zero_credits": zeroes,
         "assessment_sha": refs["ASSESSMENT.json"]["sha256"],
         "readback_sha": refs["READBACK.json"]["sha256"],
+        "readback_bytes": len(data["READBACK.json"]),
         "assessment_bytes": len(data["ASSESSMENT.json"]),
         "report_bytes": len(data["REPORT.md"]),
         "provenance_bytes": len(data[profile["provenance_file"]]),
@@ -111,6 +132,7 @@ def verify(authority, data, refs, entry, row, details):
             "single nonblind assessment",
             "nonblind, offline, single September original occurrence",
             "September positive original, exposed nonblind assessment",
+            "nonblind",
         )
         and row == docs["ASSESSMENT.json"]
         and reg["original_release_row_sha256"] == inputs[profile["release_member"]] == row_hash
@@ -146,6 +168,16 @@ def verify(authority, data, refs, entry, row, details):
         )
     for location, required in profile["literal"].items():
         checked_value(value(location), required, location)
+    if "measured_interval" in profile:
+        interval = profile["measured_interval"]
+        start, repeated, stop, readback = [value(loc) for loc in interval["clocks"]]
+        checked_value(start, repeated, "measured acceptance")
+        first, last, reopened = [datetime.fromisoformat(v) for v in (start, stop, readback)]
+        core.require(first <= last <= reopened, "Different measured native clock order")
+        seconds = (last - first).total_seconds()
+        core.require(seconds.is_integer(), "Unrepresentable native measured seconds")
+        for location in interval["seconds"]:
+            checked_value(value(location), int(seconds), location)
     if "literature_role_counts" in profile:
         pins = value(profile["literature_role_counts"])
         doi_members = [*pins["bibliography"], *pins["reference_dois"], pins["record_version"]]
@@ -167,8 +199,16 @@ def verify(authority, data, refs, entry, row, details):
             members(data[profile["scoped_input_pins"]]) == expected_sources,
             "Different registered source/control pins",
         )
+    if "named_input_pins" in profile:
+        declared = value(profile["named_input_pins"])
+        core.require(
+            [(item["file"], item["sha256"]) for item in declared] == list(inputs.items()),
+            "Different ordered named research input pins",
+        )
     verified_categories(
-        value(profile["enum_values"]), axes, line_citations=profile.get("enum_line_citations", False)
+        value(profile["enum_values"]), axes,
+        line_citations=profile.get("enum_line_citations", False),
+        match_key=profile.get("enum_match_key", "valid"),
     )
     final_name = authority["independent_final"]
     final = data[final_name].decode()
@@ -176,10 +216,15 @@ def verify(authority, data, refs, entry, row, details):
     caller = data[caller_name].decode()
     prospective = authority["prospective"]
     approval = final.split("\n\n")[1]
+    if "scope_statement" in profile:
+        source_scope = profile["scope_statement"].startswith("PASS at ") and profile["scope_statement"] in approval
+    else:
+        source_scope = (
+            re.search(r"\bPASS at (?:actual own-case (?:input/)?process|ACTUAL INPUT/ISOLATION)\b", approval)
+            and "SOURCE-BOUND ARTIFACT" in approval and "NATIVE TERMINAL" in approval
+        )
     core.require(
-        re.search(r"\bPASS at (?:actual own-case (?:input/)?process|ACTUAL INPUT/ISOLATION)\b", approval)
-        and "SOURCE-BOUND ARTIFACT" in approval
-        and "NATIVE TERMINAL" in approval
+        source_scope
         and identifier in final
         and refs[prospective]["sha256"] in final
         and "task_complete" in final
@@ -194,9 +239,9 @@ def verify(authority, data, refs, entry, row, details):
         )
         item = row["axes"][tag]
         core.require(
-            any(item.get(k) for k in ("locators", "evidence_locators", "evidence", "sources"))
+            any(item.get(k) for k in ("locators", "evidence_locators", "source_locators", "evidence", "sources"))
             and any(item.get(k) for k in ("limits", "uncertainty", "limitations"))
-            and any(item.get(k) for k in ("reasoning", "finding", "primary_basis", "reasons")),
+            and any(item.get(k) for k in ("reasoning", "finding", "primary_basis", "reasons", "reason")),
             f"Missing author scope or interpretation of {tag}",
         )
     output_names = set(refs) - {
@@ -229,6 +274,16 @@ def verify(authority, data, refs, entry, row, details):
         if "shared_native_identity" in authority:
             bound = same_native_terminal(
                 final, caller, authority["shared_native_identity"], authority["completed"]
+            )
+        elif "shared_completion_member" in authority:
+            member = authority["shared_completion_member"]
+            bound = (
+                member == endname
+                and member in outputs
+                and named_completion_receipt(
+                    caller, member, refs[member]["sha256"], authority["completed"],
+                    size=len(data[member]) if authority.get("caller_binds_member_size") else None,
+                )
             )
         core.require(
             final_name in caller and bound,
@@ -274,4 +329,16 @@ def same_native_terminal(final, caller, identity, completed):
         and all(re.fullmatch(r"[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}", v) for v in values)
         and all(v in final and v in caller for v in [*values, completed])
         and "turn.completed" in final and "turn.completed" in caller
+    )
+
+
+def named_completion_receipt(caller, member, digest, terminal, *, size=None):
+    """Check the caller's explicit reference to the exact native completion already in the final table."""
+    binding = (
+        rf"{re.escape(member)}[ \t]+SHA256[ \t]+{digest}"
+        if size is None else rf"{re.escape(member)}{size}B[ \t]+SHA256{digest}"
+    )
+    return (
+        terminal in caller
+        and re.search(rf"(?<![\w./-]){binding}(?![\w-])", caller) is not None
     )
