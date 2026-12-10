@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from bacdive_exception_article_inventory_20261210 import encoded
+from bacdive_exception_article_inventory_20261210 import abstract_digest, encoded
 from bacdive_private_report_20261210 import publish
 from verify_bacdive_med_completeness_20261210 import ENDPOINT, checked_file, digest, require
 
@@ -81,9 +81,9 @@ def run(provider, eligible, enrollment, cache, pilot, single, live):
                 if doi != key or (provider == "epmc" and source == "MED" and expected[doi]
                                   and identifier != expected[doi]):
                     continue
-                raw_text = text.encode() if isinstance(text, str) and text.strip() else None
-                hits.append(dict(source=source, identifier=identifier, abstract_characters=len(text) if raw_text else 0,
-                                 abstract_sha256=digest(raw_text) if raw_text else None))
+                sha = abstract_digest(text)
+                hits.append(dict(source=source, identifier=identifier, abstract_characters=len(text) if sha else 0,
+                                 abstract_sha256=sha))
             output[doi] = {"matches": hits, "page_sha256": pin["sha256"]}
         if live and len(batches) > 1 and batch != batches[-1]:
             time.sleep(1)

@@ -12,12 +12,11 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from bacdive_exception_article_inventory_20261210 import encoded
+from bacdive_exception_article_inventory_20261210 import abstract_digest, encoded, title_key
 from bacdive_private_report_20261210 import publish
 from bacdive_same_item_pmids_20261209 import items, pmid_fields
 from catalog_bacdive_dois_20261209 import doi_literals
 from measure_bacdive_exception_text_20261210 import ENROLLMENT
-from summarize_bacdive_exception_text_20261210 import title_key
 from verify_bacdive_citation_sidecars_20261208 import iter_records
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
@@ -68,7 +67,7 @@ def lookup(doi, directory, online):
                        response_bytes=len(raw), doi=ids.get("DOI"), reported_pmid=ids.get("PubMed"),
                        title=hit.get("title"), paper_id=hit.get("paperId"), publication_date=hit.get("publicationDate"),
                        abstract_characters=len(summary.strip()),
-                       abstract_sha256=digest(summary.encode()) if summary.strip() else None)
+                       abstract_sha256=abstract_digest(summary))
         publish(dest, encoded(receipt))
     receipt = json.loads(dest.read_bytes())
     require(receipt["request"] == address, "Different DOI receipt")

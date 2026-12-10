@@ -6,7 +6,10 @@ and withholding unrelated historical PMIDs. No new network reads. 2026-12-10.
 """
 
 import argparse
+import html
 import json
+import re
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -37,6 +40,25 @@ CORRECTED_CORE = {
 
 def encoded(value):
     return (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
+
+
+def visible(value):
+    return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", value or "")).split())
+
+
+def title_key(value):
+    text = unicodedata.normalize("NFKD", visible(value).casefold())
+    return "".join(c for c in text if c.isalnum())
+
+
+def abstract_digest(value):
+    """Preserve exact deposited bytes only when the field contains visible prose."""
+    if not isinstance(value, str):
+        return None
+    plain = visible(value)
+    if not any(c.isalpha() for c in plain) or title_key(plain) in {"abstract", "summary"}:
+        return None
+    return digest(value.encode())
 
 
 def enrollment(prior):
@@ -74,8 +96,9 @@ def add(row, group, item):
 
 
 def record_abstract(row, provider, text, page_sha, identifier):
-    if text and text.strip():
-        add(row, "retained_abstracts", dict(provider=provider, chars=len(text), sha256=digest(text.encode()),
+    sha = abstract_digest(text)
+    if sha:
+        add(row, "retained_abstracts", dict(provider=provider, chars=len(text), sha256=sha,
                                             page_sha256=page_sha, identifier=identifier))
 
 

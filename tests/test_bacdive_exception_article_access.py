@@ -64,6 +64,41 @@ def test_title_comparison_ignores_markup_typography_and_trailing_punctuation():
     assert summary.title_key("Erratum: Title") != summary.title_key("Title")
 
 
+@pytest.mark.parametrize("empty", ["<jats:abstract><jats:title>Abstract</jats:title></jats:abstract>",
+                                   "<p> Summary: </p>", "<p> &nbsp; </p>"])
+def test_placeholder_deposit_remains_eligible_for_core(tmp_path, monkeypatch, empty):
+    doi = access.PILOT
+    enrollment = {"rows": {doi: {"work": doi, "trusted_pmid": None, "already_has_text": False}}}
+    source = tmp_path / "enrollment"
+    source.write_text(json.dumps(enrollment))
+    deposited = {"status": "ok", "message-type": "work-list",
+                 "message": {"items": [{"DOI": doi, "type": "journal-article", "abstract": empty}],
+                             "total-results": 1}}
+    dest = tmp_path / (access.digest(access.lookup_url("crossref", [doi]).encode()) + ".json")
+    dest.write_text(json.dumps(deposited))
+    prior = {"retained_abstracts": []}
+    inventory.inspect_provider(dest.read_bytes(), "page", {doi: [prior]})
+    assert prior["retained_abstracts"] == []
+    cross = access.run("crossref", {doi}, enrollment, tmp_path, doi, False, False)
+    cross_file = tmp_path / "crossref"
+    observations, _ = summary.check_pages(cross, enrollment, tmp_path, {doi}, {})
+    assert cross["rows"][doi]["matches"][0]["abstract_sha256"] is None
+    assert observations[doi][0]["abstract_sha256"] is None
+    hit = {"doi": doi, "source": "MED", "pmid": "17", "id": "17", "abstractText": "Actual summary text."}
+    core_file = tmp_path / (access.digest(access.lookup_url("epmc", [doi]).encode()) + ".json")
+    core_file.write_text(json.dumps(core_page([doi], [hit])))
+    result = tmp_path / "core"
+    monkeypatch.setattr(access, "ENROLLMENT", access.digest(source.read_bytes()))
+    cross["enrollment_sha256"] = access.ENROLLMENT
+    cross_file.write_text(json.dumps(cross))
+    monkeypatch.setattr(sys, "argv", ["reader", "--provider", "epmc", "--enrollment", str(source),
+                                     "--cache", str(tmp_path), "--out", str(result), "--crossref-full", str(cross_file),
+                                     "--crossref-sha256", access.digest(cross_file.read_bytes())])
+    access.main()
+    assert json.loads(result.read_bytes())["rows"][doi]["matches"][0]["abstract_sha256"] == access.digest(
+        hit["abstractText"].encode())
+
+
 def test_historical_pmid_requires_the_same_raw_title_bearing_bibliography_object(monkeypatch):
     doi = "10.0000/test"
     record = {"External links": {"literature": [{"DOI": doi, "title": "Registered article"},

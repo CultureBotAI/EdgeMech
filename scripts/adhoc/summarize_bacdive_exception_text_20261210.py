@@ -6,27 +6,22 @@ all identity, access, abstract and source limits. No network. 2026-12-10.
 """
 
 import argparse
-import html
 import json
-import re
-import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from bacdive_exception_article_inventory_20261210 import PINS, TEXT, encoded
+from bacdive_exception_article_inventory_20261210 import (
+    PINS,
+    TEXT,
+    abstract_digest,
+    encoded,
+    title_key,
+    visible,
+)
 from bacdive_private_report_20261210 import publish
 from field_med_abstract_access_20261210 import FIELDS, read_json
 from measure_bacdive_exception_text_20261210 import ENROLLMENT, PILOT, lookup_url, observations, run
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
-
-
-def visible(value):
-    return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", value or "")).split())
-
-
-def title_key(value):
-    text = unicodedata.normalize("NFKD", visible(value).casefold())
-    return "".join(c for c in text if c.isalnum())
 
 
 def registry_titles(root):
@@ -65,9 +60,7 @@ def check_pages(report, enrollment, directory, expected, titles, *, pilot_only=F
                 item["registry_title_match"] = bool(title_key(hit.get("title"))) and any(
                     title_key(hit.get("title")) == title_key(t) for t in titles.get(key, []))
                 item["med_identity_consistent"] = source != "MED" or (hit.get("pmid") == identifier and str(identifier).isdecimal())
-            plain = visible(text)
-            substantive = bool(plain and title_key(plain) not in {"abstract", "summary"} and any(c.isalpha() for c in plain))
-            item.update(abstract_visible_characters=len(plain), abstract_sha256=digest(text.encode()) if substantive else None)
+            item.update(abstract_visible_characters=len(visible(text)), abstract_sha256=abstract_digest(text))
             accepted[key].append(item)
     return accepted, unmatched
 
