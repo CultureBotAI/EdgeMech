@@ -1,0 +1,5 @@
+# Native-local coverage after the five-original cutoff
+
+The preceding census contains 154 M1-held authored originals and five distinct M5-held originals. A complete September identity and eligibility check found eight further originals disjoint from those 159, the historical 488 and the frozen ten. This identity check assigned zero additional assessments. Its single-original SHA-256 is `ddf7ece3b6eabf11119408ac7306ed489cb963a678a5afab4dcb6b4b5a48113c` and its eight-original SHA-256 is `b2adb21a8320b1cb65d2fcee763ce71a165a749d66628c49ef29c4c2f8f886bf`. [Preceding coverage calculation](https://github.com/CultureBotAI/EdgeMech/pull/649)
+
+The native-local reader checks the physical original, authored assessment, native final and individual independent final in place against their enrolled digests. It also verifies the shared closure and preserves the source extent, process disposition and recorded caller exit for each supported original. It writes the existing finite metadata receipt to a private operator directory.
