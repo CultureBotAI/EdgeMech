@@ -3,6 +3,26 @@
 import importlib
 from pathlib import Path
 
+import pytest
+
+
+def test_changed_catalog_with_same_record_count_is_refused(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    audit = importlib.import_module("audit_microbedecoder_literature_holdings_20261210")
+    for name, raw in (("occurrences", b"[]"), ("resolutions", b'{"resolutions":[]}'), ("retrievals", b"[]"),
+                      ("overlay", b'{"proposals":[]}'), ("library-status.json", b'{"status":"ok","catalog_records":1}')):
+        (tmp_path / name).write_bytes(raw)
+    inputs = {key: (key, audit.read_json(tmp_path / key)[1]) for key in audit.INPUTS}
+    monkeypatch.setattr(audit, "INPUTS", inputs)
+    overlay = tmp_path / "overlay"
+    monkeypatch.setattr(audit, "OVERLAY_SHA", audit.read_json(overlay)[1])
+    monkeypatch.setattr(audit, "STATUS_SHA", audit.read_json(tmp_path / "library-status.json")[1])
+    catalog = tmp_path / "library-catalog.json"
+    catalog.write_bytes(b'{"old": {}}')
+    monkeypatch.setattr(audit, "CATALOG_SHA", audit.read_json(catalog)[1])
+    catalog.write_bytes(b'{"new": {}}')
+    with pytest.raises(ValueError, match="Unexpected input digest for library-catalog.json"):
+        audit.audit(tmp_path, overlay, tmp_path, None)
 
 def test_separate_historical_correction_and_distinct_originals(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))

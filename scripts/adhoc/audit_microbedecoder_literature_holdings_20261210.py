@@ -26,6 +26,8 @@ INPUTS = {
                    "6639f0c57578f77ee0d4833ea351c18c3ceb64057f3073baee26b7fadc4235de"),
 }
 OVERLAY_SHA = "2f81e14272689158cbda5bdc4bed08a5a8db84d8eca2d0e613fbb8a455eb166b"
+STATUS_SHA = "838cfb5ce64a5e72ed235256b1dba72232c053efb3bb381eac6db0bee7d9a4ab"
+CATALOG_SHA = "864950cc237c47757b4915e76eab79a62f8b735a890727e6923fe4d156fbee97"
 
 
 def read_json(path, expected=None):
@@ -138,8 +140,8 @@ def audit(workspace, overlay_path, catalog_dir, only):
     selected = {only} if only else set(by_doi)
     if not selected <= by_doi.keys():
         raise ValueError("Requested DOI is outside the cohort and corrections")
-    status, status_sha = read_json(catalog_dir / "library-status.json")
-    catalog, catalog_sha = read_json(catalog_dir / "library-catalog.json")
+    status, status_sha = read_json(catalog_dir / "library-status.json", STATUS_SHA)
+    catalog, catalog_sha = read_json(catalog_dir / "library-catalog.json", CATALOG_SHA)
     if status["status"] != "ok" or status["catalog_records"] != len(catalog):
         raise ValueError("Catalog/status snapshot is incomplete")
     objects = defaultdict(list)
