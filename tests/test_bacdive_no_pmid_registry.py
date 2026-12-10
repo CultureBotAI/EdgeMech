@@ -39,6 +39,22 @@ def test_datacite_requires_both_ids(registry):
         registry.parse("10.1000/b", "DataCite", incoming)
 
 
+@pytest.mark.parametrize("count", [False, True, 0.0, 1.0])
+def test_noninteger_registry_count_never_establishes_identity_or_absence(registry, count):
+    items = [{"DOI": "10.1000/ab", "type": "book", "title": []}] if count else []
+    response = crossref(items)
+    response["message"]["total-results"] = count
+    with pytest.raises(ValueError, match="invalid Crossref result"):
+        registry.parse("10.1000/ab", "Crossref", response)
+
+
+def test_empty_mapping_is_not_an_empty_result_array(registry):
+    response = crossref([])
+    response["message"]["items"] = {}
+    with pytest.raises(ValueError, match="invalid Crossref result"):
+        registry.parse("10.1000/ab", "Crossref", response)
+
+
 @pytest.mark.parametrize(
     "states,wanted", [([429], "registry_error"), ([404, 404], "missing_at_both_registries")]
 )

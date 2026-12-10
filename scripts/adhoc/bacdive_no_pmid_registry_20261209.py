@@ -77,7 +77,10 @@ def parse(doi, provider, response):
         record = response["message"]
         if response.get("message-type") == "work-list":
             items = record["items"]
-            if len(items) != record["total-results"] or len(items) > 1:
+            total = record["total-results"]
+            if type(total) is not int or not isinstance(items, list):
+                raise ValueError("invalid Crossref result count or items")
+            if len(items) != total or len(items) > 1:
                 raise ValueError("ambiguous Crossref result")
             if not items:
                 return None

@@ -28,3 +28,5 @@ The genuine pilot `10.1007/bf00305357` returned one exact Crossref journal-artic
 | Existing book registry object | `de81d372a042714d45d8cb52fbc7ad586db21252f7b4317c70f7370485ae9d1a` |
 | Saved real pilot | `01e23b39dafabfbd55d4c7f8a4847834001c57e74dcb0a56bad9b23270750edf` |
 | Full 99 and full offline replay | `b6a2f3b07300579d05affa0f207348e3997464de455248c10e7be24f62b9ce13` |
+
+One of the four unresolved literal keys, `10.1099/ijs.0.02064-0`, has a documented publisher redirect to a different paper. An earlier case-level investigation identified a separate publication for two occurrences through the raw title and strain accessions. That result stays with those two occurrences. [EdgeMech #368](https://github.com/CultureBotAI/EdgeMech/pull/368)
