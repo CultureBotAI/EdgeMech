@@ -5,6 +5,7 @@ case/field paths, paper availability and population counts. 2026-12-10.
 """
 
 import argparse
+import csv
 import gzip
 import json
 import os
@@ -37,7 +38,18 @@ INPUTS = {
               "bee110a5cddcb403d0d5e32d00978807093c4fcaed04a604eb929b9e0b171411"),
     "panel_replay": ("opposed-well-cohort-native-20261210/full-v2/result.json",
                      "100b32d938454dce9b2d6f9ec106c847d9a8c1a4fc1f5869cc91be965f589b5d"),
+    "residual": ("authored-residual-citation-roles-20261210/full-final.json",
+                 "3247f37d7cbf45460dfd8e597e6c7d597a18d6ed464bc09f5f9f611fefc91932"),
+    "native_stain": ("se10-bactotraits-gram-160219-20261210/native-fields.csv",
+                     "773426b6a3e084d8e6a20cc52e70c4b3d38bb6689172ac9047edb365e4629457"),
+    "native_shape": ("bactotraits-se10-160339-20261210/native-row-selected.tsv",
+                     "3fec004129f78b9cb7effa95ab886db78ff9e93320d6cd34285cea364aa752e5"),
+    "crosswalk": ("se10-bactotraits-gram-160219-20261210/consumed-taxid-mapping.tsv",
+                  "373af73dc6ed1e2d954b2e425d324b2b905b0fe08027f76fe517672b3ae43e5b"),
+    "native_field_owner": ("se10-bactotraits-gram-160219-20261210/bacdive-field-owners.json",
+                           "144f334b4bfabc5493e64d04887a3b3a1e88fb7613594e9ce3c68c0a579ed90a"),
 }
+NATIVE_STAIN, NATIVE_SHAPE, STOCK_ORIGINAL = 160219, 160339, 3065840
 RANK = ("pdf", "fulltext", "abstract", "metadata", "supplement", "artifact", "catalog_only", "no_match")
 IDENTITY = ("ordinal", "occurrence_id", "row_sha256")
 
@@ -65,6 +77,42 @@ def morphology(row, family):
                     "Unresolved morphology reference")
             yield observation(obs["field_pointer"], ref["reference_locator"], ref["raw_reference"],
                               ref["candidate_items"][0]["reference_pointer"], family)
+
+
+def native_observations(root, members, raw_records):
+    residual = {row["ordinal"]: row for row in load(root, "residual")["rows"]}
+    (owner,) = load(root, "native_field_owner")
+    idx, bacdive = owner["record_index"], str(owner["bacdive_id"])
+    raw = raw_records[idx]
+    native = {}
+    for key in ("crosswalk", "native_stain", "native_shape"):
+        name, sha = INPUTS[key]
+        native[key] = checked(root / name, sha).decode().splitlines()
+    record_id, _, _, taxon = native["crosswalk"][0].split("\t")
+    (stain,) = csv.DictReader(native["native_stain"], delimiter=";")
+    (shape,) = csv.DictReader(native["native_shape"], delimiter="\t")
+    require(str(raw["General"]["BacDive-ID"]) == bacdive == stain["Bacdive_ID"] == shape["Bacdive_ID"]
+            and record_id == "bacdive:" + bacdive, "Producer and raw strain disagree")
+    require(stain["G_negative"] == "1" and stain["G_positive"] == "0"
+            and (shape["field_code_trimmed"], shape["value"]) == ("S_rod", "1"),
+            "Producer observation changed")
+    for n, (term, field, value, family) in {
+        NATIVE_STAIN: ("METPO:1000699", "gram stain", "negative", "signed_gram"),
+        NATIVE_SHAPE: ("METPO:1000681", "cell shape", "rod-shaped", "cell_shape"),
+    }.items():
+        if n not in members:
+            continue
+        row = residual[n]
+        identity(members[n], row)
+        require(row["release"]["triple"] == [taxon, "biolink:has_phenotype", term] and
+                any(m["table"] == "bactotraits" and m["same_relation_and_source"]
+                    and not m["differing_shared_columns"] for m in row["historical_producer_matches"]),
+                "Producer original is not verified")
+        path = owner["owner_pointer"] + "/" + field
+        require(lookup_pointer(raw, path) == value, "Different signed raw observation")
+        link = observation(path, owner["ref_pointer"], owner["reference_id"], None, family)
+        yield n, {**link, "route": "bactotraits_native_record",
+                  "stock_citation_original": STOCK_ORIGINAL}
 
 
 def prior_bindings(root, members, reports, raw_records):
@@ -245,14 +293,30 @@ def audit(root, raw_path, only):
     for n, report in reports.items():
         identity(members[n], report)
         records[n] = {r["record_pointer"]: r for s in report["strains"] for r in s["records"]}
+    native_cases = members.keys() & {NATIVE_SHAPE, NATIVE_STAIN}
+    if native_cases:
+        # The snapshot acquired this citation under a different original sharing
+        # the exact same raw record and item. Keep both original identities.
+        anchor = next(r for r in index["rows"] if r["ordinal"] == STOCK_ORIGINAL)
+        source = json.loads(checked(directory / anchor["file"], anchor["report_sha256"]))
+        identity(anchor, source)
+        (stock_record,) = [rec for strain in source["strains"] for rec in strain["records"]
+                           if rec["record_pointer"] == "/199"]
     selected = {int(key[1:]) for rec in records.values() for key in rec}
+    if native_cases:
+        selected.add(199)
     actual = {idx: raw for idx, raw in iter_records(raw_path) if idx in selected}
     require(actual.keys() == selected, "Missing selected raw record")
     fields = prior_bindings(root, members, reports, actual)
+    if native_cases:
+        for n, field in native_observations(root, members, actual):
+            require(not records[n] and not fields[n], "Duplicate producer or direct field route")
+            records[n] = {stock_record["record_pointer"]: stock_record}
+            fields[n].append(field)
     catalog = load(root, "stock")["keys"]
     rows = []
     for n, member in members.items():
-        pairs = [resolve(f, n, actual, records[n], catalog) for f in fields[n]]
+        pairs = [resolve(f, f.get("stock_citation_original", n), actual, records[n], catalog) for f in fields[n]]
         require(len({(p["field"], p["item"]) for p in pairs}) == len(pairs), "Duplicate field attribution")
         rows.append({**{k: member[k] for k in IDENTITY}, "bindings": pairs})
     return dict(rows=rows, summary=summarize(rows), inputs={k: v[1] for k, v in INPUTS.items()},
@@ -264,25 +328,29 @@ def main():
     for name in ("root", "raw", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--ordinal", type=int, choices=[PILOT])
+    mode.add_argument("--ordinal", type=int, choices=[PILOT, NATIVE_STAIN])
     mode.add_argument("--pilot", type=Path)
+    parser.add_argument("--native-pilot", type=Path)
     args = parser.parse_args()
     parent = args.out.parent.lstat()
     require(stat.S_ISDIR(parent.st_mode) and stat.S_IMODE(parent.st_mode) == 0o700
             and parent.st_uid == os.getuid(), "Expected an owned private output directory")
-    prior = None
+    prior = []
     if args.pilot:
-        prior = json.loads(checked(args.pilot, PILOT_SHA))
+        require(args.native_pilot is not None, "Full run requires the verified separate producer pilot")
+        prior = [json.loads(checked(args.pilot, PILOT_SHA)), json.loads(checked(args.native_pilot, NATIVE_PILOT_SHA))]
     result = audit(args.root, args.raw, args.ordinal)
-    if prior:
-        require([r for r in result["rows"] if r["ordinal"] == PILOT] == prior["rows"],
+    for saved in prior:
+        (single,) = saved["rows"]
+        require([r for r in result["rows"] if r["ordinal"] == single["ordinal"]] == [single],
                 "Pilot changed in the full cohort")
     data = (json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n").encode()
     publish(args.out, data)
     print(digest(data), len(result["rows"]), result["summary"]["distinct_acquisition_keys"])
 
 
-PILOT_SHA = "0b581794e21e8b5c369544336287022271ac47322462dc8d8a63b791b52684d3"
+PILOT_SHA = "c3266e87cdf773578807b5ef94d404f285ef0c4f9c4a2f49eceb6103ce877b85"
+NATIVE_PILOT_SHA = "b68e9e608d609d5798d040c36e7f506bd1ecd2fa7544bfe79a35826a4187f163"
 
 if __name__ == "__main__":
     main()

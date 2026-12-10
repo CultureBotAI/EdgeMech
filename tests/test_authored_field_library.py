@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from authored_field_library_20261210 import observation, resolve, summarize
+from authored_field_library_20261210 import (
+    NATIVE_STAIN,
+    STOCK_ORIGINAL,
+    native_observations,
+    observation,
+    resolve,
+    summarize,
+)
 
 
 def sample():
@@ -56,3 +63,29 @@ def test_ambiguous_reference_and_unrelated_owner_refused():
         resolve(field, 8, raw, cases, catalog)
     with pytest.raises(ValueError, match="another observation"):
         observation("/2/Morphology/value", "/2/Other/@ref", 5, "/2/Reference/0", "test")
+
+
+def test_native_producer_keeps_separate_stock_occurrence(monkeypatch, tmp_path):
+    import authored_field_library_20261210 as reader
+
+    row = {"ordinal": NATIVE_STAIN, "row_sha256": "row", "occurrence_id": "original",
+           "release": {"triple": ["taxon:1", "biolink:has_phenotype", "METPO:1000699"]},
+           "historical_producer_matches": [{"table": "bactotraits", "same_relation_and_source": True,
+                                           "differing_shared_columns": []}]}
+    owner = {"record_index": 4, "bacdive_id": 9, "owner_pointer": "/4/Morphology",
+             "ref_pointer": "/4/Morphology/@ref", "reference_id": "6"}
+    products = {"residual": {"rows": [row]}, "native_field_owner": [owner]}
+    monkeypatch.setattr(reader, "load", lambda root, key: products[key])
+    data = {"crosswalk": b"bacdive:9\tdeposit\tname\ttaxon:1\n",
+            "native_stain": b"Bacdive_ID;G_negative;G_positive\n9;1;0\n",
+            "native_shape": b"Bacdive_ID\tfield_code_trimmed\tvalue\n9\tS_rod\t1\n"}
+    monkeypatch.setattr(reader, "INPUTS", {k: (k, "test") for k in data})
+    monkeypatch.setattr(reader, "checked", lambda path, sha: data[path.name])
+    raw = {4: {"General": {"BacDive-ID": 9}, "Morphology": {"gram stain": "negative"}}}
+    members = {NATIVE_STAIN: row}
+    [(ordinal, link)] = native_observations(tmp_path, members, raw)
+    assert ordinal == NATIVE_STAIN and link["stock_citation_original"] == STOCK_ORIGINAL
+    assert link["route"] == "bactotraits_native_record"
+    row["historical_producer_matches"][0]["differing_shared_columns"] = ["relation"]
+    with pytest.raises(ValueError, match="Producer original"):
+        list(native_observations(tmp_path, members, raw))
