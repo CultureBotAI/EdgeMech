@@ -1,5 +1,6 @@
 """Guard DOI item scope and availability denominators for the 167-original library audit."""
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -7,7 +8,13 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from authored_doi_library_20261210 import dated_counts, level, original_levels, site_items
+from authored_doi_library_20261210 import (
+    current_matches,
+    dated_counts,
+    level,
+    original_levels,
+    site_items,
+)
 
 
 @pytest.mark.parametrize("provider,obj,expected", [
@@ -54,3 +61,43 @@ def test_count_units_and_missing_states():
                                         "overlapping": {}}
     assert level({"metadata"}, True) == "metadata"
     assert level(set(), False) == "no_match"
+
+
+def test_oai_getrecord_uses_main_article_only():
+    wrapped = b"""<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+        <GetRecord><record><metadata><article xmlns="https://jats.nlm.nih.gov/ns/archiving/1.4/">
+        <front><article-meta><article-id pub-id-type="doi">10.1/a</article-id>
+        <abstract><p>One summary</p></abstract></article-meta></front><body><p>Main</p></body>
+        <back><ref-list><ref><element-citation><pub-id pub-id-type="doi">10.1/b</pub-id>
+        </element-citation></ref></ref-list></back></article></metadata></record></GetRecord></OAI-PMH>"""
+    assert list(site_items("ncbi", wrapped, "application/xml")) == [
+        ("10.1/a", {"metadata", "abstract", "fulltext"})]
+    assert not list(site_items("ncbi", wrapped.replace(b"GetRecord", b"ListRecords"), "application/xml"))
+    second = b'<article-id pub-id-type="doi">10.1/b</article-id>'
+    assert not list(site_items("ncbi", wrapped.replace(b"<abstract>", second + b"<abstract>"),
+                               "application/xml"))
+
+
+@pytest.mark.parametrize("registry_doi", ["10.1/a", "10.1/b"])
+def test_typed_xml_fulltext_counts_only_its_own_abstract(tmp_path, registry_doi):
+    data = b"""<article><front><article-meta><article-id pub-id-type="doi">10.1/a</article-id>
+    <abstract><p>Summary</p></abstract></article-meta></front><body><p>Body</p></body></article>"""
+    sha = hashlib.sha256(data).hexdigest()
+    objects = tmp_path / "objects" / "sha256" / sha[:2]
+    objects.mkdir(parents=True)
+    (objects / sha).write_bytes(data)
+    record = {"kind": "fulltext", "media_type": "application/xml", "object_sha256": sha,
+              "size_bytes": len(data), "identifiers": ["doi:" + registry_doi],
+              "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC123/"}
+    raw = json.dumps(record).encode()
+    key = hashlib.sha256(raw).hexdigest()
+    (tmp_path / "records").mkdir()
+    (tmp_path / "records" / (key + ".json")).write_bytes(raw)
+    stock = {key: record}
+    aliases = {"doi:" + registry_doi: {registry_doi}}
+    if registry_doi != "10.1/a":
+        with pytest.raises(ValueError, match="Full-text catalog identity"):
+            current_matches(stock, tmp_path, {registry_doi}, aliases)
+    else:
+        (match,) = current_matches(stock, tmp_path, {registry_doi}, aliases)[registry_doi]
+        assert match["representations"] == ["abstract", "fulltext", "metadata"]

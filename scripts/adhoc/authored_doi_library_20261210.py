@@ -34,20 +34,40 @@ PROVIDERS = {
 }
 
 
+def jats_item(root):
+    """Recognize the main JATS article, including PMC's single-record OAI envelope."""
+    oai = "{http://www.openarchives.org/OAI/2.0/}"
+    if root.tag == oai + "OAI-PMH":
+        items = root.findall(f"{oai}GetRecord/{oai}record/{oai}metadata/{{*}}article")
+        if len(items) != 1:
+            return None
+        root = items[0]
+    if root.tag != "article" and not (
+        root.tag.startswith("{https://jats.nlm.nih.gov/ns/") and root.tag.endswith("}article")
+    ):
+        return None
+    meta = root.find("{*}front/{*}article-meta")
+    if meta is None:
+        return None
+    dois = {e.text.strip().lower() for e in meta.findall("{*}article-id[@pub-id-type='doi']")
+            if e.text and e.text.strip()}
+    if len(dois) != 1:
+        return None
+    available = {"metadata"}
+    if any("".join(p.itertext()).strip() for p in meta.findall("{*}abstract//{*}p")):
+        available.add("abstract")
+    if any("".join(p.itertext()).strip() for p in root.findall("{*}body//{*}p")):
+        available.add("fulltext")
+    return dois.pop(), available
+
+
 def site_items(provider, data, media_type):
     """Yield only a bibliographic item's own DOI and available representations."""
     if media_type in {"text/xml", "application/xml"} and provider in {"ncbi", "europepmc"}:
         root = ET.fromstring(data)
-        if root.tag == "article":
-            meta = root.find("./front/article-meta")
-            if meta is not None:
-                doi = meta.findtext("article-id[@pub-id-type='doi']")
-                available = {"metadata"}
-                if any("".join(p.itertext()).strip() for p in meta.findall("abstract//p")):
-                    available.add("abstract")
-                if any("".join(p.itertext()).strip() for p in root.findall("body//p")):
-                    available.add("fulltext")
-                yield doi, available
+        item = jats_item(root)
+        if item:
+            yield item
         for item in root.findall("./PubmedArticle") if root.tag == "PubmedArticleSet" else []:
             article = item.find("MedlineCitation/Article")
             if article is None:
@@ -126,7 +146,7 @@ def current_matches(stock, library, by_doi, aliases):
                 direct[doi].append(identifier.lower())
         kind = record["kind"]
         provider = PROVIDERS.get(urlsplit(record["source_url"]).hostname)
-        inspect = kind == "artifact" and provider and record["media_type"] in {
+        inspect = kind in {"artifact", "fulltext"} and provider and record["media_type"] in {
             "application/json", "application/xml", "text/xml"}
         if not direct and not inspect:
             continue
@@ -146,6 +166,8 @@ def current_matches(stock, library, by_doi, aliases):
         if inspect and data is not None:
             for value, available in site_items(provider, data, record["media_type"]):
                 doi = value.strip().lower() if isinstance(value, str) else None
+                if kind == "fulltext" and direct and doi and doi not in direct:
+                    raise ValueError("Full-text catalog identity differs from the article's own DOI")
                 if doi in by_doi:
                     representations[doi].update(available)
         for doi in direct.keys() | representations.keys():
