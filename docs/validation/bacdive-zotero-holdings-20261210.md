@@ -18,7 +18,7 @@ set -eu
 umask 077
 python scripts/adhoc/check_bacdive_zotero_holdings_20261210.py \
   --phase pilot --roster "$ROSTER" --database "$ZOTERO_DB" --output "$OUT/pilot.json"
-shasum -a 256 "$OUT/pilot.json"
+jq -e '.phase == "pilot" and .roster_dois_tested == 1 and .physical_pdfs_opened == 0' "$OUT/pilot.json"
 python scripts/adhoc/check_bacdive_zotero_holdings_20261210.py \
   --phase full --roster "$ROSTER" --database "$ZOTERO_DB" --output "$OUT/full.json"
 shasum -a 256 "$OUT/full.json"
