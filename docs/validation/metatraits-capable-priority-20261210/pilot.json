@@ -1,0 +1,266 @@
+{
+  "chemical_families": [
+    {
+      "chemical_only_fail": 205469,
+      "chemical_with_other_labels_fail": 200064,
+      "confirmed_fail": 405620,
+      "family": "degradation",
+      "other_known_fail": 87,
+      "pass": 0,
+      "producer_pr": null,
+      "signed_properties": {
+        "+": {
+          "chemical_only_fail": 0,
+          "chemical_with_other_labels_fail": 0,
+          "confirmed_fail": 0,
+          "id": "METPO:2000007",
+          "label": "degrades",
+          "other_known_fail": 0,
+          "pass": 0,
+          "total": 0,
+          "unknown": 0
+        },
+        "-": {
+          "chemical_only_fail": 205469,
+          "chemical_with_other_labels_fail": 200064,
+          "confirmed_fail": 405620,
+          "id": "METPO:2000033",
+          "label": "does not degrade",
+          "other_known_fail": 87,
+          "pass": 0,
+          "total": 473576,
+          "unknown": 67956
+        }
+      },
+      "total": 473576,
+      "unknown": 67956
+    }
+  ],
+  "chemical_totals": {
+    "addressed_in_producer_pr": {
+      "chemical_only_fail": 0,
+      "chemical_with_other_labels_fail": 0,
+      "confirmed_fail": 0,
+      "other_known_fail": 0,
+      "pass": 0,
+      "total": 0,
+      "unknown": 0
+    },
+    "remaining": {
+      "chemical_only_fail": 205469,
+      "chemical_with_other_labels_fail": 200064,
+      "confirmed_fail": 405620,
+      "other_known_fail": 87,
+      "pass": 0,
+      "total": 473576,
+      "unknown": 67956
+    }
+  },
+  "formal_credits_added": 0,
+  "format": "edgemech-metatraits-capable-priority/v1",
+  "input_sha256": {
+    "metpo_properties": "8ef8929f3f8d3ed61ba41f062548a3d4d2e058932c522b7ddb3a01d1e06cef63",
+    "range_report_669": "ed32acc8229ecd25c18be0ec81c1ebed1e51152ce242469c947fef9448c04bfb"
+  },
+  "outside_signed_chemical_parent": {
+    "fail": 0,
+    "pass": 0,
+    "unknown": 0
+  },
+  "relation_range_selector": {
+    "biolink_version": "4.4.2",
+    "column": "relation",
+    "literal": "RO:0002215",
+    "range": "occurrent",
+    "range_is_mixin": true,
+    "slot": "capable of"
+  },
+  "release_sources": {
+    "edges": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "manifest": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+    "nodes": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5",
+    "prior_receipts": {
+      "aerobic_593": "d174b79c246d276d43f45d97af185b7e44dff4671674670babadbd4c0fc283db",
+      "ammonification_667": "0342ca03b5e2fb51af44e79c747f4bedf67d20f78e8fa5b9cd16dd75f6b155a4",
+      "bacdive_cell_shape": "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514",
+      "bacdive_native_580": "924f6ecdd9df015e99f54b9df37133e9997ed3eab932a1754845c54dccac0d01",
+      "signed_gram_638": "98b891789b0b58b6f9299c20489cd3824d6d11b2a0e321605c6a515342cffc76"
+    },
+    "schema": {
+      "digest": "2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f",
+      "version": "4.4.2"
+    },
+    "scope": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+    "scope_replay": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028"
+  },
+  "scientific_assessments_added": 0,
+  "selected_predicate": "METPO:2000033",
+  "source_parent": {
+    "DOMAIN": "microbe",
+    "ID": "METPO:2000001",
+    "RANGE": "chemical entity",
+    "label": "organism interacts with chemical"
+  },
+  "source_predicate_category_counts": [
+    {
+      "classification": "chemical_only_fail",
+      "count": 91472,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 29774,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 59782,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 2,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "unknown",
+      "count": 30252,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 33,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:gtdb-metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 1,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:AnatomicalEntity|biolink:EnvironmentalFeature|biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_only_fail",
+      "count": 113997,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 36991,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:EnvironmentalFeature"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 73510,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:MacromolecularComplex"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "chemical_with_other_labels_fail",
+      "count": 5,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:ChemicalEntity|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "unknown",
+      "count": 37704,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "unknown",
+      "raw_object_category_cells": [
+        "biolink:EnvironmentalMaterial|biolink:OntologyClass"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    },
+    {
+      "classification": "other_known_fail",
+      "count": 53,
+      "family": "degradation",
+      "predicate": "METPO:2000033",
+      "range": "fail",
+      "raw_object_category_cells": [
+        "biolink:Food"
+      ],
+      "sign": "-",
+      "source": "infores:metatraits"
+    }
+  ],
+  "sources": [
+    "infores:metatraits",
+    "infores:gtdb-metatraits"
+  ]
+}
