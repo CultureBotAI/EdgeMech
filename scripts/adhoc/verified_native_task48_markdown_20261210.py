@@ -19,6 +19,51 @@ from verified_native_task47_markdown_20261210 import OUTPUTS, check_source_axes,
 
 DELTA = "INDEPENDENT-TASK48-SCAFFOLD-SUCCESSOR-02-DELTA-REVIEW-01.md"
 DATE = "2026-12-10T"
+# Bind the independent observer's complete, case-specific process paragraph.
+# Hashes include the source line ending. The numeric inventory is verified again
+# against the enrolled writer's native CLI rather than inferred from the digest.
+PROCESS_PARAGRAPHS = {
+    3109976: "0095560d6a4b3714933ae1d5f132a1b8e548d04357c198ee7d1ef19d762f9afb",
+    3118179: "4e0d101e62e3484d489b0ea0fbf6dca0d0f3d269e575f55812ac906e0d1b3124",
+    5986434: "c5911486488ac72a02aaf48cc1548fb9f6d1d5194980c4f859c3ade25b2a8df0",
+}
+
+
+def finite_inventory(n, paragraphs, events):
+    summaries = [s for s in paragraphs if s.startswith((
+        "Actual completed inventory ", "Completed actual command inventory ",
+        "The complete actual event command inventory ",
+    ))]
+    checked_value(len(summaries), 1, "one independent finite process observation")
+    paragraph = summaries[0]
+    checked_value(core.sha((paragraph + "\n").encode()), PROCESS_PARAGRAPHS[n], "case-specific finite scope")
+    expected_count = int(singleton(r"(\d+) (?:commands|command executions|executions)", paragraph, "observed command count"))
+    cases = [json.loads(line) for line in events.splitlines()]
+    commands = [event["item"] for event in cases if event["type"] == "item.completed"
+                and event["item"]["type"] == "command_execution"]
+    checked_value(len(commands), expected_count, "actual completed command count")
+    items = {item["id"]: item for item in commands}
+    checked_value(len(items), len(commands), "unique completed command identities")
+    failures = []
+    for item in commands:
+        status = item["exit_code"]
+        core.require(type(status) is int, "Missing physical command exit")
+        checked_value(item["status"], "completed" if status == 0 else "failed", "command completion status")
+        if status != 0:
+            failures.append({"id": item["id"], "exit_code": status})
+    if "One preserved item11 cmp -n EOF failure" in paragraph:
+        checked_value(failures, [{"id": "item_11", "exit_code": 1}], "preserved reported command failure")
+        core.require("cmp -n " in items["item_11"]["command"] and "cmp: EOF" in items["item_11"]["aggregated_output"]
+                     and "head -c " in items["item_14"]["command"] and "| cmp " in items["item_14"]["command"]
+                     and list(items).index("item_11") < list(items).index("item_14"), "reported comparison recovery")
+    else:
+        checked_value(failures, [], "reported zero failed commands")
+    if "initial3813-byte count" in paragraph:
+        core.require("head -c 3813 " in items["item_13"]["command"] and "| wc -c" in items["item_13"]["command"]
+                     and "head -c 3963 " in items["item_19"]["command"] and "| cmp " in items["item_19"]["command"]
+                     and list(items).index("item_13") < list(items).index("item_19"), "corrected comparison length")
+    return {"process_status": "finite_observed_command_inventory", "process_observation": paragraph,
+            "actual_completed_commands": len(commands), "failed_commands": failures}
 
 
 def observe_enrollment(n, oid, digest, data, refs):
@@ -199,6 +244,7 @@ def verify(cfg, data, refs, entry, row, details):
         "prior_attempt": "refused_before_scientific_inspection" if prior_refused else "never_launched",
         "prior_refusal": refs.get(refusal), "input_count": len(inputs), "assessor_paper_scope": row["paper_inspection"],
         "source_fidelity": row["axes"]["source_fidelity"], "relation_basis": row["axes"]["relation"],
-        "observer_scope": {"artifact_status": "PASS", "process_status": "PASS", "disposition": decision,
+        "observer_scope": {"artifact_status": "PASS", **finite_inventory(n, paragraphs, data["events.jsonl"]),
+                           "disposition": decision,
                            "source_extent": extent, "outer_handle": int(handle), "outer_status": "pending_at_independent_cutoff"}}
     return digest, axes

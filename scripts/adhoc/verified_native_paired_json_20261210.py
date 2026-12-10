@@ -45,6 +45,32 @@ def issued_with_scaffold(task, issued, controls):
     checked_value(lines, [f"{k} {v}" for k, v in controls.items()], "literal issued control entries")
 
 
+def release_projection(edge, released):
+    checked_value(len(edge), 30, "release columns")
+    for key, value in edge.items():
+        if value or key in released:
+            checked_value(released[key], value, "original field " + key)
+    if "columns_8_through_30" in released:
+        checked_value(released["columns_8_through_30"],
+                      "All empty, including publications, explicit source locator, unit and value.",
+                      "blank release field statement")
+        checked_value(list(edge.values())[7:], [""] * 23, "blank release columns 8 through 30")
+    else:
+        empty = re.findall(r"\bincluding the (\d+) empty cells\.", released["extent"])
+        checked_value(empty, [str(sum(value == "" for value in edge.values()))], "number of empty release cells")
+
+
+def measure_chronology(acceptor_clock, start, readback_clock, completion_clock, final):
+    acceptance = start["acceptance"]
+    checked_value(acceptance["measured_verification_clock"], acceptor_clock, "independently read acceptance clock")
+    checked_value(final["completion_clock"], completion_clock, "assessor completion clock")
+    dates = [start["native_started_at"], acceptor_clock, acceptance["actual_write_call_at"], acceptance["write_result_at"],
+             acceptance["reopened_and_hashed_result_at"], acceptance["first_scientific_input_call_at"], readback_clock,
+             completion_clock, final["actual_completion_file_write_call_at"], final["native"]["timestamp"]]
+    clocks = list(map(datetime.fromisoformat, dates))
+    core.require(all(a <= b for a, b in zip(clocks, clocks[1:], strict=False)) and clocks[4] < clocks[5], "Native chronology")
+
+
 def review_pair(data, refs, ordinal, roster):
     boundary, caller, start, final = (json.loads(data[k]) for k in OBSERVER)
     checked_value(boundary["status"], "PASS_EXACT_TWO_INPUT_BOUNDARIES; CALLER_REVIEW_PENDING", "input review")
@@ -100,11 +126,8 @@ def verify(cfg, data, refs, entry, row, details):
         checked_value(doc["original_release_row_sha256"], inputs["RELEASE-ROW.tsv"], "literal September row")
     checked_value(bound["row_sha256"], inputs["RELEASE-ROW.tsv"], "independently registered row")
     edge = read_fields(data, "EDGE-HEADER.tsv", "RELEASE-ROW.tsv")
-    checked_value(len(edge), 30, "release columns")
     released = row.get("release_fields", row.get("release_read"))
-    for key, val in edge.items():
-        if val:
-            checked_value(released[key], val, "original field " + key)
+    release_projection(edge, released)
     for side in ("subject", "object"):
         node = read_fields(data, "NODE-HEADER.tsv", "RELEASE-" + side.upper() + ".tsv")
         checked_value((len(node), node["id"]), (13, edge[side]), "released endpoint")
@@ -167,14 +190,8 @@ def verify(cfg, data, refs, entry, row, details):
     stream_end = native["stream_terminal"]
     checked_value((stream_end["line"], stream_end["type"], stream_end["raw_line_sha256"]),
                   (len(stream), "turn.completed", core.sha(stream[-1])), "observed final stream line")
-    acceptance = start["acceptance"]
     complete_at = end.get("completed_at_utc", end.get("measured_completion_utc"))
-    checked_value(final["completion_clock"], complete_at, "assessor completion clock")
-    dates = [start["native_started_at"], acceptance["actual_write_call_at"], acceptance["write_result_at"],
-             acceptance["reopened_and_hashed_result_at"], acceptance["first_scientific_input_call_at"], rb["readback_utc"],
-             complete_at, native["timestamp"]]
-    clocks = list(map(datetime.fromisoformat, dates))
-    core.require(all(a <= b for a, b in zip(clocks, clocks[1:], strict=False)) and clocks[3] < clocks[4], "Native chronology")
+    measure_chronology(ac.get("verified_at_utc", ac.get("accepted_utc")), start, rb["readback_utc"], complete_at, final)
     outer = final["outer"]
     checked_value(outer["handle"], start["outer"]["handle"], "same caller")
     checked_value(outer["exit_code"], 0, "observed outer exit")
