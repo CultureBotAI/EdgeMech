@@ -1,0 +1,386 @@
+{
+  "cases": {
+    "3192625": {
+      "directory": "m5-native-task41-45-roster-20261210",
+      "required_predecessor": "1144be878f15756dd6192952d4981a69d57bcd906b9c18021b75557f54983c1d",
+      "bundle": "3fcbf693689ba15b5b965f9b5651455455d865045313c23fc8dde2d085318667",
+      "certificate": {
+        "final": "TASK45-3192625-ACTUAL-STARTUP-AND-FINAL-REVIEW-02.json",
+        "prep": "TASK45-3192625-INPUT-CALLER-REVIEW-01.json",
+        "later": "TASK45-3192625-OUTER-TERMINAL-ADDENDUM-03.json",
+        "axis_pointer": "/saved_categories",
+        "session_pointer": "/native/uuid",
+        "terminal_pointer": "/native/completed",
+        "output_pins": "/artifact_pins",
+        "decision": [
+          "/accepted",
+          true
+        ],
+        "claims": {
+          "/acceptance/before_substantive_source": true,
+          "/acceptance/all3expected_actual_pins_match": true,
+          "/acceptance/all26input_hashes_regular_nonsymlink_count_checked": true,
+          "/disposition/scientific_credit": 0
+        },
+        "scope_pointers": [
+          "/scope",
+          "/source_scope",
+          "/current_readback",
+          "/acceptance",
+          "/diagnostic"
+        ],
+        "later_scope_pointers": [
+          "/outer_terminal",
+          "/disposition"
+        ],
+        "row_digest_pointer": "/release/row_sha256",
+        "author_scope_pointers": [
+          "/scope",
+          "/source_trace",
+          "/axes/literature",
+          "/axes/relation",
+          "/axes/source_fidelity"
+        ],
+        "later_claims": {
+          "/outer_terminal/handle": 12972,
+          "/outer_terminal/tool": "f48737",
+          "/outer_terminal/exit_code": 0
+        },
+        "readback_categories": "/category_readback",
+        "readback_table": "/artifacts",
+        "completed_pointer": "/completed_at_utc",
+        "turn_pointer": "/native/turn",
+        "prior_pins": {
+          "/prior": "TASK45-3192625-INPUT-CALLER-REVIEW-01.json"
+        },
+        "comparison": 3192626,
+        "target_term": "METPO:1000699",
+        "release_fields": "/release/fields",
+        "supplements": {
+          "later_M1_paper_readback": {
+            "path": "pc147-gram-3192625-20261210/SOURCE-NOTE.md",
+            "sha256": "10c9e500515a449d37bc5645aae53421d19bd7e7bcb15f6c8ff297845edd36b0"
+          }
+        }
+      }
+    },
+    "3224935": {
+      "directory": "m5-native-task41-45-roster-20261210",
+      "required_predecessor": "1144be878f15756dd6192952d4981a69d57bcd906b9c18021b75557f54983c1d",
+      "bundle": "0e2b415fd5707221cef5593f95aae9440e6a32d094a1cd84cdf1fca024e172be",
+      "certificate": {
+        "final": "INDEPENDENT-3224935-TASK45-ACTUAL-01.json",
+        "prep": "INDEPENDENT-3224935-TASK45-INPUT-CALLER-01.md",
+        "axis_pointer": "/attributed_assessor_categories",
+        "session_pointer": "/native/thread_id",
+        "terminal_pointer": "/native/task_complete",
+        "output_pins": "/artifacts",
+        "decision": [
+          "/disposition",
+          "PASS_ACTUAL_SINGLE_CASE_BOUNDARY_AND_ARTIFACT_READBACK"
+        ],
+        "claims": {
+          "/checks/all26_input_hashes_and3_controls_current_match": true,
+          "/checks/strict_biolink_and_project_disposition_and_primary_basis_separate": true,
+          "/checks/caller_issuance_exact_task_prefix_and_three_expected_hashes": true,
+          "/native/turn_completed_records": 1,
+          "/native/outer_exit": null
+        },
+        "scope_pointers": [
+          "/source_boundaries",
+          "/native/retained_nonzero",
+          "/native/outer_handle",
+          "/native/outer_exit",
+          "/chronology"
+        ],
+        "row_digest_pointer": "/release/row_sha256",
+        "author_scope_pointers": [
+          "/source_access",
+          "/relation_interpretation",
+          "/axes/literature",
+          "/axes/source_fidelity",
+          "/boundaries"
+        ],
+        "readback_categories": "/categories",
+        "readback_table": "/saved_artifacts",
+        "completed_pointer": "/utc",
+        "turn_pointer": "/native/turn_id",
+        "prior_pins": {
+          "/prior/prospective": "INDEPENDENT-3224935-TASK45-INPUT-CALLER-01.md",
+          "/prior/startup": "INDEPENDENT-3224935-TASK45-STARTUP-01.json"
+        },
+        "separate_output_pins": [
+          "events.jsonl",
+          "cli.stderr"
+        ],
+        "comparison": 3224941,
+        "target_term": "METPO:1000698",
+        "release_fields": "/release/fields",
+        "supplements": {
+          "later_M1_paper_readback": {
+            "path": "i80-gram-primary-20261210/M1-PRIMARY-READBACK.md",
+            "sha256": "e993d7290dab736820ad117edf578b685c5c057fab4a127ccca852cc88a3ce65"
+          }
+        }
+      }
+    },
+    "3231505": {
+      "directory": "m5-native-task41-45-roster-20261210",
+      "required_predecessor": "1144be878f15756dd6192952d4981a69d57bcd906b9c18021b75557f54983c1d",
+      "bundle": "0bc1be43d7667ffbe8cfacdd10009cf1a2856068a72be8adf7addba76881ea6d",
+      "certificate": {
+        "final": "TASK42-ACTUAL-STARTUP-AND-FINAL-REVIEW-02.json",
+        "prep": "TASK42-INPUT-CALLER-REVIEW-01.json",
+        "axis_pointer": "/scientist_saved_categories",
+        "session_pointer": "/native/thread",
+        "terminal_pointer": "/native/completed",
+        "output_pins": "/saved_artifacts",
+        "decision": [
+          "/disposition",
+          "ACCEPTED_ACTUAL_TERMINAL_AND_SAVED_READBACK_WITH_SOURCE_EXTENT_LIMITS"
+        ],
+        "claims": {
+          "/native/whole_issuance_equals_recorded_user": true,
+          "/native/all_command_exits_zero": true,
+          "/acceptance/actual_thread_in_record": true,
+          "/acceptance/all27_allowlist_verified_before_science": true,
+          "/observed_source_extent/complete_positive_file_bytes_exposed": 21,
+          "/observed_source_extent/no_article_body": true,
+          "/native/outer/exit": 0,
+          "/interpretation/credits": 0,
+          "/interpretation/scientific_approval": false
+        },
+        "scope_pointers": [
+          "/observed_source_extent",
+          "/native/outer",
+          "/interpretation",
+          "/limits"
+        ],
+        "row_digest_pointer": "/release/row_sha256",
+        "author_scope_pointers": [
+          "/comparison_only",
+          "/publication",
+          "/axes/relation",
+          "/axes/source_fidelity",
+          "/rights_and_credits"
+        ],
+        "readback_categories": "/categories_reopened_from_assessment",
+        "readback_table": "/sha256_after_reopen",
+        "completed_pointer": "/measured_completion_utc",
+        "turn_pointer": "/native/turn",
+        "prior_pins": {
+          "/prior_static_review_exact": "TASK42-INPUT-CALLER-REVIEW-01.json"
+        },
+        "comparison": 3231506,
+        "target_term": "METPO:1000699",
+        "release_fields": "/release/fields"
+      }
+    },
+    "4524668": {
+      "directory": "m5-native-task41-45-roster-20261210",
+      "required_predecessor": "1144be878f15756dd6192952d4981a69d57bcd906b9c18021b75557f54983c1d",
+      "bundle": "8968d16e42802801257c3e8a2ec273abb8837c60badb548077c35375c3926191",
+      "certificate": {
+        "final": "TASK44-4524668-ACTUAL-STARTUP-AND-FINAL-REVIEW-02.json",
+        "prep": "TASK44-4524668-INPUT-CALLER-REVIEW-01.json",
+        "later": "TASK44-4524668-OUTER-TERMINAL-ADDENDUM-03.json",
+        "axis_pointer": "/saved_categories",
+        "session_pointer": "/native/uuid",
+        "terminal_pointer": "/native/terminal",
+        "output_pins": "/pins",
+        "decision": [
+          "/accepted",
+          true
+        ],
+        "claims": {
+          "/prompt/whole_equal_saved_issuance": true,
+          "/acceptance/own_uuid_field": false,
+          "/work/all18_input_whole_text_present_in_recorded_outputs": true,
+          "/work/no_primary_access_performed": true,
+          "/work/nonzero_commands": 0,
+          "/disposition/scientific_approval": false,
+          "/disposition/scientific_credit": 0,
+          "/disposition/calibration_credit": 0,
+          "/disposition/production_credit": 0
+        },
+        "scope_pointers": [
+          "/scope",
+          "/acceptance/limit",
+          "/launch/outer_terminal",
+          "/content_readback",
+          "/formal_fresh47",
+          "/reviewer_actions"
+        ],
+        "later_scope_pointers": [
+          "/outer_terminal",
+          "/scope",
+          "/limitations"
+        ],
+        "row_digest_pointer": "/row_sha256",
+        "author_scope_pointers": [
+          "/comparison_only_ordinal",
+          "/reading_extent",
+          "/axes/relation",
+          "/axes/source_fidelity",
+          "/disposition"
+        ],
+        "readback_categories": "/axes_checked",
+        "readback_table": "/artifact_readback",
+        "completed_pointer": "/completed_at_utc",
+        "turn_pointer": "/native/turn",
+        "prior_pins": {
+          "/prior": "TASK44-4524668-INPUT-CALLER-REVIEW-01.json"
+        },
+        "later_claims": {
+          "/outer_terminal/exit_code": 0,
+          "/outer_terminal/tool": "f2188c",
+          "/outer_terminal/handle": 70846
+        },
+        "comparison": 4524669,
+        "target_term": "METPO:1000698",
+        "split_release_fields": "/release_field_inspection/edge",
+        "supplements": {
+          "later_root_caller_checkpoint": {
+            "path": "m5-native-task41-45-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/coordinator-publication-20261206-01/ROOT216-SIGNED-GRAM-INTAKE-AND-ACTUAL-STARTS-397.md",
+            "sha256": "7306491ee22d78bc177ed25b34d1a893aaea463a1ca64edf951fc598e626dd7f"
+          }
+        }
+      }
+    },
+    "4525635": {
+      "directory": "m5-native-task41-45-roster-20261210",
+      "required_predecessor": "1144be878f15756dd6192952d4981a69d57bcd906b9c18021b75557f54983c1d",
+      "bundle": "67d3ca9f2fb48b82639345abff5cb34cb251d59d1de0002233fa3c38c924b525",
+      "certificate": {
+        "final": "INDEPENDENT-4525635-TASK44-ACTUAL-01.json",
+        "prep": "INDEPENDENT-4525635-TASK44-INPUT-CALLER-01.json",
+        "later": "INDEPENDENT-4525635-TASK44-NATIVE-ADDENDUM-01.json",
+        "axis_pointer": "/attributed_selections",
+        "session_pointer": "/native/thread_id",
+        "terminal_pointer": "/native/read_thread_final_status",
+        "later_terminal_pointer": "/timing/actual_native_task_complete",
+        "output_pins": "/artifacts",
+        "decision": [
+          "/disposition",
+          "ACTUAL_SINGLE_CASE_ARTIFACTS_VERIFIED_WITH_ACCEPTANCE_METADATA_OMISSION"
+        ],
+        "claims": {
+          "/verified/all18_input_current_hashes_and3_controls_match": true,
+          "/verified/artifact_readback_matches_saved_selections": true,
+          "/native/turn_completed_records": 1,
+          "/native/read_thread_final_status": "completed",
+          "/chronology/completion_clock_is_not_native_terminal_timestamp": true,
+          "/finding/kind": "acceptance_metadata_omission",
+          "/scope/scientific_approval": false,
+          "/scope/scientific_credit": 0,
+          "/scope/calibration_credit": 0,
+          "/scope/production_credit": 0,
+          "/verified/original_178_byte_row_equals_census_hex": true
+        },
+        "scope_pointers": [
+          "/source_depth",
+          "/finding",
+          "/reviewer_readback_correction",
+          "/native/actual_native_context_record",
+          "/limits"
+        ],
+        "later_scope_pointers": [
+          "/timing/root_outer_close",
+          "/preserved_findings",
+          "/disposition"
+        ],
+        "row_digest_pointer": "/original_release_row_sha256",
+        "author_scope_pointers": [
+          "/comparison_only_not_assigned",
+          "/reading_extent",
+          "/axes/relation",
+          "/axes/source_fidelity",
+          "/disposition"
+        ],
+        "readback_categories": "/saved_categories_checked_against_issued_enums",
+        "readback_table": "/artifacts_reopened",
+        "completed_pointer": "/completed_at_utc",
+        "turn_pointer": "/native/turn_id",
+        "prior_pins": {
+          "/preflight_review": "INDEPENDENT-4525635-TASK44-INPUT-CALLER-01.json"
+        },
+        "separate_output_pins": [
+          "events.jsonl",
+          "cli.stderr"
+        ],
+        "later_claims": {
+          "/timing/root_outer_close/exit": 0,
+          "/timing/root_outer_close/root_tool": "d147fc",
+          "/timing/root_outer_close/handle": 42979
+        },
+        "comparison": 4525634,
+        "target_term": "METPO:1000698",
+        "supplements": {
+          "later_root_caller_checkpoint": {
+            "path": "m5-native-task41-45-roster-20261210/science-source-ordering-checkout/scripts/adhoc/.temp/coordinator-publication-20261206-01/ROOT216-SIGNED-GRAM-INTAKE-AND-ACTUAL-STARTS-397.md",
+            "sha256": "7306491ee22d78bc177ed25b34d1a893aaea463a1ca64edf951fc598e626dd7f"
+          }
+        }
+      }
+    },
+    "7095034": {
+      "directory": "m5-native-task41-45-roster-20261210",
+      "required_predecessor": "cd1c8506153728782ab2f336cc622f6c9f34cd14f3abfee2246c124a7bf7711a",
+      "bundle": "5d0fc770d191e3a93f0bf88e18f43281484abf42a1e12d33ad9c437f9a027c75",
+      "certificate": {
+        "final": "TASK41-ACTUAL-STARTUP-AND-FINAL-REVIEW-02.json",
+        "prep": "TASK41-INPUT-CALLER-REVIEW-01.json",
+        "later": "TASK41-OUTER-TERMINAL-ADDENDUM-03.json",
+        "axis_pointer": "/scientist_categories",
+        "session_pointer": "/actual_context/uuid",
+        "terminal_pointer": "/terminal/native_task_complete",
+        "output_pins": "/saved_artifacts",
+        "decision": [
+          "/accepted",
+          true
+        ],
+        "claims": {
+          "/actual_context/recorded_issuance_exact": true,
+          "/acceptance/all3_independent_expected_and_actual_pins_match": true,
+          "/acceptance/all18_hashes_regular_nonlinks_and_hidden_membership_verified": true,
+          "/terminal/outer_exit": null,
+          "/independent_saved_checks/all19_detail_fields": true
+        },
+        "scope_pointers": [
+          "/actual_reading",
+          "/scope",
+          "/acceptance/actual_thread_field_limit",
+          "/preserved_scientific_limits",
+          "/terminal"
+        ],
+        "later_scope_pointers": [
+          "/actual_outer",
+          "/disposition"
+        ],
+        "row_digest_pointer": "/row_sha256",
+        "author_scope_pointers": [
+          "/scope",
+          "/axes/literature",
+          "/axes/relation",
+          "/axes/source_fidelity"
+        ],
+        "later_claims": {
+          "/actual_outer/handle": 41145,
+          "/actual_outer/root_tool": "eb9d59",
+          "/actual_outer/exit_code": 0,
+          "/actual_outer/exact_outer_finished_timestamp": null
+        },
+        "readback_categories": "/verified_categories",
+        "readback_table": "/reopened_regular_files",
+        "completed_pointer": "/completed_utc",
+        "turn_pointer": "/actual_context/turn_id",
+        "prior_pins": {
+          "/prior_static_review": "TASK41-INPUT-CALLER-REVIEW-01.json"
+        },
+        "comparison": null,
+        "target_term": "METPO:1000668",
+        "release_fields": "/release_row"
+      }
+    }
+  }
+}
