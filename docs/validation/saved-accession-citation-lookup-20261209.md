@@ -31,4 +31,26 @@ Run `scripts/adhoc/lookup_saved_accession_citations_20261209.py lookup --ordinal
 
 The single-occurrence lookup opens the relevant census shard and checks the eligible bit, original row hash, occurrence ID, accession endpoint roles and explicit locators. The accepted #388 aggregate binds the hashes of the saved report and its successful readback. The existing factored-report reader expands the source records and verifies the per-field content hashes. This needs neither a network connection nor another scan of the raw BacDive download.
 
+### Prepare a neutral collection-accession packet
+
+Run `lookup` with the original ordinal, its expected `--occurrence-id` and the inputs above. Reopen the private output. The following query keeps the release locators, accession resolution, alternative records, and the collection fields and parent references for each candidate. [Packet omission](https://github.com/CultureBotAI/EdgeMech/issues/537)
+
+```sh
+jq '.result | {
+  ordinal, occurrence_id, row_sha256, accession_state, unsupported_strain_endpoint_roles,
+  release_locators: .explicit_release_lookup.release_locators,
+  routes: [.accession_routes[] | {
+    collection_token, endpoint_roles, resolution: .route.resolution,
+    selected_record_pointer: .route.selected_record_pointer,
+    candidates: [.route.candidate_records[] | {
+      bacdive_id, record_pointer, matched_collection_fields
+    }]
+  }]
+}' "$lookup_output"
+```
+
+Read `matched_collection_fields[].field_owner_references` for each matching field. Keep its raw reference ID and token pointer, resolution and every candidate reference pointer, including repeated or unresolved inputs. An empty `literal_reference_dois` list records the DOI result for that target. A target can still identify a collection catalogue. To report its URL, reopen the exact `reference_pointer` in the authenticated original BacDive record and record the literal value and its pointer. Retain the full lookup as the source of DOI roles and pointers. The explicit-locator catalogue’s `record_internal_field_reference_links` covers only reference IDs with DOI observations.
+
+For example, at original 6,559,546 the accession CECT 5830 matches two raw records. The release subject identifies BacDive 19. Its collection parent 17309 resolves to `/83/Reference/0`, where `doi/url` contains the DSMZ catalogue URL for DSM 23926. The accession-only route stays ambiguous, and the other record retains its own parent. If the release and available source evidence leave the record unresolved, keep the alternatives. This packet supplies source locators and adds zero review credit.
+
 Use `keys --ordinal NUMBER` for the accepted accession identifier set on one saved row. Use `keys` alone for distinct identifiers by provenance role across the accepted population. This mode reads each accepted report and the two authenticated SQLite inputs without reading census partition rows. Graph-provided citations and the earlier explicit-BacDive baseline are separate from this accession roster. Keys in more than one role occur once in each relevant role; the distinct typed record-bibliography total is the union of reference and bibliography DOI keys. An externally attributed malformed DOI lead remains separate from literal DOI observations. A matching untyped token requires a separate typed occurrence in the catalogue to enter the typed-text corroboration category.
