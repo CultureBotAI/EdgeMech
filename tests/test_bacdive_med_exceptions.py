@@ -29,6 +29,10 @@ def test_cross_paper_pmid_cannot_substitute_for_raw_doi():
 def test_summary_preserves_missing_document_and_rejects_service_errors():
     keyed = {"result": {"uids": ["8"], "8": {"uid": "8", "error": "cannot get document summary"}}}
     assert pubmed_summary(keyed, "8") == {"reported_error": "cannot get document summary"}
+    keyed["result"]["8"]["uid"] = "9"
+    with pytest.raises(ValueError):
+        pubmed_summary(keyed, "8")
+    keyed["result"]["8"]["uid"] = "8"
     keyed["result"]["8"]["error"] = "server busy"
     with pytest.raises(ValueError):
         pubmed_summary(keyed, "8")
@@ -36,11 +40,28 @@ def test_summary_preserves_missing_document_and_rejects_service_errors():
 
 def test_doi_query_keeps_separate_publication_sources():
     query = 'DOI:"10.11/example"'
-    payload = {"request": {"queryString": query}, "hitCount": 1, "resultList": {"result": [
+    request = {"queryString": query, "resultType": "lite", "cursorMark": "*", "pageSize": 100,
+               "sort": "", "synonym": False}
+    payload = {"request": request, "hitCount": 1, "resultList": {"result": [
         {"source": "PPR", "id": "PPR8", "doi": "10.11/EXAMPLE"}
     ]}}
     assert doi_records(payload, query, "10.11/example")[0]["pmid"] is None
     payload["resultList"]["result"][0]["doi"] = "10.11/different"
+    with pytest.raises(ValueError):
+        doi_records(payload, query, "10.11/example")
+
+
+@pytest.mark.parametrize(("field", "altered"), [
+    ("resultType", "core"), ("cursorMark", "next"), ("pageSize", 1), ("pageSize", 100.0),
+    ("sort", "DATE"), ("synonym", True),
+])
+def test_empty_doi_result_still_requires_the_requested_page(field, altered):
+    query = 'DOI:"10.11/example"'
+    request = {"queryString": query, "resultType": "lite", "cursorMark": "*", "pageSize": 100,
+               "sort": "", "synonym": False}
+    payload = {"request": request, "hitCount": 0, "resultList": {"result": []}}
+    assert doi_records(payload, query, "10.11/example") == []
+    request[field] = altered
     with pytest.raises(ValueError):
         doi_records(payload, query, "10.11/example")
 

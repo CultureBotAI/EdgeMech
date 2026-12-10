@@ -26,12 +26,12 @@ def pubmed_summary(payload, pmid):
     if result["uids"] != [pmid] or set(result) != {"uids", pmid}:
         raise ValueError("Summary response is for a different PMID")
     item = result[pmid]
+    if item.get("uid") != pmid:
+        raise ValueError("Unexpected PubMed summary identifier")
     if item.get("error") == "cannot get document summary":
         return {"reported_error": item["error"]}
     if "error" in item:
         raise ValueError("Unexpected PubMed error, preserve the raw pair for a retry")
-    if item["uid"] != pmid:
-        raise ValueError("Unexpected PubMed summary identifier")
     return {
         "doi": [value["value"] for value in item["articleids"] if value["idtype"] == "doi"],
         "record_status": item.get("recordstatus"),
@@ -41,8 +41,13 @@ def pubmed_summary(payload, pmid):
 
 def doi_records(payload, query, doi):
     rows = payload["resultList"]["result"]
+    requested = payload["request"]
     if (
-        payload["request"]["queryString"] != query
+        requested["queryString"] != query
+        or requested.get("resultType") not in {"lite", "LITE"}
+        or requested.get("cursorMark") != "*"
+        or type(requested.get("pageSize")) is not int or requested["pageSize"] != 100
+        or requested.get("sort") != "" or requested.get("synonym") is not False
         or type(payload["hitCount"]) is not int
         or not isinstance(rows, list)
         or len(rows) != payload["hitCount"]
