@@ -43,3 +43,22 @@ def test_checks_even_unmatched_tail_and_manifest(tmp_path, reader):
     (tmp_path / reader.MEMBER).write_bytes(data[:-2] + b"d\n")
     with pytest.raises(ValueError, match="Full node member"):
         reader.lookup(tmp_path, pin, ["x:1"])
+
+
+def test_rejects_replacement_of_saved_inode(tmp_path, reader, monkeypatch):
+    original = tmp_path / "receipt"
+    replacement = tmp_path / "different-inode"
+    for path in (original, replacement):
+        path.write_bytes(b"same")
+        path.chmod(0o600)
+    fstat = reader.os.fstat
+
+    def replace_after_open(fd):
+        info = fstat(fd)
+        if replacement.exists():
+            replacement.replace(original)
+        return info
+
+    monkeypatch.setattr(reader.os, "fstat", replace_after_open)
+    with pytest.raises(ValueError, match="changed during readback"):
+        reader.verify_saved(original, b"same")

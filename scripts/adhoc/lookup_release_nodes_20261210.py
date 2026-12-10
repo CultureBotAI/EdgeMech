@@ -8,6 +8,7 @@ Used for the September endpoint evidence missing from the Task 18 deposit review
 import argparse
 import hashlib
 import json
+import os
 import stat
 from pathlib import Path
 
@@ -57,6 +58,16 @@ def lookup(release, manifest_sha256, identifiers):
     }
 
 
+def verify_saved(path, payload):
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(path, flags), "rb") as saved:
+        info = os.fstat(saved.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+            raise ValueError("Saved result is not a private regular file")
+        if saved.read() != payload or not os.path.samestat(info, path.lstat()):
+            raise ValueError("Saved result changed during readback")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", type=Path, required=True)
@@ -67,9 +78,7 @@ def main():
     report = lookup(args.release, args.manifest_sha256, args.identifiers)
     payload = encoded(report)
     save_once(args.out, payload)
-    mode = args.out.lstat().st_mode
-    if not stat.S_ISREG(mode) or mode & 0o077 or args.out.read_bytes() != payload:
-        raise ValueError("Private persisted result differs in type, permissions or content")
+    verify_saved(args.out, payload)
     print(digest(payload), len(report["matches_by_id"]), args.out)
 
 
