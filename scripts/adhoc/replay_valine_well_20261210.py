@@ -32,9 +32,8 @@ SIGN = "METPO:2000303"
 FILE = "assay_kits_simple.json"
 
 
-def read_record(source):
+def original_record(source, start, size):
     """Authenticate the complete original and extract the indexed record from the same bytes."""
-    start, size = 204417156, 71623
     hasher = hashlib.sha256()
     selected = bytearray()
     offset = 0
@@ -46,7 +45,11 @@ def read_record(source):
                 selected.extend(block[max(start - offset, 0) : min(start + size, end) - offset])
             offset = end
     previous.require(hasher.hexdigest() == RAW and len(selected) == size, "Wrong raw record span")
-    record = json.loads(selected)
+    return json.loads(selected), previous.digest(selected)
+
+
+def read_record(source):
+    record, sha = original_record(source, 204417156, 71623)
     general = record["General"]
     well = record["Physiology and metabolism"][KIT]
     (reference,) = [row for row in record["Reference"] if row["@id"] == well["@ref"]]
@@ -58,7 +61,7 @@ def read_record(source):
         "General": {"BacDive-ID": general["BacDive-ID"]},
         "Physiology and metabolism": {KIT: {"@ref": well["@ref"], WELL: well[WELL]}},
         "Reference": [reference],
-    }, previous.digest(selected)
+    }, sha
 
 
 def setup_sources(code, kg_data, revision):
@@ -117,7 +120,7 @@ def select_kit(doc, phase):
     return doc if phase == "all-kits" else {"api_kits": [{**kit, "wells": [well]}]}
 
 
-def native(args):
+def run_native(args, selection, record):
     import pytest
 
     code, raw = args.kg_code, args.kg_data / "data/raw"
@@ -134,10 +137,6 @@ def native(args):
         load_metpo_enzyme_mappings,
     )
 
-    expected = previous.BASE_SHA if args.arm == "baseline" else CANDIDATE
-    doc = json.loads(previous.checked(args.kit, expected))
-    selection = select_kit(doc, args.phase)
-    record, span_sha = read_record(raw / "bacdive_strains.json")
     original_run = BacDiveTransform.run
     previous.require(
         Path(original_run.__code__.co_filename).resolve().is_relative_to(code),
@@ -169,6 +168,13 @@ def native(args):
         mp.setattr(BacDiveTransform, "run", run_with_registered_well)
         fixture_runner(fixture)(args.out, mp, [record])
 
+
+def native(args):
+    expected = previous.BASE_SHA if args.arm == "baseline" else CANDIDATE
+    doc = json.loads(previous.checked(args.kit, expected))
+    selection = select_kit(doc, args.phase)
+    record, span_sha = read_record(args.kg_data / "data/raw/bacdive_strains.json")
+    run_native(args, selection, record)
     base = args.out / "transformed/bacdive"
     graph = {}
     selected = {}
