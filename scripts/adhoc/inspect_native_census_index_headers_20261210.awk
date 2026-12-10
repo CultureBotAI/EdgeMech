@@ -23,15 +23,20 @@ function normalized(s) {
                    substr($0, RSTART + RLENGTH) ~ /^[[:space:]]*$/) {
             fence = ""
         }
-        block = 0
+        block = 3
         next
     }
-    if (active_table && $0 ~ /^[[:space:]]*$/) active_table = 0
-    if (fence || active_table || $0 !~ /^ {0,3}[|].*[|][[:space:]]*$/) {
+    if (fence) next
+    if ($0 ~ /^[[:space:]]*$/) {
         block = 0
         next
     }
     block++
+    if (block > 2) next
+    if ($0 !~ /^ {0,3}[|].*[|][[:space:]]*$/) {
+        block = 3
+        next
+    }
     if (block == 1) {
         previous_line = $0
         previous_width = NF - 2
@@ -44,7 +49,6 @@ function normalized(s) {
         if ($i !~ /^[[:space:]]*:?-{2,}:?[[:space:]]*$/) sep = 0
     }
     if (sep) {
-        active_table = 1
         total++
         split(previous_line, headings, /[|]/)
         printf "table=%d columns=%d fields=", total, width

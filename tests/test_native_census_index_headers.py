@@ -27,6 +27,8 @@ def test_closed_headings_exclude_case_rows_and_narrative():
     "| source extent | trailing prose\n| --- |\n",
     "    | source extent |\n    | --- |\n",
     "| case | process |\n| --- |\n",
+    "ordinal | source\n--- | ---\n| artifact | source extent |\n| --- | --- |\n",
+    "unstructured paragraph\n| artifact | source extent |\n| --- | --- |\n",
 ])
 def test_examples_and_malformed_tables_are_not_counted(document):
     assert scan(document) == ["tables=0"]
