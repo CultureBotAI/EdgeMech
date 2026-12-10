@@ -282,10 +282,12 @@ def publish(path, data):
                 os.path.samestat(held, os.fstat(stage.fileno()))
                 and stat.S_ISREG(held.st_mode)
                 and stat.S_IMODE(held.st_mode) == 0o600
-                and stream.read() == data
-                and os.path.samestat(held, path.lstat()),
+                and stream.read() == data,
                 "Persisted private roster differs",
             )
+            final = path.lstat()
+            require(os.path.samestat(held, final) and final.st_mode == held.st_mode,
+                    "Final private output identity or mode differs")
 
 
 if __name__ == "__main__":
