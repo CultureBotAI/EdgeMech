@@ -1,0 +1,281 @@
+{
+  "cases": {
+    "160339": {
+      "directory": "m5-native-successor-batch-20261210",
+      "required_predecessor": "74aa1e08244603bfc62b8f3873fa4f35c6986f10d1057b0ec7878ea69880fefb",
+      "bundle": "e3a24d864a195d4c6ed71541af94be3a2d3531ed2684e2f31be7415fc9cd3531",
+      "independent_final": "INDEPENDENT-BACTOTRAITS160339-FINAL-19-01.md",
+      "prospective": "INDEPENDENT-BACTOTRAITS160339-INPUT-CALLER-19-01.md",
+      "caller_record": "INDEPENDENT-BACTOTRAITS160339-OUTER-EXIT-19-01.md",
+      "caller": 64720,
+      "exit_tool": "481441",
+      "completed": "03:13:46.898",
+      "observed_exit": "caller session 64720 genuinely returned exit 0 in tool 481441",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/release/fields_in_header_order",
+        "mode_field": "review_mode",
+        "release_member": "september-original.tsv",
+        "provenance_file": "EVIDENCE-PINS.json",
+        "enum_values": "READBACK.json#/enumeration_readback/values",
+        "saved_tables": {
+          "READBACK.json#/output_readback/artifacts": [
+            "READBACK.json",
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ],
+          "COMPLETION.json#/readback_by_this_reviewer/artifacts": [
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "literal": {
+          "ASSESSMENT.json#/measured_acceptance/disposition": "accepted for this single nonblind assessment",
+          "COMPLETION.json#/status": "complete",
+          "COMPLETION.json#/mode": "prospective_nonblind_assessment"
+        },
+        "bind": {
+          "control_hashes": [
+            "EVIDENCE-PINS.json#/reviewer_measured_controls"
+          ],
+          "inputs": [
+            "EVIDENCE-PINS.json#/reviewer_verified_inputs_under_reviewer_input"
+          ],
+          "manifest_sha": [
+            "ASSESSMENT.json#/measured_acceptance/manifest_sha256",
+            "COMPLETION.json#/input_manifest_sha256"
+          ],
+          "input_count": [
+            "ASSESSMENT.json#/measured_acceptance/manifest_entries_verified",
+            "ASSESSMENT.json#/measured_acceptance/regular_research_files_read",
+            "COMPLETION.json#/regular_research_files_verified_and_read"
+          ],
+          "physical_line": [
+            "ASSESSMENT.json#/release/physical_line"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/release/row_sha256",
+            "COMPLETION.json#/release_row_sha256"
+          ],
+          "row_bytes": [
+            "ASSESSMENT.json#/measured_acceptance/release_row_bytes"
+          ],
+          "fields": [
+            "ASSESSMENT.json#/measured_acceptance/release_row_fields",
+            "COMPLETION.json#/release_fields_preserved"
+          ],
+          "empty_fields": [
+            "ASSESSMENT.json#/measured_acceptance/empty_fields",
+            "COMPLETION.json#/release_empty_fields_preserved"
+          ],
+          "case_count": [
+            "COMPLETION.json#/case_count"
+          ],
+          "control_count": [
+            "COMPLETION.json#/controls_read"
+          ],
+          "axis_count": [
+            "COMPLETION.json#/persisted_axis_values_checked_against_bound_enums"
+          ],
+          "enum_sha": [
+            "READBACK.json#/enumeration_readback/source_sha256"
+          ],
+          "endpoint_count": [
+            "ASSESSMENT.json#/measured_acceptance/endpoint_row_text_hashes_recomputed",
+            "COMPLETION.json#/endpoint_rows_hash_checked"
+          ],
+          "no_new": [
+            "COMPLETION.json#/blind_inputs",
+            "COMPLETION.json#/canonical_save_check_operations",
+            "COMPLETION.json#/source_access/new_literal_paper_quotations",
+            "COMPLETION.json#/source_access/retrievals",
+            "COMPLETION.json#/source_access/pdf_pages_read_by_this_reviewer",
+            "ASSESSMENT.json#/measured_acceptance/pdf_body_pages_read_by_this_reviewer"
+          ]
+        }
+      }
+    },
+    "295081": {
+      "directory": "m5-native-successor-batch-20261210",
+      "required_predecessor": "74aa1e08244603bfc62b8f3873fa4f35c6986f10d1057b0ec7878ea69880fefb",
+      "bundle": "6341de47bb09db7b03edb4e27fc96f429227dd7248f2c683c37dc474691658e9",
+      "independent_final": "INDEPENDENT-MADIN295081-FINAL-19-01.md",
+      "prospective": "INDEPENDENT-MADIN295081-INPUT-CALLER-19-01.md",
+      "caller_record": "INDEPENDENT-MADIN295081-OUTER-EXIT-19-01.md",
+      "supplements": [
+        "INDEPENDENT-MADIN295081-STARTUP-19-01.md"
+      ],
+      "caller": 40797,
+      "exit_tool": "c6b30c",
+      "completed": "03:23:21.513",
+      "observed_exit": "caller session 40797 genuinely exited 0, observed through tool c6b30c",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/released_fields",
+        "mode_field": "mode",
+        "mode_value": "single nonblind assessment",
+        "release_member": "SEPTEMBER-ROW.tsv",
+        "provenance_file": "PROVENANCE.json",
+        "input_pin_copy": "INPUT-PINS.sha256",
+        "enum_values": "READBACK.json#/category_check/valid_selections",
+        "saved_tables": {
+          "READBACK.json#/artifacts": [
+            "READBACK.json",
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "literal": {
+          "READBACK.json#/result": "passed",
+          "COMPLETION.json#/status": "complete",
+          "ACCEPTANCE.json#/scope": "single prospective nonblind assessment"
+        },
+        "bind": {
+          "control_hashes": [
+            "PROVENANCE.json#/direct_verification/controls"
+          ],
+          "manifest_sha": [
+            "ACCEPTANCE.json#/manifest_sha256"
+          ],
+          "physical_line": [
+            "ASSESSMENT.json#/release_physical_line",
+            "PROVENANCE.json#/direct_verification/original_release_row/physical_line"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/release_row_sha256",
+            "PROVENANCE.json#/direct_verification/original_release_row/sha256",
+            "READBACK.json#/release_check/sha256"
+          ],
+          "row_bytes": [
+            "PROVENANCE.json#/direct_verification/original_release_row/byte_length"
+          ],
+          "fields": [
+            "PROVENANCE.json#/direct_verification/original_release_row/field_count",
+            "READBACK.json#/release_check/field_count",
+            "COMPLETION.json#/verified_release_fields"
+          ],
+          "empty_fields": [
+            "READBACK.json#/release_check/empty_fields"
+          ],
+          "axis_count": [
+            "READBACK.json#/category_check/axes_validated",
+            "COMPLETION.json#/validated_selections"
+          ],
+          "enum_sha": [
+            "READBACK.json#/category_check/enum_sha256"
+          ],
+          "input_count": [
+            "COMPLETION.json#/verified_input_files"
+          ],
+          "assessment_sha": [
+            "COMPLETION.json#/assessment_sha256"
+          ],
+          "readback_sha": [
+            "COMPLETION.json#/readback_sha256"
+          ],
+          "zero_credits": [
+            "READBACK.json#/credit",
+            "ASSESSMENT.json#/credit",
+            "COMPLETION.json#/credit"
+          ]
+        }
+      }
+    },
+    "2907487": {
+      "directory": "m5-native-successor-batch-20261210",
+      "required_predecessor": "74aa1e08244603bfc62b8f3873fa4f35c6986f10d1057b0ec7878ea69880fefb",
+      "bundle": "fe58d845dbbc9c04f66ecc6aa414e7b64e674d6c982c16e64042e94bebebf546",
+      "attempt": "02",
+      "independent_final": "INDEPENDENT-ASSAY2907487-FINAL-19-02.md",
+      "prospective": "INDEPENDENT-ASSAY2907487-INPUT-CALLER-19-02.md",
+      "caller_record": "INDEPENDENT-ASSAY2907487-OUTER-EXIT-19-02.md",
+      "caller": 98525,
+      "exit_tool": "4a9dee",
+      "completed": "03:24:41.348",
+      "observed_exit": "caller session 98525 genuinely returned exit 0 through tool 4a9dee",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/release/fields",
+        "mode_field": "assessment_mode",
+        "release_member": "assay-release-row.tsv",
+        "provenance_file": "EVIDENCE-PINS.json",
+        "control_directory": "control-02",
+        "completion_file": "MEASURED-COMPLETION.json",
+        "enum_values": "READBACK.json#/saved_categories",
+        "saved_tables": {
+          "READBACK.json#/artifacts": [
+            "READBACK.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "literal": {
+          "ASSESSMENT.json#/measured_completion": "MEASURED-COMPLETION.json",
+          "MEASURED-COMPLETION.json#/mode": "prospective_nonblind_assessment",
+          "MEASURED-COMPLETION.json#/measured_acceptance/status": "accepted",
+          "MEASURED-COMPLETION.json#/measured_acceptance/manifest_matches_task_and_registration": true,
+          "MEASURED-COMPLETION.json#/measured_acceptance/task_hash_matches_registration": true,
+          "MEASURED-COMPLETION.json#/measured_acceptance/release_row_matches_registration": true,
+          "READBACK.json#/status": "verified",
+          "MEASURED-COMPLETION.json#/measured_completion/ordered_field_names_match_header": true,
+          "MEASURED-COMPLETION.json#/measured_completion/ordered_field_values_match_release": true
+        },
+        "bind": {
+          "control_hashes": [
+            "EVIDENCE-PINS.json#/directly_read/controls_sha256"
+          ],
+          "inputs": [
+            "EVIDENCE-PINS.json#/directly_read/verified_files_sha256"
+          ],
+          "manifest_sha": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/manifest_sha256"
+          ],
+          "input_count": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/registered_research_files",
+            "MEASURED-COMPLETION.json#/measured_acceptance/named_regular_files",
+            "MEASURED-COMPLETION.json#/measured_acceptance/input_hash_matches",
+            "MEASURED-COMPLETION.json#/measured_completion/saved_pin_entries_compared_to_manifest"
+          ],
+          "no_new": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/input_hash_failures"
+          ],
+          "row_hash": [
+            "ASSESSMENT.json#/release/row_sha256",
+            "MEASURED-COMPLETION.json#/measured_acceptance/release_row_sha256",
+            "READBACK.json#/release_row_validation/sha256"
+          ],
+          "physical_line": [
+            "ASSESSMENT.json#/release/physical_line"
+          ],
+          "fields": [
+            "READBACK.json#/release_row_validation/ordered_field_names_compared_with_header",
+            "READBACK.json#/release_row_validation/ordered_values_compared_with_release",
+            "MEASURED-COMPLETION.json#/measured_completion/release_row_fields"
+          ],
+          "row_bytes": [
+            "MEASURED-COMPLETION.json#/measured_completion/release_row_bytes"
+          ],
+          "empty_fields": [
+            "MEASURED-COMPLETION.json#/measured_completion/trailing_empty_fields",
+            "READBACK.json#/release_row_validation/trailing_empty_strings_preserved"
+          ],
+          "endpoint_count": [
+            "MEASURED-COMPLETION.json#/measured_completion/released_endpoint_projections_checked",
+            "MEASURED-COMPLETION.json#/measured_completion/endpoint_embedded_row_hash_matches"
+          ],
+          "axis_count": [
+            "READBACK.json#/category_validation/axes_checked",
+            "READBACK.json#/category_validation/vocabulary_matches_for_assigned_axis",
+            "MEASURED-COMPLETION.json#/measured_completion/saved_axes",
+            "MEASURED-COMPLETION.json#/measured_completion/categories_valid_for_axis",
+            "MEASURED-COMPLETION.json#/measured_completion/axes_with_reasoning_locators_scope_and_limitations"
+          ],
+          "enum_sha": [
+            "READBACK.json#/category_validation/sha256"
+          ],
+          "zero_credits": [
+            "READBACK.json#/credit",
+            "ASSESSMENT.json#/credit",
+            "MEASURED-COMPLETION.json#/credit"
+          ]
+        }
+      }
+    }
+  }
+}

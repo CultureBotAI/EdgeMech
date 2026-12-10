@@ -1,0 +1,46 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "26-bactotraits.json",
+    "sha256": "f99500039074ff9aaefb6bd0419658be240df3df8a46c26d62a5d303108f9668"
+  },
+  "entries": [
+    {
+      "ordinal": 295081,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:9b60b82e1d696e86999067ff96fdf5ae0ba67e3ae7dfadf0232e3eda8ef156fd",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-successor-batch-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-295081/reviewer-output-295081-01/ASSESSMENT.json",
+        "sha256": "6c2b21b03f9d3916f223e05f3c76714498f99b31c05ee307d1aeb2c611e418c1"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-successor-batch-20261210/295081.sha256",
+          "sha256": "6341de47bb09db7b03edb4e27fc96f429227dd7248f2c683c37dc474691658e9"
+        }
+      }
+    },
+    {
+      "ordinal": 2907487,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:dd94b100643fffaf3dc54a4af7d89e45a1ce35743d40a1a5046736c9de1a9493",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-successor-batch-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-2907487/reviewer-output-2907487-02/ASSESSMENT.json",
+        "sha256": "f0706b2be2c9797d3fe735edab2a9d954ebbdee408e8cbd71b9c4f0203f51955"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-successor-batch-20261210/2907487.sha256",
+          "sha256": "fe58d845dbbc9c04f66ecc6aa414e7b64e674d6c982c16e64042e94bebebf546"
+        }
+      }
+    }
+  ]
+}

@@ -349,7 +349,8 @@ def run(args):
     for ref, entries in manifests:
         for entry in entries:
             if entry["ordinal"] in batch.CASES and entry["supersedes_sha256"] is None:
-                core.require(batch.PREDECESSOR in processed, "Native batch requires its predecessor")
+                predecessor = batch.CASES[entry["ordinal"]].get("required_predecessor", batch.PREDECESSOR)
+                core.require(predecessor in processed, "Native batch requires its predecessor")
             if entry["ordinal"] in four.BUNDLES and entry["supersedes_sha256"] is None:
                 core.require(four.PREVIOUS in processed, "Four-case append requires #560")
             if entry["ordinal"] == s877.ORDINAL and entry["supersedes_sha256"] is None:
