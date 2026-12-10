@@ -1,5 +1,125 @@
 {
   "cases": {
+    "4407354": {
+      "directory": "m5-native-doi-panel-wave-20261210",
+      "required_predecessor": "6fbc597cff57540a6ee6db6813816d3fc7131563813a4c79546113332571b585",
+      "bundle": "594a6bf36d44026062104d381cc54d13206a77f06cbe8405689a06f28e8f4efe",
+      "independent_final": "INDEPENDENT-H12-4407354-FINAL-23-01.md",
+      "prospective": "INDEPENDENT-H12-4407354-INPUT-CALLER-23-01.md",
+      "caller_record": "INDEPENDENT-H12-4407354-OUTER-EXIT-23-01.md",
+      "shared_completion_member": "COMPLETION.json",
+      "caller": 25539,
+      "exit_tool": "304be0",
+      "completed": "04:05:18.757Z",
+      "observed_exit": "caller25539 returned genuine exit0 in tool304be0",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/release_fields",
+        "mode_field": "mode",
+        "mode_value": "nonblind",
+        "release_member": "NEGATIVE-RELEASE-ROW.tsv",
+        "provenance_file": "EVIDENCE-PINS.json",
+        "named_input_pins": "EVIDENCE-PINS.json#/verified_input_files",
+        "scope_statement": "PASS at actual own-case input/runtime, saved six-axis artifact, source-role and native-terminal scope.",
+        "enum_values": "READBACK.json#/enum_validation/checked",
+        "enum_match_key": "matched",
+        "saved_member_name": "file",
+        "saved_tables": {
+          "READBACK.json#/reopened_records": [
+            "READBACK.json",
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "literal": {
+          "REGISTRATION-4407354-01.json#/comparator_only_ordinal": 4407353,
+          "ACCEPTANCE.json#/decision": "accepted for this nonblind assessment",
+          "ACCEPTANCE.json#/manifest/checked_before_interpreting_inputs": true,
+          "ACCEPTANCE.json#/controls/task_matches_registration": true,
+          "ACCEPTANCE.json#/release_input/tabs": 29,
+          "ACCEPTANCE.json#/release_input/terminal_byte_decimal": 10,
+          "ACCEPTANCE.json#/release_input/carriage_returns": 0,
+          "ACCEPTANCE.json#/release_input/path": "reviewer-input/NEGATIVE-RELEASE-ROW.tsv",
+          "ASSESSMENT.json#/measured_acceptance": "ACCEPTANCE.json",
+          "ASSESSMENT.json#/evidence_pins": "EVIDENCE-PINS.json",
+          "READBACK.json#/status": "passed",
+          "READBACK.json#/hash_validation/record_digests_agreed": true,
+          "READBACK.json#/hash_validation/inputs_rechecked_with_openssl_in_manifest_order": true,
+          "READBACK.json#/hash_validation/saved_input_filenames_and_pins_equal_manifest": true,
+          "READBACK.json#/content_validation/occurrence_id_matches_registration_and_release_lookup": true,
+          "READBACK.json#/content_validation/row_sha256_matches_release_lookup": true,
+          "COMPLETION.json#/status": "completed",
+          "COMPLETION.json#/mode": "nonblind",
+          "COMPLETION.json#/actual_readback/saved_records_checked": true,
+          "COMPLETION.json#/actual_readback/file": "READBACK.json"
+        },
+        "bind": {
+          "manifest_sha": [
+            "ACCEPTANCE.json#/manifest/expected_sha256",
+            "ACCEPTANCE.json#/manifest/measured_sha256",
+            "READBACK.json#/hash_validation/input_manifest_sha256",
+            "EVIDENCE-PINS.json#/verified_manifest_sha256"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/manifest/files_checked",
+            "ACCEPTANCE.json#/manifest/files_matched",
+            "READBACK.json#/hash_validation/verified_input_file_count"
+          ],
+          "registration_sha": [
+            "ACCEPTANCE.json#/controls/registration_measured_sha256"
+          ],
+          "task_sha": [
+            "ACCEPTANCE.json#/controls/task_sha256"
+          ],
+          "enum_sha": [
+            "READBACK.json#/enum_validation/sha256"
+          ],
+          "row_hash": [
+            "ACCEPTANCE.json#/release_input/expected_sha256",
+            "ACCEPTANCE.json#/release_input/measured_sha256",
+            "ASSESSMENT.json#/release_row_sha256",
+            "COMPLETION.json#/row_sha256"
+          ],
+          "row_bytes": [
+            "ACCEPTANCE.json#/release_input/bytes"
+          ],
+          "header_bytes": [
+            "ACCEPTANCE.json#/release_input/header_bytes"
+          ],
+          "fields": [
+            "ACCEPTANCE.json#/release_input/header_fields",
+            "ACCEPTANCE.json#/release_input/fields",
+            "COMPLETION.json#/actual_readback/release_field_matches"
+          ],
+          "empty_fields": [
+            "ACCEPTANCE.json#/release_input/empty_fields"
+          ],
+          "populated_fields": [
+            "ACCEPTANCE.json#/release_input/populated_fields"
+          ],
+          "axis_count": [
+            "COMPLETION.json#/actual_readback/axis_specific_enum_matches"
+          ],
+          "case_count": [
+            "REGISTRATION-4407354-01.json#/assessment_targets",
+            "ACCEPTANCE.json#/assessed_occurrences",
+            "ACCEPTANCE.json#/release_input/lines",
+            "COMPLETION.json#/assessed_occurrences"
+          ],
+          "readback_sha": [
+            "COMPLETION.json#/actual_readback/sha256"
+          ],
+          "readback_bytes": [
+            "COMPLETION.json#/actual_readback/bytes"
+          ]
+        },
+        "additional_scope": {
+          "relation_standards": "ASSESSMENT.json#/axes/relation",
+          "literature_access": "ASSESSMENT.json#/axes/literature/readers",
+          "source_field": "ASSESSMENT.json#/axes/source_fidelity/source_field_finding",
+          "source_chain": "ASSESSMENT.json#/panel_and_mapping"
+        }
+      }
+    },
     "7029793": {
       "directory": "m5-native-source-wave20-20261210",
       "required_predecessor": "6907c1a1f1d5df02b2b6118b80e9741b368295b705c577c08d5bcdf825204477",

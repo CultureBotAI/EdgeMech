@@ -91,3 +91,24 @@ def test_distinct_caller_names_exact_native_run_and_terminal(bad):
     final = " ".join(witnesses.values())
     assert table.same_native_terminal(final, final, identity, time)
     assert not table.same_native_terminal(final, final.replace(witnesses[bad], ""), identity, time)
+
+
+def test_caller_identifies_actual_completion_record_and_time():
+    h = "a" * 64
+    t = "04:05:18.757Z"
+    accepted = f"Native terminal {t}. The actual COMPLETION.json SHA256 {h}."
+    assert table.named_completion_receipt(accepted, "COMPLETION.json", h, t)
+    assert not table.named_completion_receipt(accepted.replace(t, "04:04:36Z"), "COMPLETION.json", h, t)
+    assert not table.named_completion_receipt(
+        accepted.replace("COMPLETION.json SHA256", "COMPLETION.json, other.json SHA256"),
+        "COMPLETION.json", h, t,
+    )
+
+
+def test_matched_enum_is_required_for_every_native_category():
+    categories = {"claim": "CONTRADICTED_AS_STATED"}
+    rows = [{"path": "axes.claim.category", "value": "CONTRADICTED_AS_STATED", "matched": True}]
+    table.verified_categories(rows, categories, match_key="matched")
+    rows[0]["matched"] = False
+    with pytest.raises(ValueError):
+        table.verified_categories(rows, categories, match_key="matched")
