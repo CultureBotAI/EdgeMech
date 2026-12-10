@@ -31,9 +31,10 @@ for _number, _record in TABLE_REGISTRY["cases"].items():
     core.require(int(_number) not in CASES, "Conflicting native authority enrollment")
     CASES[int(_number)] = _record
 CERTIFICATES = Path(__file__).resolve().parents[2] / "docs/reviews/native-task41-45-certificates-20261210.json"
-for _number, _record in json.loads(CERTIFICATES.read_bytes())["cases"].items():
-    core.require(int(_number) not in CASES, "Conflicting native certificate")
-    CASES[int(_number)] = _record
+for registry_path in (CERTIFICATES, CERTIFICATES.with_name("native-task46-certificates-20261210.json")):
+    for _number, _record in json.loads(registry_path.read_bytes())["cases"].items():
+        core.require(int(_number) not in CASES, "Conflicting native certificate")
+        CASES[int(_number)] = _record
 PREDECESSOR = REGISTRY["required_predecessor"]
 MODE = "prospective_nonblind_assessment"
 AXES = ("claim", "literature", "relation", "subject_node", "object_node", "source_fidelity")
@@ -249,13 +250,28 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
-    if "certificate" in authority:
+    if "task46_markdown" in authority:
+        from verified_native_task46_markdown_20261210 import verify as verify_markdown
+
+        result = verify_markdown(authority["task46_markdown"], data, refs, entry, row, details)
+    elif "certificate" in authority:
         from verified_native_certificate_20261210 import verify as verify_certificate
 
         profile = authority["certificate"]
         for reference in profile.get("supplements", {}).values():
             read(root, reference)
-        return verify_certificate(profile, data, refs, entry, row, details)
+        result = verify_certificate(profile, data, refs, entry, row, details)
+    else:
+        result = None
+    if result is not None:
+        if "task46_outer" in authority:
+            from verified_native_certificate_20261210 import observed_outer_399
+
+            checkpoint = authority["task46_outer"]
+            details["independent_disposition"]["later_operator_caller"] = observed_outer_399(
+                read(root, checkpoint), checkpoint, number
+            )
+        return result
     if "combined_observer" in authority:
         from verified_native_combined_observer_20261210 import verify as verify_combined
 
