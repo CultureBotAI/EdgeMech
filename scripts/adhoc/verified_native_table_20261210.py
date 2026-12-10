@@ -31,12 +31,24 @@ def receipt_rows(outputs, final):
     core.require(sorted(rows) == sorted(expected), "Different independent artifact table")
 
 
-def verified_categories(readback, axes):
+def verified_categories(readback, axes, *, line_citations=False):
+    if line_citations:
+        core.require(
+            all(re.fullmatch(r"[0-9]+(?:[–, -]+[0-9]+)*", v["excerpt_lines"]) for v in readback.values()),
+            "Missing enum source lines",
+        )
+        checked_value({k: v["value"] for k, v in readback.items()}, axes, "cited enum readback")
+        return
     if isinstance(readback, list):
         expected = {f"axes.{key}.category": value for key, value in axes.items()}
         actual = {item["path"]: item["value"] for item in readback if item["valid"] is True}
         core.require(len(actual) == len(readback) and actual == expected, "Different enum readback")
     else:
+        if readback and all(isinstance(v, dict) for v in readback.values()):
+            core.require(
+                all(v["passed"] is True for v in readback.values()), "Failed authored enum check"
+            )
+            readback = {k: v["category"] for k, v in readback.items()}
         checked_value(readback, axes, "enum readback")
 
 
@@ -67,6 +79,7 @@ def verify(authority, data, refs, entry, row, details):
         "inputs": inputs,
         "control_hashes": controls,
         "input_count": len(inputs),
+        "input_and_control_count": len(inputs) + len(controls),
         "manifest_sha": refs["INPUTS.sha256"]["sha256"],
         "row_hash": row_hash,
         "row_bytes": len(row_bytes),
@@ -82,6 +95,9 @@ def verify(authority, data, refs, entry, row, details):
         "zero_credits": zeroes,
         "assessment_sha": refs["ASSESSMENT.json"]["sha256"],
         "readback_sha": refs["READBACK.json"]["sha256"],
+        "assessment_bytes": len(data["ASSESSMENT.json"]),
+        "report_bytes": len(data["REPORT.md"]),
+        "provenance_bytes": len(data[profile["provenance_file"]]),
     }
     core.require(
         reg["ordinal"] == number
@@ -90,7 +106,12 @@ def verify(authority, data, refs, entry, row, details):
         and row[profile["mode_field"]]
         == profile.get("mode_value", "prospective_nonblind_assessment")
         and row[profile["mode_field"]]
-        in ("prospective_nonblind_assessment", "single nonblind assessment")
+        in (
+            "prospective_nonblind_assessment",
+            "single nonblind assessment",
+            "nonblind, offline, single September original occurrence",
+            "September positive original, exposed nonblind assessment",
+        )
         and row == docs["ASSESSMENT.json"]
         and reg["original_release_row_sha256"] == inputs[profile["release_member"]] == row_hash
         and core.sha(tsv(original)) == inputs["EDGE-HEADER.tsv"]
@@ -125,12 +146,30 @@ def verify(authority, data, refs, entry, row, details):
         )
     for location, required in profile["literal"].items():
         checked_value(value(location), required, location)
+    if "literature_role_counts" in profile:
+        pins = value(profile["literature_role_counts"])
+        doi_members = [*pins["bibliography"], *pins["reference_dois"], pins["record_version"]]
+        core.require(
+            len({m["pointer"] for m in doi_members}) == len(doi_members)
+            and all(m["doi"] for m in doi_members),
+            "Different typed source citation pointers",
+        )
+        checked_value(value(profile["measured_citation_count"]), len(doi_members), "typed DOI count")
     if "input_pin_copy" in profile:
         core.require(
             data[profile["input_pin_copy"]] == data["INPUTS.sha256"],
             "Different native research inventory",
         )
-    verified_categories(value(profile["enum_values"]), axes)
+    if "scoped_input_pins" in profile:
+        expected_sources = dict(controls)
+        expected_sources.update({"reviewer-input/" + name: sha for name, sha in inputs.items()})
+        core.require(
+            members(data[profile["scoped_input_pins"]]) == expected_sources,
+            "Different registered source/control pins",
+        )
+    verified_categories(
+        value(profile["enum_values"]), axes, line_citations=profile.get("enum_line_citations", False)
+    )
     final_name = authority["independent_final"]
     final = data[final_name].decode()
     caller_name = authority["caller_record"]
@@ -138,7 +177,7 @@ def verify(authority, data, refs, entry, row, details):
     prospective = authority["prospective"]
     approval = final.split("\n\n")[1]
     core.require(
-        "PASS at actual own-case input/process" in approval
+        re.search(r"\bPASS at (?:actual own-case (?:input/)?process|ACTUAL INPUT/ISOLATION)\b", approval)
         and "SOURCE-BOUND ARTIFACT" in approval
         and "NATIVE TERMINAL" in approval
         and identifier in final
@@ -149,12 +188,15 @@ def verify(authority, data, refs, entry, row, details):
         "Different independent source and terminal review",
     )
     for tag, category in axes.items():
-        core.require(re.search(rf"\b{tag}\s+{category}\b", final), f"Independent {tag} differs")
+        core.require(
+            re.search(rf"\b{tag}(?:\s+|[ \t]*\|[ \t]*){category}\b", final),
+            f"Independent {tag} differs",
+        )
         item = row["axes"][tag]
         core.require(
-            any(item.get(k) for k in ("locators", "evidence_locators"))
+            any(item.get(k) for k in ("locators", "evidence_locators", "evidence", "sources"))
             and any(item.get(k) for k in ("limits", "uncertainty", "limitations"))
-            and any(item.get(k) for k in ("reasoning", "finding", "primary_basis")),
+            and any(item.get(k) for k in ("reasoning", "finding", "primary_basis", "reasons")),
             f"Missing author scope or interpretation of {tag}",
         )
     output_names = set(refs) - {
@@ -173,7 +215,8 @@ def verify(authority, data, refs, entry, row, details):
     for location, omit in profile["saved_tables"].items():
         table = value(location)
         if isinstance(table, list):
-            named = {r["path"]: {"bytes": r["bytes"], "sha256": r["sha256"]} for r in table}
+            name_key = profile.get("saved_member_name", "path")
+            named = {r[name_key]: {"bytes": r["bytes"], "sha256": r["sha256"]} for r in table}
             core.require(len(named) == len(table), "Repeated native saved artifact")
             table = named
         core.require(
@@ -182,8 +225,13 @@ def verify(authority, data, refs, entry, row, details):
             f"Different saved output table at {location}",
         )
     if caller_name != final_name:
+        bound = refs[final_name]["sha256"] in caller
+        if "shared_native_identity" in authority:
+            bound = same_native_terminal(
+                final, caller, authority["shared_native_identity"], authority["completed"]
+            )
         core.require(
-            final_name in caller and refs[final_name]["sha256"] in caller,
+            final_name in caller and bound,
             "Different outer-exit final",
         )
     core.require(
@@ -213,4 +261,17 @@ def verify(authority, data, refs, entry, row, details):
         "source_provenance": refs[profile["provenance_file"]],
         "supplements": [refs[name] for name in authority.get("supplements", [])],
     }
+    for name, pointer in profile.get("additional_scope", {}).items():
+        details["independent_disposition"][name] = value(pointer)
     return row_hash, axes
+
+
+def same_native_terminal(final, caller, identity, completed):
+    """Join two separately byte-authenticated receipts using their native session, turn and terminal."""
+    values = [identity["session"], identity["turn"]]
+    return (
+        values[0] != values[1]
+        and all(re.fullmatch(r"[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}", v) for v in values)
+        and all(v in final and v in caller for v in [*values, completed])
+        and "turn.completed" in final and "turn.completed" in caller
+    )

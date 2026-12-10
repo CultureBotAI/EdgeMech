@@ -1,0 +1,28 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "27-madin-assay.json",
+    "sha256": "d396eed019f383764efed75636c35c184752f8bbfed3a5cdd1de797b5aa31c58"
+  },
+  "entries": [
+    {
+      "ordinal": 14374707,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:dd869e41fff1d5bbde003c96ef95e96e56edcbe457f770de582159c04101dc5d",
+      "role": "M5 independently accepted nonblind",
+      "source": {
+        "path": "m5-native-source-wave20-20261210/science-checkout/.temp/bacdive-field-shape-wave-20261209-216-01/preparation-owner/accession-refill-preparation-19/case-14374707/reviewer-output-14374707-01/ASSESSMENT.json",
+        "sha256": "b54570a89b165daafa26bb545eee1ddd04cea943b047899992ee2e79789989e4"
+      },
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "native": {
+        "format": "edgemech-independently-verified-native-batch/v1",
+        "bundle": {
+          "path": "m5-native-source-wave20-20261210/14374707.sha256",
+          "sha256": "1ba9d3cd758cd57d47a4db874de08c047ca4c241c710fa1843240d935c084dbf"
+        }
+      }
+    }
+  ]
+}

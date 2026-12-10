@@ -53,3 +53,41 @@ def test_release_projection_keeps_header_order_and_final_empty_field():
     original = {"first": "a", "second": "b", "last": ""}
     assert table.tsv(original) == b"first\tsecond\tlast\n"
     assert table.tsv(original.values()) == b"a\tb\t\n"
+
+
+@pytest.mark.parametrize("change", ["invalid", "label", "missing"])
+def test_keyed_category_witness_preserves_authored_choice_and_pass_state(change):
+    axes = {"claim": "SUPPORTED_AS_STATED", "literature": "PARTIAL"}
+    observed = {k: {"category": v, "passed": True} for k, v in axes.items()}
+    table.verified_categories(observed, axes)
+    if change == "invalid":
+        observed["claim"]["passed"] = False
+    elif change == "label":
+        observed["claim"]["category"] = "INSUFFICIENT_EVIDENCE"
+    else:
+        del observed["literature"]
+    with pytest.raises(ValueError):
+        table.verified_categories(observed, axes)
+
+
+@pytest.mark.parametrize("change", ["value", "locator"])
+def test_cited_enum_table_keeps_both_author_category_and_source_lines(change):
+    axes = {"claim": "INSUFFICIENT_EVIDENCE", "literature": "PARTIAL"}
+    cited = {k: {"value": v, "excerpt_lines": "3, 9"} for k, v in axes.items()}
+    table.verified_categories(cited, axes, line_citations=True)
+    cited["claim"]["value" if change == "value" else "excerpt_lines"] = "incorrect"
+    with pytest.raises(ValueError):
+        table.verified_categories(cited, axes, line_citations=True)
+
+
+@pytest.mark.parametrize("bad", ["session", "turn", "time", "terminal"])
+def test_distinct_caller_names_exact_native_run_and_terminal(bad):
+    identity = {
+        "session": "01a25e08-ac2f-7072-b06d-53dfbe8957ef",
+        "turn": "01a25e08-ae84-75f1-a6f5-0fa6c21f47bd",
+    }
+    time = "03:44:31.156Z"
+    witnesses = {**identity, "time": time, "terminal": "turn.completed"}
+    final = " ".join(witnesses.values())
+    assert table.same_native_terminal(final, final, identity, time)
+    assert not table.same_native_terminal(final, final.replace(witnesses[bad], ""), identity, time)
