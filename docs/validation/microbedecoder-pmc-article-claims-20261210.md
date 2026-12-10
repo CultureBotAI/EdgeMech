@@ -2,21 +2,21 @@
 
 Bryant and Small (1956) is the assigned primary paper for 15 eligible September occurrences. The graph and native CSV contain the bibliographic text. A title and year lookup supplied the DOI, and the retained LPSN entry independently corroborated the paper's identity. The released publication cells are empty. This DOI is outside the 84,671 typed BacDive DOI keys. [Primary record](https://pubmed.ncbi.nlm.nih.gov/13345770/) · [Native citation audit](https://github.com/CultureBotAI/EdgeMech/pull/756)
 
-| Native CSV record | Released subject | Metabolism | Substrate | Products | Total |
-| ---: | --- | ---: | ---: | ---: | ---: |
-| 19449 | *Succinivibrio dextrinosolvens* | 1 | 1 | 5 | 7 |
-| 8852 | *Lachnospira multipara* | 1 | 1 | 6 | 8 |
+| Released subject | Metabolism | Substrate | Products | Total |
+| --- | ---: | ---: | ---: | ---: |
+| *Succinivibrio dextrinosolvens* | 1 | 1 | 5 | 7 |
+| *Lachnospira multipara* | 1 | 1 | 6 | 8 |
 
 The offline reader selects an article in the verified PMC locator index and joins its ordinals to the September cohort and the native citation audit. It records the released assertion, the labels, the exact citation bytes in base64, the evidence field, and the producer-row and release-row hashes. A correction notice and a proposed primary paper keep their respective citation roles. Use the resulting claims to check the paper species by species. A provider's download address establishes where to look. [PMC locator audit](https://github.com/CultureBotAI/EdgeMech/pull/780)
 
-For a single original, set `COHORT` to the frozen 463-original cohort and `B` to the December private evidence root. Use a private output directory. The report contains the returned locator and source identities. It does not request the article or assign a scientific judgment.
+Set `COHORT` to the frozen 463-original cohort and `B` to the December private evidence root. From the private locator index, select an enrolled `DOI` and its lowest `ORDINAL`. Set `OUT` to a private output directory. The report contains the returned locator and source identities.
 
 ```sh
 reader=scripts/adhoc/read_microbedecoder_pmc_claims_20261210.py
-set -- --cohort "$COHORT" --doi 10.1128/jb.72.1.22-26.1956 \
+set -- --cohort "$COHORT" --doi "$DOI" \
   --locators "$B/literature-463-pmc-locators-20261210/full.json" \
   --native-audit "$B/literature-463-citation-audit-20261210/full-qualified.json"
-python "$reader" "$@" --ordinal 8102605 --out "$OUT/pilot.json"
+python "$reader" "$@" --ordinal "$ORDINAL" --out "$OUT/pilot.json"
 shasum -a 256 "$OUT/pilot.json"
 python "$reader" "$@" --verified-pilot "$OUT/pilot.json" --out "$OUT/paper-claims.json"
 ```
