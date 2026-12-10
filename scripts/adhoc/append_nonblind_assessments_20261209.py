@@ -14,6 +14,7 @@ from pathlib import Path
 import extend_nonblind_six_axis_coverage_20261209 as initial
 import nonblind_six_axis_coverage_20261209 as core
 import parallel_nonblind_receipts_20261209 as parallel
+import s877_assembly_assessment_20261210 as s877
 import scoped_deposit_nonblind_20261210 as deposit
 import task18_deposit_assessments_20261210 as task18
 import task19_accession_pair_20261210 as pair19
@@ -205,6 +206,10 @@ def source_decision(root, entry, details=None):
         "origin" not in doc or doc["origin"] == ("M5" if native else "M1"),
         "Declared source origin contradicts the assessment role",
     )
+    if entry["ordinal"] == s877.ORDINAL and entry["supersedes_sha256"] is None:
+        core.require(native and entry["native"].get("format") == s877.FORMAT,
+                     "The original S-877 assessment requires its attempt-04 native proof")
+        return s877.verify(root, entry, row, checked_file, details if details is not None else {})
     if entry["ordinal"] in pair19.CASES and entry["supersedes_sha256"] is None:
         core.require(
             native and entry["native"].get("format") == pair19.FORMAT,
@@ -330,8 +335,11 @@ def run(args):
     manifests = manifest_chain(args.manifest, args.manifest_sha256, args.previous_sha256)
     ledger, hashes = {}, {}
     new_deposits = set()
+    processed = set()
     for ref, entries in manifests:
         for entry in entries:
+            if entry["ordinal"] == s877.ORDINAL and entry["supersedes_sha256"] is None:
+                s877.require_predecessor(processed)
             details = {}
             digest, axes = source_decision(args.root, entry, details)
             n = entry["ordinal"]
@@ -342,6 +350,7 @@ def run(args):
             if details:
                 ledger[n]["versions"][-1].update(details)
                 new_deposits.add(n)
+        processed.add(ref["sha256"])
     audit = core.census(args.root, args.release, ledger, {}, False)
     for row in audit["rows"]:
         core.require(
