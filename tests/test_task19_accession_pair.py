@@ -72,3 +72,40 @@ def test_predecessor_occurrence_and_versions_cannot_mask_a_different_physical_ro
             {22: "another-row"},
             {3401982},
         )
+
+
+@pytest.mark.parametrize(
+    ("ordinal", "identifier", "expected_authored"),
+    [(200, "new decision", 88), (83, "old-83", 87), (83, "wrong ID", None), (200, "old-83", None)],
+)
+def test_future_appends_extend_the_frozen_authored_union_by_identity(
+    monkeypatch, tmp_path, ordinal, identifier, expected_authored
+):
+    roster = [
+        {
+            "ordinal": n,
+            "occurrence_id": f"old-{n}",
+            "tier": "versioned_common" if n < 73 else "native_only",
+        }
+        for n in range(85)
+    ]
+    combined = {r["ordinal"]: r for r in roster[:73]}
+    combined.update({n: {"occurrence_id": f"pair-{n}"} for n in pair.CASES})
+    combined[ordinal] = {"occurrence_id": identifier}
+    historical = {1: "old-1", 150: "historical-only"}
+    inputs = {
+        tmp_path / pair.PREVIOUS: json.dumps({"rows": []}).encode(),
+        tmp_path / pair.ROSTER: json.dumps({"rows": roster}).encode(),
+        tmp_path / pair.core.FROZEN: b"unrelated-frozen-id\n",
+    }
+    monkeypatch.setattr(pair.core, "pinned", lambda path, _sha: inputs[path])
+    monkeypatch.setattr(pair.core, "historical_pairs", lambda root: historical)
+    args = (tmp_path, [({"sha256": pair.PREVIOUS_MANIFEST}, [])], combined, {}, set(pair.CASES))
+    if expected_authored is None:
+        with pytest.raises(ValueError, match="authored ordinal or occurrence ID"):
+            pair.summarize(*args)
+    else:
+        result = pair.summarize(*args)
+        assert result["distinct_current_authored"] == expected_authored
+        assert result["current_authored_or_historical"] == expected_authored + 1
+        assert result["new_additional_task19_originals"] == 2

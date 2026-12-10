@@ -210,22 +210,31 @@ def summarize(root, manifests, combined, hashes, added):
     versioned = {
         r["ordinal"]: r["occurrence_id"] for r in roster if r["tier"].startswith("versioned_")
     }
+    current = {n: r["occurrence_id"] for n, r in combined.items()}
     core.require(
         len(known) == len(set(known.values())) == 85
         and len(versioned) == 73
-        and versioned == {n: r["occurrence_id"] for n, r in combined.items() if n not in added},
+        and versioned.items() <= current.items(),
         "Different 85-authored or 73-versioned predecessor",
+    )
+    # A previously authored-only original can acquire a versioned decision. A distinct
+    # later original expands the authored union. Both must preserve the ID/ordinal pair.
+    all_authored = known | current
+    core.require(
+        all(known[n] == current[n] for n in known.keys() & current.keys())
+        and len(set(all_authored.values())) == len(all_authored),
+        "Later original conflicts with an authored ordinal or occurrence ID",
     )
     history = core.historical_pairs(root)
     frozen = set(core.pinned(root / core.FROZEN, core.FROZEN_SHA).decode().splitlines())
-    ids = {combined[n]["occurrence_id"] for n in added}
+    ids = {current[n] for n in added}
     core.require(
         not added.intersection(known)
         and not added.intersection(history)
         and not ids.intersection(set(known.values()) | set(history.values()) | frozen),
         "Previously represented follow-on",
     )
-    total = set(known.values()) | ids
+    total = set(all_authored.values())
     return {
         "prior_authored_sha256": ROSTER_SHA,
         "prior_distinct_authored": len(known),
