@@ -1,6 +1,6 @@
 """Compare the frozen deposit cohort with verified older accession routes, 2026-12-10.
 
-Inputs are the two pinned private deposit products and the #391 partition roster.
+Inputs are the two pinned private deposit products and the #388 partition roster.
 The output groups physical occurrences, preserving prior flags and current DOI keys.
 """
 
