@@ -64,6 +64,52 @@ def check_native_status(accept, readback, end):
             check_number(end[field], 0, field)
 
 
+def check_accepted_controls(accept, controls, number, row_hash, input_count):
+    """Reconcile every native declaration with the exact controls used for this case."""
+    manifest = controls["control/INPUTS.sha256"]
+    task = controls[f"control/TASK-{number}-01.md"]
+    registration = controls[f"control/REGISTRATION-{number}-01.json"]
+    scalar_fields = {
+        "registration_sha256": registration,
+        "task_sha256": task,
+        "manifest_sha256": manifest,
+        "positive_manifest_sha256": manifest,
+    }
+    if "controls_sha256" in accept:
+        core.require(accept["controls_sha256"] == controls, "Acceptance control inventory differs")
+    else:
+        core.require(
+            "registration_sha256" in accept
+            and "task_sha256" in accept
+            and native_field(accept, "manifest_sha256", "positive_manifest_sha256") == manifest,
+            "Incomplete acceptance control binding",
+        )
+    for key, expected in scalar_fields.items():
+        if key in accept:
+            core.require(accept[key] == expected, f"Different accepted {key}")
+    if "readable_controls" in accept:
+        core.require(
+            sorted(accept["readable_controls"]) == sorted(controls),
+            "Different accepted control paths",
+        )
+    if "registered_release_row_sha256" in accept:
+        core.require(
+            accept["registered_release_row_sha256"] == row_hash, "Different original accepted row"
+        )
+    for key in ("reviewer_input_regular_files", "positive_manifest_verified_files"):
+        if key in accept:
+            check_number(accept[key], input_count, key)
+    if "measurements" in accept:
+        observed = accept["measurements"]
+        core.require(
+            observed["registered_row_sha256_verified"] == row_hash,
+            "Different original accepted row",
+        )
+        for key in ("manifest_entries", "named_regular_files", "sha256_checks_passed"):
+            check_number(observed[key], input_count, key)
+        check_number(observed["sha256_checks_failed"], 0, "failed input digests")
+
+
 def check_terminal(
     authority, final, caller_record, filename, digest, number, identifier, row_hash, axes
 ):
@@ -222,6 +268,7 @@ def verify(root, entry, row, read, details):
         "Different native registration, input authority, completion or original",
     )
     check_native_status(accept, rb, end)
+    check_accepted_controls(accept, controls, number, row_hash, len(inputs))
     for v in (reg, accept, rb, row, end):
         prior.check_zero(v, required=v is reg or v is accept or v is end)
         core.require(v.get("origin", "M5") == "M5", "Contradictory source origin")

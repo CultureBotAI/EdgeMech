@@ -25,6 +25,62 @@ def test_contradictory_author_status_cannot_be_admitted(accept, rb, end):
         batch.check_native_status(accept, rb, end)
 
 
+@pytest.mark.parametrize("manifest_key", ["manifest_sha256", "positive_manifest_sha256", "nested"])
+@pytest.mark.parametrize("changed", ["registration", "task", "manifest"])
+def test_acceptance_must_bind_each_observed_control(manifest_key, changed):
+    keys = {
+        "registration": "REGISTRATION-7-01.json",
+        "task": "TASK-7-01.md",
+        "manifest": "INPUTS.sha256",
+    }
+    controls = {"control/" + path: key for key, path in keys.items()}
+    if manifest_key == "nested":
+        accept = {"controls_sha256": dict(controls)}
+        destination = accept["controls_sha256"]
+        target = "control/" + keys[changed]
+    else:
+        accept = {
+            "registration_sha256": "registration",
+            "task_sha256": "task",
+            manifest_key: "manifest",
+        }
+        destination = accept
+        target = manifest_key if changed == "manifest" else changed + "_sha256"
+    batch.check_accepted_controls(accept, controls, 7, "row", 12)
+    destination[target] = "0" * 64
+    with pytest.raises(ValueError):
+        batch.check_accepted_controls(accept, controls, 7, "row", 12)
+
+
+@pytest.mark.parametrize(
+    "key,bad",
+    [
+        ("registered_row_sha256_verified", "other"),
+        ("manifest_entries", 11),
+        ("named_regular_files", True),
+        ("sha256_checks_passed", 10),
+        ("sha256_checks_failed", 1),
+    ],
+)
+def test_acceptance_measurements_bind_the_registered_row_and_inputs(key, bad):
+    controls = {
+        "control/" + name: name
+        for name in ["INPUTS.sha256", "TASK-7-01.md", "REGISTRATION-7-01.json"]
+    }
+    values = {
+        "registered_row_sha256_verified": "row",
+        "manifest_entries": 12,
+        "named_regular_files": 12,
+        "sha256_checks_passed": 12,
+        "sha256_checks_failed": 0,
+    }
+    accept = {"controls_sha256": controls, "measurements": values}
+    batch.check_accepted_controls(accept, controls, 7, "row", 12)
+    values[key] = bad
+    with pytest.raises(ValueError):
+        batch.check_accepted_controls(accept, controls, 7, "row", 12)
+
+
 def caller_data():
     authority = {"caller": 811, "exit_tool": "abc", "completed": "01:02:03.004Z"}
     axes = {name: name.upper() for name in batch.AXES}
