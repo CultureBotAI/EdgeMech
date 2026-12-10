@@ -1,0 +1,55 @@
+"""Finite checks for independently closed native table formats, December 2026."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+import verified_native_table_20261210 as table  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "fault", ["different-size", "different-digest", "duplicate", "missing", "unmirrored-extra"]
+)
+def test_final_must_bind_all_observed_files_and_sizes(fault):
+    h = "a" * 64
+    observed = {"ASSESSMENT.json": {"bytes": 37, "sha256": h}}
+    line = f"| ASSESSMENT.json | 37 | {h} |\n"
+    final = line + f"| events.jsonl | retained stream | {h} |\n"
+    table.receipt_rows(observed, final)
+    if fault == "different-size":
+        final = final.replace("37", "36")
+    elif fault == "different-digest":
+        final = final.replace(h, "b" * 64)
+    elif fault == "duplicate":
+        final += line
+    elif fault == "missing":
+        final = ""
+    else:
+        final += line.replace("ASSESSMENT.json", "other.json")
+    with pytest.raises(ValueError):
+        table.receipt_rows(observed, final)
+
+
+@pytest.mark.parametrize("fault", ["failed", "repeated", "absent", "wrong"])
+def test_writer_category_table_preserves_distinct_authored_decisions(fault):
+    axes = {"claim": "INSUFFICIENT_EVIDENCE", "relation": "CORRECT"}
+    entries = [{"path": f"axes.{k}.category", "value": v, "valid": True} for k, v in axes.items()]
+    table.verified_categories(entries, axes)
+    if fault == "failed":
+        entries[0]["valid"] = False
+    elif fault == "repeated":
+        entries.append(entries[0])
+    elif fault == "absent":
+        entries.pop()
+    else:
+        entries[1]["value"] = "INCORRECT"
+    with pytest.raises(ValueError):
+        table.verified_categories(entries, axes)
+
+
+def test_release_projection_keeps_header_order_and_final_empty_field():
+    original = {"first": "a", "second": "b", "last": ""}
+    assert table.tsv(original) == b"first\tsecond\tlast\n"
+    assert table.tsv(original.values()) == b"a\tb\t\n"

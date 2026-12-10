@@ -21,6 +21,15 @@ REGISTRY = json.loads(
     ).read_bytes()
 )
 CASES = {int(n): record for n, record in REGISTRY["cases"].items()}
+TABLE_REGISTRY = json.loads(
+    (
+        Path(__file__).resolve().parents[2]
+        / "docs/reviews/nonblind-native-table-authorities-20261210.json"
+    ).read_bytes()
+)
+for _number, _record in TABLE_REGISTRY["cases"].items():
+    core.require(int(_number) not in CASES, "Conflicting native authority enrollment")
+    CASES[int(_number)] = _record
 PREDECESSOR = REGISTRY["required_predecessor"]
 MODE = "prospective_nonblind_assessment"
 AXES = ("claim", "literature", "relation", "subject_node", "object_node", "source_fidelity")
@@ -236,6 +245,10 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
+    if "receipt_table" in authority:
+        from verified_native_table_20261210 import verify as verify_table
+
+        return verify_table(authority, data, refs, entry, row, details)
     regname, task = f"REGISTRATION-{number}-01.json", f"TASK-{number}-01.md"
     (accept_name,) = [n for n in refs if n.casefold() == "acceptance.json"]
     reg, accept, pins, rb, end = [
