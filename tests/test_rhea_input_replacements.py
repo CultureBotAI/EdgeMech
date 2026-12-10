@@ -1,6 +1,7 @@
 """Require each retired ChEBI replacement and its original directed source row."""
 
 import csv
+import hashlib
 import io
 import json
 import sqlite3
@@ -39,3 +40,26 @@ def test_directional_audit_must_match_source_object():
     writer.writerow(record)
     with pytest.raises(ValueError):
         audit.replacement_evidence(output.getvalue().encode())
+
+
+def test_snapshot_is_the_database_queried_after_source_path_replacement(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    other = tmp_path / "new"
+    for file, value in ((source, "verified"), (other, "replacement")):
+        with sqlite3.connect(file) as db:
+            db.execute("create table identity(value)")
+            db.execute("insert into identity values(?)", (value,))
+    expected = hashlib.sha256(source.read_bytes()).hexdigest()
+    connect = sqlite3.connect
+
+    def change_before_open(*args, **kwargs):
+        other.replace(source)
+        return connect(*args, **kwargs)
+
+    monkeypatch.setattr(sqlite3, "connect", change_before_open)
+    with audit.checked_database(source, tmp_path, expected) as db:
+        assert db.execute("select value from identity").fetchone() == ("verified",)
+    assert not list(tmp_path.glob(".rhea-check-*"))
+    with pytest.raises(ValueError, match="snapshot changed"):
+        with audit.checked_database(source, tmp_path, expected):
+            pytest.fail("Changed database was opened")

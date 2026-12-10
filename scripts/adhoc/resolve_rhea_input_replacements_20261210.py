@@ -9,8 +9,13 @@ import csv
 import hashlib
 import io
 import json
+import shutil
 import sqlite3
+import subprocess
+import sys
+import tempfile
 from collections import Counter
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import audit_rhea_release_inputs_20261210 as audit
@@ -45,6 +50,23 @@ def direct_authority(connection, old, current):
                                     (old,)).fetchall()
     core.require(set(matches) == {(current,)} and set(deprecated) == {("true",)},
                  "Retirement lacks a unique agreeing successor")
+
+
+@contextmanager
+def checked_database(source, directory, expected):
+    """Keep the database used by SQLite independent of changes to the source path."""
+    with tempfile.TemporaryDirectory(prefix=".rhea-check-", dir=directory) as private:
+        snapshot = Path(private) / "authority.sqlite"
+        if sys.platform == "darwin":
+            subprocess.run(["/bin/cp", "-c", str(source.resolve(strict=True)), str(snapshot)], check=True)
+        else:
+            shutil.copyfile(source, snapshot)
+        snapshot.chmod(0o400)
+        with snapshot.open("rb") as stream:
+            core.require(hashlib.file_digest(stream, "sha256").hexdigest() == expected, "ChEBI snapshot changed")
+        uri = snapshot.as_uri() + "?mode=ro&immutable=1"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            yield db
 
 
 def released_originals(path, wanted):
@@ -84,8 +106,6 @@ def main():
     core.require(len(missing) == 5 and {(r["subject"], r["object"]) for r in missing} == resolutions.keys(),
                  "Native exceptions and named replacements differ")
     selected = missing[:1] if args.one else missing
-    with args.chebi.open("rb") as f:
-        core.require(hashlib.file_digest(f, "sha256").hexdigest() == CHEBI, "ChEBI snapshot changed")
     physical = released_originals(args.release / core.MEMBER, {r["ordinal"] for r in selected})
     producer_bytes = core.pinned(args.producer_edges, audit.PRODUCER_SHA)
     reader = csv.DictReader(io.StringIO(producer_bytes.decode()), delimiter="\t", quoting=csv.QUOTE_NONE)
@@ -97,8 +117,7 @@ def main():
     cached, directions = audit.reference_cache(args.cache, "142", wanted)
     earlier, earlier_directions = audit.reference_cache(args.cache, "141", wanted)
     rows = []
-    uri = args.chebi.resolve(strict=True).as_uri() + "?mode=ro&immutable=1"
-    with sqlite3.connect(uri, uri=True) as db:
+    with checked_database(args.chebi, args.out.absolute().parent, CHEBI) as db:
         for r in selected:
             subject, current = r["subject"], r["object"]
             old, audit_line = resolutions[(subject, current)]
