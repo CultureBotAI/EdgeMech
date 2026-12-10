@@ -132,6 +132,17 @@ def encoded(value):
     return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
 
 
+def verify_pilot(data, rows, release, mapping, edges):
+    ordinal = json.loads(data)["one_ordinal"]
+    if type(ordinal) is not int or ordinal not in rows:
+        raise ValueError("Pilot must select one enrolled original")
+    pilot = render(rows, release, mapping, edges, ordinal)
+    if pilot["rows"][0]["basis"] != "kit_mapping_without_strain_record":
+        raise ValueError("Full run requires a pilot with an authenticated kit mapping")
+    if data != encoded(pilot):
+        raise ValueError("Complete pilot does not reproduce")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("originals", "fields", "unchecked", "release", "producer", "mappings", "corrections", "finalization", "out"):
@@ -148,10 +159,7 @@ def main():
     mapping = mapping_index(checked(args.mappings, mapping_hash), checked(args.corrections, AUDIT), mapping_hash, policy_hash)
     edges = producer_rows(args.producer, mapping)
     if args.pilot:
-        data = args.pilot.read_bytes()
-        ordinal = json.loads(data)["one_ordinal"]
-        if type(ordinal) is not int or data != encoded(render(rows, args.release, mapping, edges, ordinal)):
-            raise ValueError("Complete pilot does not reproduce")
+        verify_pilot(args.pilot.read_bytes(), rows, args.release, mapping, edges)
     data = encoded(render(rows, args.release, mapping, edges, args.one_ordinal))
     publish(args.out, data, allow_identical=True)
     print(digest(data))

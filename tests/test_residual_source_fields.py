@@ -34,3 +34,26 @@ def test_prior_exact_binding_excluded_and_occurrence_identity_checked():
     wrong = {"rows": [{**earlier["rows"][0], "occurrence_id": "y"}]}
     with pytest.raises(ValueError, match="identity"):
         residual.select_rows(roster, fields, wrong)
+
+
+def test_full_gate_requires_a_reproduced_mapping_pilot(tmp_path):
+    header = "subject\tpredicate\tobject\tprimary_knowledge_source\n"
+    values = ["s\tp\to\tinfores:external\n", "EC:1\tbiolink:has_input\tCHEBI:2\tinfores:bacdive\n"]
+    release = tmp_path / "edges.tsv"
+    release.write_text(header + "".join(values))
+    rows = {
+        n: {"ordinal": n, "row_sha256": residual.digest(line.encode()), "occurrence_id": str(n),
+            "graph": dict(zip(header.rstrip().split("\t"), line.rstrip().split("\t"), strict=True))}
+        for n, line in enumerate(values, 1)
+    }
+    mapping = {("EC:1", "CHEBI:2"): [{"line": 2}]}
+    edges = {("EC:1", "CHEBI:2"): [{"ordinal": 1}]}
+    inputs = rows, release, mapping, edges
+    external = residual.encoded(residual.render(*inputs, 1))
+    with pytest.raises(ValueError, match="authenticated kit mapping"):
+        residual.verify_pilot(external, *inputs)
+    genuine = residual.render(*inputs, 2)
+    residual.verify_pilot(residual.encoded(genuine), *inputs)
+    genuine["rows"][0]["mappings"] = []
+    with pytest.raises(ValueError, match="does not reproduce"):
+        residual.verify_pilot(residual.encoded(genuine), *inputs)
