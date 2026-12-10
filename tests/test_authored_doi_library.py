@@ -9,12 +9,36 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from authored_doi_library_20261210 import (
+    case_records,
     current_matches,
     dated_counts,
     level,
     original_levels,
     site_items,
 )
+
+
+def test_csv_citation_requires_the_same_unresolved_release_original(tmp_path):
+    identity = {"ordinal": 12, "occurrence_id": "release-12", "row_sha256": "row-12"}
+    report = {**identity, "strains": []}
+    record = {"record_index": 85, "doi_occurrences": []}
+    historical = {**identity, "citation_records": [record]}
+
+    def write_case():
+        raw = json.dumps(report).encode()
+        (tmp_path / "case.json").write_bytes(raw)
+        return {**identity, "file": "case.json", "report_sha256": hashlib.sha256(raw).hexdigest()}
+
+    member = write_case()
+    assert list(case_records(tmp_path, member, historical)) == [("historical_csv", record)]
+    with pytest.raises(ValueError, match="Historical CSV route"):
+        list(case_records(tmp_path, member, {**historical, "occurrence_id": "different"}))
+
+    report["strains"] = [{"records": [record]}]
+    member = write_case()
+    assert list(case_records(tmp_path, member, None)) == [("release", record)]
+    with pytest.raises(ValueError, match="Historical CSV route"):
+        list(case_records(tmp_path, member, historical))
 
 
 @pytest.mark.parametrize("provider,obj,expected", [

@@ -1,4 +1,30 @@
-# Which source documents are available for the 167 reviewed originals?
+# Which source documents are available for reviewed originals?
+
+## Library evidence for 191 originals
+
+The December 10 M1 catalog at 15:38 UTC held a verified PDF or other full text for **40 of 294 distinct paper or preprint DOIs** associated with 162 of the 191 reviewed release occurrences. These DOIs came from individual reference or bibliography entries in raw BacDive records. The released identifiers located records for 144 originals. Historical MicrobeDecoder source cells located records for 18 more. The other 29 had no qualifying DOI on either route. [191-original index](https://github.com/CultureBotAI/EdgeMech/pull/723) · [Historical source-cell reconciliation](https://github.com/CultureBotAI/EdgeMech/pull/720)
+
+| Strongest verified local representation per DOI | DOI count |
+| --- | ---: |
+| PDF | 36 |
+| Other full text | 4 |
+| Abstract | 14 |
+| Bibliographic metadata only | 1 |
+| No object identified by the tested catalog and provider formats | 239 |
+| Total | 294 |
+
+Of the 294 DOIs, 252 appear only in a record bibliography, 13 only in a reference entry, and 29 in both roles. The historical CSV route contributed 19 distinct DOIs beyond the 275 on the release route. Three of those 19 had an abstract, and the search found no catalog object for the other 16. When counted across overlapping representations, 32 DOIs had an identifiable abstract. The strongest representation per original was a PDF for 121 originals and another full text for 41. A document anywhere in a strain record's bibliography can satisfy that measure. Assessing evidence for a particular edge requires matching the document to its observation and checking the relevant passage.
+
+For example, original 3,278,882 had 84 acquisition DOIs and one verified full text in this catalog check. That text was the paper describing the LPSN database. The two typed references attached to its morphology fields had no matching local article object on the tested routes. The third field reference was a catalogue entry. A per-original full-text count would conceal that gap. [LPSN database paper](https://doi.org/10.1099/ijsem.0.004332)
+
+The offline command below verifies the new index, each enrolled original, the historical CSV report and the pinned 438-record M1 catalog. Each DOI retains its raw pointer, reference or bibliography role, original and route. The first run on original 3,278,882 saved 84 keys with SHA-256 `186ff5a15f94002e3c544adc5c01d9e89f7fd31428468cc937bfc392f73295d6`. Omitting the ordinal saved the complete result with SHA-256 `fbf2ba17897552317d7180ed1381374936441c9b6d9ce6e3c8ea8b88ea3e2523`. This audit reads local sources. Each assessor's documented access, independent findings and formal credit have their own receipts.
+
+```sh
+python scripts/adhoc/authored_doi_library_20261210.py --root "$EVIDENCE" \
+  --library "$LIBRARY" --cohort 191 --ordinal 3278882 --out "$OUT/pilot-191.json"
+```
+
+## Earlier 167-original inventory
 
 The 167-original replay found 192 distinct acquisition DOIs on 124 originals with explicit BacDive locators. All 192 have a bibliographic identity. At the December 10 M1 stock snapshot, 38 had a verified PDF or full-text object, 12 more had an abstract as their strongest verified representation, and one additional DOI matched a structured metadata object. The remaining 141 had no match through the catalog identifiers and structured metadata formats tested here. [Reviewed citation replay](https://github.com/CultureBotAI/EdgeMech/pull/711)
 
