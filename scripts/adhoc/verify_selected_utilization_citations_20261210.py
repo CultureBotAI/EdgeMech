@@ -134,15 +134,30 @@ def enrich(args, rows, doi):
                             for index, mentions, fields in source]
 
 
+def field_counts(rows):
+    any_match = unique_match = 0
+    for row in rows:
+        if row["record_resolution"] != "unique":
+            continue
+        record, = row["raw_records"]
+        fields = record["fields"]
+        any_match += any(field["matched_doi_items"] for field in fields)
+        if len(fields) == 1:
+            field, = fields
+            matched = field["matched_doi_items"]
+            unique_match += (len(matched) == 1 and not field["ambiguous_or_missing_reference"]
+                             and field["candidate_reference_items"] == [matched])
+    return {"unique_record_with_any_field_doi_match": any_match,
+            "unique_record_and_field_doi_matches": unique_match}
+
+
 def report(rows, doi, chemical, phase):
     return {"phase": phase, "doi": doi, "chemical": chemical, "input_sha256": INPUTS,
             "rows": rows, "eligible": sum(r["eligible"] for r in rows),
             "excluded": sum(not r["eligible"] for r in rows),
             "predicate_counts": dict(Counter(r["edge"]["predicate"] for r in rows)),
             "unique_producer_matches": sum(len(r["producer_rows"]) == 1 for r in rows),
-            "unique_record_and_field_doi_matches": sum(
-                r["record_resolution"] == "unique" and
-                any(f["matched_doi_items"] for f in r["raw_records"][0]["fields"]) for r in rows),
+            **field_counts(rows),
             "new_assessments": 0, "new_formal_credits": 0}
 
 
