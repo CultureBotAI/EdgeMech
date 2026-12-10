@@ -28,6 +28,7 @@ BATCH = 200
 MAX_BYTES = 1_000_000
 SINGLE_SHA = "ff7891f36e66a45bc5e4de98d4963d1ca33d9aeeb51dac592dd0f16012737904"
 FIRST_SHA = "40438d0acceddd521bf282e3b107b72daeadae8125d964fd7464b503341a3989"
+FULL_PAGE_MANIFEST_SHA = "7a49451d82e250bd8d001448cdf967ec7d568accca918a70df74d2f062c3063b"
 
 
 def sha(data):
@@ -169,6 +170,9 @@ def run(args):
             if may_fetch and not cached:
                 print(name, len(accepted), page_pins[name], flush=True)
                 time.sleep(1.0)
+    page_manifest = "".join(f"{pin}  {name}.json\n" for name, pin in sorted(page_pins.items()))
+    if args.phase == "full" and sha(page_manifest.encode()) != FULL_PAGE_MANIFEST_SHA:
+        raise ValueError("Source pages differ from the frozen DataCite snapshot")
     n = len(results)
     registered = [r for r in results.values() if r is not None]
     report = {
@@ -187,6 +191,7 @@ def run(args):
         "single_sha256": single_sha,
         "expected_full_pages": math.ceil(len(keys) / BATCH),
         "page_sha256": page_pins,
+        "page_manifest_sha256": sha(page_manifest.encode()),
         "requested_dois_by_page": requested,
         "registrations": results,
         "scientific_review_credit": 0,

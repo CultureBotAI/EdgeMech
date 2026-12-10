@@ -3,6 +3,7 @@
 import importlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlencode
 
 import pytest
@@ -69,3 +70,29 @@ def test_source_boundaries(audit, defect):
         page["data"][0]["id"] = page["data"][0]["attributes"]["doi"] = "10.60712/si-id93.2"
     with pytest.raises(ValueError):
         audit.verify(json.dumps(page), keys)
+
+
+def test_full_mode_rejects_unenrolled_page_bytes(audit, monkeypatch, tmp_path):
+    keys = ["10.60712/si-id1.1", "10.60712/si-id2.1"]
+    monkeypatch.setattr(audit, "roster", lambda _: keys)
+    monkeypatch.setattr(audit, "BATCH", 1)
+    pins = {"single-list": audit.SINGLE_SHA, "page-001": audit.FIRST_SHA, "page-002": "0" * 64}
+
+    def load(directory, name, group, fetch):
+        assert not fetch
+        return {
+            key: {"resource_type_general": "Dataset", "landing_id_matches": True} for key in group
+        }, pins[name]
+
+    monkeypatch.setattr(audit, "load_page", load)
+    args = SimpleNamespace(
+        roster=None,
+        directory=tmp_path,
+        phase="full",
+        fetch=False,
+        out=tmp_path / "full.json.gz",
+        archive=None,
+    )
+    with pytest.raises(ValueError, match="frozen DataCite snapshot"):
+        audit.run(args)
+    assert not args.out.exists()
