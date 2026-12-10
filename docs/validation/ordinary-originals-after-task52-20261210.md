@@ -34,3 +34,18 @@ A later check of the same wave directory found five new Task65 individual termin
 One genuine Task65 identity check produced SHA-256 `31ac22c955c6c686492ce46ef9d24eaaeec48902ac599fb8cdcdbb5cfede22bb`. The five-original check, SHA-256 `3f9e3bf79425b9bc0cffe9f697734de4b01fcd5e126d3b674116d913c54feb17`, preserved the pilot and showed all five eligible and outside the preceding 167, historical 488 and frozen ten. The group is disjoint from the initial nineteen.
 
 The Task65 shared index, SHA-256 `e581a86134832f7dd435445d9b75a62254d24fccb8367817e3f9f086f2d4c334`, has three recognized tables. Its middle table names an original, a generic SHA-256 field and a disposition. The header inventory, SHA-256 `7f49ed0be42815f6f4740c68a9dc8c2b1a549fb0355cfce8d878f1ca4c83ce17`, leaves the role of each digest unresolved. These five preserve the distinction between independent terminal discovery and a verified six-axis census receipt.
+
+## First independently witnessed public projection
+
+The first Task58 receipt brings **observed authored originals to 168**, including **155 with verified six-axis decisions**. The union of current and historical originals is **655**. The public operator projection identifies one existing assessment and its native final by their historical SHA-256 values. An independent public readback confirms their correspondence to the recorded original and observed outer exit. Process, source and reading depth remain `UNKNOWN`, and strain scope remains `UNRESOLVED`. This count adds zero scientific, calibration or production credits.
+
+The M1 canary authenticated both public files and checked the original against the September release member, eligibility bitmap, preceding 167, historical 488 and frozen ten. It found one distinct eligible original. The stored receipt is 1,979 bytes with SHA-256 `0e0bc090b5303db7262d619cd7f38ba77c88b0fc0b83f92a4174c28eaa68fbc9`. Its evidence consists of the published metadata and release identity. The number of private assessor files reopened and the number of newly verified six-axis decisions are both zero.
+
+```sh
+python scripts/adhoc/compare_public_census_projection_20261210.py \
+  --root "$CENSUS_RECEIPTS" --release "$SEPTEMBER_RELEASE" \
+  --source-dir "$PUBLIC_OPERATOR_RECORDS" --ordinal 5924024 \
+  --out "$PRIVATE_OUTPUT/authorship-5924024-443.json"
+```
+
+Use a fresh output filename in an existing owner-only directory. The reader checks the enrolled projection and independent readback from the source directory; it treats the historical assessor paths in those files as identifiers.
