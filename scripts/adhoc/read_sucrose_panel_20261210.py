@@ -11,9 +11,9 @@ import re
 import subprocess
 from pathlib import Path
 
+from bacdive_private_report_20261210 import publish
 from check_oeni_xylose_panel_20261210 import annotated_names
 from crosswalk_oeni_growth_panel_20261210 import PAPER, paper_accessions, pinned_bytes
-from prepare_bacdive_citation_20261208 import save_once
 
 ALIGNMENT = "86052ec50dcdd08eccd2238de68fb94a32f682c56d31bfba0c2c6841cbb7751b"
 PILOT = "810f396548068dd71135476d44f8951e51955b9b3c2e7ed36cc673627f0d4d57"
@@ -24,6 +24,12 @@ def read_cell(line, start):
     if cell not in {"", "1"}:
         raise ValueError("Unexpected symbol or another column after sucrose")
     return cell == "1"
+
+
+def publish_report(output, report):
+    data = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
+    publish(output, data, allow_identical=True)
+    return hashlib.sha256(data).hexdigest()
 
 
 def run(args):
@@ -99,11 +105,7 @@ def run(args):
             raise ValueError("The table does not reproduce the printed and source totals")
         report["matched_positive"] = sum(r["sucrose_positive"] for r in matched)
         report["matched_negative"] = len(matched) - report["matched_positive"]
-    data = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
-    save_once(args.out, data)
-    if args.out.read_bytes() != data:
-        raise ValueError("Persisted table readback changed")
-    print(hashlib.sha256(data).hexdigest(), len(rows))
+    print(publish_report(args.out, report), len(rows))
 
 
 if __name__ == "__main__":
