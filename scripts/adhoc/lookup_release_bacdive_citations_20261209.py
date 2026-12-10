@@ -228,8 +228,6 @@ if __name__ == "__main__":
     if args.doi_identities:
         identities = load_identities(args.doi_identities, args.pmid_dispositions)
         attach_identities(report, *identities)
-        if "bactotraits_native" in report:
-            attach_identities(report["bactotraits_native"], *identities)
     data = (json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     publish(args.out, data, allow_identical=True)

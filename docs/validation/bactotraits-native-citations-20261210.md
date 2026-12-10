@@ -46,3 +46,6 @@ Use an owned private output directory. The ordinary canary retained seven litera
 | Ordinary one-original lookup | `37ef3b4e7157b6e0e189265e7d906fc8350443b5937cc073884ec0f51497049f` |
 | One-original batch canary | `1f397c1ecd1b9ad35f7afb2d80d6c65ff33419f8d48c7c418fcce8ea6a3d12e0` |
 | All 87,856 source occurrences | `e06226a43d651346f642fa2a2b84357fb9fdb5ee201262d7d4bfe459d31963d8` |
+| Ordinary case with both DOI and PMID identity inputs | `22ffa6a7752cfb4a95fe2f1bb2b88203d90b3fde1b522aa38f72963f1ef36bab` |
+
+The annotated lookup checked all six typed citation mentions under the original eligibility status. Three received an exact MED identity, two a registry identity and one a StrainInfo dataset classification. The record-version mention retained its original role.
