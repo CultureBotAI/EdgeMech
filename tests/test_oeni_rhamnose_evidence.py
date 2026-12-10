@@ -1,0 +1,45 @@
+"""Keep the source field, citation owner and assay scope distinct for occurrence 295096."""
+
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+from check_oeni_rhamnose_evidence_20261210 import project  # noqa: E402
+
+
+def test_only_same_record_reference_owns_the_named_metabolite_observation():
+    record = {
+        "General": {"BacDive-ID": 7},
+        "Name and taxonomic classification": {"strain designation": "Example"},
+        "Physiology and metabolism": {
+            "metabolite utilization": [
+                {"metabolite": "L-rhamnose", "Chebi-ID": "62345", "utilization activity": "-",
+                 "kind of utilization tested": "builds acid from", "@ref": 4},
+                {"metabolite": "D-rhamnose", "utilization activity": "+"},
+            ],
+            "API 50CHac": {"RHA": "-", "@ref": 12},
+        },
+        "Reference": [{"@id": 4}, {"@id": 12}],
+    }
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    try:
+        db.executescript("""
+            CREATE TABLE records(record_index, bacdive_id);
+            INSERT INTO records VALUES (0,7);
+            CREATE TABLE doi_occurrences(record_index, role, pointer, raw_token, normalized_doi,
+                                         reference_pointer, reference_id, start_char);
+            INSERT INTO doi_occurrences VALUES
+              (0,'reference_doi','/0/Reference/0/doi~1url','a','a','/0/Reference/0','4',0),
+              (0,'bibliography_doi','/0/External links/literature/0/DOI','b','b',NULL,NULL,0),
+              (1,'reference_doi','/1/Reference/0/doi~1url','c','c','/1/Reference/0','4',0);
+        """)
+        result = project(0, record, db)
+    finally:
+        db.close()
+    metabolite, well = result["fields"]
+    assert (metabolite["value"], metabolite["activity"]) == ("-", "builds acid from")
+    assert [entry["normalized_doi"] for entry in metabolite["owner_doi_mentions"]] == ["a"]
+    assert well["assay"] == "API 50CHac" and well["owner_doi_mentions"] == []
+    assert len(result["all_record_doi_mentions"]) == 2
