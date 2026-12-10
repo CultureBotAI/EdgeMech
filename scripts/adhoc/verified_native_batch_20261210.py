@@ -245,6 +245,10 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
+    if "combined_observer" in authority:
+        from verified_native_combined_observer_20261210 import verify as verify_combined
+
+        return verify_combined(authority["combined_observer"], data, refs, entry, row, details)
     if "paper_pair" in authority:
         from verified_native_paper_pair_20261210 import verify as verify_paper_pair
 

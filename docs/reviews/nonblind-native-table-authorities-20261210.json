@@ -1,5 +1,18 @@
 {
   "cases": {
+    "3180320": {
+      "directory": "m5-native-task43-roster-20261210",
+      "required_predecessor": "40af6509397dcd504b6be1dbd1f68cad454f37598a3a31c49913e7e12f81c4cf",
+      "bundle": "ba9368ad759ecd8734058d1ac3a8da7601df71037d2cec01e17c22f9f19b91fc",
+      "combined_observer": {
+        "comparison": 3180485,
+        "reviewer": "/root/first28_binding179",
+        "outer_tool": "ac2a40",
+        "prep": "TASK43-INPUT-CALLER-REVIEW-01.json",
+        "final": "TASK43-ACTUAL-STARTUP-AND-FINAL-REVIEW-02.json",
+        "later": "TASK43-3180320-OUTER-TERMINAL-ADDENDUM-03.json"
+      }
+    },
     "3118172": {
       "directory": "m5-native-task40-roster-20261210",
       "required_predecessor": "f814a68098ecbc10f0ce45cdc267a0f04f8b5482ebcc9a529e295b62c4f130c6",
