@@ -9,7 +9,6 @@ import hashlib
 import io
 import subprocess
 from collections import Counter, defaultdict
-from functools import lru_cache
 
 import yaml
 from verify_bacdive_citation_sidecars_20261208 import (
@@ -103,6 +102,8 @@ class NativeRoute:
             return verified((root / name).read_bytes(), PINS[name])
 
         self.db = db
+        self._indices = {}
+        self._mentions = {}
         cross = defaultdict(set)
         cross_file = source("kg_microbe/transform_utils/bacdive/tmp/bacdive.tsv")
         for r in csv.DictReader(io.StringIO(cross_file.decode()), delimiter="\t"):
@@ -158,17 +159,19 @@ class NativeRoute:
         for line, raw in enumerate(prod[1:], 2):
             self.producer[tuple(raw.decode().rstrip("\r\n").split("\t"))].append((line, sha(raw)))
 
-    @lru_cache(maxsize=16384)
     def record_index(self, bid):
-        return tuple(idx for (idx,) in self.db.execute(
-            "SELECT record_index FROM records WHERE bacdive_id=? ORDER BY record_index", (bid,)))
+        if bid not in self._indices:
+            self._indices[bid] = tuple(idx for (idx,) in self.db.execute(
+                "SELECT record_index FROM records WHERE bacdive_id=? ORDER BY record_index", (bid,)))
+        return self._indices[bid]
 
-    @lru_cache(maxsize=16384)
     def paper_mentions(self, idx):
-        return tuple(self.db.execute(
-            "SELECT role,normalized_doi,reference_pointer,reference_id FROM doi_occurrences "
-            "WHERE record_index=? AND role IN ('reference_doi','bibliography_doi') ORDER BY pointer,start_char",
-            (idx,)))
+        if idx not in self._mentions:
+            self._mentions[idx] = tuple(self.db.execute(
+                "SELECT role,normalized_doi,reference_pointer,reference_id FROM doi_occurrences "
+                "WHERE record_index=? AND role IN ('reference_doi','bibliography_doi') ORDER BY pointer,start_char",
+                (idx,)))
+        return self._mentions[idx]
 
     def bind(self, fields):
         report = {"disposition": "outside_selected_producer_namespace", "field_status": "unchecked",

@@ -1,6 +1,9 @@
 """Source, reference and cross-strain controls for the September BactoTraits lookup."""
 
+import gc
+import sqlite3
 import sys
+import weakref
 from pathlib import Path
 
 import pytest
@@ -85,3 +88,18 @@ def test_aggregate_rejects_duplicate_ordinal_and_unresolved_overlap():
         summarize([row, row], 5)
     with pytest.raises(ValueError, match="overlap"):
         summarize([{**row, "outside_old_named_routes": False}], 5)
+
+
+def test_cached_catalogue_queries_release_native_indexes_with_the_session():
+    route = object.__new__(NativeRoute)
+    route.db = sqlite3.connect(":memory:")
+    route.db.execute("CREATE TABLE records(record_index,bacdive_id)")
+    route.db.execute("CREATE TABLE doi_occurrences(record_index,role,normalized_doi,reference_pointer,"
+                     "reference_id,pointer,start_char)")
+    route._indices, route._mentions = {}, {}
+    assert route.record_index(7) == () and route.paper_mentions(11) == ()
+    ref = weakref.ref(route)
+    route.db.close()
+    del route
+    gc.collect()
+    assert ref() is None
