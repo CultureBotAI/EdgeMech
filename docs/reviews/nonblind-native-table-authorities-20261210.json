@@ -7,6 +7,7 @@
       "paper_pair": {
         "pins": "SOURCE-PINS.json",
         "caller": 27689,
+        "pass_sentence": "PASS for the finite actual input/runtime/source/artifact boundary",
         "tool": "7e82d9",
         "index": "ROOT216-ROLLING-INTAKE-AND-FRESH47-WITNESS-396.md",
         "row_sha_keys": [
@@ -45,6 +46,7 @@
       "paper_pair": {
         "pins": "PROVENANCE.json",
         "caller": 16213,
+        "pass_sentence": "PASS at this bounded scope",
         "tool": "f31898",
         "row_sha_keys": [
           "row_expected_sha256",

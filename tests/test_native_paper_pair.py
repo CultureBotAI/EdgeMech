@@ -42,3 +42,26 @@ def test_separate_caller_index_is_joined_to_its_own_final():
     for text in (line.replace("original432", "original431") + ref["sha256"] + ".", line + "b" * 64 + "."):
         with pytest.raises(ValueError):
             read(text)
+
+
+@pytest.mark.parametrize("report", ["NOT PASS at this bounded scope.", "NO PASS at this bounded scope.",
+                                   "PASS at this bounded scope. HOLD.", "PASS at this bounded scope. FAIL.",
+                                   "PASS at this bounded scope. PASS at this bounded scope."])
+def test_qualified_disposition_cannot_be_negated_or_replaced(report):
+    from verified_native_paper_pair_20261210 import affirmative_pass
+
+    expected = "PASS at this bounded scope"
+    affirmative_pass("Observed timestamp. " + expected + ". No scientific approval.", expected)
+    with pytest.raises(ValueError):
+        affirmative_pass(report, expected)
+
+
+@pytest.mark.parametrize("report, prefixes", [("Read one\n\nRead two", ["Read", "Correction"]),
+                                             ("Read one\n\nCorrection one\n\nCorrection two", ["Read", "Correction"]),
+                                             ("Read one\n\nCorrection one", ["Read", "Read one"])])
+def test_source_scope_and_diagnostics_cannot_substitute_for_each_other(report, prefixes):
+    from verified_native_paper_pair_20261210 import scope_paragraphs
+
+    assert scope_paragraphs("Read one\n\nCorrection one", ["Read", "Correction"]) == ["Read one", "Correction one"]
+    with pytest.raises(ValueError):
+        scope_paragraphs(report, prefixes)

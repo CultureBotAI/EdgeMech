@@ -24,6 +24,22 @@ def signed_file(final, name, digest):
     checked_value(one(rf"(?m)^- {re.escape(name)} — ([0-9a-f]{{64}})(?=$|[, (])", final, name), digest, name)
 
 
+def affirmative_pass(scope, expected):
+    decisions = [s.strip().rstrip(".") for s in re.split(r"(?<=\.)\s+", scope)
+                 if re.search(r"\b(?:PASS|FAIL|FAILED|HOLD|REFUSED|REJECTED)\b", s, re.I)]
+    checked_value(decisions, [expected], "one affirmative independent disposition")
+
+
+def scope_paragraphs(final, prefixes):
+    paragraphs = final.split("\n\n")
+    selected = []
+    for prefix in prefixes:
+        matched = [p for p in paragraphs if p.startswith(prefix)]
+        core.require(len(matched) == 1 and matched[0] not in selected, "Missing or repeated scope paragraph")
+        selected.append(matched[0])
+    return selected
+
+
 def measured_clocks(final, accepted, reopened, completed):
     pair = one(rf"(?i)(?:literal acceptance measured |literal measured acceptance)({CLOCK})(?: and |, )reopened ?({CLOCK})",
                final, "acceptance and reopen clocks")
@@ -111,7 +127,8 @@ def verify(cfg, data, refs, entry, row, details):
                       "independent terminal identity"), actor, "actual owner and turn")
     check_saved_cli_terminal(data["events.jsonl"], data["NATIVE-FINAL.md"], actor[0])
     scope = final.split("\n\n")[1]
-    core.require("PASS" in scope and identifier in final and original in final
+    affirmative_pass(scope, cfg["pass_sentence"])
+    core.require(identifier in final and original in final
                  and inputs["PRIMARY.pdf"] in final, "Different independent original or scope")
     reopened = {k: {"bytes": len(data[k]), "sha256": refs[k]["sha256"]} for k in
                 ("ACCEPTANCE.json", "ACCEPTANCE-READBACK.json", "ASSESSMENT.json", "REPORT.md", cfg["pins"])}
@@ -141,8 +158,7 @@ def verify(cfg, data, refs, entry, row, details):
                  "Different pre-reading acceptance")
     clock = measured_clocks(final, accepted, reopened_at, end["completed_at_utc"])
     caller_ref = outer_observation(cfg, data, refs, n, clock, finish, final)
-    qualified = [paragraph for paragraph in final.split("\n\n") if paragraph.startswith(tuple(cfg["paragraphs"]))]
-    checked_value(len(qualified), len(cfg["paragraphs"]), "expected case-specific scope paragraphs")
+    qualified = scope_paragraphs(final, cfg["paragraphs"])
     details["independent_disposition"] = {"independent_final": refs[finish], "prospective_review": refs[start],
         "input_review": refs[prep], "original_cli_final": refs["NATIVE-FINAL.md"], "delivered_issuance": refs["ISSUANCE.md"],
         "source_provenance": refs[cfg["pins"]], "session": actor[0], "turn": actor[1], "registered_research_inputs": len(inputs),
