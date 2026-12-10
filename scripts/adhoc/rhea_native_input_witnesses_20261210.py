@@ -1,4 +1,4 @@
-"""Export directed native Rhea input witnesses from the pinned v142 RDF and TSV, 2026-12-10.
+"""Export directed native Rhea participant witnesses from the pinned v142 RDF and TSV, 2026-12-10.
 
 The release comparison invokes this offline subprocess in KG-Microbe's environment.
 The only output is JSON on stdout. The optional subject restricts chemical traversal
@@ -26,7 +26,7 @@ def checked_bytes(cache, name):
     return data
 
 
-def project(families, native, subject, *, substrates, label, compact_compound):
+def project(families, native, subject, *, side_predicate, label, compact_compound):
     rows = []
     labels = {}
     for family in families:
@@ -35,7 +35,7 @@ def project(families, native, subject, *, substrates, label, compact_compound):
                 continue
             record = native.reactions[member]
             (labels[member],) = record[label]
-            (side,) = record[substrates]
+            (side,) = record[side_predicate]
             by_chemical = defaultdict(list)
             for witness in native.chemical_participants(side):
                 by_chemical[witness.chebi_id].append(
@@ -53,7 +53,7 @@ def project(families, native, subject, *, substrates, label, compact_compound):
     return {"rows": sorted(rows), "reaction_labels": labels, "input_sha256": INPUT_SHA256}
 
 
-def export(cache, subject=None):
+def export(cache, subject=None, side=None):
     from kg_microbe.transform_utils.rhea_mappings import native_graph, native_rdf, reaction_families
     from kg_microbe.transform_utils.rhea_mappings.native_graph import native_curie
     from kg_microbe.transform_utils.rhea_mappings.native_rdf import LABEL, RH, load_native_rdf
@@ -70,12 +70,14 @@ def export(cache, subject=None):
         families,
         native,
         subject,
-        substrates=RH + "substrates",
+        side_predicate=RH + {None: "substrates", "input": "substrates", "output": "products"}[side],
         label=LABEL,
         compact_compound=native_curie,
     )
     result["module_sha256"] = {module.__name__.rsplit(".", 1)[-1]: hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest()
                                for module in (native_graph, native_rdf, reaction_families)}
+    if side is not None:
+        result["participant_side"] = side
     return result
 
 
@@ -83,9 +85,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--subject")
+    parser.add_argument("--side", choices=("input", "output"))
     arguments = parser.parse_args()
     json.dump(
-        export(arguments.cache, arguments.subject),
+        export(arguments.cache, arguments.subject, arguments.side),
         sys.stdout,
         sort_keys=True,
         separators=(",", ":"),
