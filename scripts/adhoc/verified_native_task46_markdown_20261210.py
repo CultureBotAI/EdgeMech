@@ -59,6 +59,18 @@ def check_labeled_hash(text, label_pattern, wanted, field):
     checked_value(found, [wanted], "observer's " + field)
 
 
+def check_startup_decision(startup, original):
+    header, _, _ = startup.partition("\n\n")
+    core.require(header in {f"# Task46 {original} actual startup", f"# Task46 {original} actual startup and acceptance"},
+                 "Wrong original in independent startup")
+    declarations = re.findall(r"(?m)^Observed \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC\. ([^\n]+)", startup)
+    scope = (r"(?:PASS for the bounded observed startup/acceptance sequence; final scientific/artifact/terminal readback remains pending"
+             r"|Bounded startup/acceptance PASS, final result/terminal still pending"
+             r"|Bounded startup/acceptance PASS; final result/terminal pending)\.")
+    core.require(len(declarations) == 1 and re.match(scope, declarations[0]),
+                 "No unique bounded independent startup acceptance")
+
+
 def check_observed_axes(text, axes):
     """Require the one positively attributed list, preserving the observer's role labels or explicit order."""
     values = [axes[k] for k in AXES]
@@ -151,6 +163,7 @@ def verify(cfg, data, refs, entry, row, details):
     core.require(end["status"].lower() in ("complete", "completed"), "Completion did not pass")
 
     startup, observed = data[start].decode(), data[final].decode()
+    check_startup_decision(startup, n)
     first, *rest = observed.split("\n\n")
     issued_pass = (first == f"# Task46 {n} final native/artifact review" and rest
                    and re.match(r"Observed [\d: -]+ UTC\. PASS for ", rest[0]))
@@ -185,8 +198,8 @@ def observer_terminal(observed, startup, completed):
     core.require(len(identities) == len(times) == 1, "No unique independent native terminal")
     session, turn = identities[0]
     time = times[0]
-    core.require(re.search(rf"(?m)^Actual (?:native )?UUID{session}, turn{turn}\b", startup)
-                 and session != turn, "Different actual startup")
+    startup_ids = re.findall(rf"(?i)\bActual (?:native )?UUID\s*({UUID})(?:/|,\s*)turn\s*({UUID})\b", startup)
+    core.require(startup_ids == [(session, turn)] and session != turn, "No unique matching actual startup identity")
     dates = re.findall(r"(?im)\bobserved (\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)(?:Z| UTC)\.", observed)
     core.require(len(dates) == 1 and dates[0][0] == completed[:10], "No matching same-day observer cutoff")
     day, observed_time = dates[0]

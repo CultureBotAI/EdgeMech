@@ -265,12 +265,15 @@ def verify(root, entry, row, read, details):
         result = None
     if result is not None:
         if "task46_outer" in authority:
-            from verified_native_certificate_20261210 import observed_outer_399
+            from verified_native_certificate_20261210 import (
+                confirm_observer_caller,
+                observed_outer_399,
+            )
 
             checkpoint = authority["task46_outer"]
-            details["independent_disposition"]["later_operator_caller"] = observed_outer_399(
-                read(root, checkpoint), checkpoint, number
-            )
+            later = observed_outer_399(read(root, checkpoint), checkpoint, number)
+            confirm_observer_caller(details["independent_disposition"], later)
+            details["independent_disposition"]["later_operator_caller"] = later
         return result
     if "combined_observer" in authority:
         from verified_native_combined_observer_20261210 import verify as verify_combined

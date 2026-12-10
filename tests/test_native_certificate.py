@@ -12,9 +12,36 @@ from verified_native_certificate_20261210 import (  # noqa: E402
     check_controls,
     check_startup,
     check_terminal,
+    confirm_observer_caller,
     observed_outer_399,
     verify_pins,
 )
+
+
+@pytest.mark.parametrize("layout", ["pending", "instant", "interval", "structured"])
+def test_later_root_checkpoint_agrees_with_each_available_earlier_caller_field(layout):
+    t0, t1 = "2026-12-10T01:02:03Z", "2026-12-10T01:02:04Z"
+    later = {"handle": 4, "tool": "abc123", "exit_code": 0, "observed_from_utc": t0,
+             "observed_through_utc": t1 if layout in ("pending", "interval") else t0}
+    if layout == "structured":
+        details = {"independent_scope": {"/outer_terminal_attributed_to_Root": {
+            "handle": 4, "tool": "abc123", "exit_code": 0, "observed_utc": t0}}}
+    else:
+        pending = layout == "pending"
+        statement = {"pending": "later exit observation is separate",
+                     "instant": "exit0 toolabc123 observed01:02:03Z, exact outer finish unknown",
+                     "interval": "exit0 in toolabc123 observed within01:02:03–01:02:04Z; no exact finish"}[layout]
+        details = {"observer_scope": {"outer_handle": 4, "outer_statement": statement,
+                  "outer_status": "pending_at_independent_cutoff" if pending else "coordinator_reported_exit_zero"}}
+    confirm_observer_caller(details, later)
+    with pytest.raises(ValueError, match="handle"):
+        confirm_observer_caller(details, later | {"handle": 5})
+    if layout != "pending":
+        with pytest.raises(ValueError, match="tool"):
+            confirm_observer_caller(details, later | {"tool": "bbb111"})
+        for key in ("observed_from_utc", "observed_through_utc"):
+            with pytest.raises(ValueError, match="window"):
+                confirm_observer_caller(details, later | {key: "2026-12-10T01:05:00Z"})
 
 
 @pytest.mark.parametrize("original,expected", [

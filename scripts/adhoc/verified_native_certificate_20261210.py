@@ -97,6 +97,30 @@ def observed_outer_399(data, ref, original):
     raise ValueError("No caller observation for this original")
 
 
+def confirm_observer_caller(details, later):
+    """Match the subsequent root observation to the named caller in the independent original."""
+    if "observer_scope" in details:
+        previous = details["observer_scope"]
+        checked_value(previous["outer_handle"], later["handle"], "independent outer handle")
+        if previous["outer_status"] == "pending_at_independent_cutoff":
+            return
+        checked_value(previous["outer_status"], "coordinator_reported_exit_zero", "earlier outer result")
+        clock = r"(\d{2}:\d{2}:\d{2})"
+        pattern = r"exit0 (?:in )?tool([0-9a-f]{6}) observed(?: within)?" + clock + "(?:–" + clock + r")?Z[,;]"
+        match = re.match(pattern, previous["outer_statement"])
+        core.require(match, "Missing observed exit, tool or clock in the independent final")
+        tool, first, last = match.groups()
+        observed = ("2026-12-10T" + first + "Z", "2026-12-10T" + (last or first) + "Z")
+    else:
+        previous = details["independent_scope"]["/outer_terminal_attributed_to_Root"]
+        checked_value(previous["handle"], later["handle"], "independent outer handle")
+        checked_value(previous["exit_code"], later["exit_code"], "independent outer exit")
+        tool = previous["tool"]
+        observed = (previous["observed_utc"], previous["observed_utc"])
+    checked_value(tool, later["tool"], "independent outer tool")
+    checked_value(observed, (later["observed_from_utc"], later["observed_through_utc"]), "independent outer window")
+
+
 def check_startup(spec, startup, prep, refs, reviewer, session, turn):
     prior = core.at_pointer(startup, spec["prior"])
     if isinstance(prior, dict):

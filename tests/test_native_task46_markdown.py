@@ -19,6 +19,7 @@ from verified_native_task46_markdown_20261210 import (  # noqa: E402
     check_labeled_hash,
     check_md_table,
     check_observed_axes,
+    check_startup_decision,
     observer_extent,
     observer_terminal,
     verify,
@@ -58,6 +59,27 @@ def test_distinct_native_and_outer_clocks_and_session():
                 FINAL.replace(S, T), FINAL.replace("08:24", "08:21"), FINAL.replace("08:25", "08:23")):
         with pytest.raises(ValueError):
             observer_terminal(bad, START, completed)
+
+
+@pytest.mark.parametrize("decision", [
+    "PASS for the bounded observed startup/acceptance sequence; final scientific/artifact/terminal readback remains pending.",
+    "Bounded startup/acceptance PASS, final result/terminal still pending.",
+    "Bounded startup/acceptance PASS; final result/terminal pending.",
+])
+def test_observer_requires_case_bound_prospective_pass(decision):
+    startup = f"# Task46 42 actual startup\n\nObserved 2026-12-10 08:00:00 UTC. {decision} Root owns its caller."
+    check_startup_decision(startup, 42)
+    for wrong in (startup.replace("PASS", "FAIL"), startup.replace("46 42", "46 43"),
+                  startup.replace("pending", "accepted"), startup + "\n" + startup):
+        with pytest.raises(ValueError):
+            check_startup_decision(wrong, 42)
+
+
+@pytest.mark.parametrize("additional", [f"Actual native UUID{T}, turn{S}.", START])
+def test_second_actual_startup_pair_is_rejected(additional):
+    completed = "2026-12-10T08:24:36Z"
+    with pytest.raises(ValueError):
+        observer_terminal(FINAL, START + "\n" + additional, completed)
 
 
 def test_initial_caller_scope_and_reported_exit_remain_distinct():
