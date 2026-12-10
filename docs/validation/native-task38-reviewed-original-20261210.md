@@ -1,4 +1,4 @@
-# Task 38 signed Gram assessment
+# Tasks 38 and 39 signed Gram assessments
 
 Original 3,139,355 adds one independently checked six-axis assessment to the September ledger. The versioned count is **116** and **128** originals have an observed authored review. Including the 488 historically reviewed originals gives **603** and **615** respectively. This original has no overlap with the historical 488 or the frozen ten. All 70 earlier sparse ledger rows match their previous values. The positive comparison row, 3,139,354, adds no review. Scientific, calibration and production admissions each increased by zero. [Previous 115/127 ledger](https://github.com/CultureBotAI/EdgeMech/pull/613)
 
@@ -14,4 +14,23 @@ python scripts/adhoc/append_nonblind_assessments_20261209.py \
   --manifest-sha256 5afac1698f1c6b21fe7cea55f2fab813c10d3ceed633e0ae1187ecf0be6935dc \
   --previous-sha256 dbb3b0a770d9f0333640b14343e144089661344f42da1a6110ef9275fd2fa957 --out "$OUT/canary.json"
 printf '%s  %s\n' 6320acb267f9dbd94b56eb5a7e021c9c01ea910cb3e558adbe248293a0a4ab0c "$OUT/canary.json" | shasum -a 256 -c -
+```
+
+Original 6,659,728 brings the total to **117 versioned six-axis originals and 129 with an observed authored review**. Their unions with the 488 historical originals are **604 and 616**. The previous 71 sparse rows match the one-case ledger. The second comparison row, 6,659,729, contributes zero originals. Neither new target occurs in the historical 488 or frozen ten. Formal scientific, calibration and production credit each increased by zero.
+
+The second author assessed the positive target, recorded conflicting source evidence and judged the literature to refute that target at indexed-abstract depth. The observer verified 27 named inputs, including two ontology snapshots with identical bytes. The author read a 1,264-byte abstract. The independent scope excludes article pages and individual assay records. The relation and source-fidelity judgments retain their respective limits under the project convention and the unresolved historical generation path. The observer accounted for truncated diagnostic output by checking the missing items separately and verified the original readback keys after an unsuccessful optional-key probe.
+
+The author saved the completion at 07:27:28 UTC. The native terminal recorded 07:27:45.532 UTC. The final observer attributed caller 29878, exit 0, to the root's separate observation. There is no precise outer-exit clock in that receipt. The author copied only 60 characters of the edge-member digest into the assessment. The runnable ledger preserves that field, independently checks the actual September member and original row, and carries the discrepancy alongside the original assessment. [Member-digest finding](https://github.com/CultureBotAI/EdgeMech/issues/622)
+
+After verifying the first original using the command above, append the second and check its private readback.
+
+```sh
+set -eu
+MANIFESTS=docs/reviews/nonblind-census-manifests-20261209
+printf '%s  %s\n' 6320acb267f9dbd94b56eb5a7e021c9c01ea910cb3e558adbe248293a0a4ab0c "$OUT/canary.json" | shasum -a 256 -c -
+python scripts/adhoc/append_nonblind_assessments_20261209.py \
+  --root "$EVIDENCE" --release "$RELEASE" --manifest "$MANIFESTS/49-task39.json" \
+  --manifest-sha256 9784dccfc137219f0cb79ca58a391a806dda6784a66afd3ebd1f4e07ab90d8d5 \
+  --previous-sha256 5afac1698f1c6b21fe7cea55f2fab813c10d3ceed633e0ae1187ecf0be6935dc --out "$OUT/full-two.json"
+printf '%s  %s\n' c6c7f7a7496fb9b8a3c71556c73c9158f8e01fef6a6baa07575783398d934879 "$OUT/full-two.json" | shasum -a 256 -c -
 ```

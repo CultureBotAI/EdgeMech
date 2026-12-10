@@ -245,6 +245,10 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
+    if "structured_comparison" in authority:
+        from verified_native_structured_observer_20261210 import verify as verify_structured
+
+        return verify_structured(authority["structured_comparison"], data, refs, entry, row, details)
     if "comparison_review" in authority:
         from verified_native_comparison_review_20261210 import verify as verify_comparison
 

@@ -1,5 +1,23 @@
 {
   "cases": {
+    "6659728": {
+      "directory": "m5-native-task38-39-roster-20261210",
+      "required_predecessor": "5afac1698f1c6b21fe7cea55f2fab813c10d3ceed633e0ae1187ecf0be6935dc",
+      "bundle": "3287a339d91de83e245de63bd782fda57c1de99f9435609d0673f3a9339bcfdd",
+      "structured_comparison": {
+        "comparison": 6659729,
+        "authored_member_discrepancy": {
+          "issue": 622,
+          "field": "/release/edge_member_sha256",
+          "authored": "e6a846112ff8c769a8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+          "verified": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a"
+        },
+        "final": "TASK39-ACTUAL-FINAL-REVIEW-03.json",
+        "prep": "TASK39-INPUT-CALLER-REVIEW-01.json",
+        "start": "TASK39-ACTUAL-STARTUP-REVIEW-02.json",
+        "reviewer": "/root/first28_binding179"
+      }
+    },
     "3139355": {
       "directory": "m5-native-task38-39-roster-20261210",
       "required_predecessor": "dbb3b0a770d9f0333640b14343e144089661344f42da1a6110ef9275fd2fa957",

@@ -35,3 +35,65 @@ def test_two_rows_must_have_opposite_objects_even_with_new_input_hashes():
     record = {"original_release_row_sha256": inputs["RELEASE-ROW.tsv"]}
     with pytest.raises(ValueError, match="Different signed target or comparator"):
         review.check_pair(data, inputs, {}, record, record, 10)
+
+
+def test_observed_reads_retain_hash_multiplicity_and_distinct_events():
+    from verified_native_structured_observer_20261210 import verify_reads
+
+    inputs = {"old-version.json": "a", "new-version.json": "a", "row.tsv": "b"}
+    events = [{"item_id": str(i), "exit_code": 0, "output_bytes": 10, "output_sha256": value}
+              for i, value in enumerate(inputs.values())]
+    startup = {"order": {"input_read_records": events}}
+    verify_reads(startup, inputs)
+    for field, replacement in (("item_id", "0"), ("output_sha256", "b"), ("exit_code", 1)):
+        changed = events.copy()
+        changed[1] = dict(events[1], **{field: replacement})
+        with pytest.raises(ValueError):
+            verify_reads({"order": {"input_read_records": changed}}, inputs)
+
+
+@pytest.mark.parametrize("change", ["observer", "turn", "pin", "ordinal", "scope"])
+def test_structured_observer_is_bound_through_both_predecessors(change):
+    from copy import deepcopy
+
+    from verified_native_structured_observer_20261210 import verify_observers
+
+    cfg = {"prep": "input.json", "start": "started.json", "reviewer": "native-observer"}
+    refs = {"input.json": {"sha256": "a" * 64}, "started.json": {"sha256": "b" * 64}}
+    prep = {"accepted": True, "reviewer": cfg["reviewer"]}
+    start = dict(prep, case=9, status="ACTUAL_STARTUP_ACCEPTANCE_AND_INPUT_READ_VERIFIED_TERMINAL_PENDING",
+                 static_review={"path": "/evidence/input.json", "sha256": "a" * 64},
+                 session={"id": "s"}, context={"turn_id": "t"})
+    final = dict(prep, actual_identity={"uuid": "s", "turn_id": "t"},
+                 prior_reviews={"input_caller": "input.json " + "a" * 64, "startup": "started.json " + "b" * 64})
+    verify_observers(cfg, refs, prep, start, final, 9)
+    start, final = deepcopy(start), deepcopy(final)
+    if change == "observer":
+        start["reviewer"] = "another"
+    elif change == "turn":
+        final["actual_identity"]["turn_id"] = "elsewhere"
+    elif change == "pin":
+        final["prior_reviews"]["startup"] = "started.json " + "a" * 64
+    elif change == "ordinal":
+        start["case"] = 10
+    else:
+        final["accepted"] = False
+    with pytest.raises(ValueError):
+        verify_observers(cfg, refs, prep, start, final, 9)
+
+
+def test_member_typo_is_scoped_to_its_exact_enrolled_value():
+    from verified_native_structured_observer_20261210 import verify_member_cell
+
+    expected = review.core.MEMBER_SHA
+    typo = expected[4:]
+    receipt = {"edge_member_sha256": typo}
+    discrepancy = {"field": "/release/edge_member_sha256", "authored": typo, "verified": expected}
+    verify_member_cell(receipt, discrepancy)
+    verify_member_cell({"edge_member_sha256": expected}, None)
+    with pytest.raises(ValueError):
+        verify_member_cell(receipt, None)
+    with pytest.raises(ValueError):
+        verify_member_cell({"edge_member_sha256": typo[:-1]}, discrepancy)
+    with pytest.raises(ValueError):
+        verify_member_cell(receipt, dict(discrepancy, verified=typo))
