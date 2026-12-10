@@ -17,6 +17,7 @@ from prepare_bacdive_citation_20261208 import digest, encoded, save_once
 from read_microbedecoder_pmc_claims_20261210 import LOCATORS
 from verify_retained_citation_titles_20261210 import checked
 
+from edgemech.census import _metadata
 from edgemech.evidence_campaign import load_cohort
 
 
@@ -103,27 +104,22 @@ def main():
     manifest, cohort, _ = load_cohort(cohort_dir)
     if manifest["occurrences_sha256"] != ORIGINALS:
         parser.error("Unexpected September cohort")
-    rows = join(
-        json.loads(checked(args.locators, LOCATORS)),
-        cohort,
-        json.loads(readings),
-        args.evidence_root,
-        selected=args.ordinal,
-    )
+    index = json.loads(checked(args.locators, LOCATORS))
+    additions = json.loads(readings)
     provenance = {"occurrences": ORIGINALS, "locators": LOCATORS, "readings": digest(readings)}
-    if args.ordinal is not None:
-        if len(rows) != 1:
-            parser.error("Ordinal outside the frozen cohort")
-        report = {"source_sha256": provenance, "rows": rows}
-    else:
-        pilot = json.loads(args.verified_pilot.read_bytes())
+    ordinal = args.ordinal
+    if args.verified_pilot is not None:
+        _, pilot = _metadata(args.verified_pilot)
         ordinal = pilot["rows"][0]["ordinal"]
-        selected = [row for row in rows if row["ordinal"] == ordinal]
-        if len(selected) != 1:
-            parser.error("Pilot outside the frozen cohort")
-        private_readback(
-            args.verified_pilot, encoded({"source_sha256": provenance, "rows": selected})
-        )
+    if type(ordinal) is not int or not any(ordinal in item["ordinals"] for item in additions):
+        parser.error("The pilot must have an enrolled article reading")
+    selected = join(index, cohort, additions, args.evidence_root, selected=ordinal)
+    if len(selected) != 1:
+        parser.error("Pilot outside the frozen cohort")
+    report = {"source_sha256": provenance, "rows": selected}
+    if args.verified_pilot is not None:
+        private_readback(args.verified_pilot, encoded(report))
+        rows = join(index, cohort, additions, args.evidence_root)
         pending = [row["ordinal"] for row in rows if not row["has_verified_text"]]
         report = {
             "source_sha256": provenance,

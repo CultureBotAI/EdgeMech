@@ -2,6 +2,8 @@
 
 import hashlib
 import importlib
+import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -75,3 +77,54 @@ def test_correction_alone_never_establishes_access_to_original(reader, tmp_path)
         reader.join(index, [row(10), row(50)], [], tmp_path)
     with pytest.raises(ValueError, match="Repeated DOI"):
         reader.join({"rows": [original, original]}, [row(10)], [], tmp_path)
+
+
+def test_foreign_pilot_refused_before_opening_another_note(reader, tmp_path, monkeypatch):
+    cohort = [row(10), row(20)]
+    index = {"rows": [paper("a", "literal", 10), paper("b", "literal", 20)]}
+    monkeypatch.setattr(
+        reader, "load_cohort", lambda path: ({"occurrences_sha256": reader.ORIGINALS}, cohort, None)
+    )
+    (tmp_path / "manifest.json").write_bytes(b"manifest")
+    monkeypatch.setattr(reader, "COHORT", reader.digest(b"manifest"))
+    locator = tmp_path / "locators.json"
+    locator.write_bytes(reader.encoded(index))
+    monkeypatch.setattr(reader, "LOCATORS", reader.digest(locator.read_bytes()))
+    note = tmp_path / "first.md"
+    note.write_text("Original 10")
+    first = {
+        "doi": "a",
+        "extent": "article_passages",
+        "note": note.name,
+        "sha256": reader.digest(note.read_bytes()),
+        "url": "https://doi.org/a",
+        "ordinals": [10],
+    }
+    readings = tmp_path / "readings.json"
+    readings.write_text(
+        json.dumps([first, {**first, "doi": "b", "ordinals": [20], "note": "missing.md"}])
+    )
+    pilot = tmp_path / "pilot.json"
+    common = [
+        "reader",
+        "--locators",
+        str(locator),
+        "--evidence-root",
+        str(tmp_path),
+        "--occurrences",
+        str(tmp_path / "occurrences.json"),
+        "--readings",
+        str(readings),
+    ]
+    monkeypatch.setattr(sys, "argv", [*common, "--ordinal", "10", "--out", str(pilot)])
+    reader.main()
+    wrong = json.loads(pilot.read_bytes())
+    wrong["source_sha256"]["readings"] = "0" * 64
+    pilot.write_bytes(reader.encoded(wrong))
+    ledger = tmp_path / "ledger.json"
+    monkeypatch.setattr(
+        sys, "argv", [*common, "--verified-pilot", str(pilot), "--out", str(ledger)]
+    )
+    with pytest.raises(ValueError, match="Output bytes differ"):
+        reader.main()
+    assert not ledger.exists()

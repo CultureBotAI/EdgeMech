@@ -30,14 +30,17 @@ ensure(([$added[]|[.ordinal,.doi]] - [$prior[]|[.ordinal,.doi]] | length)==0;
  map({ordinal:.[0].ordinal,depth:(map(.depth)|max)})) as $best |
 ensure(($best|length)==463; "Cohort citation join lost an ordinal") |
 ([$best[]|select(.depth == 0)|.ordinal]|sort) as $pending |
+([$best[]|select(.depth > 0)|.ordinal]|sort) as $covered |
 ensure($pending == ($ledger[0].originals_without_text|sort); "Uncovered identities differ") |
-ensure(([$best[]|select(.depth > 0)|.ordinal]|sort) ==
-       ([$ledger[0].rows[]|select(.has_verified_text)|.ordinal]|sort); "Covered identities differ") |
+ensure($covered == ([$ledger[0].rows[]|select(.has_verified_text)|.ordinal]|sort);
+       "Covered identities differ") |
+ensure($ledger[0].originals_with_text == ($covered|length); "Saved coverage count differs") |
+ensure($ledger[0].new_formal_credit == 0; "Unexpected formal assessment credit") |
 {
   release_originals: ($identity|length),
   prior_with_text: ([$prior[]|select(.depth>0)|.ordinal]|unique|length),
   added_distinct_ordinals: ([$added[].ordinal]|unique|length),
-  total_with_text: ([$best[]|select(.depth>0)]|length),
+  total_with_text: ($covered|length),
   strongest_evidence: ($best|group_by(.depth)|map({
     extent: (["no_text","indexed_abstract_excerpt","abstract","article_passages_read","previously_verified_body"][.[0].depth]),
     originals: length})),
