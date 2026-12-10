@@ -87,4 +87,5 @@ def verify_native_local(campaign_root, ordinal, locator=None):
         campaign_root, ordinal, paths, independent_final=paths[-1], independent_sha256=FINAL_PINS[ordinal],
         closure=CLOSURE, closure_sha256=CLOSURE_PIN, bundle_sha256=core.sha(bundle.encode()),
         read_scope=read_scope, axes_pointer=AXES_POINTERS[ordinal],
+        decision_field="decision" if ordinal == 16836062 else None,
     )

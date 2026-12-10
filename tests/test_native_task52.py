@@ -21,7 +21,8 @@ def case(request, tmp_path, monkeypatch):
                                member_sha256=profile.core.MEMBER_SHA, row_number=n, row_sha256=digest)
     categories = {k: sorted(set(v) - {"UNASSESSED"})[0] for k, v in profile.core.CATEGORIES.items()}
     key = "categories" if n == 16836062 else "axes"
-    assessment = json.dumps({"ordinal": n, "occurrence_id": identifier, key: categories}).encode()
+    authored = {axis: {"decision": value} for axis, value in categories.items()} if n == 16836062 else categories
+    assessment = json.dumps({"ordinal": n, "occurrence_id": identifier, key: authored}).encode()
     contents = (assessment, b"native final\n", row, b"independent final\n")
     for path, content in zip(paths, contents, strict=True):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
@@ -77,6 +78,28 @@ def test_substituted_original_member_or_shared_closure_is_rejected(case, role):
 def test_public_witness_identity():
     assert profile.READBACK == profile.F / "TASK52-PUBLIC-ONLY-METADATA-READBACK-01.md"
     assert profile.READBACK_SHA == "3287714502d19028b5dd28b4ae37355f03b8a7300d4e21e40e8ed831e217b820"
+
+
+@pytest.mark.parametrize("case", [16836062], indirect=True)
+@pytest.mark.parametrize("defect", ["missing", "contradictory"])
+def test_enrolled_axis_decision_is_required_and_unambiguous(case, defect, monkeypatch):
+    root, n, categories, paths = case
+    writer = root / paths[0]
+    assessment = json.loads(writer.read_bytes())
+    axis = next(iter(categories))
+    item = assessment["categories"][axis]
+    if defect == "missing":
+        item["category"] = item.pop("decision")
+    else:
+        item["category"] = next(value for value in profile.core.CATEGORIES[axis] if value != item["decision"])
+    writer.write_bytes(json.dumps(assessment).encode())
+    authority = root / profile.PROJECTION
+    projection = json.loads(authority.read_bytes())
+    next(row for row in projection["cases"] if row["release_ordinal"] == n)["assessment_sha256"] = profile.core.sha(writer.read_bytes())
+    authority.write_bytes(json.dumps(projection).encode())
+    monkeypatch.setattr(profile, "PROJECTION_SHA", profile.core.sha(authority.read_bytes()))
+    with pytest.raises(ValueError, match="Missing or conflicting enrolled axis decision"):
+        profile.verify_native_local(root, n)
 
 
 def test_refuses_caller_selected_authority(case):
