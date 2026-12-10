@@ -59,6 +59,81 @@ def test_scoped_final_table_cannot_rebind_the_assessment_or_repeat_its_hash():
             task19.signed_outputs("\n".join(bad), refs, names[-1])
 
 
+def test_lmg_v02_requires_the_versioned_directories_for_both_controls_and_sources():
+    inputs, controls = {"CASE.json": "1" * 64}, {"INPUTS.sha256": "2" * 64}
+    rows = (
+        f"{'1' * 64}  ../reviewer-input-02/CASE.json\n{'2' * 64}  ../control-02/INPUTS.sha256\n"
+    ).encode()
+    task19.verify_evidence_pins(rows, inputs, controls, "-02")
+    for earlier in (b"control-02", b"reviewer-input-02"):
+        with pytest.raises(ValueError):
+            task19.verify_evidence_pins(
+                rows.replace(earlier, earlier[:-3]), inputs, controls, "-02"
+            )
+
+
+@pytest.mark.parametrize("change", ["category", "file_size", "missing_owner", "manifest", "failed"])
+def test_lmg_v02_requires_saved_categories_terminal_and_readback_pins(change):
+    data = {
+        name: name.encode()
+        for name in (
+            "ASSESSMENT.json",
+            "REPORT.md",
+            "READBACK.json",
+            "OWNER-ACCEPTANCE.md",
+            "EVIDENCE-PINS.sha256",
+        )
+    }
+    pins = {
+        name: {"bytes": len(value), "sha256": task19.core.sha(value)}
+        for name, value in data.items()
+    }
+    inputs, reg = {"RELEASE-ROW.tsv": "row"}, {"manifest_sha256": "manifest"}
+    categories = {
+        name: "sample"
+        for name in (
+            "claim",
+            "literature",
+            "relation",
+            "subject_node",
+            "object_node",
+            "source_fidelity",
+        )
+    }
+    common = {
+        "verification_failures": [],
+        "original_release_row_sha256": "row",
+        "new_literal_quotations": 0,
+    }
+    end = dict(
+        common,
+        pins={n: pins[n] for n in ("ASSESSMENT.json", "REPORT.md", "READBACK.json")},
+        manifest_sha256="manifest",
+        status="completed_nonblind_assessment",
+        verified_inputs=1,
+        verified_category_paths=6,
+    )
+    readback = dict(
+        common,
+        output_pins={n: v for n, v in pins.items() if n != "READBACK.json"},
+        registered_manifest_sha256="manifest",
+        verified_category_paths={f"axes.{k}.category": v for k, v in categories.items()},
+    )
+    task19.verify_lmg_terminal(end, readback, data, categories, inputs, reg)
+    if change == "category":
+        readback["verified_category_paths"]["axes.literature.category"] = "other"
+    elif change == "file_size":
+        end["pins"]["READBACK.json"]["bytes"] = 0
+    elif change == "manifest":
+        readback["registered_manifest_sha256"] = "old"
+    elif change == "missing_owner":
+        del readback["output_pins"]["OWNER-ACCEPTANCE.md"]
+    else:
+        end["verification_failures"] = ["failed"]
+    with pytest.raises(ValueError):
+        task19.verify_lmg_terminal(end, readback, data, categories, inputs, reg)
+
+
 def test_genuine_task18_canary_cannot_authorize_a_task19_manifest():
     directory = (
         Path(__file__).resolve().parents[1] / "docs/reviews/nonblind-census-manifests-20261209"

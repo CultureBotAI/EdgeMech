@@ -23,6 +23,7 @@ BUNDLES = {
     4381752: "4656e229951d631815a6863da92ca4e6ee0d7d9b72c3144ba77a1ed36abd540b",
     5826716: "de15e4e9b6dd428fb5c826cc023c55eb21cdd125eb0c8520f11dc514f1c35bf5",
     5991605: "e9837c81ee40a9d4b163d64e221539ba843515f5962d1e3176bbecc52ee6fd3b",
+    6746419: "af20ffb22cf9689637498b3b088310235a26f8e4817099b288a992fe31146962",
 }
 HOLD = "INDEPENDENT-TASK19-INLINE-PRODUCER-FINDING-01.md"
 
@@ -47,7 +48,7 @@ def bundle(root, number):
     return ref, named
 
 
-def signed_outputs(final, named, pins_name):
+def signed_outputs(final, named, pins_name, extra=()):
     filenames = [
         "ASSESSMENT.json",
         "completion.json",
@@ -55,6 +56,7 @@ def signed_outputs(final, named, pins_name):
         "READBACK.json",
         "NATIVE-FINAL.md",
         pins_name,
+        *extra,
     ]
     for name in filenames:
         digests = re.findall(rf"^\|\s*{re.escape(name)}\s*\|\s*([a-f0-9]{{64}})\s*\|$", final, re.M)
@@ -91,15 +93,58 @@ def check_zero(doc, required=False):
     check_credit(dict(doc, formal_scientific_credit=0) if scientific else doc, required=required)
 
 
-def verify_evidence_pins(data, inputs, controls):
-    expected = {f"../reviewer-input/{name}": sha for name, sha in inputs.items()}
-    expected.update({f"../control/{name}": sha for name, sha in controls.items()})
+def verify_evidence_pins(data, inputs, controls, suffix=""):
+    expected = {f"../reviewer-input{suffix}/{name}": sha for name, sha in inputs.items()}
+    expected.update({f"../control{suffix}/{name}": sha for name, sha in controls.items()})
     rows = [line.split(maxsplit=1) for line in data.decode().splitlines()]
     core.require(
         all(len(row) == 2 for row in rows)
         and len(rows) == len(expected)
         and {path: digest for digest, path in rows} == expected,
         "Evidence pins differ from the complete registered inputs and controls",
+    )
+
+
+def verify_lmg_terminal(end, readback, data, categories, inputs, registration):
+    pin_sets = [
+        (end["pins"], ("ASSESSMENT.json", "REPORT.md", "READBACK.json")),
+        (
+            readback["output_pins"],
+            ("ASSESSMENT.json", "REPORT.md", "OWNER-ACCEPTANCE.md", "EVIDENCE-PINS.sha256"),
+        ),
+    ]
+    for pins, names in pin_sets:
+        core.require(
+            set(pins) == set(names)
+            and all(
+                pins[name]["sha256"] == core.sha(data[name])
+                and type(pins[name]["bytes"]) is int
+                and pins[name]["bytes"] == len(data[name])
+                for name in names
+            ),
+            "LMG terminal member differs",
+        )
+    core.require(
+        end["status"] == "completed_nonblind_assessment"
+        and end["verification_failures"] == readback["verification_failures"] == []
+        and type(end["verified_inputs"]) is int
+        and end["verified_inputs"] == len(inputs)
+        and type(end["verified_category_paths"]) is int
+        and end["verified_category_paths"] == len(categories) == 6
+        and readback["verified_category_paths"]
+        == {f"axes.{k}.category": v for k, v in categories.items()}
+        and all(
+            doc["original_release_row_sha256"] == inputs["RELEASE-ROW.tsv"]
+            for doc in (end, readback)
+        )
+        and end["manifest_sha256"]
+        == readback["registered_manifest_sha256"]
+        == registration["manifest_sha256"]
+        and all(
+            type(doc["new_literal_quotations"]) is int and doc["new_literal_quotations"] == 0
+            for doc in (end, readback)
+        ),
+        "LMG terminal and category readback differ",
     )
 
 
@@ -114,9 +159,13 @@ def verify(root, entry, row, read, detail):
         "Wrong scoped native authority",
     )
     data = {name: read(root, item) for name, item in named.items()}
-    final_name = f"INDEPENDENT-ACCESSION{n}-FINAL-19-01.md"
+    lmg = n == 6746419
+    version = "02" if lmg else "01"
+    case_name = "LMG" if lmg else "ACCESSION"
+    final_name = f"INDEPENDENT-{case_name}{n}-FINAL-19-{version}.md"
+    registration_name = f"REGISTRATION-{n}-{version}.json"
     final = data[final_name].decode()
-    reg = json.loads(data[f"REGISTRATION-{n}-01.json"])
+    reg = json.loads(data[registration_name])
     readback = json.loads(data["READBACK.json"])
     end = json.loads(data["completion.json"])
     core.require(
@@ -152,26 +201,33 @@ def verify(root, entry, row, read, detail):
         "Registered original, allowed source boundary or manifest differs",
     )
     (pins_name,) = [name for name in named if name in ("EVIDENCE.sha256", "EVIDENCE-PINS.sha256")]
-    registration_name = f"REGISTRATION-{n}-01.json"
     controls = {
         "INPUTS.sha256": reg["manifest_sha256"],
         registration_name: named[registration_name]["sha256"],
-        f"TASK-{n}-01.md": reg["task_sha256"],
+        f"TASK-{n}-{version}.md": reg["task_sha256"],
     }
     core.require(
         sorted(reg["readable_controls"]) == sorted(controls), "Registered control list differs"
     )
-    verify_evidence_pins(data[pins_name], inputs, controls)
-    check_completion(end, named, pins_name)
-    signed_outputs(final, named, pins_name)
     categories = core.categories(row["axes"])
+    verify_evidence_pins(data[pins_name], inputs, controls, "-02" if lmg else "")
+    signed_outputs(final, named, pins_name, ("OWNER-ACCEPTANCE.md",) if lmg else ())
+    if lmg:
+        verify_lmg_terminal(end, readback, data, categories, inputs, reg)
+    else:
+        check_completion(end, named, pins_name)
+    fields = (
+        ("judgment", "source_role", "locators", "uncertainty")
+        if lmg
+        else ("explanation", "source_role", "locator", "uncertainty")
+    )
     for axis, category in categories.items():
+        independent_axis = (
+            rf"^\| {axis} \| {category} \|$" if lmg else rf"\b{axis}(?:\.category=| ){category}\b"
+        )
         core.require(
-            re.search(rf"\b{axis}(?:\.category=| ){category}\b", final)
-            and all(
-                row["axes"][axis].get(k)
-                for k in ("explanation", "source_role", "locator", "uncertainty")
-            ),
+            re.search(independent_axis, final, re.M)
+            and all(row["axes"][axis].get(k) for k in fields),
             f"Missing authored or independently read axis {axis}",
         )
     detail["independent_disposition"] = {
