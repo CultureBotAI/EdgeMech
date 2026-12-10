@@ -1,12 +1,13 @@
 """Preserve eligibility, deduplication and uncertain review metadata in the census."""
 
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
-from reconcile_task66_68_public_census_20261210 import join  # noqa: E402
+import reconcile_task66_68_public_census_20261210 as census  # noqa: E402
 
 
 def physical(**changes):
@@ -18,7 +19,7 @@ def physical(**changes):
 def test_count_authorship_without_promoting_unknowns():
     case = dict(release_ordinal=7, outer_status="EXIT_0", artifact_status="UNKNOWN",
                 source_status="UNKNOWN", strain_scope="UNRESOLVED")
-    added, = join([physical()], {7: case}, [])
+    added, = census.join([physical()], {7: case}, [])
     assert {key: added[key] for key in case} == case
     assert added["occurrence_id"] == "occ7"
 
@@ -31,4 +32,39 @@ def test_count_authorship_without_promoting_unknowns():
 ])
 def test_reject_overlap_and_ineligible(changes, baseline):
     with pytest.raises(ValueError, match="Ineligible or overlapping"):
-        join([physical(**changes)], {}, baseline)
+        census.join([physical(**changes)], {}, baseline)
+
+
+def test_canary_uses_one_row_from_its_own_source_pair(tmp_path, monkeypatch):
+    original = census.PILOTS[0]
+    row = dict(release_ordinal=original, assessment_sha256="a", native_final_sha256="n",
+               independent_report_sha256="i", native_completion_utc="t", outer_status="EXIT_0")
+    witness = dict(release_ordinal=original, historical_assessment_pin="a", historical_native_final_pin="n",
+                   historical_independent_report_pin="i", native_completion_utc_as_publicly_recorded="t",
+                   outer_status_as_attributed_to_root="EXIT_0")
+    projection = json.dumps({"cases": [row, {}]}).encode()
+    path = tmp_path / "pilot-PUBLIC-PROJECTION-01.json"
+    path.write_bytes(projection)
+    pin = census.core.sha(projection)
+    binding = dict(path=path.name, sha256=pin, measured_bytes=len(projection))
+    receipt = json.dumps(dict(checked_records={"public_projection": binding},
+                              status="PASS_PUBLIC_METADATA_CORRESPONDENCE_ONLY", rows=[witness, {}])).encode()
+    (tmp_path / "pilot-PUBLIC-READBACK-01.json").write_bytes(receipt)
+    monkeypatch.setattr(census, "COHORTS", (("pilot", census.PILOTS, pin, census.core.sha(receipt)),
+                                            census.COHORTS[1]))
+    assert list(census.public_rows(tmp_path, full=False)) == [original]
+
+
+def test_private_pilot_rejects_symlinks_and_permissive_or_changed_files(tmp_path):
+    regular = tmp_path / "pilot"
+    regular.write_bytes(b"changed")
+    regular.chmod(0o644)
+    with pytest.raises(ValueError, match="private regular"):
+        census.read_pilot(regular)
+    regular.chmod(0o600)
+    link = tmp_path / "linked"
+    link.symlink_to(regular)
+    with pytest.raises(OSError):
+        census.read_pilot(link)
+    with pytest.raises(ValueError, match="Saved pilot differs"):
+        census.read_pilot(regular)

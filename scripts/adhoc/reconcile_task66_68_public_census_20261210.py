@@ -7,6 +7,8 @@ inside M5's documents are historical metadata and are never opened.
 
 import argparse
 import json
+import os
+import stat
 from pathlib import Path
 
 import nonblind_six_axis_coverage_20261209 as core
@@ -30,20 +32,23 @@ COHORTS = (
 )
 
 
-def public_rows(source_dir):
+def public_rows(source_dir, full):
     rows = {}
-    for name, expected, projection_sha, receipt_sha in COHORTS:
+    cohorts = COHORTS if full else COHORTS[:1]
+    for name, expected, projection_sha, receipt_sha in cohorts:
         path = source_dir / f"{name}-PUBLIC-PROJECTION-01.json"
         raw = core.pinned(path, projection_sha)
         projection = json.loads(raw)
         receipt = json.loads(core.pinned(source_dir / f"{name}-PUBLIC-READBACK-01.json", receipt_sha))
-        cases = projection["cases"]
-        core.require(tuple(row["release_ordinal"] for row in cases) == expected, "Wrong cohort")
+        cases = projection["cases"] if full else projection["cases"][:1]
+        selected = expected if full else expected[:1]
+        core.require(tuple(row["release_ordinal"] for row in cases) == selected, "Wrong cohort")
         if expected == PILOTS:
             binding = receipt["checked_records"]["public_projection"]
             core.require(receipt["status"] == "PASS_PUBLIC_METADATA_CORRESPONDENCE_ONLY"
                          and binding["measured_bytes"] == len(raw), "Pilot readback differs")
-            for row, witness in zip(cases, receipt["rows"], strict=True):
+            witnesses = receipt["rows"] if full else receipt["rows"][:1]
+            for row, witness in zip(cases, witnesses, strict=True):
                 for key, field in (("release_ordinal", "release_ordinal"),
                                    ("assessment_sha256", "historical_assessment_pin"),
                                    ("native_final_sha256", "historical_native_final_pin"),
@@ -94,8 +99,8 @@ def reconcile(root, release, source_dir, full):
                  and len(index["rows"]) == previous
                  and len({r["ordinal"] for r in index["rows"]}) == previous
                  and len({r["occurrence_id"] for r in index["rows"]}) == previous, "Wrong census index")
-    metadata = public_rows(source_dir)
-    selected = sorted(metadata) if full else [PILOTS[0]]
+    metadata = public_rows(source_dir, full)
+    selected = sorted(metadata)
     physical = identities(root, release, root / PREDECESSOR[0], PREDECESSOR[1], selected)
     core.require([row["ordinal"] for row in physical["rows"]] == selected, "Incomplete release join")
     added = join(physical["rows"], metadata, index["rows"])
@@ -112,6 +117,18 @@ def reconcile(root, release, source_dir, full):
     }
 
 
+def read_pilot(path):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        core.require(stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o600
+                     and info.st_uid == os.getuid(), "Expected a private regular pilot")
+        data = stream.read()
+        core.require(core.sha(data) == "b61c6b51d262e0d8c3c7e2c137204e7d8855bf62891414d8c52ecc21f0413697",
+                     "Saved pilot differs")
+        core.require(os.path.samestat(info, path.lstat()), "Pilot was replaced during readback")
+    return json.loads(data)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("root", "release", "source-dir", "out"):
@@ -119,8 +136,7 @@ if __name__ == "__main__":
     parser.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
     if args.verified_pilot:
-        pilot = json.loads(core.pinned(args.verified_pilot,
-                            "b61c6b51d262e0d8c3c7e2c137204e7d8855bf62891414d8c52ecc21f0413697"))
+        pilot = read_pilot(args.verified_pilot)
         result = reconcile(args.root, args.release, args.source_dir, full=True)
         core.require(result["added_rows"][0] == pilot["added_rows"][0], "Pilot row changed")
     else:
