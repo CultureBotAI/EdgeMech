@@ -120,3 +120,22 @@ def test_matched_enum_is_required_for_every_native_category():
     rows[0]["matched"] = False
     with pytest.raises(ValueError):
         table.verified_categories(rows, categories, match_key="matched")
+
+
+def test_annotated_fields_keep_order_and_blanks_and_reject_repeats():
+    fields = [["subject", "s", "subject ID"], ["relation", "", "source blank"]]
+    original = table.annotated_fields(fields)
+    assert table.tsv(original) == b"subject\trelation\n"
+    assert table.tsv(original.values()) == b"s\t\n"
+    with pytest.raises(ValueError):
+        table.annotated_fields(fields + [fields[0]])
+
+
+@pytest.mark.parametrize("false_value", ["MEASURED-COMPLETION.json790B", "COMPLETION.json791B"])
+def test_compact_completion_binds_exact_name_size_and_digest(false_value):
+    digest = "8" * 64
+    t = "04:21:41.242Z"
+    caller = f"Native terminal{t}. COMPLETION.json790B SHA256{digest}."
+    assert table.named_completion_receipt(caller, "COMPLETION.json", digest, t, size=790)
+    changed = caller.replace("COMPLETION.json790B", false_value)
+    assert not table.named_completion_receipt(changed, "COMPLETION.json", digest, t, size=790)

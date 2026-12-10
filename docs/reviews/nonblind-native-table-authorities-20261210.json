@@ -1,5 +1,117 @@
 {
   "cases": {
+    "6034659": {
+      "directory": "m5-native-doi-panel-wave-20261210",
+      "required_predecessor": "201f35a87dc5f4fdfa2a91aa62a033851464f003ccdd000b4218f9b4979d719f",
+      "bundle": "f87fbfd2dee9b106c095d41a8c8dc02bde8273bfa75d91e390e88318e10200f6",
+      "independent_final": "INDEPENDENT-HY002-6034659-FINAL-24-01.md",
+      "prospective": "INDEPENDENT-HY002-6034659-INPUT-CALLER-24-01.md",
+      "caller_record": "INDEPENDENT-HY002-6034659-OUTER-EXIT-24-01.md",
+      "supplements": [
+        "INDEPENDENT-HY002-6034659-STARTUP-24-01.md"
+      ],
+      "shared_completion_member": "COMPLETION.json",
+      "caller_binds_member_size": true,
+      "caller": 53295,
+      "exit_tool": "67d656",
+      "completed": "04:21:41.242Z",
+      "observed_exit": "caller53295 returned exit0 in tool67d656",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/release/fields",
+        "field_format": "annotated_columns",
+        "mode_field": "review_mode",
+        "mode_value": "nonblind",
+        "release_member": "POSITIVE-RELEASE-ROW.tsv",
+        "provenance_file": "SOURCE-PINS.json",
+        "scope_statement": "PASS at actual own-case input/runtime, saved six-axis artifact, source-role and genuine native-terminal scope.",
+        "enum_values": "READBACK.json#/validated_values_from_saved_assessment",
+        "saved_tables": {
+          "READBACK.json#/files_relative_to_this_directory": [
+            "READBACK.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "literal": {
+          "REGISTRATION-6034659-01.json#/comparator_only_ordinal": 6034660,
+          "ACCEPTANCE.json#/scope": "One September positive original",
+          "ACCEPTANCE.json#/all_enumerated_inputs_regular": true,
+          "ASSESSMENT.json#/release/row_file": "reviewer-input/POSITIVE-RELEASE-ROW.tsv",
+          "COMPLETION.json#/assessment_nonempty": true,
+          "COMPLETION.json#/report_nonempty": true,
+          "READBACK.json#/result": "passed",
+          "READBACK.json#/input_verification/all_15_enumerated_file_hashes_match": true,
+          "READBACK.json#/input_verification/source_pins_match_manifest": true,
+          "READBACK.json#/release_verification/header_and_row_round_trip_exact_including_tabs_and_final_lf": true,
+          "READBACK.json#/release_verification/both_full_node_field_objects_equal_release_lookup": true,
+          "READBACK.json#/each_value_in_its_respective_enum": true,
+          "READBACK.json#/each_axis_has_reasoning_locators_and_uncertainty": true
+        },
+        "measured_interval": {
+          "clocks": [
+            "ACCEPTANCE.json#/accepted_at_utc",
+            "COMPLETION.json#/accepted_at_utc",
+            "COMPLETION.json#/assessment_completed_at_utc",
+            "READBACK.json#/readback_at_utc"
+          ],
+          "seconds": [
+            "COMPLETION.json#/elapsed_wall_seconds_from_acceptance",
+            "READBACK.json#/measured_acceptance_to_assessment_completion_seconds"
+          ]
+        },
+        "bind": {
+          "inputs": [
+            "SOURCE-PINS.json#/verified_inputs_relative_to_reviewer_input"
+          ],
+          "control_hashes": [
+            "SOURCE-PINS.json#/measured_controls_relative_to_case"
+          ],
+          "manifest_sha": [
+            "ACCEPTANCE.json#/manifest_sha256",
+            "READBACK.json#/input_verification/manifest_sha256"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/manifest_entries_verified",
+            "COMPLETION.json#/verified_manifest_entries"
+          ],
+          "enum_sha": [
+            "READBACK.json#/axis_enum_source_sha256"
+          ],
+          "row_hash": [
+            "ACCEPTANCE.json#/original_row_sha256",
+            "READBACK.json#/input_verification/positive_original_sha256",
+            "ASSESSMENT.json#/release/row_sha256"
+          ],
+          "row_bytes": [
+            "ACCEPTANCE.json#/original_row_bytes"
+          ],
+          "fields": [
+            "ACCEPTANCE.json#/original_row_fields",
+            "COMPLETION.json#/verified_release_fields",
+            "READBACK.json#/release_verification/ordered_fields"
+          ],
+          "empty_fields": [
+            "COMPLETION.json#/preserved_empty_fields",
+            "READBACK.json#/release_verification/empty_fields"
+          ],
+          "populated_fields": [
+            "READBACK.json#/release_verification/nonempty_fields"
+          ],
+          "axis_count": [
+            "COMPLETION.json#/validated_axis_categories"
+          ],
+          "case_count": [
+            "REGISTRATION-6034659-01.json#/assessment_targets",
+            "COMPLETION.json#/assessed_originals"
+          ]
+        },
+        "additional_scope": {
+          "relation_standards": "ASSESSMENT.json#/axes/relation",
+          "literature_access": "ASSESSMENT.json#/evidence/citations_and_access",
+          "source_field": "ASSESSMENT.json#/evidence/named_wells",
+          "source_chain": "ASSESSMENT.json#/evidence/producer"
+        }
+      }
+    },
     "4407354": {
       "directory": "m5-native-doi-panel-wave-20261210",
       "required_predecessor": "6fbc597cff57540a6ee6db6813816d3fc7131563813a4c79546113332571b585",

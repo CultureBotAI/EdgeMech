@@ -6,6 +6,7 @@ final with an independently observed caller. Output is the case-specific review 
 
 import json
 import re
+from datetime import datetime
 
 import nonblind_six_axis_coverage_20261209 as core
 import task19_deposit_assessments_20261210 as prior
@@ -18,6 +19,19 @@ def checked_value(observed, expected, label):
 
 def tsv(values):
     return ("\t".join(values) + "\n").encode()
+
+
+def annotated_fields(entries):
+    """Recover ordered column names and values from native [name, value, interpretation] rows."""
+    fields = {}
+    for name, value, interpretation in entries:
+        core.require(
+            isinstance(name, str) and name and name not in fields and isinstance(value, str)
+            and isinstance(interpretation, str) and interpretation,
+            "Missing or repeated annotated release field",
+        )
+        fields[name] = value
+    return fields
 
 
 def receipt_rows(outputs, final):
@@ -71,6 +85,8 @@ def verify(authority, data, refs, entry, row, details):
         control_dir + "/" + name: refs[name]["sha256"] for name in ("INPUTS.sha256", regname, task)
     }
     original = value(profile["ordered_fields"])
+    if profile.get("field_format") == "annotated_columns":
+        original = annotated_fields(original)
     row_bytes = tsv(original.values())
     row_hash = core.sha(row_bytes)
     zeroes = dict(scientific=0, production=0, calibration=0)
@@ -152,6 +168,16 @@ def verify(authority, data, refs, entry, row, details):
         )
     for location, required in profile["literal"].items():
         checked_value(value(location), required, location)
+    if "measured_interval" in profile:
+        interval = profile["measured_interval"]
+        start, repeated, stop, readback = [value(loc) for loc in interval["clocks"]]
+        checked_value(start, repeated, "measured acceptance")
+        first, last, reopened = [datetime.fromisoformat(v) for v in (start, stop, readback)]
+        core.require(first <= last <= reopened, "Different measured native clock order")
+        seconds = (last - first).total_seconds()
+        core.require(seconds.is_integer(), "Unrepresentable native measured seconds")
+        for location in interval["seconds"]:
+            checked_value(value(location), int(seconds), location)
     if "literature_role_counts" in profile:
         pins = value(profile["literature_role_counts"])
         doi_members = [*pins["bibliography"], *pins["reference_dois"], pins["record_version"]]
@@ -213,7 +239,7 @@ def verify(authority, data, refs, entry, row, details):
         )
         item = row["axes"][tag]
         core.require(
-            any(item.get(k) for k in ("locators", "evidence_locators", "evidence", "sources"))
+            any(item.get(k) for k in ("locators", "evidence_locators", "source_locators", "evidence", "sources"))
             and any(item.get(k) for k in ("limits", "uncertainty", "limitations"))
             and any(item.get(k) for k in ("reasoning", "finding", "primary_basis", "reasons", "reason")),
             f"Missing author scope or interpretation of {tag}",
@@ -254,7 +280,10 @@ def verify(authority, data, refs, entry, row, details):
             bound = (
                 member == endname
                 and member in outputs
-                and named_completion_receipt(caller, member, refs[member]["sha256"], authority["completed"])
+                and named_completion_receipt(
+                    caller, member, refs[member]["sha256"], authority["completed"],
+                    size=len(data[member]) if authority.get("caller_binds_member_size") else None,
+                )
             )
         core.require(
             final_name in caller and bound,
@@ -303,11 +332,13 @@ def same_native_terminal(final, caller, identity, completed):
     )
 
 
-def named_completion_receipt(caller, member, digest, terminal):
+def named_completion_receipt(caller, member, digest, terminal, *, size=None):
     """Check the caller's explicit reference to the exact native completion already in the final table."""
+    binding = (
+        rf"{re.escape(member)}[ \t]+SHA256[ \t]+{digest}"
+        if size is None else rf"{re.escape(member)}{size}B[ \t]+SHA256{digest}"
+    )
     return (
         terminal in caller
-        and re.search(
-            rf"(?<![\w./-]){re.escape(member)}[ \t]+SHA256[ \t]+{digest}(?![\w-])", caller
-        ) is not None
+        and re.search(rf"(?<![\w./-]){binding}(?![\w-])", caller) is not None
     )
