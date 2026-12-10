@@ -8,6 +8,36 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
 import measure_bacdive_residual_med_abstracts_20261210 as access  # noqa: E402
 import select_bacdive_residual_med_abstracts_20261210 as inventory  # noqa: E402
+import summarize_bacdive_residual_med_abstracts_20261210 as totals  # noqa: E402
+
+
+def test_summary_keeps_multiple_pair_outcomes_on_the_same_key():
+    rows = inventory.rows_for(
+        [("a", "1"), ("a", "2"), ("b", "3"), ("c", "4")],
+        {"a": {"bibliography": 1}, "b": {"unique_field_link": 1}, "c": {"reference": 1}},
+        {"b"},
+        {("a", "1"): [{"abstract_sha256": None}]},
+        {"c": {"m1_2114_pdf"}},
+        {},
+    )
+    compiler = {
+        "articles": {
+            "b": {
+                "pmid": "3",
+                "returned_doi": "b",
+                "med_mapping": "frozen_doi_med_pair",
+                "abstract_sha256": "abc",
+                "exact_identifiers_returned": True,
+            }
+        }
+    }
+    result = totals.summarize(
+        {"rows": rows}, compiler, {"rows": [{"doi": "a", "pmid": "2", "status": "EXACT_ABSTRACT"}]}
+    )
+    assert result["pairs"] == 4 and result["keys"] == 3
+    assert result["status_combinations_by_key"]["EXACT_ABSTRACT+EXACT_NO_ABSTRACT"] == 1
+    assert result["statuses_by_pair"]["HELD_OTHER_TEXT_CORE_UNMEASURED"] == 1
+    assert result["key_roles"]["bibliography_only"]["exact_CORE_abstract"] == 1
 
 
 def test_duplicate_doi_retains_each_pmid_and_previous_measurement():
