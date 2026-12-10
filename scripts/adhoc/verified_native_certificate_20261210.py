@@ -45,6 +45,12 @@ def check_controls(accepted, reg, task, registration, inputs, data, refs):
     checked_value(reg["assessment_targets"], 1, "registered original count")
     checked_value(reg["readable_controls"], list(controls), "registered control order")
     check_issuance(data[task], data["ISSUANCE.md"], controls)
+    if "expected_sha256_from_caller" in accepted:
+        checked_value(accepted["expected_sha256_from_caller"], controls, "original caller-issued controls")
+        checked_value(accepted["measured_sha256"], controls, "independently measured controls")
+        core.require(not {"controls", "bindings", "control_pins"}.intersection(accepted),
+                     "Ambiguous accepted control declarations")
+        return
     bound = accepted.get("controls", accepted.get("bindings", accepted.get("control_pins")))
     checked_value(set(bound), set(controls), "accepted controls")
     for name, digest in controls.items():
@@ -232,6 +238,12 @@ def verify(cfg, data, refs, entry, row, details):
             check_predecessor(reference, name, refs)
         else:
             checked_value(reference, refs[name]["sha256"], "prior observer hash")
+    if "prospective_decision" in cfg:
+        prep = json.loads(data[cfg["prep"]])
+        checked_value(prep["reviewer"], final["reviewer"], "independent prospective reviewer")
+        checked_value(prep["disposition"], cfg["prospective_decision"], "independent prospective decision")
+        checked_value(core.identify(prep["case"]), (original, identifier), "prospectively enrolled original")
+        checked_value(prep["case"]["original_release_row_sha256"], digest, "prospective original digest")
     session = core.at_pointer(final, cfg["session_pointer"])
     turn = core.at_pointer(final, cfg["turn_pointer"])
     core.require(re.fullmatch(UUID, session) and re.fullmatch(UUID, turn), "Missing observer session or turn")

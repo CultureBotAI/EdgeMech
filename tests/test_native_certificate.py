@@ -145,6 +145,15 @@ def test_accepted_controls_include_both_measured_and_expected_values(field):
            "research_files": 1, "assessment_targets": 1, "readable_controls": list(controls)}
     bound = {n: {"expected": v, "actual": v, "match": True} for n, v in controls.items()}
     check_controls({"controls": bound}, reg, task, registration, {"one"}, docs, refs)
+    split = {"expected_sha256_from_caller": controls.copy(), "measured_sha256": controls.copy()}
+    check_controls(split, reg, task, registration, {"one"}, docs, refs)
+    if field == "match":
+        split["controls"] = bound
+    else:
+        key = "expected_sha256_from_caller" if field == "expected" else "measured_sha256"
+        split[key]["control/" + registration] = "0" * 64
+    with pytest.raises(ValueError, match="controls|declarations"):
+        check_controls(split, reg, task, registration, {"one"}, docs, refs)
     bound["control/" + registration][field] = False if field == "match" else "0" * 64
     with pytest.raises(ValueError, match="accepted control"):
         check_controls({"controls": bound}, reg, task, registration, {"one"}, docs, refs)
