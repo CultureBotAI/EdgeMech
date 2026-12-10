@@ -7,6 +7,7 @@ Use each literal DOI as the lookup key. December 2026 BacDive exception audit.
 import argparse
 import json
 import time
+from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote
@@ -22,6 +23,15 @@ from verify_bacdive_med_completeness_20261210 import checked_file, digest, requi
 
 FIRST = "10.1094/pdis-08-20-1824-pdn"
 API = "https://api.semanticscholar.org/graph/v1/paper/"
+
+
+class LiveIndexResponseError(Exception):
+    """A bounded receipt for a response that cannot supply bibliographic metadata."""
+
+    def __init__(self, request, status, kind, observed):
+        super().__init__(kind)
+        self.details = {"request": request, "http_status": status, "error_type": kind,
+                        "observed_bytes": len(observed), "observed_sha256": digest(observed)}
 
 
 def raw_citations(path, targets):
@@ -58,9 +68,19 @@ def lookup(doi, directory, online):
         except HTTPError as exc:
             response = exc
         with response:
-            raw = response.read()
             status = response.status
-        hit = json.loads(raw) if status == 200 else {}
+            try:
+                raw = response.read()
+            except IncompleteRead as exc:
+                raise LiveIndexResponseError(address, status, "incomplete_response", exc.partial) from exc
+        try:
+            hit = json.loads(raw) if status == 200 else {}
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise LiveIndexResponseError(address, status, "invalid_json", raw) from exc
+        if not isinstance(hit, dict) or not isinstance(hit.get("externalIds") or {}, dict) or not isinstance(
+            hit.get("abstract") or "", str
+        ):
+            raise LiveIndexResponseError(address, status, "invalid_record_shape", raw)
         ids = hit.get("externalIds") or {}
         summary = hit.get("abstract") or ""
         receipt = dict(request=address, status=status, response_sha256=digest(raw),

@@ -56,7 +56,9 @@ def abstract_digest(value):
     if not isinstance(value, str):
         return None
     plain = visible(value)
-    if not any(c.isalpha() for c in plain) or title_key(plain) in {"abstract", "summary"}:
+    if not any(c.isalpha() for c in plain) or title_key(plain) in {
+        "abstract", "summary", "noabstractavailable", "noabstract", "notavailable", "none", "na"
+    }:
         return None
     return digest(value.encode())
 
