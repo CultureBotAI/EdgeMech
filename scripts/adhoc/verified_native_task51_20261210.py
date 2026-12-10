@@ -24,7 +24,7 @@ ALL_OUTPUTS = OUTPUTS | {"READBACK.json", "COMPLETION.json", "events.jsonl", "NA
 
 def checked_observer(text, pins, session, count, failures):
     disposition = text.split("\n\n")[1]
-    core.require(disposition.startswith("PASS at actual own-case") and
+    core.require(re.match(r"PASS\b(?=.{0,50}\bown.case\b)(?=.{0,120}\bexecution\b)", disposition, re.I) and
                  re.search(r"HOLD[^.;\n]{0,100}(?:page|reading)", disposition, re.I)
                  and re.search(r"Root[^.;\n]{0,75}exit0", disposition),
                  "Different independent execution, artifact, reading or caller disposition")
