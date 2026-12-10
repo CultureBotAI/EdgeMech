@@ -1,7 +1,7 @@
 """Compare direct BacDive citations across three frozen trait families, 2026-12-10.
 
 Inputs are the complete #699, #619 and #763 source reports, the typed DOI roster,
-and the 18:00 #762 holdings. Write a private canary or a verified aggregate.
+and a digest-pinned two-host holdings report. Write a private canary or a verified aggregate.
 """
 
 import argparse
@@ -138,11 +138,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in (*PINS, "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--holdings-sha256", default=PINS["holdings"],
+                        help="SHA-256 of the measured holdings report (defaults to December 10 at 18:00 UTC)")
     parser.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
     roster = set(gzip.decompress(checked_file(args.roster, ROSTER)).decode().splitlines())
     require(len(roster) == 84671, "Incomplete holdings roster")
-    holdings = json.loads(checked_file(args.holdings, PINS["holdings"]))
+    pins = {**PINS, "holdings": args.holdings_sha256}
+    holdings = json.loads(checked_file(args.holdings, pins["holdings"]))
     validate_holdings(holdings)
     families = {}
     for family in COUNTS:
@@ -153,7 +156,7 @@ def main():
     _, oid, row_sha, keys, _ = pilot_rows["shape"][0]
     require(digest(encoded(sorted(keys))) == PILOT_LITERAL_KEYS_SHA256, "Pilot field link differs")
     pilot_identity = {"ordinal": PILOT, "occurrence_id": oid, "row_sha256": row_sha, "literal_keys": sorted(keys)}
-    common = {"inputs": PINS, "pilot_original": pilot_identity, "compilation": COMPILATION,
+    common = {"inputs": pins, "pilot_original": pilot_identity, "compilation": COMPILATION,
               "scientific_assessments_added": 0, "calibration_credit_added": 0, "production_credit_added": 0}
     pilot = {**common, **compare(pilot_rows, roster, holdings)}
     result = pilot
