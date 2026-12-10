@@ -1,6 +1,7 @@
 """Regressions for native authoring depth and original identity reconciliation, 2026-12-10."""
 
 import hashlib
+import os
 import sys
 from pathlib import Path
 
@@ -54,3 +55,19 @@ def test_output_is_exclusive(tmp_path):
     with pytest.raises(FileExistsError):
         coverage.publish(path, {"zero": 1})
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("mode", [0o600, 0o644])
+def test_same_bytes_on_replacement_inode_do_not_confirm_publication(tmp_path, monkeypatch, mode):
+    original_link = os.link
+
+    def replace_after_link(source, destination):
+        original_link(source, destination)
+        replacement = tmp_path / "replacement"
+        replacement.write_bytes(Path(source).read_bytes())
+        replacement.chmod(mode)
+        replacement.replace(destination)
+
+    monkeypatch.setattr(os, "link", replace_after_link)
+    with pytest.raises(ValueError, match="private|inode"):
+        coverage.publish(tmp_path / "report.json", {"zero": 0})

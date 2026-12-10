@@ -27,6 +27,7 @@ from nonblind_six_axis_coverage_20261209 import (
     eligible,
     historical_pairs,
     pinned,
+    private_readback,
     require,
     sha,
 )
@@ -132,9 +133,10 @@ def publish(path, report):
             f.flush()
             os.fsync(f.fileno())
             os.link(tmp, path)
+            private_readback(path, data)
+            require(os.path.samestat(os.fstat(f.fileno()), path.lstat()), "Published inode changed")
         finally:
             tmp.unlink(missing_ok=True)
-    require(path.read_bytes() == data, "Private receipt readback failed")
 
 
 if __name__ == "__main__":
