@@ -1,5 +1,118 @@
 {
   "cases": {
+    "3296284": {
+      "directory": "m5-native-task30-32-roster-20261210",
+      "required_predecessor": "395d154bddec06ea1e8f1112b2a26f4730da784e4df7792b54df49e7d6e8f74d",
+      "bundle": "92f83f3853457ab7ed6253d6ef9c7191dc66819b659aae0a78aa667c9c65db57",
+      "independent_final": "INDEPENDENT-3296284-FINAL-30-01.md",
+      "prospective": "INDEPENDENT-3296284-INPUT-CALLER-30-01.md",
+      "caller_record": "INDEPENDENT-3296284-FINAL-30-01.md",
+      "supplements": [
+        "INDEPENDENT-3296284-ACTUAL-STARTUP-30-01.md",
+        "INDEPENDENT-3296284-PRODUCER-PROVENANCE-FINDING-30-01.md",
+        "INDEPENDENT-3296284-PRODUCER-PROVENANCE-ADDENDUM-30-02.md"
+      ],
+      "caller": 39856,
+      "exit_tool": "ac0884",
+      "completed": "05:39:30.620Z",
+      "observed_exit": "caller39856 exit0 in ac0884 observed05:40:22Z",
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/released_edge",
+        "prospective_scope": "PASS at SOURCE-PREPARATION / POSITIVE-INPUT / STATIC-CALLER scope only.",
+        "release_member": "released-original.tsv",
+        "provenance_file": "SOURCE-PINS.sha256",
+        "scoped_input_pins": "SOURCE-PINS.sha256",
+        "enum_member": "CATEGORIES-AND-DETAILS.txt",
+        "enum_values": "READBACK.json#/axis_values_read_back",
+        "independent_digest_table": true,
+        "id_in_pinned_prospective": true,
+        "scope_statement": "PASS for saved scientific/source-bound consistency, exact artifacts and native-terminal readback.",
+        "qualification_text": "HOLD for pre-use producer provenance under issue228.",
+        "measured_endpoints": {
+          "subject": "ASSESSMENT.json#/released_subject",
+          "object": "ASSESSMENT.json#/released_object"
+        },
+        "source_digests": {
+          "PRIMARY.pdf": "ASSESSMENT.json#/paper_inspection/sha256"
+        },
+        "bind": {
+          "case_count": [
+            "COMPLETION.json#/assessment_targets_completed"
+          ],
+          "axis_count": [
+            "READBACK.json#/axes_with_valid_enum_reason_locators_uncertainty_and_required_details",
+            "COMPLETION.json#/axes_verified"
+          ],
+          "input_count": [
+            "ACCEPTANCE.json#/manifest_entries",
+            "ACCEPTANCE.json#/regular_nonsymlink_inputs_verified",
+            "READBACK.json#/positive_research_file_hashes_verified",
+            "COMPLETION.json#/registered_research_files_verified"
+          ],
+          "control_count": [
+            "READBACK.json#/control_file_hashes_verified_against_saved_pins"
+          ],
+          "no_new": [
+            "COMPLETION.json#/comparator_assessments"
+          ],
+          "fields": [
+            "READBACK.json#/byte_comparisons/0/fields"
+          ],
+          "empty_fields": [
+            "READBACK.json#/byte_comparisons/0/empty_fields"
+          ],
+          "row_bytes": [
+            "READBACK.json#/byte_comparisons/0/bytes"
+          ],
+          "readback_sha": [
+            "COMPLETION.json#/readback_sha256"
+          ],
+          "readback_bytes": [
+            "COMPLETION.json#/readback_bytes"
+          ],
+          "manifest_sha": [
+            "ACCEPTANCE.json#/manifest_sha256_verified"
+          ],
+          "task_sha": [
+            "ACCEPTANCE.json#/task_sha256_verified"
+          ],
+          "registration_sha": [
+            "ACCEPTANCE.json#/registration_sha256_measured"
+          ],
+          "row_hash": [
+            "ACCEPTANCE.json#/row_sha256_verified",
+            "ASSESSMENT.json#/original_release_row_sha256"
+          ]
+        },
+        "literal": {
+          "REGISTRATION-3296284-01.json#/status": "PROSPECTIVE_FOR_BOUNDARY_REVIEW",
+          "ACCEPTANCE.json#/dispatch_owner": "Root",
+          "COMPLETION.json#/status": "completed",
+          "COMPLETION.json#/pdf_pages_inspected": 8,
+          "ASSESSMENT.json#/paper_inspection/pages_physically_present": 8,
+          "READBACK.json#/byte_comparisons/0/file": "released-original.tsv",
+          "READBACK.json#/byte_comparisons/1/file": "released-subject.tsv",
+          "READBACK.json#/byte_comparisons/2/file": "released-object.tsv",
+          "READBACK.json#/byte_comparisons/0/identical": true,
+          "READBACK.json#/byte_comparisons/1/identical": true,
+          "READBACK.json#/byte_comparisons/2/identical": true,
+          "ACCEPTANCE.json#/comparator_only_ordinal": 3296285,
+          "REGISTRATION-3296284-01.json#/comparator_only_ordinal": 3296285
+        },
+        "saved_tables": {
+          "READBACK.json#/files_reopened": [
+            "READBACK.json",
+            "COMPLETION.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "additional_scope": {
+          "assessor_source_extent": "ASSESSMENT.json#/paper_inspection",
+          "source_fidelity_extent": "ASSESSMENT.json#/source_depth",
+          "independently_reopened_native_scope": "READBACK.json#/inspected_extent"
+        }
+      }
+    },
     "7174344": {
       "directory": "m5-native-task28-29-roster-20261210",
       "required_predecessor": "a02fc6c21b13478c6efa92c9a41d1c01eef4cb16cc537345239aa53538faa55e",

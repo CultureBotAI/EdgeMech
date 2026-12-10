@@ -54,6 +54,16 @@ def tsv(values):
     return ("\t".join(values) + "\n").encode()
 
 
+def verify_measured_endpoints(profile, value, inputs, original):
+    for role, location in profile.get("measured_endpoints", {}).items():
+        core.require(role in {"subject", "object"}, "Unknown released endpoint role")
+        member = f"released-{role}.tsv"
+        endpoint = value(location)
+        checked_value(endpoint["id"], original[role], f"{role} original endpoint")
+        checked_value(core.sha(tsv(endpoint)), inputs["NODE-HEADER.tsv"], f"{member} header")
+        checked_value(core.sha(tsv(endpoint.values())), inputs[member], member)
+
+
 def annotated_fields(entries):
     """Recover ordered column names and values from native [name, value, interpretation] rows."""
     fields = {}
@@ -190,6 +200,9 @@ def verify(authority, data, refs, entry, row, details):
         original = annotated_fields(original)
     row_bytes = tsv(original.values())
     row_hash = core.sha(row_bytes)
+    verify_measured_endpoints(profile, value, inputs, original)
+    for member, location in profile.get("source_digests", {}).items():
+        checked_value(value(location), inputs[member], member)
     zeroes = dict(scientific=0, production=0, calibration=0)
     axes = core.categories(row["axes"])
     expected = {

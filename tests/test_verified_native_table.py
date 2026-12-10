@@ -9,6 +9,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 import verified_native_table_20261210 as table  # noqa: E402
 
 
+@pytest.mark.parametrize("mutation", [None, "role", "declared_id", "column_order", "value"])
+def test_authored_endpoint_projection_matches_registered_node_and_edge(mutation):
+    original = {"subject": "sample:A", "object": "sample:B"}
+    node = {"id": "sample:A", "name": "", "category": "class"}
+    profile = {"measured_endpoints": {"subject": "assessment field"}}
+    inputs = {"NODE-HEADER.tsv": table.core.sha(table.tsv(node)),
+              "released-subject.tsv": table.core.sha(table.tsv(node.values()))}
+    if mutation == "role":
+        profile["measured_endpoints"] = {"other": "assessment field"}
+    elif mutation == "declared_id":
+        original["subject"] = "sample:B"
+    elif mutation == "column_order":
+        node = dict(reversed(node.items()))
+    elif mutation == "value":
+        node["name"] = "different"
+    if mutation:
+        with pytest.raises(ValueError):
+            table.verify_measured_endpoints(profile, lambda _: node, inputs, original)
+    else:
+        table.verify_measured_endpoints(profile, lambda _: node, inputs, original)
+
+
 def test_bullet_digest_and_optional_size_bind_the_named_saved_file():
     digest = "a" * 64
     outputs = {"REPORT.md": {"bytes": 12, "sha256": digest}}
