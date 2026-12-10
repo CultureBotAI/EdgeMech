@@ -140,3 +140,68 @@ def test_private_exclusive_publication(helper, tmp_path):
     with pytest.raises(FileExistsError):
         helper.publish(out, b"first")
     assert out.stat().st_mode & 0o777 == 0o644
+
+
+def test_key_metadata_deduplicates_roles_and_keeps_external_pmids_separate(helper):
+    summarize = importlib.import_module("summarize_accession_doi_metadata_20261210").classify
+    roles = {"reference_doi": ["first", "dataset"], "bibliography_doi": ["first", "printed"]}
+    items = {
+        "first": {
+            "same_item_pmids": {"4": {}, "5": {}},
+            "resource_type_from_scheme": "unclassified",
+            "metadata_triage": "same_item_pmid",
+        },
+        "dataset": {
+            "same_item_pmids": {},
+            "resource_type_from_scheme": "StrainInfo dataset",
+            "metadata_triage": "title_field_only_without_pmid_or_journal",
+        },
+        "printed": {
+            "same_item_pmids": {},
+            "resource_type_from_scheme": "unclassified",
+            "metadata_triage": "journal_field_without_pmid",
+        },
+    }
+    registry = {"printed": {"state": "missing_at_both_registries"}}
+    aliases = {"printed": ("indexed", "9")}
+    result = summarize(roles, items, registry, aliases)
+    assert result["counts"]["accession_typed_doi_keys_examined"] == 3
+    assert result["counts"]["global_distinct_same_item_pmids"] == 2
+    one = summarize(roles, items, registry, aliases, "printed")["rows"][0]
+    assert one == result["rows"][-1]
+    assert one["global_same_item_pmids"] == []
+    assert not one["externally_identified"]["indexed_doi_in_accession_typed_keys"]
+    with pytest.raises(ValueError, match="outside"):
+        summarize(roles, items, registry, aliases, "indexed")
+    with pytest.raises(ValueError, match="registry scope"):
+        summarize(roles, items, {}, aliases)
+
+
+def test_changed_roster_fails_before_private_output(helper, monkeypatch, tmp_path):
+    import sys
+
+    triage = importlib.import_module("summarize_accession_doi_metadata_20261210")
+    wrong = tmp_path / "substituted.json"
+    wrong.write_text("{}")
+    out = tmp_path / "out.json.gz"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "triage",
+            "--accession-keys",
+            str(wrong),
+            "--same-item",
+            str(wrong),
+            "--registry",
+            str(wrong),
+            "--aliases",
+            str(wrong),
+            "--out",
+            str(out),
+            "--all",
+        ],
+    )
+    with pytest.raises(ValueError, match="SHA-256"):
+        triage.main()
+    assert not out.exists()

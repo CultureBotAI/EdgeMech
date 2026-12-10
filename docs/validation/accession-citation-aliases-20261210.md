@@ -39,3 +39,20 @@ All 83,013 distinct typed DOI keys in #393 occur in the [#522 raw same-item cens
 The remaining 92 keys include 66 with journal metadata, 25 with title metadata only and one with none of those fields. Joining the [#526 registry results](https://github.com/CultureBotAI/EdgeMech/pull/526) gives 86 journal articles, one book, one posted-content item and all four submitted keys missing at both registries. The indexed DOI keys for Cleenwerck, Warnick and Qin already occur in #393. Sullivan adds one external acquisition key. Keep all submitted keys, the original count of 83,013 typed keys, and the complete 84,671-key raw roster.
 
 To reproduce the key-level counts, intersect the union of `result.identifiers_by_role.reference_doi` and `bibliography_doi` in #393 with the keys of `doi_keys` in #522 and `records` in #526. Use the #522 resource and metadata classes as supplied. For #526 use the registry type for resolved items and keep the two-registry misses separate. The three private input SHA-256 digests are `44d1a5516aa27295764d52a8ff3b651d188dcc902eac8ce31214b3e0836d1a06`, `0e13166253b85171738b24e78bb1b0d1ac8dbb1ab924ed102dc24b616830d51b` and `b6a2f3b07300579d05affa0f207348e3997464de455248c10e7be24f62b9ce13`, respectively.
+
+The offline key-level companion for [#548](https://github.com/CultureBotAI/EdgeMech/issues/548) authenticates those three inputs and the six-item #533 alias report. Run one DOI, reopen its raw and external identifiers, then run all keys:
+
+```sh
+key_args=(--accession-keys "$B/accession-saved-identifiers/all-unique-keys.json"
+          --same-item "$B/bacdive-same-item-publication-20261209/full-v3.json.gz"
+          --registry "$B/bacdive-99-registry-20261209/full-post525.json"
+          --aliases "$B/bacdive-acquisition-alias-lookup-20261210/six.json")
+python scripts/adhoc/summarize_accession_doi_metadata_20261210.py "${key_args[@]}" \
+  --doi 10.1046/j.1365-2672.2003.01932 --out "$OUT/metadata-sullivan.json.gz"
+gzip -dc "$OUT/metadata-sullivan.json.gz" | jq '.rows[0]'
+python scripts/adhoc/summarize_accession_doi_metadata_20261210.py "${key_args[@]}" \
+  --all --out "$OUT/metadata-full.json.gz"
+gzip -dc "$OUT/metadata-full.json.gz" | jq '.counts'
+```
+
+The single-key receipt SHA-256 is `01722015988bb9e964408699f3701cc5ef624ae0b0e1aea5c3a1afe64e463ecb`. The full private compressed receipt is 501,361 bytes, SHA-256 `7f84b584ec643287f52b0734f9a7b2709b89681492b8cb5451285988101c8363`. Its Sullivan entry equals the pilot. Only the separate external-identification field supplies that PMID.
