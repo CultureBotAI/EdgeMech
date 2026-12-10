@@ -18,8 +18,10 @@ def test_only_same_record_reference_owns_the_named_metabolite_observation():
                 {"metabolite": "L-rhamnose", "Chebi-ID": "62345", "utilization activity": "-",
                  "kind of utilization tested": "builds acid from", "@ref": 4},
                 {"metabolite": "D-rhamnose", "utilization activity": "+"},
+                {"metabolite": "lactose", "Chebi-ID": 17716, "utilization activity": "+",
+                 "kind of utilization tested": "builds acid from", "@ref": 12},
             ],
-            "API 50CHac": {"RHA": "-", "@ref": 12},
+            "API 50CHac": {"RHA": "-", "LAC": "+/-", "@ref": 12},
         },
         "Reference": [{"@id": 4}, {"@id": 12}],
     }
@@ -37,6 +39,7 @@ def test_only_same_record_reference_owns_the_named_metabolite_observation():
               (1,'reference_doi','/1/Reference/0/doi~1url','c','c','/1/Reference/0','4',0);
         """)
         result = evidence.project(0, record, db)
+        lactose = evidence.project(0, record, db, evidence.LACTOSE)
     finally:
         db.close()
     metabolite, well = result["fields"]
@@ -44,6 +47,12 @@ def test_only_same_record_reference_owns_the_named_metabolite_observation():
     assert [entry["normalized_doi"] for entry in metabolite["owner_doi_mentions"]] == ["a"]
     assert well["assay"] == "API 50CHac" and well["owner_doi_mentions"] == []
     assert len(result["all_record_doi_mentions"]) == 2
+    lactose_field, lactose_well = lactose["fields"]
+    assert (lactose_field["value"], lactose_well["value"]) == ("+", "+/-")
+    assert lactose_field["owner_doi_mentions"] == []
+    assert lactose_field["pointer"].endswith("/2/utilization activity")
+    assert lactose_well["pointer"].endswith("/API 50CHac/LAC")
+    assert lactose["all_record_doi_mentions"] == result["all_record_doi_mentions"]
 
 
 def test_queries_keep_using_the_authenticated_image(tmp_path, monkeypatch):
