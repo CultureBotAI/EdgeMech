@@ -13,16 +13,36 @@ from verified_native_table_20261210 import checked_value
 
 CLOCK = r"\d{2}:\d{2}:\d{2}\.\d{3}"
 TIME = r"\d{4}-\d\d-\d\dT\d{2}:\d{2}:\d{2}Z"
+OUTER_HEADER = "| Case | Root caller session | Root terminal tool | Actual outer result | Final stdout |"
+INDEX_HEADER = "| Case | Native start UTC | Native completion UTC | Source/artifact | Observed process | Root outer handle |"
 
 
-def unique_row(text, pattern, original, label):
-    rows = re.findall(pattern, text, flags=re.MULTILINE)
-    known = {int(row[0]): row[1:] for row in rows}
-    core.require(len(known) == len(rows) == 4 and original in known, "Incomplete or repeated " + label)
-    return known[original]
+def table_rows(text, header, pattern, enrolled, label):
+    source = text.splitlines()
+    positions = [i for i, line in enumerate(source) if line.lstrip().startswith("|")]
+    core.require(positions and positions == list(range(positions[0], positions[-1] + 1)), "Expected one " + label + " table")
+    lines = [source[i].strip() for i in positions]
+    separator = "|---" * (header.count("|") - 1) + "|"
+    checked_value(lines[:2], [header, separator], label + " header")
+    content = lines[2:]
+    checked_value(len(content), 4, label + " row count")
+    by_ordinal = {}
+    for line in content:
+        identity = re.match(r"^\|(\d+)\|", line)
+        core.require(identity, "Missing original in " + label)
+        original = int(identity[1])
+        core.require(original not in by_ordinal, "Repeated original in " + label)
+        by_ordinal[original] = line
+    checked_value(set(by_ordinal), set(enrolled), label + " enrolled roster")
+    checked = {}
+    for original, line in by_ordinal.items():
+        match = re.fullmatch(pattern, line)
+        core.require(match, "Invalid status or fields in " + label)
+        checked[original] = match.groups()
+    return checked
 
 
-def verify(refs, index, addendum, original, earlier):
+def verify(refs, index, addendum, original, earlier, enrolled):
     final = earlier["independent_final"]
     final_name = Path(final["path"]).name
     index_name = Path(refs["index"]["path"]).name
@@ -31,10 +51,11 @@ def verify(refs, index, addendum, original, earlier):
     rows = re.findall(r"(?m)^- ([\w.-]+\.md) ([0-9a-f]{64})\.$", addendum)
     checked_value(len(rows), 4, "previous report table size")
     core.require(len(dict(rows)) == 4 and dict(rows).get(final_name) == final["sha256"], "Wrong original final")
-    handle, tool = unique_row(addendum, r"^\|(\d+)\|(\d+)\|([0-9a-f]{6})\|exit0\|empty\|$", original, "reported exits")
-    start, end, process, observed_handle = unique_row(
-        index, rf"^\|(\d+)\|({CLOCK})\|({CLOCK})\|PASS\|(PASS at observed scope|HOLD: prohibited inline verifier)\|(\d+)\|$",
-        original, "native index")
+    handle, tool = table_rows(addendum, OUTER_HEADER, r"\|\d+\|(\d+)\|([0-9a-f]{6})\|exit0\|empty\|",
+                              enrolled, "reported exits")[original]
+    start, end, process, observed_handle = table_rows(
+        index, INDEX_HEADER, rf"\|\d+\|({CLOCK})\|({CLOCK})\|PASS\|(PASS at observed scope|HOLD: prohibited inline verifier)\|(\d+)\|",
+        enrolled, "native index")[original]
     checked_value(observed_handle, handle, "index and later caller")
     expected_process = "HOLD" if process.startswith("HOLD:") else "PASS"
     checked_value(earlier["observer_scope"]["process_status"], expected_process, "indexed process disposition")

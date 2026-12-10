@@ -274,9 +274,10 @@ def verify(root, entry, row, read, details):
 
             sources = authority["task47_outer"]
             scope = details["independent_disposition"]
+            enrolled = {n for n, case in CASES.items() if case.get("task47_outer") == sources}
             scope["later_operator_caller"] = verify_notification(
                 sources, read(root, sources["index"]).decode(), read(root, sources["addendum"]).decode(),
-                number, scope
+                number, scope, enrolled
             )
         if "task46_outer" in authority:
             from verified_native_certificate_20261210 import (
