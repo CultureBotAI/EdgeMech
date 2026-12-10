@@ -6,6 +6,7 @@ private per-key comparison with the prior text cutoff. The reader is offline.
 
 import argparse
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -168,6 +169,49 @@ def previous_depth(held):
     return sorted(kinds & {"abstract", "pdf", "fulltext", "oa_fulltext"})
 
 
+def pmc_pdf_locator(record):
+    """Return the free PDF link advertised for the same deposited article."""
+    pmcid = record.get("pmcid") or ""
+    if not re.fullmatch(r"PMC[1-9][0-9]*", pmcid) or record.get("hasPDF") != "Y":
+        return None
+    ids = record.get("fullTextIdList", {}).get("fullTextId", [])
+    if record.get("inPMC") != "Y" or not isinstance(ids, list) or pmcid not in ids:
+        return None
+    url = f"https://europepmc.org/articles/{pmcid}?pdf=render"
+    for link in record.get("fullTextUrlList", {}).get("fullTextUrl", []):
+        if (
+            link.get("url") == url
+            and link.get("site") == "Europe_PMC"
+            and link.get("documentStyle") == "pdf"
+            and link.get("availabilityCode") in {"F", "OA"}
+        ):
+            return {
+                "pmcid": pmcid,
+                "url": url,
+                "availability_code": link["availabilityCode"],
+                "indexed_open_access": record.get("isOpenAccess"),
+            }
+    return None
+
+
+def locator_summary(rows):
+    primary = set()
+    text = set()
+    for row in rows:
+        for role, ordinals in row["occurrences_by_role"].items():
+            if role == "historical_correction_notice":
+                continue
+            if row["pmc_pdf_locator"]:
+                primary.update(ordinals)
+            if row["previous_text_kinds"] or row["status"] == "verified_abstract":
+                text.update(ordinals)
+    return {
+        "doi_keys_with_indexed_pdf": sum(bool(r["pmc_pdf_locator"]) for r in rows),
+        "originals_with_indexed_primary_pdf": len(primary),
+        "originals_with_indexed_primary_pdf_without_prior_or_current_text": len(primary - text),
+    }
+
+
 def rollup(rows):
     coverage = defaultdict(set)
     for row in rows:
@@ -196,7 +240,7 @@ def rollup(rows):
     }
 
 
-def audit(root, november, pages, full):
+def audit(root, november, pages, full, pmc_locators=False):
     sources = {**load_sources(root, INPUTS), **load_sources(november, NOVEMBER)}
     held, titles, pmids, historical = enrollment(sources)
     parts = {"pilot": [PILOT]}
@@ -208,7 +252,12 @@ def audit(root, november, pages, full):
     for name, keys in parts.items():
         retrieved = doi_records(page(pages, name, query("DOI", keys)), keys)
         for key in keys:
-            result = compare(retrieved.get(key), titles[key], pmids[key])
+            record = retrieved.get(key)
+            result = compare(record, titles[key], pmids[key])
+            if pmc_locators:
+                result["pmc_pdf_locator"] = (
+                    pmc_pdf_locator(record) if result["status"].startswith("verified_") else None
+                )
             rows.append(
                 {
                     "doi": key,
@@ -234,7 +283,7 @@ def audit(root, november, pages, full):
         "prior_inputs": {k: pin for k, (_, pin) in (INPUTS | NOVEMBER).items()},
         "pages": {k: PAGES[k] for k in used},
         "rows": rows,
-        "summary": rollup(rows),
+        "summary": rollup(rows) | (locator_summary(rows) if pmc_locators else {}),
     }
 
 
@@ -243,11 +292,14 @@ def main():
     for name in ("root", "november", "pages", "out"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--verified-pilot", type=Path)
+    p.add_argument(
+        "--pmc-locators", action="store_true", help="Include indexed free PMC PDF locators"
+    )
     args = p.parse_args()
     full = args.verified_pilot is not None
-    result = audit(args.root, args.november, args.pages, full)
+    result = audit(args.root, args.november, args.pages, full, args.pmc_locators)
     if full:
-        control = audit(args.root, args.november, args.pages, False)
+        control = audit(args.root, args.november, args.pages, False, args.pmc_locators)
         private_readback(args.verified_pilot, encoded(control))
         if result["rows"][0] != control["rows"][0]:
             raise ValueError("Pilot differs")
