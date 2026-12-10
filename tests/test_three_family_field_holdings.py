@@ -87,4 +87,3 @@ def test_select_only_retained_own_field_keys(family, ordinal_key, monkeypatch):
     family_report = {"occurrences" if family == "gram" else "rows": [raw]}
     [item] = join.cases(family, family_report, 1)
     assert item[3] == ({"shape-key"} if family == "shape" else {"own-key"})
-
