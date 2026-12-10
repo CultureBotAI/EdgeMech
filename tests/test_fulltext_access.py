@@ -257,6 +257,9 @@ def test_metadata_outage_keeps_exact_pmid_for_later_rung(tmp_path, monkeypatch, 
     attachment.write_bytes(b"%PDF-1.4")
     _init_zotero_db(zotero / "zotero.sqlite", "ABCD1234", "storage:example.pdf", "10.1000/other")
     with sqlite3.connect(zotero / "zotero.sqlite") as db:
+        db.execute("INSERT INTO fields VALUES (3, 'abstractNote'), (4, 'title')")
+        db.execute("INSERT INTO itemDataValues VALUES (12, ?)", ("Citation\nPMID: 12345",))
+        db.execute("INSERT INTO itemData VALUES (100, 3, 12), (100, 4, 12)")
         db.execute("INSERT INTO fields VALUES (2, 'extra')")
         db.execute("INSERT INTO itemData VALUES (100, 2, 11)")
         db.execute("INSERT INTO itemDataValues VALUES (11, 'PMID: 123456')")

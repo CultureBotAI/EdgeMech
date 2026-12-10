@@ -247,7 +247,9 @@ def try_zotero_local(
                 SELECT iv.itemID, idv.value
                 FROM itemData iv
                 JOIN itemDataValues idv ON iv.valueID = idv.valueID
-                WHERE instr(lower(idv.value), 'pmid:') > 0 AND instr(idv.value, ?) > 0
+                JOIN fields f ON iv.fieldID = f.fieldID
+                WHERE f.fieldName = 'extra' AND instr(lower(idv.value), 'pmid:') > 0
+                  AND instr(idv.value, ?) > 0
                 """,
                 (pmid,),
             )
