@@ -30,6 +30,10 @@ TABLE_REGISTRY = json.loads(
 for _number, _record in TABLE_REGISTRY["cases"].items():
     core.require(int(_number) not in CASES, "Conflicting native authority enrollment")
     CASES[int(_number)] = _record
+CERTIFICATES = Path(__file__).resolve().parents[2] / "docs/reviews/native-task41-45-certificates-20261210.json"
+for _number, _record in json.loads(CERTIFICATES.read_bytes())["cases"].items():
+    core.require(int(_number) not in CASES, "Conflicting native certificate")
+    CASES[int(_number)] = _record
 PREDECESSOR = REGISTRY["required_predecessor"]
 MODE = "prospective_nonblind_assessment"
 AXES = ("claim", "literature", "relation", "subject_node", "object_node", "source_fidelity")
@@ -245,6 +249,13 @@ def verify(root, entry, row, read, details):
         "Different registered native authority",
     )
     data = {n: read(root, ref) for n, ref in refs.items()}
+    if "certificate" in authority:
+        from verified_native_certificate_20261210 import verify as verify_certificate
+
+        profile = authority["certificate"]
+        for reference in profile.get("supplements", {}).values():
+            read(root, reference)
+        return verify_certificate(profile, data, refs, entry, row, details)
     if "combined_observer" in authority:
         from verified_native_combined_observer_20261210 import verify as verify_combined
 
