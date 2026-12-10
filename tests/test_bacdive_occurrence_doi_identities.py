@@ -10,13 +10,17 @@ import bacdive_occurrence_doi_identities_20261210 as audit  # noqa: E402
 from bacdive_private_report_20261210 import publish  # noqa: E402
 
 
-def test_annotate_only_typed_raw_fields():
+@pytest.mark.parametrize("route", ["release", "bactotraits_native"])
+def test_annotate_only_typed_raw_fields(route):
     mentions = [
         {"role": role, "normalized_doi": "10.1234/item", "pointer": f"/0/{index}"}
         for index, role in enumerate(("reference_doi", "bibliography_doi", "record_doi", "text_candidate"))
     ]
     record = {"doi_occurrences": mentions, "malformed_source_doi_leads": [{"raw_value": "10.1234/"}]}
     report = {"scope_disposition": "eligible", "strains": [{"bacdive_id": 1, "records": [record]}]}
+    if route == "bactotraits_native":
+        report[route] = {"strains": report["strains"]}
+        report["strains"] = []
     audit.attach_identities(report, {"10.1234/item": {"identification": "straininfo_scheme_only"}}, {})
     assert [mention.get("identity") for mention in mentions] == [
         {"basis": "straininfo_scheme_only", "dataset_doi": "10.1234/item"},

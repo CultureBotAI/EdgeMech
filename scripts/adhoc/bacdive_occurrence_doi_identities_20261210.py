@@ -71,7 +71,8 @@ def attach_identities(report, identifiers, exceptions):
     if report["scope_disposition"] != "eligible":
         raise ValueError("DOI preparation requires an eligible release occurrence")
     updates = []
-    for strain in report["strains"]:
+    strains = [*report["strains"], *report.get("bactotraits_native", {}).get("strains", [])]
+    for strain in strains:
         for record in strain["records"]:
             for mention in record["doi_occurrences"]:
                 if mention["role"] in TYPED_ROLES:

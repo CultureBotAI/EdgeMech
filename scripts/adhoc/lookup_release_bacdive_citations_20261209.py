@@ -146,7 +146,7 @@ class ReleaseLookup:
             self.cached = i, table, bits
         return self.cached[1:]
 
-    def lookup(self, ordinal, expected_id=None):
+    def lookup(self, ordinal, expected_id=None, *, bactotraits=None):
         if type(ordinal) is not int or not 1 <= ordinal <= self.ends[-1]:
             raise ValueError("One-based ordinal outside the frozen release")
         i = bisect_left(self.ends, ordinal)
@@ -164,12 +164,22 @@ class ReleaseLookup:
         locators, unresolved = locate(raw, self.census["source"]["header"])
         resolution, strains = strain_records(self.db, locators, self.malformed)
         eligible = bool(bits[offset // 8] & (1 << (offset % 8)))
-        return dict(ordinal=ordinal, occurrence_id=oid, row_sha256=row_sha, census_partition_sha256=part["sha256"],
+        report = dict(ordinal=ordinal, occurrence_id=oid, row_sha256=row_sha, census_partition_sha256=part["sha256"],
                     release_manifest_sha256=RELEASE, edge_member_sha256=MEMBER, census_manifest_sha256=CENSUS,
                     scope_manifest_sha256=SCOPE, scope_disposition="eligible" if eligible else "excluded_ontology_tuple",
                     catalog_sha256=CATALOG, raw_bacdive_sha256=RAW, catalog_verifier_sha256=CATALOG_READBACK,
                     release_locators=locators, unresolved_release_inputs=unresolved, record_resolution=resolution,
                     strains=strains, evidence_extent="record_level_citation_leads", scientific_review_credit=0)
+        if bactotraits is not None:
+            fields = dict(zip(self.census["source"]["header"], raw.decode().rstrip("\r\n").split("\t"), strict=True))
+            route = bactotraits.bind(fields)
+            route["strains"] = []
+            if route["disposition"] == "strain_and_property_bound":
+                _, route["strains"] = strain_records(self.db, [{"bacdive_id": route["candidate_bacdive_id"]}],
+                                                    self.malformed)
+            route["inputs"] = bactotraits.source_pins()
+            report["bactotraits_native"] = route
+        return report
 
 
 @contextmanager
@@ -201,6 +211,8 @@ if __name__ == "__main__":
     for option in ("census", "scope", "catalog", "verifier-receipt", "out"):
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--ordinal", type=int, required=True)
+    parser.add_argument("--bactotraits-root", type=Path,
+                        help="KG-Microbe checkout retaining the September native source and transformation inputs")
     parser.add_argument("--occurrence-id")
     parser.add_argument("--doi-identities", type=Path, help="Attach the full frozen DOI identification census")
     parser.add_argument("--pmid-dispositions", type=Path, help="Use the frozen PMID exception and deletion results")
@@ -208,7 +220,11 @@ if __name__ == "__main__":
     if bool(args.doi_identities) != bool(args.pmid_dispositions):
         parser.error("--doi-identities and --pmid-dispositions must be supplied together")
     with open_lookup(args.census, args.scope, args.catalog, args.verifier_receipt) as reader:
-        report = reader.lookup(args.ordinal, args.occurrence_id)
+        native = None
+        if args.bactotraits_root:
+            from bactotraits_native_citations_20261210 import NativeRoute
+            native = NativeRoute(args.bactotraits_root, reader.db)
+        report = reader.lookup(args.ordinal, args.occurrence_id, bactotraits=native)
     if args.doi_identities:
         identities = load_identities(args.doi_identities, args.pmid_dispositions)
         attach_identities(report, *identities)
