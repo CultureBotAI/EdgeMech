@@ -27,3 +27,5 @@ python scripts/adhoc/measure_bacdive_doi_field_attribution_20261210.py \
 ```
 
 The one-key pilot preserved four bibliography mentions and one uniquely linked reference mention. The complete run compared every key with the roster, reconciled both typed source totals with the raw verification and reopened the saved JSON. The private result SHA-256 is `800c089357544b24c0b72c6dc7838cff0e640653c59f4976aeb4d502e862eb5c`.
+
+An independent catalogue query checked the exact reference-item pointer before resolving its field links. It reproduced all 84,671 per-key count vectors, including 3,199 keys present in multiple classes. To repeat this verification, run `scripts/adhoc/crosscheck_bacdive_field_doi_counts_20261210.py` with `--phase pilot` and then `--phase full`, and compare each output with the corresponding primary report using `scripts/adhoc/compare_bacdive_field_doi_vectors_20261210.py`. The complete independent report SHA-256 is `fbef2895c2c9ae17ea88b4f6591cfb09d0cd871fca4f18214a9ea2d2ec562fab`; the comparison receipt SHA-256 is `5c4f01bed57b4ac97c2c34ec39dfea6cd476d31d99c5472cfa2e1d4856429857`.
