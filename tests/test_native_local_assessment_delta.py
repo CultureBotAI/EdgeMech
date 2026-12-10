@@ -97,3 +97,17 @@ def test_diagnostic_contains_only_public_code_location():
         result = local.diagnostic(error)
     assert result.startswith("verify_native_local_assessment_delta_20261210-")
     assert result.rsplit("-", 1)[1].isdigit()
+
+
+def test_missing_campaign_root_stays_within_cli_diagnostic(tmp_path, monkeypatch, capsys):
+    sentinel = "private-missing-root-sentinel"
+    output = tmp_path / "output.json"
+    monkeypatch.setattr(sys, "argv", ["verify", "--campaign-root", str(tmp_path / sentinel),
+                                     "--ordinal", str(local.PILOT), "--out", str(output)])
+    with pytest.raises(SystemExit) as caught:
+        local.main()
+    assert caught.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "verification failed" in captured.err and "Traceback" not in captured.err
+    assert sentinel not in captured.err and str(tmp_path) not in captured.err and not output.exists()

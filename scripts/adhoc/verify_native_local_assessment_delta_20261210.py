@@ -159,8 +159,8 @@ def main():
     parser.add_argument("--ordinal", required=True, type=int, action="append")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
-    root = args.campaign_root.resolve(strict=True)
     try:
+        root = args.campaign_root.resolve(strict=True)
         records = verify_enrolled(root, args.ordinal)
         result = {"format": FORMAT, "originals": records, "accepted_in_this_delta": len(records),
                   "cumulative_predecessor_verified": False, "new_formal_credit": 0, "new_calibration_credit": 0,
