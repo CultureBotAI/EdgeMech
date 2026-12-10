@@ -1,0 +1,60 @@
+{
+  "comparison": {
+    "distinct_original_pairs": 1,
+    "eligible_september_originals": 1,
+    "excluded_september_family_rows": 0,
+    "october_exact_rows_on_cohort_pairs": 1,
+    "october_profiles_on_cohort_pairs": [
+      {
+        "direction": "forward",
+        "physical_rows": 1,
+        "predicate": "biolink:in_taxon",
+        "relation": "RO:0002162",
+        "source": "infores:gtdb"
+      }
+    ],
+    "originals_by_any_october_count": {
+      "1": 1
+    },
+    "originals_by_exact_october_count": {
+      "1": 1
+    },
+    "originals_one_to_one_no_extras": 1,
+    "originals_with_nonmatching_october_assertions": 0,
+    "originals_with_persisting_old_assertion": 0,
+    "outside_cohort_october_forward_exact": null,
+    "september_pairs_by_multiplicity": {
+      "1": 1
+    },
+    "witness": {
+      "october": [
+        {
+          "direction": "forward",
+          "ordinal": 16230404,
+          "predicate": "biolink:in_taxon",
+          "relation": "RO:0002162",
+          "row_sha256": "4c21c3aa41f2f3af146c2952d3486ee75b010b2ced73c7792a50194824093e83",
+          "source": "infores:gtdb"
+        }
+      ],
+      "september": {
+        "assembly": "ncbi.assembly:GCF_000378165.1",
+        "ordinal": 16051213,
+        "row_sha256": "0a6dbe4fe95bd71c0353e7be3e86bfb53eaf633e6c2ccb50119f80cfc84edc9e",
+        "species": "GTDB:s__Saccharibacter_floricola"
+      }
+    }
+  },
+  "format": "edgemech-gtdb-assembly-relation-comparison/v1",
+  "new_calibration_credit": 0,
+  "new_production_credit": 0,
+  "new_scientific_credit": 0,
+  "october_archive_sha256": "3d529dd0024843f9278ecfbfc8703413061ef9c4c7474805ecec03aa8cfdfd4c",
+  "october_edge_sha256": "89bc884207cae330185179a071707680887f67782128442fb38bbf3e1d902147",
+  "october_manifest_sha256": "20f6113edd39e29ff99787d545686411b74e3be7c9e167ea5f4b4d73249850c1",
+  "selected_ordinal": 16051213,
+  "september_edge_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "september_manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+  "september_scope_replay_sha256": "3ee8ffc808f8fb08f31943bf59bc5af6244d95ecd6415d5baf6828d3a7108028",
+  "september_scope_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8"
+}
