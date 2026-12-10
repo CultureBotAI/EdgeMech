@@ -1,5 +1,109 @@
 {
   "cases": {
+    "7029793": {
+      "directory": "m5-native-source-wave20-20261210",
+      "required_predecessor": "6907c1a1f1d5df02b2b6118b80e9741b368295b705c577c08d5bcdf825204477",
+      "bundle": "31286636b35f558680e1483268d4bbedbe8a1a30bcabd139cc5e55c06559e2c7",
+      "independent_final": "INDEPENDENT-OENOCOCCUS7029793-FINAL-21-01.md",
+      "prospective": "INDEPENDENT-OENOCOCCUS7029793-INPUT-CALLER-21-01.md",
+      "caller_record": "INDEPENDENT-OENOCOCCUS7029793-OUTER-EXIT-21-01.md",
+      "supplements": [
+        "INDEPENDENT-IFU-ADDITIVE-READBACK-22-01.md"
+      ],
+      "caller": 28782,
+      "exit_tool": "50643b",
+      "completed": "03:44:31.156Z",
+      "observed_exit": "caller28782 returned exit0 in tool50643b",
+      "shared_native_identity": {
+        "session": "01a25e08-ac2f-7072-b06d-53dfbe8957ef",
+        "turn": "01a25e08-ae84-75f1-a6f5-0fa6c21f47bd"
+      },
+      "receipt_table": {
+        "ordered_fields": "ASSESSMENT.json#/original_fields",
+        "mode_field": "scope",
+        "mode_value": "September positive original, exposed nonblind assessment",
+        "release_member": "POSITIVE-RELEASE-ROW.tsv",
+        "completion_file": "MEASURED-COMPLETION.json",
+        "provenance_file": "EVIDENCE-PINS.json",
+        "enum_values": "READBACK.json#/verified_categories",
+        "enum_line_citations": true,
+        "saved_member_name": "name",
+        "saved_tables": {
+          "READBACK.json#/saved_artifacts": [
+            "READBACK.json",
+            "NATIVE-FINAL.md"
+          ]
+        },
+        "literature_role_counts": "EVIDENCE-PINS.json#/literature",
+        "measured_citation_count": "MEASURED-COMPLETION.json#/measured_acceptance/raw_typed_dois_matched_to_literature_pins",
+        "literal": {
+          "REGISTRATION-7029793-01.json#/comparator_only_ordinal": 7029794,
+          "ASSESSMENT.json#/measured_acceptance_record": "MEASURED-COMPLETION.json",
+          "READBACK.json#/measured_completion": "MEASURED-COMPLETION.json",
+          "ASSESSMENT.json#/evidence_pins": "EVIDENCE-PINS.json",
+          "MEASURED-COMPLETION.json#/measured_acceptance/manifest_digest_matches_registration_and_task": true,
+          "MEASURED-COMPLETION.json#/measured_acceptance/registered_ordinal_occurrence_and_row_digest_match_assessment": true,
+          "MEASURED-COMPLETION.json#/measured_acceptance/all_axes_have_separate_reasons_sources_and_uncertainty": true,
+          "MEASURED-COMPLETION.json#/measured_acceptance/pinned_input_names_and_digests_match_manifest": true
+        },
+        "bind": {
+          "row_hash": [
+            "ASSESSMENT.json#/original_release_row_sha256",
+            "READBACK.json#/original_release_row_sha256",
+            "MEASURED-COMPLETION.json#/measured_acceptance/positive_row_sha256"
+          ],
+          "row_bytes": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/positive_row_bytes_with_lf"
+          ],
+          "inputs": [
+            "EVIDENCE-PINS.json#/reviewer_input_sha256"
+          ],
+          "control_hashes": [
+            "EVIDENCE-PINS.json#/control_sha256"
+          ],
+          "input_count": [
+            "READBACK.json#/verified_manifest_files",
+            "MEASURED-COMPLETION.json#/measured_acceptance/manifest_entries",
+            "MEASURED-COMPLETION.json#/measured_acceptance/input_file_hashes_verified_before_evidence_read"
+          ],
+          "manifest_sha": [
+            "READBACK.json#/manifest_sha256_verified_before_use"
+          ],
+          "case_count": [
+            "REGISTRATION-7029793-01.json#/assessment_targets",
+            "MEASURED-COMPLETION.json#/measured_acceptance/registered_positive_originals",
+            "MEASURED-COMPLETION.json#/measured_acceptance/completed_positive_originals",
+            "MEASURED-COMPLETION.json#/measured_acceptance/accepted_against_local_deliverable_checks"
+          ],
+          "fields": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/ordered_header_names_matched",
+            "MEASURED-COMPLETION.json#/measured_acceptance/ordered_row_values_matched"
+          ],
+          "empty_fields": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/original_empty_values_preserved"
+          ],
+          "axis_count": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/populated_axes",
+            "MEASURED-COMPLETION.json#/measured_acceptance/axis_values_confirmed_in_applicable_source_enums"
+          ],
+          "assessment_bytes": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/assessment_bytes"
+          ],
+          "report_bytes": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/report_bytes"
+          ],
+          "provenance_bytes": [
+            "MEASURED-COMPLETION.json#/measured_acceptance/evidence_pins_bytes"
+          ]
+        },
+        "additional_scope": {
+          "relation_standards": "ASSESSMENT.json#/axes/relation",
+          "literature_access": "EVIDENCE-PINS.json#/literature",
+          "source_chain": "EVIDENCE-PINS.json#/producer",
+          "field_observations": "EVIDENCE-PINS.json#/observations"
+        }
+      }
+    },
     "14374707": {
       "directory": "m5-native-source-wave20-20261210",
       "required_predecessor": "d396eed019f383764efed75636c35c184752f8bbfed3a5cdd1de797b5aa31c58",

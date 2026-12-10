@@ -17,3 +17,21 @@ shasum -a 256 "$OUT/canary.json"
 ```
 
 The reopened 267,837-byte result has SHA-256 `d10824837b5b505f53628ddd01064d517e43763346f05222f112db54f8e85c25`.
+
+## Task 21 and the 100-original cutoff
+
+The positive Oenococcus original 7,029,793 adds one assessment. All 42 preceding sparse entries, including the Rhea canary, compare equal. Original 7,029,794 supplied the negative comparison and contributed no assessment. **88 originals have versioned six-axis assessments and 100 have observed authored review.** One intersects the historical minimum of 488, giving 575 with either versioned or historical review and 587 with any authored or historical review. Neither new original overlaps the frozen ten. All formal credit fields remain zero.
+
+The Oenococcus author judged the claim insufficient, literature partial, relation and subject correct, object incorrect and source fidelity contradicted. The source-fidelity decision concerns the named enzyme and reported sign. The exact generating branch remains inferred. The packet contained 15 research files, including four raw bibliography DOIs, four reference DOIs and one record-version DOI. The measured completion records one local deliverable. The independent final separately documents the native terminal at 03:44:31.156Z, and the companion records caller 28782 exiting 0 via tool 50643b. Both records identify the same native session and turn. The assessor used the packet's account of earlier literature access. Later operators on M5 separately read the English manufacturer insert and the Burén primary paper. Those readings add no assessor access or extra original.
+
+The reused Rhea canary reproduced its earlier bytes before the Oenococcus append. The final private result is 292,117 bytes, with SHA-256 `3fc98993cd721bf6895858b8bf5086321d2be84ce69fb7236d3e204e933a2287`.
+
+```sh
+M=docs/reviews/nonblind-census-manifests-20261209/29-oenococcus.json
+python scripts/adhoc/append_nonblind_assessments_20261209.py \
+  --root "$EVIDENCE" --release "$RELEASE" --manifest "$M" \
+  --manifest-sha256 6fbc597cff57540a6ee6db6813816d3fc7131563813a4c79546113332571b585 \
+  --previous-sha256 6907c1a1f1d5df02b2b6118b80e9741b368295b705c577c08d5bcdf825204477 \
+  --out "$OUT/full-wave21.json"
+shasum -a 256 "$OUT/full-wave21.json"
+```
