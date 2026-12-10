@@ -11,16 +11,17 @@ import verified_native_table_20261210 as table  # noqa: E402
 
 
 @pytest.mark.parametrize("mutation", [None, "abbreviated", "missing_caller", "wrong_final_index", "other_handle",
-                                      "reversed", "ambiguous", "wrong_date"])
+                                      "reversed", "ambiguous", "wrong_date", "swapped_index", "swapped_correction",
+                                      "prefix", "suffix", "embedded_filename", "duplicate_digest"])
 def test_separate_outer_clock_correction_binds_both_originals(mutation):
     authority = {"caller": 3, "exit_tool": "abcd", "caller_record": "caller.md", "independent_final": "final.md",
                  "outer_window_correction": {"document": "update.md", "index": "index.md",
                                              "window": ["2026-12-10T06:04:46Z", "2026-12-10T06:05:58Z"]}}
     hashes = {name: {"sha256": str(i) * 64} for i, name in enumerate(("caller.md", "index.md", "final.md", "update.md"), 1)}
-    index = "final.md " + hashes["final.md"]["sha256"] + " caller.md " + hashes["caller.md"]["sha256"]
+    index = "\n".join(f"- {name} — SHA256{hashes[name]['sha256']}." for name in ("final.md", "caller.md"))
     lower, upper = authority["outer_window_correction"]["window"]
     update = (f"caller3/toolabcd. The actual exit0 was observed between Root's measured clocks{lower} and{upper}. "
-              + "index.md " + hashes["index.md"]["sha256"] + " caller.md " + hashes["caller.md"]["sha256"])
+              + " and ".join(f"{name} (SHA256{hashes[name]['sha256']})" for name in ("index.md", "caller.md")))
     if mutation == "abbreviated":
         update = update.replace("and" + upper, "and" + upper.split("T")[1])
     elif mutation == "missing_caller":
@@ -35,6 +36,18 @@ def test_separate_outer_clock_correction_binds_both_originals(mutation):
         update += " " + update
     elif mutation == "wrong_date":
         update = update.replace("and2026-12-10", "and2026-12-11")
+    elif mutation == "swapped_index":
+        index = index.replace("final.md", "placeholder").replace("caller.md", "final.md").replace("placeholder", "caller.md")
+    elif mutation == "swapped_correction":
+        update = update.replace("index.md", "placeholder").replace("caller.md", "index.md").replace("placeholder", "caller.md")
+    elif mutation == "prefix":
+        update = update.replace("caller3/", "other-caller3/")
+    elif mutation == "suffix":
+        update = update.replace("toolabcd", "toolabcde")
+    elif mutation == "embedded_filename":
+        update = update.replace("index.md", "other-index.md")
+    elif mutation == "duplicate_digest":
+        update += f" caller.md (SHA256{hashes['caller.md']['sha256']})"
     data = {"index.md": index.encode(), "update.md": update.encode()}
     if mutation not in (None, "abbreviated"):
         with pytest.raises(ValueError):

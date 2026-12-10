@@ -133,11 +133,11 @@ def corrected_outer_window(authority, data, refs):
     final = authority["independent_final"]
     amended, indexed = data[name].decode(), data[index].decode()
     for original in (index, caller):
-        core.require(original in amended and refs[original]["sha256"] in amended,
-                     "Outer clock correction names different evidence")
+        expression = rf"(?<![\w./-]){re.escape(original)} \(SHA256([0-9a-f]{{64}})\)"
+        checked_value(re.findall(expression, amended), [refs[original]["sha256"]], f"outer correction {original}")
     for original in (caller, final):
-        core.require(original in indexed and refs[original]["sha256"] in indexed,
-                     "Independent index names different evidence")
+        expression = rf"(?m)^- {re.escape(original)} — SHA256([0-9a-f]{{64}})\.$"
+        checked_value(re.findall(expression, indexed), [refs[original]["sha256"]], f"independent index {original}")
     lower, upper = correction["window"]
     observed = re.findall(r"exit0 was observed between Root's measured clocks"
                           r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) and"
@@ -146,7 +146,8 @@ def corrected_outer_window(authority, data, refs):
     start, stop = observed[0]
     if "T" not in stop:
         stop = start.split("T")[0] + "T" + stop
-    core.require(f"caller{authority['caller']}/tool{authority['exit_tool']}" in amended
+    caller_tool = f"caller{authority['caller']}/tool{authority['exit_tool']}"
+    core.require(re.findall(r"(?<![\w/-])caller\d+/tool[\w-]+", amended) == [caller_tool]
                  and (start, stop) == (lower, upper)
                  and datetime.fromisoformat(lower) <= datetime.fromisoformat(upper),
                  "Different corrected caller, tool, exit or measured observation window")
