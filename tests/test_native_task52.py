@@ -74,6 +74,11 @@ def test_substituted_original_member_or_shared_closure_is_rejected(case, role):
         profile.verify_native_local(root, n)
 
 
+def test_public_witness_identity():
+    assert profile.READBACK == profile.F / "TASK52-PUBLIC-ONLY-METADATA-READBACK-01.md"
+    assert profile.READBACK_SHA == "3287714502d19028b5dd28b4ae37355f03b8a7300d4e21e40e8ed831e217b820"
+
+
 def test_refuses_caller_selected_authority(case):
     root, n, _, _ = case
     with pytest.raises(ValueError, match="Unenrolled"):

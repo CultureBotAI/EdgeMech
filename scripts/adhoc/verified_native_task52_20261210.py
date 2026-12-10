@@ -27,8 +27,8 @@ CLOSURE_PIN = "7356d2554f9722030e64cbcb90048d1ef799057168dd7828c97dbdbe6f6b911a"
 
 PROJECTION = F / "TASK52-AUTHORIZED-METADATA-PROJECTION-433-01.json"
 PROJECTION_SHA = "0582e9d5b4499b316a73627b2a650a92169f92b2f8272033c7d3fa7dd3ae189f"
-READBACK = None
-READBACK_SHA = None
+READBACK = F / "TASK52-PUBLIC-ONLY-METADATA-READBACK-01.md"
+READBACK_SHA = "3287714502d19028b5dd28b4ae37355f03b8a7300d4e21e40e8ed831e217b820"
 
 
 def source_paths(ordinal):
@@ -66,7 +66,6 @@ def projection_rows(payload):
 
 def verify_native_local(campaign_root, ordinal, locator=None):
     core.require(locator is None and type(ordinal) is int and ordinal in FINAL_PINS, "Unenrolled Task52 original")
-    core.require(READBACK is not None and READBACK_SHA is not None, "Independent Task52 projection readback pending")
     checked_value(core.sha(read_native(campaign_root, READBACK)), READBACK_SHA, "independent projection readback")
     row = projection_rows(read_native(campaign_root, PROJECTION))[ordinal]
     paths = source_paths(ordinal)
