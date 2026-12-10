@@ -11,6 +11,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from bacdive_private_report_20261210 import publish
 from compare_gtdb_assembly_relations_20261210 import (
     ASSEMBLY,
     MEMBER,
@@ -23,7 +24,7 @@ from compare_gtdb_assembly_relations_20261210 import (
     scan,
 )
 from intersect_bacdive_review_scope_20261209 import SCOPE, SCOPE_REPLAY, checked, eligibility
-from prepare_bacdive_citation_20261208 import encoded, save_once
+from prepare_bacdive_citation_20261208 import encoded
 
 TAXONOMY = {
     "ar53_taxonomy.tsv": "f20b8005ba2e0363ae00a3169211155f6b869787f6053a43e2558ced18acd844",
@@ -139,9 +140,9 @@ def main():
         if result["pilot"] != pilot["pilot"]:
             raise ValueError("Pilot differs in the full comparison")
     payload = encoded(result)
-    save_once(args.out, payload)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    publish(args.out, payload, allow_identical=True)
     checksum = hashlib.sha256(payload).hexdigest()
-    checked(args.out, checksum)
     print(checksum, result["eligible_occurrences_checked"], result["same_species"])
 
 

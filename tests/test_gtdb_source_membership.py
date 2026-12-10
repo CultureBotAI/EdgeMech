@@ -48,3 +48,21 @@ def test_pilot_selection_still_hashes_other_source_rows(tmp_path, monkeypatch):
     path.write_bytes(data.replace(b"beta", b"gamma"))
     with pytest.raises(ValueError, match="Different retained taxonomy"):
         audit.taxonomy_rows(tmp_path, b"GCF_000000001.2")
+
+
+def test_cli_replays_only_an_identical_private_output(tmp_path, monkeypatch):
+    result = {"eligible_occurrences_checked": 1, "same_species": 1}
+    monkeypatch.setattr(audit, "compare", lambda *args: result)
+    out = tmp_path / "results" / "pilot.json"
+    monkeypatch.setattr(sys, "argv", [
+        "audit", "--release", ".", "--scope", ".", "--taxonomy", ".", "--out", str(out),
+    ])
+    audit.main()
+    saved = out.read_bytes()
+    assert out.stat().st_mode & 0o777 == 0o600
+    audit.main()
+    out.chmod(0o644)
+    with pytest.raises(ValueError, match="private mode-0600"):
+        audit.main()
+    assert out.read_bytes() == saved
+    assert out.stat().st_mode & 0o777 == 0o644
