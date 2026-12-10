@@ -9,6 +9,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"
 import check_oeni_rhamnose_evidence_20261210 as evidence  # noqa: E402
 
 
+def test_xylose_preserves_named_and_unspecified_well_labels():
+    record = {
+        "Physiology and metabolism": {
+            "API 50CHac": {"DXYL": "-", "LXYL": "+", "@ref": 2},
+            "API other": {"XYL": "+/-", "@ref": 3},
+        },
+        "Reference": [{"@id": 2}, {"@id": 3}],
+    }
+    items = list(evidence.observations(7, record, evidence.XYLOSE))
+    assert [(item["assay"], item["analyte"], item["value"]) for item in items] == [
+        ("API 50CHac", "DXYL", "-"), ("API other", "XYL", "+/-")
+    ]
+    assert [item["refs"][0]["id"] for item in items] == [2, 3]
+
+
 def test_only_same_record_reference_owns_the_named_metabolite_observation():
     record = {
         "General": {"BacDive-ID": 7},
