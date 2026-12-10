@@ -29,3 +29,20 @@ def test_authority_must_include_the_exact_source_and_admit_the_authored_original
     for count in (0, True, 2.0):
         with pytest.raises(ValueError):
             count_sources(rows, {"original": count})
+
+
+def test_alternate_tiers_count_each_public_or_versioned_record_once():
+    from authored_primary_source_186_20261210 import TIERS
+
+    rows = [{"primary_knowledge_source": "s", "tier": tier} for tier in TIERS]
+    sources = count_sources(rows, {"s": 3, "new": 8}, TIERS)
+    assert sources["s"] == {
+        "eligible": 3,
+        "authored_in_selection": 3,
+        "by_tier": dict.fromkeys(TIERS, 1),
+    }
+    assert sources["new"] == {
+        "eligible": 8,
+        "authored_in_selection": 0,
+        "by_tier": dict.fromkeys(TIERS, 0),
+    }

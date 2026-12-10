@@ -111,8 +111,8 @@ def roster(root):
     return rows
 
 
-def count_sources(rows, denominators):
-    counts = {source: dict.fromkeys(TIERS, 0) for source in denominators}
+def count_sources(rows, denominators, tier_names=TIERS):
+    counts = {source: dict.fromkeys(tier_names, 0) for source in denominators}
     for r in rows:
         counts[r["primary_knowledge_source"]][r["tier"]] += 1
     result = {}
@@ -131,9 +131,8 @@ def count_sources(rows, denominators):
     return result
 
 
-def run(root, census, phase):
-    authored = roster(root)
-    selected = {HD: authored[HD]} if phase == "canary" else authored
+def release_sources(root, census, selected):
+    """Read the SHA-256-verified physical source field and eligibility for enrolled identities."""
     den = catalog(root, "denominators")
     scope_dir = root / "selected-review-scope-v1"
     scope = json.loads(pinned(scope_dir / "selected-scope-manifest.json", SCOPE))
@@ -210,6 +209,13 @@ def run(root, census, phase):
                     census_partition_sha256=part["sha256"],
                 )
             )
+    return rows, denominators, len(history)
+
+
+def run(root, census, phase):
+    authored = roster(root)
+    selected = {HD: authored[HD]} if phase == "canary" else authored
+    rows, denominators, historical_count = release_sources(root, census, selected)
     by_source = count_sources(rows, denominators)
     historical_overlap = sum(r["historical_overlap"] for r in rows)
     if phase == "full":
@@ -231,7 +237,7 @@ def run(root, census, phase):
         "by_source": by_source,
         "eligible": sum(denominators.values()),
         "selected_authored": len(rows),
-        "separate_pre_cutoff_originals": len(history),
+        "separate_pre_cutoff_originals": historical_count,
         "authored_overlap_with_pre_cutoff": historical_overlap,
         "new_scientific_credit": 0,
         "new_calibration_credit": 0,
