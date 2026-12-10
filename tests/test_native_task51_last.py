@@ -49,8 +49,9 @@ def test_registered_node_and_header_bytes_are_checked_even_if_ids_and_widths_mat
 def test_independent_writer_inventory_binds_named_single_digests():
     e, s = "a" * 64, "b" * 64
     roles = {"events": (("events", "events.jsonl"), e), "stderr": (("cli.stderr", "stderr"), s)}
-    actual = f"| events.jsonl | `{e}` |\n- stderr SHA-256: {s}"
+    actual = f"| events.jsonl | 451 bytes | `{e}` |\n- stderr (0 bytes) SHA-256: {s}"
     profile.observer_hashes(actual, roles)
-    for changed in (actual.replace(e, s), actual.replace("stderr", "old-stderr"), actual + "\n" + actual):
+    for changed in (actual.replace(e, s), actual.replace("stderr", "old-stderr"), actual + "\n" + actual,
+                    actual.replace(e, e + " " + s), actual.replace("events.jsonl", "events.jsonl and stderr")):
         with pytest.raises(ValueError, match="independently bound"):
             profile.observer_hashes(changed, roles)

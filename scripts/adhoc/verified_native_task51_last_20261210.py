@@ -37,13 +37,19 @@ def check_input_bytes(inputs, data):
 
 
 def observer_hashes(text, roles):
-    # A role and its SHA must describe the same table entry, including when a
-    # bullet uses the compact names "completion", "events" or "stderr".
-    for role, (aliases, expected) in roles.items():
-        label = "(?:" + "|".join(re.escape(s) for s in aliases) + ")"
-        pattern = (r"(?i)(?<![\w.-])" + label + r"(?![\w.-])[`*| :=\t–—-]*"
-                   r"(?:SHA-?256[`*| :=\t–—-]*)?[`*| :=\t–—-]*([a-f0-9]{64})(?![a-f0-9])")
-        checked_value(re.findall(pattern, text), [expected], "independently bound " + role)
+    # The native report has one role per measured line. Other columns can lie
+    # between the case-specific filename and its SHA-256.
+    names = {key: re.compile(r"(?<![\w.-])(?:" + "|".join(re.escape(s) for s in aliases)
+                             + r")(?![\w.-])", re.I) for key, (aliases, _) in roles.items()}
+    found = {key: [] for key in names}
+    for line in text.splitlines():
+        hashes = re.findall(r"(?<![a-f0-9])[a-f0-9]{64}(?![a-f0-9])", line, flags=re.I)
+        keys = [key for key, pattern in names.items() if pattern.search(line)]
+        if hashes and keys:
+            core.require(len(keys) == len(hashes) == 1, "Ambiguous independently bound writer role")
+            found[keys[0]].append(hashes[0])
+    for key, (_, expected) in roles.items():
+        checked_value(found[key], [expected], "independently bound " + key)
 
 
 def completed_commands(stream):
