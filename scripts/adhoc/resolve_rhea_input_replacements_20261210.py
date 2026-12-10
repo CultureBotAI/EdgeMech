@@ -66,7 +66,7 @@ def released_originals(path, wanted):
 def product(rows, phase):
     return {"format": "edgemech-rhea-native-input-endpoint-replacement/v1", "phase": phase, "rows": rows,
             "summary": dict(Counter(r["route"] for r in rows)), "scientific_review_credit": 0,
-            "authorities": {"parent_full": FULL, "retirements": RESOLUTIONS, "chebi": CHEBI,
+            "authorities": {"parent_full": FULL, "retirements": RESOLUTIONS, "chebi": CHEBI, "caches": audit.PINS,
                             "rdf": audit.RDF_SHA, "edge_member": core.MEMBER_SHA, "producer": audit.PRODUCER_SHA}}
 
 
@@ -95,6 +95,7 @@ def main():
     native, _ = audit.rdf_report(args, first_key if args.one else None)
     wanted = {(r["subject"], resolutions[(r["subject"], r["object"])][0]) for r in selected}
     cached, directions = audit.reference_cache(args.cache, "142", wanted)
+    earlier, earlier_directions = audit.reference_cache(args.cache, "141", wanted)
     rows = []
     uri = args.chebi.resolve(strict=True).as_uri() + "?mode=ro&immutable=1"
     with sqlite3.connect(uri, uri=True) as db:
@@ -116,6 +117,7 @@ def main():
                          "subject": subject, "released_object": current, "original_object": old,
                          "resolution_line": audit_line, "producer_rows": r["producer_rows"], "native": native[key],
                          "cached_relation_lines": cached[key], "direction_row": directions[subject],
+                         "v141_original_relation_lines": earlier.get(key, []), "v141_direction": earlier_directions.get(subject),
                          "route": "+".join(sorted({p[0] for p in paths}))})
     report = product(rows, "one" if args.one else "full")
     if not args.one:
