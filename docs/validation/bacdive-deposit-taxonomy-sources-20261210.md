@@ -26,6 +26,8 @@ On 1,079 originals, no claimant has a numeric assignment that the historical sel
 
 On 806 of those 1,079 originals, at least one literal raw rank equals the released node label. The matches comprise 455 genus, 171 domain, 82 family, 63 species, 17 class, eight order and ten with the same label at both genus and family. The other 273 have no literal rank match. Forty-three originals carry 17 non-registry DOI keys on the classification owning a uniquely matched domain field. Twenty-four originals have a linked PMID and 60 have a registry DOI on a uniquely matched rank. A citation on that parent identifies where the rank was recorded. The content of the paper and its support for the numeric assignment remain unassessed.
 
+Two of the 17 domain-field DOI keys also occur among the 1,443 species-name keys. The union of these two literal source roles contains 1,458 keys. This is a count within the present cohort and does not extend the release-wide record-level union.
+
 All 1,079 share the same raw record and target with one of 654 direct originals from the earlier cache investigation. Two are also the exact physical deposit originals that received a historical rejection for a cross-kingdom homonym. Their recorded decisions stay attached to those two occurrences. The other direct originals carry evidence at their original scope. [Historical cache investigation](https://github.com/CultureBotAI/EdgeMech/pull/418)
 
 ## Earlier accession evidence
