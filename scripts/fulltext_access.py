@@ -710,7 +710,10 @@ def stage_fulltext_for_curation(
     on path escape or forbidden destination.
     """
     dest = _validate_staging_destination(Path(filename), staging_root=output_root)
-    ok, note = fetch_to_staging(url, dest, timeout=timeout, _validated_dest=dest)
+    try:
+        ok, note = fetch_to_staging(url, dest, timeout=timeout, _validated_dest=dest)
+    except OSError as exc:
+        return False, f"File staging failed: {exc.strerror or type(exc).__name__}", None
     return ok, note, (dest if ok else None)
 
 
