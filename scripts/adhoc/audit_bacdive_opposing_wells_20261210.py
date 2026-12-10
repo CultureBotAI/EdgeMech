@@ -79,7 +79,7 @@ def read_panels(records, strain):
     return panels, id_counts, field_shapes
 
 
-def graph_evidence(edges_path, scope_directory, ids):
+def graph_evidence(edges_path, scope_directory, ids, observe=None):
     total, bits = eligibility(scope_directory)
     evidence = defaultdict(Counter)
     selected = {PREFIX + str(bacdive_id).encode(): bacdive_id for bacdive_id in ids}
@@ -110,7 +110,10 @@ def graph_evidence(edges_path, scope_directory, ids):
                 continue
             offset = ordinal - 1
             if bits[offset // 8] & (1 << (offset % 8)):
-                evidence[selected[subject]][TARGETS[obj], PREDICATES[predicate]] += 1
+                strain, role, sign = selected[subject], TARGETS[obj], PREDICATES[predicate]
+                evidence[strain][role, sign] += 1
+                if observe is not None:
+                    observe(strain, role, sign, ordinal, row)
     if ordinal != total or sha.hexdigest() != MEMBER:
         raise ValueError("Release edge member or row count changed")
     return evidence
