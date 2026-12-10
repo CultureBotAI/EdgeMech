@@ -16,8 +16,9 @@ from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
 from lookup_release_bacdive_citations_20261209 import checked, digest, open_lookup
 from replay_authored_bacdive_citations_20261210 import prepare_output_directory
 
+DIRECT_INDEX = "authored-bacdive-citation-replay-20261210/final/index-full.json"
 INPUTS = {
-    "authored-bacdive-citation-replay-20261210/index-full.json": "3c7c3e95f685f3c17cbbdd5b621541acde324ac23c4a0968abbcd9f0961577cd",
+    DIRECT_INDEX: "255496781032882de66f962c3df0b7bfe605629bb538fdd433d8101d7698dc2f",
     "bacdive-shape-field-full-v2/occurrences.jsonl": "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514",
     "shape-field-doi-identification-20261210/full-700.json.gz": "b87d965b5944754eaab275bd1543499dfe7ffa0158200156f8b07af2d0002a0c",
     "signed-gram-field-coverage-20261210/full-620.json.gz": "4a8f0943df2f24d299084edf1977b6012ad1b8c47388b54ff58d991a45693686",
@@ -289,7 +290,7 @@ def run(root, census, ordinal):
                     src,
                     links,
                     keys,
-                    root / "authored-bacdive-citation-replay-20261210",
+                    (root / DIRECT_INDEX).parent,
                 )
             )
     return {
@@ -331,6 +332,6 @@ def main():
     print(digest(encoded))
 
 
-PILOT = "e032154e1a4d8c057b6cdd36967218b3e7848351d4e3d1ca3e8ccb53a197185e"
+PILOT = "9b2c48314e0ce470fb324db9e0e7787569f821109df3ef254fe90fd593e552c5"
 if __name__ == "__main__":
     main()

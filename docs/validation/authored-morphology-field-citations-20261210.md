@@ -15,7 +15,7 @@ For 69 of the 70 DOI-bearing paths the literal DOI has an exact indexed MED corr
 
 ## Replay
 
-Use the checked private input directories with their original layout, the September census directory, Python 3.13 and a private output directory. Supply the enrolled operator canary ordinal.
+Use the checked private input directories with their original layout, the September census directory, Python 3.13 and a private output directory. Supply the enrolled operator canary ordinal. The reader opens the deployed #711 `authored-bacdive-citation-replay-20261210/final/index-full.json` (SHA-256 `255496781032882de66f962c3df0b7bfe605629bb538fdd433d8101d7698dc2f`) and reads each enrolled report from that same directory.
 
 ```sh
 set -eu
@@ -31,5 +31,5 @@ The pilot reopens one exact signed Gram row, its matching raw observation, the r
 
 | Output | Bytes | SHA-256 |
 | --- | ---: | --- |
-| One original | 1,598 | `e032154e1a4d8c057b6cdd36967218b3e7848351d4e3d1ca3e8ccb53a197185e` |
-| Full | 23,549 | `33204f97205c0cd84bc86ca2237e53b40358f41240c4801383bbdf4ce271703c` |
+| One original | 1,602 | `9b2c48314e0ce470fb324db9e0e7787569f821109df3ef254fe90fd593e552c5` |
+| Full | 23,552 | `c2622bf10258d62dd52afac1b2a9e468326af212e6304001b73850ba489aaf42` |
