@@ -129,11 +129,12 @@ def verify_enrolled(root, ordinals):
     import verified_native_task51_20261210 as first
     import verified_native_task51_last_20261210 as last
     import verified_native_task51_remaining_20261210 as remaining
+    import verified_native_task54_20261210 as task54
 
-    readers = {**dict.fromkeys(first.FINAL_PINS, first.verify_native_local),
-               **dict.fromkeys(remaining.FINAL_PINS, remaining.verify_native_local),
-               last.ORIGINAL: last.verify_native_local}
-    checked_value(len(readers), len(first.FINAL_PINS) + len(remaining.FINAL_PINS) + 1, "distinct enrolled profiles")
+    enrollments = ((first.FINAL_PINS, first.verify_native_local), (remaining.FINAL_PINS, remaining.verify_native_local),
+                   ((last.ORIGINAL,), last.verify_native_local), (task54.PROFILES, task54.verify_native_local))
+    readers = {ordinal: reader for originals, reader in enrollments for ordinal in originals}
+    checked_value(len(readers), sum(len(originals) for originals, _ in enrollments), "distinct enrolled profiles")
     core.require(PILOT not in readers and ordinals and len(ordinals) == len(set(ordinals)) and set(ordinals) <= {PILOT, *readers},
                  "Unknown or duplicate original in this delta")
     records = []
@@ -149,6 +150,7 @@ def diagnostic(error):
     # receiving any exception text, filesystem paths or private values.
     allowed = {"verified_native_task50_20261210.py", "verified_native_task51_20261210.py",
                "verified_native_task51_last_20261210.py", "verified_native_task51_remaining_20261210.py",
+               "verified_native_task54_20261210.py", "verified_native_local_profile_20261210.py",
                "verify_native_local_assessment_delta_20261210.py"}
     stage = "input"
     frame = error.__traceback__
