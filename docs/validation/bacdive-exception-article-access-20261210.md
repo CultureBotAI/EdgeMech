@@ -1,0 +1,18 @@
+# Article text for BacDive's 125 historical DOI exceptions
+
+The audit asks whether a reader can locate text for the work cited by each historical BacDive DOI. Its two disjoint populations contain 99 raw DOI keys without a PMID on the same bibliography or reference item, and 26 exceptions to the historical MED identifier comparison. All counts use the original literal DOI as the unit. Each row preserves its raw reference and bibliography counts, lookup DOI, historical PMID, and any independently corroborated current identifiers.
+
+Seven of the 99 keys already had text in the frozen library or response archives. Five had a verified article body. Two had only a previously acquired abstract. Four of the 99 require a separately documented correction to identify the cited work. The raw keys stay in the output. The remaining 118 works across both cohorts qualified for an anonymous Crossref abstract-field lookup. Thirteen returned deposited abstracts. The Europe PMC DOI selection contains 80 further works. Its one-work control returned the exact title, DOI and a 1,096-character abstract under PMID 31982966. The final report records all matching index IDs and title comparisons, including any unresolved candidate.
+
+For 24 MED exceptions, the frozen BacDive bibliography supplied a title, DOI and a PMID subsequently listed as deleted by NLM. Each of the 24 DOI-specific Semantic Scholar responses contained an abstract, reproduced the raw title and returned the same historical PMID. The private receipts preserve work IDs, response digests, abstract lengths and digests. They establish that the index served summary text. The paired PMIDs retain their deleted status. One further exception has a deposited preprint abstract. In the last exception, the published 1987 nomenclature paper and the historical PMID's 1999 paper are separate works. A partial reading of the publisher's displayed 1987 abstract is recorded separately from a locally held document. The subsequent HTTP 403 is preserved.
+
+## Reproduction
+
+The source data and publication text stay in the private audit directory. The four scripts live in `scripts/adhoc/`.
+
+1. Run `bacdive_exception_article_inventory_20261210.py` with the frozen audit root, verified M1 library and an output named `enrollment.json`. It also reopens both H21 catalog reports and prior provider pages, including the two corrected DOI records already obtained elsewhere.
+2. Run `measure_bacdive_exception_text_20261210.py` once for Crossref and once for Europe PMC. For each provider, save the single result, reopen its raw page, then pass that result with `--verified-pilot` for the eligible remainder. Europe PMC uses the completed Crossref report and its digest. Omit `--online` for offline replay.
+3. Run `check_bacdive_deleted_doi_index_20261210.py` against the frozen raw BacDive JSON and separately retained DOI receipts. Its single eligible control must match the raw title and DOI and have an abstract before the full run proceeds. A later title or DOI discrepancy is visible in its own row. The helper records compact availability observations and discards the abstract prose.
+4. Run `summarize_bacdive_exception_text_20261210.py` with the pinned input directory and SHA-256 digests of the complete Crossref, Europe PMC and deleted-PMID DOI reports. It replays both full query reports, reopens the DOI receipts and joins each observed text field to its literal BacDive key. An interim Europe PMC control can be supplied with `--core-pilot-only`; unqueried eligible keys are flagged.
+
+These observations concern citation identity and access at the dated checkpoints. They supply no edge-level scientific assessment, historical generator evidence or formal review credit.
