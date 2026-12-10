@@ -68,3 +68,35 @@ def test_source_context_joins_on_exact_row_and_id_not_article_conclusions():
         audit.describe((1, "a" * 64, cells | {"prego_direct_flag": "FALSE"}), produced, {}, {})
     with pytest.raises(ValueError, match="publication evidence"):
         audit.source_key(cells | {"prego_evidence": "PMID:9 unrelated"})
+
+
+def test_archive_reader_consumes_the_authenticated_compressed_bytes(tmp_path, monkeypatch):
+    data, canonical, _ = source_rows()
+    contents = io.BytesIO()
+    with audit.tarfile.open(fileobj=contents, mode="w") as table:
+        member = audit.tarfile.TarInfo(audit.MEMBER)
+        member.size = len(data)
+        table.addfile(member, io.BytesIO(data))
+    original = audit.gzip.compress(contents.getvalue(), mtime=1)
+    other = audit.gzip.compress(contents.getvalue(), mtime=2)
+    assert original != other
+    path = tmp_path / "source.tar.gz"
+    path.write_bytes(original)
+    monkeypatch.setattr(audit, "ARCHIVE_SHA", audit.core.sha(original))
+    monkeypatch.setattr(audit, "SOURCE_SHA", audit.core.sha(data))
+    monkeypatch.setattr(audit, "SOURCE_BYTES", len(data))
+    gzip_open = audit.gzip.open
+    observed = []
+
+    def replace_before_decompression(input_file, mode):
+        path.write_bytes(other)
+        compressed = (
+            input_file.read_bytes() if isinstance(input_file, Path) else input_file.getvalue()
+        )
+        observed.append(audit.core.sha(compressed))
+        return gzip_open(input_file, mode)
+
+    monkeypatch.setattr(audit.gzip, "open", replace_before_decompression)
+    key, _ = audit.native_key(canonical)
+    assert len(audit.archive_rows(path, {key})[key]["canonical"]) == 2
+    assert observed == [audit.core.sha(original)]

@@ -178,13 +178,9 @@ def selected_lines(stream, wanted, expected_hash, block_size=4 * 1024 * 1024):
 
 
 def archive_rows(path, wanted):
-    with path.open("rb") as stream:
-        core.require(
-            hashlib.file_digest(stream, "sha256").hexdigest() == ARCHIVE_SHA,
-            "Native archive changed",
-        )
+    compressed = core.pinned(path, ARCHIVE_SHA)
     with (
-        gzip.open(path, "rb") as source,
+        gzip.open(io.BytesIO(compressed), "rb") as source,
         tarfile.open(fileobj=source, mode="r|", bufsize=1024 * 1024) as archive,
     ):
         member = next(iter(archive))
