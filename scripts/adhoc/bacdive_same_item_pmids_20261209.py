@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import stat
 import tempfile
@@ -37,12 +38,10 @@ def objects(value, path):
 def items(record, index):
     """Only the same raw citation object may join identifiers."""
     for path, obj in references(record).items():
-        yield "reference_doi", pointer(index, path), obj, "doi/url"
+        yield "reference_doi", pointer(index, path), obj, ("doi/url",)
     for path, external in objects(record.get("External links"), ("External links",)):
         for loc, obj in objects(external.get("literature"), path + ("literature",)):
-            for field in ("DOI", "doi"):
-                if field in obj:
-                    yield "bibliography_doi", pointer(index, loc), obj, field
+            yield "bibliography_doi", pointer(index, loc), obj, ("DOI", "doi")
 
 
 def pmid_fields(obj, item):
@@ -80,17 +79,49 @@ def entry():
     return {"mentions": Counter(), "examples": {}, "same_item_pmids": {}}
 
 
-def add_record(roster, db, index, record):
+def item_sources(record, index, shapes):
+    sources = {}
+    for role, item, obj, fields in items(record, index):
+        shapes[role + "_items"] += 1
+        doi_values = [obj[field] for field in fields if field in obj]
+        pmid_values = [obj[field] for field in PMID_FIELDS if field in obj]
+        doi_array = any(isinstance(value, list) for value in doi_values)
+        pmid_array = any(isinstance(value, list) for value in pmid_values)
+        item_keys = {
+            token[3]
+            for value in doi_values
+            if isinstance(value, str)
+            for token in doi_literals(value)
+        }
+        pmids, invalid = pmid_fields(obj, item)
+        shapes["items_with_doi_array"] += int(doi_array)
+        shapes["items_with_pmid_array"] += int(pmid_array)
+        shapes["items_with_multiple_distinct_scalar_dois"] += int(len(item_keys) > 1)
+        shapes["items_with_multiple_distinct_scalar_pmids"] += int(len(pmids) > 1)
+        shapes["items_with_invalid_pmid_field"] += int(bool(invalid))
+        shapes["items_with_plural_pmid_text"] += int(
+            any(isinstance(v, str) and len(re.findall(r"[0-9]+", v)) > 1 for v in pmid_values)
+        )
+        for field in fields:
+            if isinstance(obj.get(field), str):
+                sources[role, item + "/" + field.replace("/", "~1")] = (
+                    obj,
+                    field,
+                    pmids,
+                    invalid,
+                    doi_array or len(item_keys) != 1,
+                )
+    return sources
+
+
+def add_record(roster, db, index, record, shapes):
     strain = record["General"]["BacDive-ID"]
     require(
         db.execute("SELECT bacdive_id FROM records WHERE record_index=?", (index,)).fetchone()
         == (strain,),
         "Catalogue and raw record identities differ",
     )
-    sources = {
-        (role, item + "/" + field.replace("/", "~1")): (item, obj, field)
-        for role, item, obj, field in items(record, index)
-    }
+    sources = item_sources(record, index, shapes)
     ref_ids = Counter(ref_key(obj.get("@id")) for obj in references(record).values())
     links = dict(
         db.execute(
@@ -107,7 +138,7 @@ def add_record(roster, db, index, record):
         require(
             (role, doi_ptr) in sources, "Typed DOI outside a recognized immediate citation item"
         )
-        item, obj, field = sources[role, doi_ptr]
+        obj, field, pmids, invalid, unresolved_doi = sources[role, doi_ptr]
         literals = list(doi_literals(obj[field]))
         require(
             (token, start, end, key) in literals, "Raw DOI span disagrees with frozen catalogue"
@@ -136,20 +167,12 @@ def add_record(roster, db, index, record):
             counts["same_item_journal"] += 1
         if present(obj.get("title")):
             counts["same_item_title"] += 1
-        pmids, invalid = pmid_fields(obj, item)
         if invalid:
             counts["with_invalid_pmid_field"] += 1
         if not pmids:
             counts["without_valid_same_item_pmid"] += 1
             continue
-        doi_fields = (field,) if role == "reference_doi" else ("DOI", "doi")
-        item_keys = {
-            literal[3]
-            for name in doi_fields
-            if isinstance(obj.get(name), str)
-            for literal in doi_literals(obj[name])
-        }
-        if len(item_keys) != 1:
+        if unresolved_doi:
             counts["withheld_multiple_dois_in_field"] += 1
             continue
         counts["with_same_item_pmid"] += 1
@@ -202,6 +225,7 @@ def summarize(roster):
 def build(args):
     population = json.loads(checked(args.resource_receipt, RESOURCE_RECEIPT))["global"]
     roster = {}
+    shapes = Counter()
     source_records = selected = 0
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(checked(args.catalog, CATALOG))
@@ -210,12 +234,13 @@ def build(args):
             source_records += 1
             if args.phase == "full" or (index, record["General"]["BacDive-ID"]) == PILOT:
                 selected += 1
-                add_record(roster, db, index, record)
+                add_record(roster, db, index, record, shapes)
     require(
         source_records == 99392 and selected == (1 if args.phase == "canary" else source_records),
         "Unexpected frozen raw population",
     )
     summary = summarize(roster)
+    summary["raw_item_shapes"] = dict(shapes)
     if args.phase == "full":
         require(
             hashlib.sha256(line_bytes(roster)).hexdigest() == population["all_keys_plain_sha256"]

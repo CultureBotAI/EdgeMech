@@ -2,6 +2,7 @@
 
 import importlib
 import sqlite3
+from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
@@ -24,8 +25,9 @@ def roster_for(modules, record):
         db.executescript(catalog.SCHEMA)
         catalog.insert_record(db, 0, record)
         roster = {}
-        audit.add_record(roster, db, 0, record)
-        return roster, audit.summarize(roster)
+        shapes = Counter()
+        audit.add_record(roster, db, 0, record, shapes)
+        return roster, audit.summarize(roster) | {"shapes": shapes}
 
 
 def test_record_bibliography_does_not_inherit_other_items_pmid_or_reference(modules):
@@ -130,3 +132,22 @@ def test_publish_refuses_replacement_including_matching_bytes(modules, tmp_path)
     assert target.read_bytes() == b"fixture" and target.stat().st_mode & 0o777 == 0o600
     with pytest.raises(FileExistsError):
         modules[0].publish(target, b"fixture")
+
+
+def test_structural_inventory_includes_items_without_typed_dois(modules):
+    roster, summary = roster_for(
+        modules,
+        {
+            "External links": {
+                "literature": [
+                    {"Pubmed-ID": [4, 5], "DOI": ["10.1234/a", "10.1234/b"]},
+                    {"Pubmed-ID": "14; 15"},
+                ]
+            }
+        },
+    )
+    assert roster == {}
+    assert summary["shapes"]["bibliography_doi_items"] == 2
+    assert summary["shapes"]["items_with_doi_array"] == 1
+    assert summary["shapes"]["items_with_pmid_array"] == 1
+    assert summary["shapes"]["items_with_plural_pmid_text"] == 1
