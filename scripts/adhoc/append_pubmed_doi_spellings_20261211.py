@@ -222,6 +222,10 @@ def case_row(root, pmid, items, summary, catalogue, keys, provider):
     return row, detail
 
 
+def table_bytes(rows):
+    return gzip.compress(as_tsv(TABLE_HEADER, rows), mtime=0)
+
+
 def run(root, out, pilot_sha):
     predecessor, prior_rows, keys = load_prior(root)
     items = json.loads(read(root, "items"))["rows"]
@@ -235,10 +239,14 @@ def run(root, out, pilot_sha):
     inputs = (items, report, ids, keys, provider)
     control, detail = case_row(root, PILOT, *inputs)
     pilot = as_tsv(DETAIL_HEADER, [detail])
+    lookup_pilot = table_bytes([control])
+    control_path = out / "pilot-lookup.tsv.gz"
     if pilot_sha is None:
         publish(out / "pilot.tsv", pilot, allow_identical=True)
+        publish(control_path, lookup_pilot, allow_identical=True)
         return
     require(checked_file(out / "pilot.tsv", pilot_sha) == pilot, "Saved control differs")
+    saved_lookup = checked_file(control_path, digest(lookup_pilot))
     other, other_detail = case_row(root, "31103023", *inputs)
     additions = {r[0] for r in (control, other)}
     require(len(additions) == 2, "Duplicate registered works")
@@ -247,8 +255,12 @@ def run(root, out, pilot_sha):
     rows.sort(key=lambda r: r[0])
     restored = as_tsv(HEADER, [r[: len(HEADER)] for r in rows if r[0] not in additions])
     require(restored == predecessor and len(rows) == 85061, "Earlier rows differ")
+    require(
+        table_bytes([r for r in rows if r[0] == control[0]]) == saved_lookup,
+        "Full lookup control differs",
+    )
     output = out / "doi-lookup-v2.tsv.gz"
-    publish(output, gzip.compress(as_tsv(TABLE_HEADER, rows), mtime=0), allow_identical=True)
+    publish(output, table_bytes(rows), allow_identical=True)
     publish(
         out / "two-source-rows.tsv",
         as_tsv(DETAIL_HEADER, [detail, other_detail]),

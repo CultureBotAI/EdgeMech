@@ -67,3 +67,28 @@ def test_typed_integer_for_registration():
     handles[-1]["responseCode"] = True
     with pytest.raises(ValueError, match="Handle lookup differs"):
         tool.check_work_identity(pmid, pubmed, registry, handles)
+
+
+def test_changed_primary_control_stops_before_second_work(tmp_path, monkeypatch):
+    monkeypatch.setattr(tool, "load_prior", lambda root: (b"", [], set()))
+    monkeypatch.setattr(tool, "read", lambda root, source: b'{"rows":[]}')
+    catalog = {str(i): {"identifiers": []} for i in range(647)}
+    monkeypatch.setattr(
+        tool,
+        "checked",
+        lambda root, pin: tool.json.dumps(catalog if pin == tool.CATALOG else {}).encode(),
+    )
+    observed = []
+
+    def case_row(root, pmid, *unused):
+        observed.append(pmid)
+        return ("control", *range(len(tool.TABLE_HEADER) - 1)), ("detail",)
+
+    monkeypatch.setattr(tool, "case_row", case_row)
+    tool.run(tmp_path, tmp_path, None)
+    saved = (tmp_path / "pilot.tsv").read_bytes()
+    (tmp_path / "pilot-lookup.tsv.gz").write_bytes(b"changed primary row")
+    with pytest.raises(ValueError, match="digest"):
+        tool.run(tmp_path, tmp_path, tool.digest(saved))
+    assert observed == [tool.PILOT, tool.PILOT]
+    assert not (tmp_path / "doi-lookup-v2.tsv.gz").exists()
