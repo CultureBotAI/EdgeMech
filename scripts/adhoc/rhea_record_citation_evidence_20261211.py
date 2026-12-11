@@ -14,7 +14,7 @@ from join_task103_citation_reports_727_20261211 import digest, encoded, triple
 SCHEMA = "rhea-record-census-append/v1"
 
 
-def case_identity(final, task):
+def case_identity(final, task, *, compact=False):
     case = final["case"]
     source = case["source_owner_public_readback"]
     identity = case["identity"]
@@ -28,8 +28,11 @@ def case_identity(final, task):
         )
         and final["task"] == source["task"] == task
         and type(case["ordinal"]) is int
-        and str(case["ordinal"]) == identity["row_number"]
-        and identity["physical_sha"] == ident[2]
+        and (
+            set(identity) == {"occurrence_id", "row_sha256"}
+            if compact
+            else str(case["ordinal"]) == identity["row_number"] and identity["physical_sha"] == ident[2]
+        )
         and case["ordinal"] == source["original"] == ident[0]
         and case["status"] == "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS"
         and source["disposition"] == "PASS_BOUNDED_COMPLETED_SOURCE_ARTIFACT_CORRESPONDENCE"
@@ -149,9 +152,7 @@ def check_reading_extent(extent, content_access, pointer_count):
     )
 
 
-def rhea_evidence(final, report, read, *, product_bibliography=False):
-    case = final["case"]
-    attestation = case["source_owner_public_readback"]
+def staged_reader(attestation, read):
     inputs = {row["file"]: row for row in attestation["positive_inputs"]}
     require(len(inputs) == len(attestation["positive_inputs"]), "Repeated staged filename")
     require(
@@ -167,6 +168,13 @@ def rhea_evidence(final, report, read, *, product_bibliography=False):
         )
         return data
 
+    return staged
+
+
+def rhea_evidence(final, report, read, *, product_bibliography=False):
+    case = final["case"]
+    attestation = case["source_owner_public_readback"]
+    staged = staged_reader(attestation, read)
     raw = staged("release_line", "RELEASE-ROW.tsv")
     (release,) = read_tsv(staged("release_header", "RELEASE-HEADER.tsv") + raw)
     subject = release["subject"]
