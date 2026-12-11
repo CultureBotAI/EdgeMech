@@ -37,6 +37,7 @@ def test_pinned_ontology_or_generator_excerpt_with_identifier(adapter, locator):
 def test_resolver_native_owner_and_snapshot_boundaries(adapter):
     catalogue = {
         "kit_pointer": "/api_kits/2", "well_pointer": "/api_kits/2/wells/8",
+        "kit_name": "Kit 1", "name": "A_ B",
         "go_terms": ["GO:1"], "item_keys": ["go_terms"], "kit_keys": ["wells"],
     }
     snapshot = {"bytes": 99, "resolved": "/data/assay_kits_simple.json", "sha256": "a" * 64}
@@ -48,18 +49,23 @@ def test_resolver_native_owner_and_snapshot_boundaries(adapter):
                      b'GO:1\tGO:1\tresolution\tcurrent\t["GO:1"]\n'),
         "locators": b"/api_kits/2/wells/8 of assay_kits_simple.json",
     }
-    pointer, receipts = adapter.catalogue_owner(files, {"object": "GO:1"})
+    release = {"subject": "kgmicrobe.assay:Kit_1_A__B", "object": "GO:1"}
+    pointer, receipts = adapter.catalogue_owner(files, release)
     assert pointer == catalogue["well_pointer"]
     assert receipts == {"captures": ["raw-before", "raw-after"], "catalogue_sha256": "a" * 64,
                         "catalogue_bytes": 99}
     with pytest.raises(ValueError, match="resolver differs"):
-        adapter.catalogue_owner(files, {"object": "GO:2"})
+        adapter.catalogue_owner(files, {**release, "object": "GO:2"})
+    for field in ("kit_name", "name"):
+        files["catalogue"] = json.dumps({**catalogue, field: "different"}).encode()
+        with pytest.raises(ValueError, match="released assay subject"):
+            adapter.catalogue_owner(files, release)
     files["catalogue"] = json.dumps({**catalogue, "item_keys": ["go_terms", "@ref"]}).encode()
     with pytest.raises(ValueError, match="reference schema"):
-        adapter.catalogue_owner(files, {"object": "GO:1"})
+        adapter.catalogue_owner(files, release)
     files["catalogue"] = json.dumps(catalogue).encode()
     receipts = json.loads(files["build_receipts"])
     receipts[1]["source"]["sha256"] = "b" * 64
     files["build_receipts"] = json.dumps(receipts).encode()
     with pytest.raises(ValueError, match="snapshots differ"):
-        adapter.catalogue_owner(files, {"object": "GO:1"})
+        adapter.catalogue_owner(files, release)

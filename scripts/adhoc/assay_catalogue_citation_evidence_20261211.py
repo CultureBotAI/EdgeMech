@@ -70,6 +70,11 @@ def check_reading(case):
 def catalogue_owner(files, release):
     catalogue = json.loads(files["catalogue"])
     pointer = catalogue["well_pointer"]
+    kit, well = catalogue["kit_name"], catalogue["name"]
+    # September comparison source 1408e709, mapping_file_utils.py:1195.
+    require(all(type(name) is str and name.strip() for name in (kit, well))
+            and release["subject"] == f"kgmicrobe.assay:{kit}_{well}".replace(" ", "_"),
+            "Native kit and well differ from the released assay subject")
     (resolver,) = read_tsv(files["resolver"])
     locators = files["locators"].decode()
     require(
