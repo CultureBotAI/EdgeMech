@@ -59,3 +59,12 @@ def test_reject_unmatched_item_count():
     new = dict(base, v5_confirmed_doi="")
     with pytest.raises(ValueError, match="longer"):
         later_items(table([base]), table([new, new]), crosswalk, [])
+
+
+def test_reject_distinct_dois_for_two_native_positions_with_one_pmid():
+    base, crosswalk = inputs()
+    second = dict(base, item_pointer="/7/External links/literature/1")
+    crosswalk["rows"].append(dict(crosswalk["rows"][0], item_pointer=second["item_pointer"]))
+    new = [dict(base, v5_confirmed_doi="10.9999/one"), dict(second, v5_confirmed_doi="10.9999/two")]
+    with pytest.raises(ValueError, match="Conflicting article DOI for one PMID"):
+        later_items(table([base, second]), table(new), crosswalk, [])
