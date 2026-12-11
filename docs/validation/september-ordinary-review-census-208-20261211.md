@@ -21,9 +21,9 @@ The command reads the pinned 693-original census, the six independently checked 
 
 ```sh
 set -- --root "$EVIDENCE_ROOT" --census "$CENSUS" --previous "$PREVIOUS" \
-  --physical "$PHYSICAL" --prior-status "$EARLIER_PUBLIC" --five-status "$FIVE_PUBLIC"
+  --pilot-physical "$ONE_PHYSICAL" --prior-status "$EARLIER_PUBLIC"
 python scripts/adhoc/extend_ordinary_census_208_20261211.py "$@" --pilot --out "$OUT/pilot.json"
 jq '.newly_enrolled | length' "$OUT/pilot.json"
-python scripts/adhoc/extend_ordinary_census_208_20261211.py "$@" \
+python scripts/adhoc/extend_ordinary_census_208_20261211.py "$@" --physical "$PHYSICAL" --five-status "$FIVE_PUBLIC" \
   --verified-pilot "$OUT/pilot.json" --out "$OUT/full.json"
 ```

@@ -16,6 +16,7 @@ from review_coverage_by_source_20261211 import IDENTITY, source_counts
 
 PINS = {
     "previous": "858c7ca60e61d4110b4c8c58a138079d404492ccfb6f5b975c68f8edb8396323",
+    "pilot_physical": "ad60d8b0c47207b9d9161fe5a3efa010a6550a93be2c8dc9ff803d1355ce29ef",
     "physical": "fba0233541b2ed678204cd70ffc69ee774955f76519fdcfb90d8a6c9101910ee",
     "prior_status": "37f61ed1952d659f206256cbd3c04a6266cb64d7b3cd2189ae1df704d654ced8",
     "five_status": "0534e1d5b205037148be759823f7645064d9b54be7eeb830cc2f781c6a44598e",
@@ -62,16 +63,15 @@ def ordinary_records(earlier, five, identities, pilot):
         require(n not in selected and source["eligible"] is True and source["frozen_overlap"] is False
                 and source["historical_overlap"] is False, "Repeated or ineligible original")
         selected[n] = {**{key: source[key] for key in IDENTITY}, "role": "authored", "public_evidence": record}
-    if not pilot:
-        require(selected.keys() == identities.keys(), "Unexpected physical cohort")
+    require(selected.keys() == identities.keys(), "Unexpected physical cohort")
     return selected
 
 
 def measure(root, census, docs, pilot):
-    physical = docs["physical"]["rows"]
+    physical = docs["pilot_physical" if pilot else "physical"]["rows"]
     identities = {row["ordinal"]: row for row in physical}
-    require(len(identities) == len(physical) == 6, "Duplicate or missing physical case")
-    selected = ordinary_records(docs["prior_status"], docs["five_status"], identities, pilot)
+    require(len(identities) == len(physical) == (1 if pilot else 6), "Duplicate or missing physical case")
+    selected = ordinary_records(docs["prior_status"], docs.get("five_status"), identities, pilot)
     additions, denominators, _ = release_sources(root, census, selected)
     require(not any(r["historical_overlap"] for r in additions), "Already in the historical census")
     previous = docs["previous"]["rows"]
@@ -79,7 +79,7 @@ def measure(root, census, docs, pilot):
         old = {row[key] for row in previous}
         new = {row[key] for row in additions}
         require(len(new) == len(additions) and not old & new, "Previous or repeated identity")
-    report = {"phase": "pilot" if pilot else "full", "input_sha256": PINS, "newly_enrolled": additions,
+    report = {"phase": "pilot" if pilot else "full", "input_sha256": {k: PINS[k] for k in docs}, "newly_enrolled": additions,
               "new_versioned_assessments": 0, "new_formal_credit": 0}
     if not pilot:
         rows = sorted([*previous, *additions], key=lambda r: r["ordinal"])
@@ -93,17 +93,24 @@ def measure(root, census, docs, pilot):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    for name in ("root", "census", "out", *PINS):
+    for name in ("root", "census", "out", "previous", "prior_status", "pilot_physical"):
         cli.add_argument("--" + name.replace("_", "-"), required=True, type=Path)
+    cli.add_argument("--physical", type=Path, help="Full six-case physical receipt")
+    cli.add_argument("--five-status", type=Path, help="Later five-case status")
     modes = cli.add_mutually_exclusive_group(required=True)
     modes.add_argument("--pilot", action="store_true")
     modes.add_argument("--verified-pilot", type=Path)
     args = cli.parse_args()
-    docs = {name: json.loads(pinned(getattr(args, name), pin)) for name, pin in PINS.items()}
+    if args.verified_pilot and (args.physical is None or args.five_status is None):
+        cli.error("Full enrollment requires --physical and --five-status")
+    docs = {key: json.loads(pinned(getattr(args, key), PINS[key]))
+            for key in ("previous", "prior_status", "pilot_physical")}
     pilot = measure(args.root, args.census, docs, True)
     result = pilot
     if args.verified_pilot:
         private_readback(args.verified_pilot, (json.dumps(pilot, sort_keys=True, indent=2) + "\n").encode())
+        for key in ("physical", "five_status"):
+            docs[key] = json.loads(pinned(getattr(args, key), PINS[key]))
         result = measure(args.root, args.census, docs, False)
         require(pilot["newly_enrolled"] == [r for r in result["newly_enrolled"]
                 if r["ordinal"] == docs["prior_status"]["original"]], "Pilot changed in the full join")
