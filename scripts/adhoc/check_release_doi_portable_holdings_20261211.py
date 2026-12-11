@@ -10,6 +10,7 @@ import gzip
 import hashlib
 import json
 from collections import Counter, defaultdict
+from io import BytesIO
 from pathlib import Path
 
 LABELS = {"reference_doi": "numbered_only", "bibliography_doi": "bibliography_only",
@@ -55,10 +56,10 @@ if __name__ == "__main__":
     parser.add_argument("portable", type=Path)
     args = parser.parse_args()
     independent = json.loads(args.independent.read_bytes())
-    with args.portable.open("rb") as stream:
-        if hashlib.file_digest(stream, "sha256").hexdigest() != PORTABLE[independent["scope"]]:
-            raise ValueError("Portable DOI table digest differs")
-    with gzip.open(args.portable, "rt", encoding="utf-8", newline="") as stream:
+    payload = args.portable.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != PORTABLE[independent["scope"]]:
+        raise ValueError("Portable DOI table digest differs")
+    with gzip.open(BytesIO(payload), "rt", encoding="utf-8", newline="") as stream:
         result = summarize(json.loads(args.by_work.read_bytes())["by_doi"], independent,
                            csv.DictReader(stream, delimiter="\t"))
     print(json.dumps(result, sort_keys=True, indent=2))
