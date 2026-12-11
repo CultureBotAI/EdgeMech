@@ -21,6 +21,7 @@ PREDICATE = b"METPO:2000037"
 BRANCHES = {"RO:0000057", "RO:0002434"}
 PILOT_RECORD = 10031
 PILOT_PAIR = {3063188, 3063191}
+PILOT_SHA = "bcbb6e13751899274e19fb8eb1633ed7b3a1aba9493a847ca23f2abf789ced98"
 
 
 def load_entries(lookup, pilot_only):
@@ -100,6 +101,11 @@ def compare(entries, groups):
 
 
 def run(release, lookup, verified_pilot):
+    saved_pilot = None
+    if verified_pilot is not None:
+        saved_pilot = verified_pilot.read_bytes()
+        if hashlib.sha256(saved_pilot).hexdigest() != PILOT_SHA:
+            raise ValueError("Unexpected saved control")
     entries = load_entries(lookup, pilot_only=verified_pilot is None)
     rows = compare(entries, released_groups(release, entries))
     pilot_rows = [row for row in rows if row["record_index"] == PILOT_RECORD]
@@ -131,7 +137,7 @@ def run(release, lookup, verified_pilot):
     pilot = report(pilot_rows, "pilot", sum(entry[0] == PILOT_RECORD for entry in entries.values()))
     if verified_pilot is None:
         return pilot
-    if json.loads(verified_pilot.read_bytes()) != pilot:
+    if encoded(pilot) != saved_pilot:
         raise ValueError("Full population did not reproduce the saved control")
     return report(rows, "full", len(entries))
 

@@ -4,6 +4,17 @@ import hashlib
 import importlib
 from pathlib import Path
 
+import pytest
+
+
+def test_altered_control_rejected_before_opening_inputs(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    reader = importlib.import_module("compare_bacdive_relation_citation_siblings_20261211")
+    pilot = tmp_path / "pilot.json"
+    pilot.write_text('{"originals_with_other_relation_only_doi":false}')
+    with pytest.raises(ValueError, match="Unexpected saved control"):
+        reader.run(tmp_path / "unopened-release", tmp_path / "unopened-lookup", pilot)
+
 
 def test_cross_relation_uses_record_subject_and_target(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
