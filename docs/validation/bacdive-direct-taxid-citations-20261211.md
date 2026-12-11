@@ -27,3 +27,5 @@ python scripts/adhoc/read_bacdive_direct_taxid_citations_20261211.py \
 ```
 
 The output includes each linked raw record, native taxon, taxdump citations and input digests. Each raw field match refers to its matching-index array in the preserved numeric or classification projection. Omit the ordinal to read the qualified population counts and representative controls.
+
+The source preserves original whitespace in citation URLs. The population readback slices each native DOI from the saved column at its original offsets. An additional one-original mode (`--source-control-ordinal`) allows local replay of a leading-whitespace source from the same authenticated inputs. The six-original control for a repeated native DOI refers to an exact name-field DOI and an independently matching numeric target. The numeric field has no DOI. [Source offsets](https://github.com/CultureBotAI/EdgeMech/issues/866) · [Field-role label](https://github.com/CultureBotAI/EdgeMech/issues/867)

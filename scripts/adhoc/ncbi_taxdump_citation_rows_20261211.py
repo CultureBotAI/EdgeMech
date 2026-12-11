@@ -40,7 +40,7 @@ def attach_citation(i, line, targets, selected, citations):
             for role, data in (("url", url), ("text", text))
             for literal, start, end, doi in doi_literals(data)]
     citations[cid] = dict(**witness(i, line), citation_key=key, pubmed_id=pm, medline_id=medline,
-                          url=url.strip(), citation_text=text, doi_literals=dois, native_taxid_list_length=len(nodes))
+                          url=url, citation_text=text, doi_literals=dois, native_taxid_list_length=len(nodes))
     for pos, taxid in hits:
         targets[taxid]["citations"].append({"cit_id": cid, "taxid_list_index": pos})
 

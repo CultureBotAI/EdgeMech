@@ -60,14 +60,16 @@ def checked_dump(kg, guards):
     return checked(kg / "data/raw/taxdump.tar.gz", TAXDUMP)
 
 
-def source_rows(root, full):
+def source_rows(root, full, ordinal=None):
     folder = root / "taxonomy-source-cohort" / ("full" if full else "pilot")
     rows_sha, raw_sha, proof_sha = (OLD_ROWS, OLD_RAW, OLD_VERIFIED) if full else PILOT_FILES
     proof = json.loads(checked(folder / "verified-post391.json", proof_sha))
     if not proof["verified"] or proof["excluded"] or proof["eligible"] != (251003 if full else 1):
         raise ValueError("Different verified source population")
-    original = [r for r in records(folder / "occurrences.jsonl.gz", rows_sha) if r["release_producer_raw_bound"]]
-    if len(original) != (99381 if full else 1) or len({r["ordinal"] for r in original}) != len(original):
+    original = [r for r in records(folder / "occurrences.jsonl.gz", rows_sha)
+                if r["release_producer_raw_bound"] and (ordinal is None or r["ordinal"] == ordinal)]
+    expected = 99381 if full and ordinal is None else 1
+    if len(original) != expected or len({r["ordinal"] for r in original}) != len(original):
         raise ValueError("Different direct cohort")
     indices = {r["raw_record_indices"][0] for r in original}
     raw = {r["record_index"]: r for r in records(folder / "raw-taxonomy.jsonl.gz", raw_sha) if r["record_index"] in indices}
@@ -177,9 +179,9 @@ def encode(doc):
     return buf.getvalue()
 
 
-def run(a, full):
+def run(a, full, ordinal=None):
     verify_history(a.root, a.kg)
-    originals, raw, pins = source_rows(a.root, full)
+    originals, raw, pins = source_rows(a.root, full, ordinal)
     targets, cites, members = native(checked_dump(a.kg, a.archive), {r["target"] for r in originals})
     prev = json.loads(checked(a.root / "taxonomy-cache-review/private-full.json", HISTORICAL))["rows"]
     previous = {r["release_ordinal"]: r for r in prev}
@@ -205,10 +207,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ("root", "kg", "archive", "out"):
         p.add_argument("--" + arg, type=Path, required=True)
-    p.add_argument("--verified-pilot", type=Path)
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--verified-pilot", type=Path)
+    modes.add_argument("--source-control-ordinal", type=int, help="Read one selected direct original using its complete frozen source inputs")
     a = p.parse_args()
     prior = private_pilot(a.verified_pilot, PILOT) if a.verified_pilot else None
-    product = run(a, prior is not None)
+    product = run(a, prior is not None or a.source_control_ordinal is not None, a.source_control_ordinal)
     if prior:
         sample, = prior["originals"]
         (actual,) = [r for r in product["originals"] if r["ordinal"] == sample["ordinal"]]

@@ -9,25 +9,32 @@ from pathlib import Path
 from bacdive_private_report_20261210 import publish
 from trace_bacdive_direct_taxid_citations_20261211 import checked, select
 
-FULL = "55aa236e4550d74c410b4a207292c613b0f0ed660e337114e2493c4dbc6db351"
+FULL = "57fa5efece3b6f090c56e28cca92ed21d0be88fe99dc0be255b28100f2932418"
 
 
 def controls(report):
     first, counts = {}, Counter()
     roles = defaultdict(set)
+    spans = Counter()
+    for citation in report["citations"].values():
+        for item in citation["doi_literals"]:
+            column = {"text": "citation_text", "url": "url"}[item["column"]]
+            start, end = item["span"]
+            if citation[column][start:end] != item["literal"]:
+                raise ValueError("DOI span differs from the reported native citation field")
+            spans[item["column"]] += 1
+            roles[item["column"]].add(item["key"])
     for row in report["originals"]:
         tax = report["taxa"][row["target"]]
         refs = row["name_field_identifiers"]
         raw = report["raw_records"][str(row["record_index"])]
         cite = [report["citations"][v["cit_id"]] for v in tax["citations"]]
         native_dois = {v["key"] for c in cite for v in c["doi_literals"]}
-        for col in ("url", "text"):
-            roles[col].update(v["key"] for c in cite for v in c["doi_literals"] if v["column"] == col)
         pattern = (
             ("new_taxon_bibliography_without_direct_field_article",
              bool(cite) and not any(row[k][f] for k in ("numeric_field_identifiers", "name_field_identifiers")
                                     for f in ("doi", "pmid"))),
-            ("numeric_and_name_owner_with_identical_taxon_doi_literal",
+            ("name_owner_doi_matches_taxon_citation_and_numeric_target_matches",
              bool(native_dois.intersection(refs["doi"])) and row["selected_numeric_status"] == "same_target"),
             ("retired_native_taxid", row["native_taxid_status"] == "merged"),
             ("missing_numeric_with_prior_individual_rejection",
@@ -46,7 +53,7 @@ def controls(report):
                 first[key] = dict(ordinal=row["ordinal"], occurrence_id=row["occurrence_id"],
                                   row_sha256=row["row_sha256"], target=row["target"])
     doi_like = {v["key"] for c in report["citations"].values() for v in c["doi_literals"]}
-    return dict(summary=report["summary"], groups=dict(counts), examples=first,
+    return dict(summary=report["summary"], groups=dict(counts), examples=first, verified_native_doi_spans=dict(spans),
                 native_doi_literal_keys_by_column={k: len(v) for k, v in roles.items()},
                 distinct_native_doi_like_ending_punctuation=sum(k.endswith((".", ",", ";", ":")) for k in doi_like))
 

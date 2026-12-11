@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
 import ncbi_taxdump_citation_rows_20261211 as ncbi  # noqa: E402
+import read_bacdive_direct_taxid_citations_20261211 as reader  # noqa: E402
 import trace_bacdive_direct_taxid_citations_20261211 as trace  # noqa: E402
 
 
@@ -61,3 +62,34 @@ def test_incorrect_private_pilot_never_expands(tmp_path, monkeypatch):
     monkeypatch.setattr(trace, "run", lambda *_: pytest.fail("entered the expensive join"))
     with pytest.raises(ValueError, match="digest"):
         trace.main()
+
+
+def test_returned_url_can_be_sliced_at_the_original_doi_span():
+    line = b"6\t|\tSource\t|\t0\t|\t0\t|\t https://doi.org/10.1234/Pap  \t|\tTitle\t|\t3 \t|\n"
+    citations = {}
+    ncbi.attach_citation(3, line, {"3": {"citations": []}}, {"3"}, citations)
+    row = citations["6"]
+    (doi,) = row["doi_literals"]
+    start, end = doi["span"]
+    assert row["url"][start:end] == doi["literal"] == "10.1234/Pap"
+    assert row["url"] == " https://doi.org/10.1234/Pap  "
+
+
+def test_name_doi_control_leaves_matching_numeric_field_uncited_and_checks_saved_span():
+    item = {"key": "10.1234/x", "literal": "10.1234/x", "span": [1, 10], "column": "url"}
+    row = {"ordinal": 1, "target": "12", "record_index": 0, "occurrence_id": "physical",
+           "row_sha256": "r", "name_field_identifiers": {"doi": [item["key"]], "pmid": []},
+           "numeric_field_identifiers": {"doi": [], "pmid": []}, "native_taxid_status": "active",
+           "exact_numeric_indices": [0], "exact_species_indices": [0], "historical_418": None,
+           "selected_numeric_status": "same_target"}
+    report = {"citations": {"3": {"doi_literals": [item], "url": " 10.1234/x"}},
+              "originals": [row], "taxa": {"12": {"citations": [{"cit_id": "3"}]}},
+              "raw_records": {"0": {"numeric": [{"links": []}], "classification": [{"links": []}]}},
+              "summary": {}}
+    out = reader.controls(report)
+    assert out["groups"]["name_owner_doi_matches_taxon_citation_and_numeric_target_matches"] == 1
+    assert out["verified_native_doi_spans"] == {"url": 1}
+    assert not row["numeric_field_identifiers"]["doi"]
+    report["citations"]["3"]["url"] = "10.1234/x"
+    with pytest.raises(ValueError, match="span differs"):
+        reader.controls(report)
