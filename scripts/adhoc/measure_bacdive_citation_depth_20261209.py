@@ -209,6 +209,16 @@ def authorities():
     }
 
 
+def save_private(path, data):
+    save_once(path, data)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+        info = os.fstat(f.fileno())
+        if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600 or f.read() != data:
+            raise ValueError("Expected private matching saved result")
+        if not os.path.samestat(info, path.lstat()):
+            raise ValueError("Output identity changed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("catalog", "bridge", "scope", "output"):
@@ -219,13 +229,7 @@ def main():
     selection.add_argument("--all", action="store_true")
     args = parser.parse_args()
     data = encoded(run(args))
-    save_once(args.output, data)
-    with os.fdopen(os.open(args.output, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
-        info = os.fstat(f.fileno())
-        if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600 or f.read() != data:
-            raise ValueError("Expected private matching saved result")
-        if not os.path.samestat(info, args.output.lstat()):
-            raise ValueError("Output identity changed")
+    save_private(args.output, data)
     print(digest(data))
 
 

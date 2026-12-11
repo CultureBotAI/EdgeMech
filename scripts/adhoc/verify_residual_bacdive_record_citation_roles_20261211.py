@@ -16,12 +16,15 @@ from pathlib import Path
 
 from inventory_assembly_bacdive_citations_20261209 import STRAININFO_DATASET
 from kg_microbe_curation.identity import occurrence_id
-from measure_bacdive_citation_depth_20261209 import eligible, scope_bits
-from prepare_bacdive_citation_20261208 import digest, encoded, save_once
+from lookup_release_bacdive_citations_20261209 import checked
+from measure_bacdive_citation_depth_20261209 import eligible, save_private, scope_bits
+from prepare_bacdive_citation_20261208 import digest, encoded
 from residual_bacdive_record_citation_roles_20261211 import (
+    CENSUS,
     HEADER,
     IDENTITY,
     PILOT,
+    PINS,
     PUBLICATION_ID,
     SOURCE,
     STATUS,
@@ -199,7 +202,7 @@ def check(args):
         scientific_assessments_added=0,
     )
     if args.pilot:
-        save_once(args.output / "independent-pilot.json", encoded(result))
+        save_private(args.output / "independent-pilot.json", encoded(result))
         return
     pilot_result = json.loads(args.verified_pilot.read_bytes())
     expected_pilot = (
@@ -216,13 +219,34 @@ def check(args):
         "Independent pilot seal differs",
     )
     summary = json.loads((args.output / "summary.json").read_bytes())
+    joint = Counter(f"{fields[3]}/{fields[5]}" for fields in reported.values())
+    negative = sum(
+        status_counts["typed_doi_roles"][role] for role in ("neither", "bibliography_only")
+    )
+    strict = sum(fields[5] == fields[8] == "0" for fields in reported.values())
+    census = {
+        tuple(s.split("\t")[:3])
+        for s in checked(args.root / CENSUS, PINS[CENSUS]).decode().splitlines()
+    }
+    subset = ["\t".join(("ordinal", *HEADER[1:]))]
+    for n, fields in sorted(reported.items()):
+        if (str(n), *fields[:2]) in census:
+            subset.append("\t".join((str(n), *fields)))
+    require(
+        (args.output / "census-overlap.tsv").read_bytes() == ("\n".join(subset) + "\n").encode()
+        and len(subset) - 1 == summary["census_overlap"] == 9,
+        "Census overlap differs",
+    )
     require(
         summary["physical_tsv_sha256"] == digest(tsv)
         and summary["status_counts"] == status_counts
+        and summary["typed_doi_role_by_numbered_doi_link"] == joint
+        and summary["unique_record_without_typed_numbered_doi"] == negative
+        and summary["same_negative_without_malformed_numbered_exception"] == strict
         and summary["unique_record_without_doi_bearing_numbered_reference_field_link"] == no_links,
         "Published counts differ",
     )
-    save_once(args.output / "independent-full.json", encoded(result))
+    save_private(args.output / "independent-full.json", encoded(result))
 
 
 if __name__ == "__main__":

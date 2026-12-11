@@ -27,9 +27,10 @@ from measure_bacdive_citation_depth_20261209 import (
     STRAININFO_DATASET,
     eligible,
     label,
+    save_private,
     scope_bits,
 )
-from prepare_bacdive_citation_20261208 import digest, encoded, save_once
+from prepare_bacdive_citation_20261208 import digest, encoded
 
 SOURCE = "infores:bacdive"
 PILOT = 7853
@@ -265,7 +266,7 @@ def run(args):
             body.getvalue() == head + pilot_row,
             "Pilot did not select exactly one physical original",
         )
-        save_once(args.output / "pilot.tsv", body.getvalue())
+        save_private(args.output / "pilot.tsv", body.getvalue())
         return
     require(args.verified_pilot.read_bytes() == head + pilot_row, "Saved pilot differs from full")
     require(
@@ -297,12 +298,12 @@ def run(args):
         possible_field_doi_keys=3390,
         scientific_assessments_added=0,
     )
-    save_once(
+    save_private(
         args.output / "physical-record-roles.tsv.gz",
         gzip.compress(content, compresslevel=6, mtime=0),
     )
-    save_once(args.output / "census-overlap.tsv", "".join(current).encode())
-    save_once(args.output / "summary.json", encoded(summary))
+    save_private(args.output / "census-overlap.tsv", "".join(current).encode())
+    save_private(args.output / "summary.json", encoded(summary))
 
 
 if __name__ == "__main__":
