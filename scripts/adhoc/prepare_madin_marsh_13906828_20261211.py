@@ -2,8 +2,10 @@
 
 Use the Task104 physical-reader recipe at db889e01609b1dcccbe3cc324b30895d415eec50
 with ordinal 13906828. Save its result in --output/operator/physical-pilot.json
-and reopen it first. Stage the original operator/CHECKED-INTAKES.sha256
-alongside it, naming the archived files in --returns. --root is the M1 evidence
+and reopen it first. Stage the original private operator/CHECKED-INTAKES.sha256
+and operator/READBACK.md alongside it. The former names the archived files in
+--returns, and the latter carries the operator's private reading record.
+--root is the M1 evidence
 directory, --kg the KG-Microbe checkout, and --admission its archived September
 candidate-metadata-02/result.json. All other input locations are relative to
 these roots. The helper writes the neutral and operator sections privately.
@@ -36,6 +38,7 @@ PHYSICAL = "370da32c6bcb5b8f3e956b1996a499b6603c13e6aba650389eb0d0d3250d5c91"
 CENSUS = "8010e943a07cd183ac2180da760eb87553f5cb9f92edc719e8ce2cb87a757d31"
 EXCLUDED = "52295838e6598037355c569af55ef30237f03afbac5f9ec8fd5928d5524db45f"
 INTAKES = "2450fb2cf4d2b6c981d5f873176611b653913358690a22b924e8e2205509f921"
+PRIVATE_READBACK = "ae098469e8b06ec438baf67a59988e06ef299ab4d096b26b12b024e2f695c2d4"
 ADMISSION = "8a8453f2e899dc78ad90bd883ddd03db376f49685664f1bc1961ac80a7dd2547"
 PDF = "983b8b1dc6350e7592c1f9be6fbf639e6658a7e4f60dde2a8aacebef8c613804"
 COMMIT = "1408e7099d039026d7611c240938d8e177753406"
@@ -58,10 +61,22 @@ def csv_projection(path, pin, index, columns):
 def source_chain(args, fields):
     kg, root = args.kg, args.root
     provenance = json.loads(checked(args.admission, ADMISSION))["inputs"]
-    producer = kg / "data/transformed/madin_etal/edges.tsv"
-    final = kg / "data/transformed/madin_etal/source_finalization.json"
-    member_sha = provenance[str(producer)]["sha256"]
-    descriptor = json.loads(checked(final, provenance[str(final)]["sha256"]))
+    directory = Path("data/transformed/madin_etal")
+    pins = {}
+    for name in ("edges.tsv", "source_finalization.json"):
+        suffix = (directory / name).parts
+        candidates = [
+            entry["sha256"]
+            for path, entry in provenance.items()
+            if Path(path).parts[-len(suffix) :] == suffix
+        ]
+        require(len(candidates) == 1, f"Missing or ambiguous admission for {name}")
+        pins[name] = candidates[0]
+    producer = kg / directory / "edges.tsv"
+    member_sha = pins["edges.tsv"]
+    descriptor = json.loads(
+        checked(kg / directory / "source_finalization.json", pins["source_finalization.json"])
+    )
     require(descriptor["members"]["edges.tsv"]["sha256"] == member_sha, "Finalization differs")
     header, rows = select_lines(producer, member_sha, {1360})
     cols = as_fields(header, rows[1360])
@@ -122,7 +137,7 @@ def source_chain(args, fields):
         producer_physical_line=1361,
         producer_row_sha256=digest(rows[1360]),
         admission_sha256=ADMISSION,
-        finalization_sha256=provenance[str(final)]["sha256"],
+        finalization_sha256=pins["source_finalization.json"],
         retained_generator=GENERATOR,
         retained_generator_commit=COMMIT,
         retained_generator_sha256=digest(source),
@@ -232,7 +247,7 @@ def packet(args):
             "operator/physical-pilot.json": pilot,
             "operator/CHECKED-INTAKES.sha256": manifest,
             "operator/COVERAGE.json": json_bytes(coverage),
-            "operator/READBACK.md": Path(__file__).with_suffix(".md").read_bytes(),
+            "operator/READBACK.md": checked(out / "operator/READBACK.md", PRIVATE_READBACK),
         }
     )
     for directory in ("neutral", "operator"):
