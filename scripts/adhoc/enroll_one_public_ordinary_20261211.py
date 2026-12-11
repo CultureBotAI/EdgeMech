@@ -234,9 +234,13 @@ def enroll(args):
         else:
             details = revised_indexed_terminal(owner, task, row,
                                                separate=profile == "separate_registrations_terminal")
-    elif profile == "combined_case_terminal":
+    elif profile in {"combined_case_terminal", "combined_conditional_slot_terminal"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = combined_case_terminal(owner, task, row, control)
+        if profile == "combined_conditional_slot_terminal":
+            require_fields(details["source_roles"], selected_subject=fields[b"subject"].decode(),
+                           target=fields[b"object"].decode(),
+                           literal_release_and_producer_publications=fields[b"publications"].decode())
     elif profile == "literal_empty_source_label":
         require(args.public_addendum is None, "Unexpected public addendum")
         details = literal_detail_completion(owner, task, row, control, fields[b"object"].decode())
@@ -593,8 +597,11 @@ def require_fields(record, **expected):
 
 def combined_case_terminal(owner, task, row, control):
     """Enroll an original with one public case and a separately scoped operator registration."""
+    conditional = control.get("public_return_profile") == "combined_conditional_slot_terminal"
+    disposition = ("ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_OPERATOR_REGISTRATIONS_COMPLETE_SAME_SLOT_AWAITING_M1_NEUTRALS"
+                   if conditional else "ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_OPERATOR_REGISTRATIONS_COMPLETE")
     require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN",
-                   disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_OPERATOR_REGISTRATIONS_COMPLETE")
+                   disposition=disposition)
     case, n = owner["case"], row["ordinal"]
     require(valid_digest(control["source_packet_sha256"]), "Invalid source packet digest")
     require_fields(case, original=n, occurrence=row["occurrence_id"], release_row_sha256=row["row_sha256"],
@@ -604,7 +611,7 @@ def combined_case_terminal(owner, task, row, control):
                    scientific_native_start="ACTUAL_NATIVE_START_VERIFIED", scientific_terminal="COMPLETE",
                    independent_scientific_result="SOURCE_ARTIFACT_AND_RUNTIME_CHECKS_PASS_WITH_RECORDED_SOURCE_LIMITS",
                    outer_exit_code=0, exact_outer_exit_utc="UNKNOWN", ordinary_completion_delta=1,
-                   formal_credit_delta=0, production_credit_delta=0, new_direct_field_paper_binding=0,
+                   formal_credit_delta=0, production_credit_delta=0,
                    scientific_categories_or_private_prose_exported=False,
                    case_handoff_sha256=control["source_packet_sha256"])
     require_fields(case["assessment_scope"], axes=6, required_details=19, nonempty_required_details=19,
@@ -613,10 +620,28 @@ def combined_case_terminal(owner, task, row, control):
                    literal_source_blanks_preserved=True, strict_project_primary_fields_separate=True)
     require_fields(owner["boundaries"], ordinary_scientific_completions_this_case=1,
                    formal_qualified_pair_increment=0, new_paper_GET=False)
-    require_fields(owner["operator_registration"], task=task, visibility="PUBLIC_STATUS_ONLY")
-    require_fields(owner["operator_registration"]["operator_delta"], new_case_allocations=0,
-                   new_scientific_reviews=0, formal_credit=0, calibration_credit=0, production_credit=0,
-                   GET_or_holdings_query=False, live_scheduler_mutation=False)
+    registration = owner["operator_registration"]
+    if conditional:
+        require_fields(owner["boundaries"], additional_comparator_or_case_allocation=False, new_conditional_slot=False)
+        require_fields(registration, task=task, classification=f"PUBLIC_TASK{task}_OPERATOR_REGISTRATION_CONSOLIDATED",
+                       disposition="DATED_OPERATOR_REGISTRATIONS_COMPLETE_SAME_CONDITIONAL_SLOT_SELECTED_FOR_M1_HANDOFF_ONLY")
+        require_fields(registration["increments_from_operator_registration"], scientific_assessments=0, formal=0,
+                       census=0, new_source_GET=0, new_slot=0, scheduling_mutation=0)
+        require_fields(case, traits_evaluated=False, source_roles=control["source_roles"])
+        require(all(isinstance(case["source_roles"][name], str) and case["source_roles"][name].strip()
+                    for name in ("selected_subject", "canonical_subject", "target", "assembly",
+                                 "meta_configured_taxonomy", "separately_hashed_native_numeric_release")),
+                "Missing source identity")
+        require_fields(case["self_readback_limit"], stock_tools_reopened_parsed_compared_saved_artifacts=True,
+                       independent_saved_schema_and_hash_verification=True, later_whole_store_redisplay_observed=False,
+                       whole_six_axes_and_19_detail_values_model_redisplay_established=False,
+                       whole_report_model_redisplay_established=False, whole_assessment_model_redisplay_established=False)
+    else:
+        require_fields(case, new_direct_field_paper_binding=0)
+        require_fields(registration, task=task, visibility="PUBLIC_STATUS_ONLY")
+        require_fields(registration["operator_delta"], new_case_allocations=0, new_scientific_reviews=0,
+                       formal_credit=0, calibration_credit=0, production_credit=0,
+                       GET_or_holdings_query=False, live_scheduler_mutation=False)
     source = case["actual_source_delivery"]
     groups = control["neutral_groups"]
     require(isinstance(groups, list) and groups and all(type(x["bytes"]) is int and x["bytes"] > 0
@@ -625,16 +650,33 @@ def combined_case_terminal(owner, task, row, control):
                    group_bytes=[x["bytes"] for x in groups], group_sha256=[x["sha256"] for x in groups],
                    exact_group_bytes_compared=True, original_truncation_observed=False,
                    recovery_required=False, publication_body_read=False, abstract_text_read=False,
-                   rendered_page_read=False, paper_bytes_independently_verified=False)
+                   rendered_page_read=False)
+    if conditional:
+        require(all(type(x["source_bytes"]) is int and 0 < x["source_bytes"] < x["bytes"] for x in groups),
+                "Invalid source file sizes")
+        require_fields(source, input_bytes=[x["source_bytes"] for x in groups],
+                       trait_or_genome_analysis=False, source_review_repeated_extraction=False)
+    else:
+        require_fields(source, paper_bytes_independently_verified=False)
     boundaries = case["operational_boundaries"]
     terminal = boundaries["terminal"]
     require_fields(terminal, same_native_session_and_turn=True, native_task_complete_observed=True,
                    outer_exit_code=0, turn_completed_count=1, turn_failed_count=0,
                    native_final_equals_task_complete_last_agent_message=True,
                    native_final_binds_saved_completion_hash=True)
-    require_fields(boundaries["command_audit"], all_exit_codes_zero=True, case_only_scope=True,
-                   assessor_read_or_modified_runner_streams_or_final=False, extra_sources_or_sessions=False,
-                   source_acquisition_requests=0)
+    audit = boundaries["command_audit"]
+    require_fields(audit, case_only_scope=True, assessor_read_or_modified_runner_streams_or_final=False,
+                   extra_sources_or_sessions=False)
+    if conditional:
+        require_fields(audit, all_decoded_exit_codes_zero=True, scientific_source_acquisition_requests=0,
+                       original_source_truncation_observed=False)
+        for key in ("public_calls", "public_results", "decoded_results", "additional_explicit_exit0_summaries",
+                    "additional_selected_projections_without_exit_metadata"):
+            require(type(audit[key]) is int and audit[key] >= 0, "Invalid command observation count")
+        require(audit["public_calls"] == audit["public_results"] > 0 and audit["decoded_results"] > 0,
+                "Incomplete command result accounting")
+    else:
+        require_fields(audit, all_exit_codes_zero=True, source_acquisition_requests=0)
     clocks = case["native_clocks"]
     require_fields(clocks, native_task_complete_utc=case["native_completion_utc"],
                    saved_completion_measured_utc=case["saved_completion_utc"],
@@ -653,9 +695,10 @@ def combined_case_terminal(owner, task, row, control):
         case["root_acceptance_pin"], terminal["root_outer_receipt"], owner["operator_consolidated_receipt"],
         *artifacts.values(),
     ]
+    runtime_revision = "01" if conditional else "02"
     for key, suffix in (
         ("source_artifact_readback", f"SOURCE-ARTIFACT-COMPLETION-{n}-01.json"),
-        ("independent_runtime_readback", f"ACTUAL-TERMINAL-{n}-INDEPENDENT-02.json"),
+        ("independent_runtime_readback", f"ACTUAL-TERMINAL-{n}-INDEPENDENT-{runtime_revision}.json"),
     ):
         receipt = case[key]
         require(Path(receipt["path"]).name == f"PUBLIC-TASK{task}-{suffix}", "Wrong independent receipt role")
@@ -664,14 +707,17 @@ def combined_case_terminal(owner, task, row, control):
             and len({r["sha256"] for r in descriptors}) == len(descriptors),
             "Invalid or repeated artifact descriptor")
     require_fields(case, source_extent_by_reader=control["reading_attribution"])
+    scope_keys = ("source_roles", "self_readback_limit") if conditional else (
+        "immediate_field_source", "new_direct_field_paper_binding")
     keys = ("original", "status", "native_completion_utc", "outer_exit_code", "exact_outer_exit_utc",
             "assessment_scope", "independent_scientific_result", "source_artifact_readback",
             "independent_runtime_readback", "actual_source_delivery", "source_extent_by_reader",
-            "source_limits", "immediate_field_source", "new_direct_field_paper_binding", "native_clocks",
+            "source_limits", *scope_keys, "native_clocks",
             "retained_runtime_limits", "artifact_pins", "ordinary_completion_delta", "formal_credit_delta",
             "production_credit_delta")
     return {
         **{key: case[key] for key in keys},
+        **({"command_audit": audit} if conditional else {}),
         "physical_identity": {k: row[k] for k in IDENTITY},
         "root_acceptance_receipt": case["root_acceptance_pin"],
         "outer_receipt": terminal["root_outer_receipt"],
