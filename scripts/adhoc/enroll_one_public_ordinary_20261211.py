@@ -336,11 +336,26 @@ def source_owner_completion(owner, task, row):
         "Different physical identity",
     )
 
+    extent = case["actual_reader_extent"]
+    access = source["actual_source_access"]
+    publications = access["article_or_abstract_contents_read"]
+    images = access["image_payloads"]
+    require(
+        type(publications) is int
+        and publications >= 0
+        and extent["publication_content_access"] is (publications > 0)
+        and type(images) is int
+        and images >= 0
+        and type(extent["images_viewed"]) is int
+        and extent["images_viewed"] == images,
+        "Public and independent source extents differ",
+    )
     outer = case["outer"]
     clock = source["times"]
     require(
         type(outer["exit_code"]) is int
         and outer["exit_code"] == 0
+        and valid_digest(outer.get("root_receipt_sha256"))
         and type(outer["invocation_count_as_attributed"]) is int
         and outer["invocation_count_as_attributed"] == 1
         and outer["exact_exit_utc"] == "UNKNOWN"

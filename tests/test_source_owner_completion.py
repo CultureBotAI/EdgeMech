@@ -38,6 +38,7 @@ def bundle():
             "saved_category_detail_readback_matches": True,
         },
         "credits": zero,
+        "actual_source_access": {"article_or_abstract_contents_read": 0, "image_payloads": 0},
         "times": {
             "exact_outer_exit_utc": None,
             "actual_native_completion_utc_attributed_to_independent_runtime": finish,
@@ -61,11 +62,12 @@ def bundle():
         },
         "status": "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS",
         "cumulative_totals": "NOT_RECOMPUTED",
-        "actual_reader_extent": {"publication_content_access": False},
+        "actual_reader_extent": {"publication_content_access": False, "images_viewed": 0},
         "scientific_approval": False,
         "credits_added": {**zero, "quoted_words": 0},
         "outer": {
             "exit_code": 0,
+            "root_receipt_sha256": "8" * 64,
             "invocation_count_as_attributed": 1,
             "exact_exit_utc": "UNKNOWN",
             "pinned_receipt_observed_utc": observed,
@@ -99,7 +101,30 @@ def test_public_four_pin_record_and_separate_extent(bundle):
     evidence = details["ordinary_evidence"]
     assert evidence["native_final_sha256"] == "4" * 64
     assert evidence["independent_native_linkage_sha256"] == "5" * 64
-    assert evidence["source_extent"] == {"publication_content_access": False}
+    assert evidence["source_extent"] == {"publication_content_access": False, "images_viewed": 0}
+
+
+def test_nonzero_extent_must_be_independently_confirmed(bundle):
+    owner, row = bundle
+    case = owner["case"]
+    case["actual_reader_extent"] = {"publication_content_access": True, "images_viewed": 2}
+    case["source_owner_public_readback"]["actual_source_access"] = {
+        "article_or_abstract_contents_read": 1,
+        "image_payloads": 2,
+    }
+    assert (
+        source_owner_completion(owner, 9, row)["ordinary_evidence"]["source_extent"][
+            "images_viewed"
+        ]
+        == 2
+    )
+
+
+def test_missing_outer_observation_digest(bundle):
+    owner, row = bundle
+    del owner["case"]["outer"]["root_receipt_sha256"]
+    with pytest.raises(ValueError):
+        source_owner_completion(owner, 9, row)
 
 
 @pytest.mark.parametrize(
@@ -119,6 +144,29 @@ def test_public_four_pin_record_and_separate_extent(bundle):
         (("case", "source_owner_public_readback", "artifacts", 0, "bytes"), 10.0),
         (("case", "output_pins", "ASSESSMENT.json", "sha256"), "f" * 64),
         (("case", "outer", "exit_code"), False),
+        (("case", "outer", "root_receipt_sha256"), "truncated"),
+        (("case", "actual_reader_extent", "publication_content_access"), True),
+        (("case", "actual_reader_extent", "images_viewed"), 1),
+        (("case", "actual_reader_extent", "images_viewed"), False),
+        (("case", "source_owner_public_readback", "actual_source_access", "image_payloads"), 1),
+        (
+            (
+                "case",
+                "source_owner_public_readback",
+                "actual_source_access",
+                "article_or_abstract_contents_read",
+            ),
+            1,
+        ),
+        (
+            (
+                "case",
+                "source_owner_public_readback",
+                "actual_source_access",
+                "article_or_abstract_contents_read",
+            ),
+            False,
+        ),
         (("case", "scientific_approval"), True),
         (("case", "credits_added", "formal"), 1),
     ],
