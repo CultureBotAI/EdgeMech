@@ -53,7 +53,7 @@ def project(families, native, subject, *, side_predicate, label, compact_compoun
     return {"rows": sorted(rows), "reaction_labels": labels, "input_sha256": INPUT_SHA256}
 
 
-def export(cache, subject=None, side=None):
+def export(cache, subject=None, side=None, *, citations=False):
     from kg_microbe.transform_utils.rhea_mappings import native_graph, native_rdf, reaction_families
     from kg_microbe.transform_utils.rhea_mappings.native_graph import native_curie
     from kg_microbe.transform_utils.rhea_mappings.native_rdf import LABEL, RH, load_native_rdf
@@ -66,14 +66,23 @@ def export(cache, subject=None, side=None):
     families = load_reaction_families(io.StringIO(directions.decode("utf-8")))
     native = load_native_rdf(io.BytesIO(checked_bytes(cache, "rhea.rdf.gz")), compressed=True)
     validate_family_cohort(families, native.reactions)
-    result = project(
-        families,
-        native,
-        subject,
-        side_predicate=RH + {None: "substrates", "input": "substrates", "output": "products"}[side],
-        label=LABEL,
-        compact_compound=native_curie,
-    )
+    if citations:
+        members = {member for family in families for member in (family.lr, family.rl)}
+        if subject is not None:
+            if subject not in members:
+                raise ValueError("Selected reaction is outside the directed family")
+            members = {subject}
+        result = {"citations": {key: sorted(native.reactions[key].get(RH + "citation", ()))
+                                for key in sorted(members)}, "input_sha256": INPUT_SHA256}
+    else:
+        result = project(
+            families,
+            native,
+            subject,
+            side_predicate=RH + {None: "substrates", "input": "substrates", "output": "products"}[side],
+            label=LABEL,
+            compact_compound=native_curie,
+        )
     result["module_sha256"] = {module.__name__.rsplit(".", 1)[-1]: hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest()
                                for module in (native_graph, native_rdf, reaction_families)}
     if side is not None:
@@ -86,9 +95,10 @@ if __name__ == "__main__":
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--subject")
     parser.add_argument("--side", choices=("input", "output"))
+    parser.add_argument("--citations", action="store_true", help="Export only directed-reaction citation values")
     arguments = parser.parse_args()
     json.dump(
-        export(arguments.cache, arguments.subject, arguments.side),
+        export(arguments.cache, arguments.subject, arguments.side, citations=arguments.citations),
         sys.stdout,
         sort_keys=True,
         separators=(",", ":"),
