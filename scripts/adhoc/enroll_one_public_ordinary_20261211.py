@@ -7,6 +7,7 @@ final are checked as an index; their underlying remote files are not opened.
 """
 
 import argparse
+import hashlib
 import json
 import re
 from datetime import datetime, timedelta
@@ -234,6 +235,10 @@ def enroll(args):
         else:
             details = revised_indexed_terminal(owner, task, row,
                                                separate=profile == "separate_registrations_terminal")
+    elif profile == "combined_source_notes_terminal":
+        require(args.public_addendum is None, "Unexpected public addendum")
+        require_fields(owner["case"], neutral_release_file_sha256=hashlib.sha256(header + raw).hexdigest())
+        details = combined_source_notes(owner, task, row, control, fields)
     elif profile in {"combined_case_terminal", "combined_conditional_slot_terminal"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = combined_case_terminal(owner, task, row, control)
@@ -722,6 +727,105 @@ def combined_case_terminal(owner, task, row, control):
         "root_acceptance_receipt": case["root_acceptance_pin"],
         "outer_receipt": terminal["root_outer_receipt"],
     }
+
+
+def combined_source_notes(owner, task, row, control, fields):
+    """Validate a public terminal with two separately registered source notes."""
+    n = row["ordinal"]
+    require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN",
+                   disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_TWO_OPERATOR_SOURCE_NOTES_REGISTERED")
+    require_fields(owner["boundaries"], new_ordinary_completions=1, formal_qualified_pair_increment=0,
+                   new_paper_GET=False, other_case_or_comparator_allocation=False, blind_input_or_contact=False)
+    case = owner["case"]
+    require_fields(case, original=n, physical_release_line=n + 1, occurrence=row["occurrence_id"],
+                   release_row_sha256=row["row_sha256"], status="ACCEPTED_ORDINARY_COMPLETION_WITH_SOURCE_LIMITS",
+                   preflight="ELIGIBLE_NO_COLLISION_IDENTIFIED_IN_DOCUMENTED_FINITE_SCOPE",
+                   reservation="EXCLUSIVE_PREPARATION_RESERVATION_SAVED",
+                   scientific_native_start="ACTUAL_NATIVE_START_VERIFIED", scientific_terminal="COMPLETE",
+                   independent_result="SOURCE_ARTIFACT_AND_RUNTIME_CHECKS_PASS_WITH_RECORDED_LIMITS",
+                   exact_outer_exit_utc="UNKNOWN", outer_exit_code=0, ordinary_completion_delta=1,
+                   formal_credit_delta=0, production_credit_delta=0, scientific_categories_or_private_prose_exported=False,
+                   case_handoff_sha256=control["source_packet_sha256"], neutral_manifest_sha256=control["neutral_manifest_sha256"],
+                   source_extent_by_reader=control["reading_attribution"], source_roles=control["source_roles"])
+    require(all(valid_digest(control[k]) for k in ("source_packet_sha256", "neutral_manifest_sha256")),
+            "Invalid packet or neutral manifest digest")
+    require_fields(case["source_roles"], primary_source=fields[b"primary_knowledge_source"].decode(),
+                   selected_taxon=fields[b"subject"].decode(), retained_property=fields[b"object"].decode(),
+                   release_and_producer_publications=fields[b"publications"].decode(), M1_notes_in_assessor_positive_inputs=False)
+    require_fields(case["assessment_scope"], axes=6, required_details=19, nonempty_required_details=19,
+                   all_category_values_permitted=True, all_required_detail_keys_present=True,
+                   reasons_evidence_and_uncertainty_present=True, explicit_literal_empty_details=0,
+                   literal_source_blanks_preserved=True, strict_project_primary_fields_separate=True)
+    groups = control["neutral_groups"]
+    require(isinstance(groups, list) and groups and len({g["sha256"] for g in groups}) == len(groups)
+            and all(valid_digest(g["sha256"]) and type(g["bytes"]) is int and g["bytes"] > 0 for g in groups),
+            "Invalid neutral file descriptors")
+    require_fields(case, neutral_release_file_sha256=groups[0]["sha256"])
+    require_fields(case["actual_source_delivery"], text_originals_delivered_whole=len(groups), source_groups=len(groups),
+                   source_bytes=sum(g["bytes"] for g in groups), group_bytes=[g["bytes"] for g in groups],
+                   group_sha256=[g["sha256"] for g in groups], exact_group_bytes_compared=True,
+                   original_truncation_observed=False, recovery_required=False, publication_body_read=False,
+                   abstract_text_read=False, rendered_page_read=False, assembly_analysis=False, source_review_repeated_extraction=False)
+    require_fields(case["self_readback_limit"], whole_assessment_json_equal=True, whole_report_numbered_text_equal=True,
+                   whole_readback_json_equal=True, whole_completion_json_equal=True, full_axes_and_19_detail_values_delivered=True,
+                   original_truncation_observed=False)
+    terminal = case["operational_boundaries"]["terminal"]
+    require_fields(terminal, same_native_session_and_turn=True, native_task_complete_observed=True,
+                   outer_exit_code=0, turn_completed_count=1, turn_failed_count=0,
+                   native_final_equals_task_complete_last_agent_message=True,
+                   native_final_links_saved_completion=True, native_final_quotes_completion_hash=False)
+    clocks = case["native_clocks"]
+    require_fields(clocks, native_task_complete_utc=case["native_completion_utc"],
+                   saved_completion_measured_utc=case["saved_completion_utc"],
+                   seven_source_results_utc=case["actual_source_delivery"]["source_result_utc"],
+                   whole_assessment_report_self_readback_result_utc=case["self_readback_limit"]["model_visible_whole_readback_result_utc"],
+                   exact_outer_process_exit_utc="UNKNOWN")
+    order = [utc(clocks[k]) for k in ("native_task_started_utc", "actual_prompt_utc", "acceptance_write_result_utc",
+             "acceptance_reopen_result_utc", "first_source_call_utc", "seven_source_results_utc",
+             "whole_assessment_report_self_readback_result_utc", "saved_completion_measured_utc", "completion_write_result_utc",
+             "completion_parse_hash_reopen_result_utc", "native_task_complete_utc", "root_outer_exit_observed_utc",
+             "root_outer_completion_receipt_recorded_utc")] + [utc(case["root_accepted_utc"]), utc(owner["saved_utc"])]
+    require(order == sorted(order), "Different readback or terminal chronology")
+    audit = case["operational_boundaries"]["command_audit"]
+    require_fields(audit, case_only_scope=True, all_decoded_exit_codes_zero=True, original_source_or_self_readback_truncation_observed=False,
+                   assessor_read_or_modified_runner_streams_or_final=False, extra_sources_or_sessions=False, scientific_source_acquisition_requests=0)
+    require(all(type(audit[k]) is int and audit[k] > 0 for k in ("public_calls", "public_results", "decoded_results"))
+            and audit["public_calls"] == audit["public_results"], "Incomplete public command accounting")
+    artifacts = case["artifact_pins"]
+    require(set(artifacts) == {"ACCEPTANCE.json", "ASSESSMENT.json", "COMPLETION.json", "ISSUANCE.md",
+            "NATIVE-FINAL.md", "READBACK.json", "REPORT.md", "cli.stderr", "events.jsonl"}, "Different artifact set")
+    descriptors = [case["root_acceptance_pin"], terminal["root_outer_receipt"], *artifacts.values()]
+    for key, suffix in (("source_artifact_readback", f"SOURCE-ARTIFACT-COMPLETION-{n}-01.json"),
+                        ("independent_runtime_readback", f"ACTUAL-TERMINAL-{n}-INDEPENDENT-01.json")):
+        receipt = case[key]
+        require(Path(receipt["path"]).name == f"PUBLIC-TASK{task}-{suffix}", "Wrong independent receipt")
+        descriptors.append(receipt)
+    notes = owner["operator_source_uptakes"]
+    expected = control["operator_notes"]
+    require(isinstance(notes, list) and isinstance(expected, list) and len(notes) == len(expected) == 2
+            and len({r["original"] for r in expected}) == 2 and n in {r["original"] for r in expected},
+            "Expected two distinct operator notes including this original")
+    for note, ref in zip(notes, expected, strict=True):
+        record, receipt = note["owner_record"], note["receipt"]
+        require(type(ref["original"]) is int and ref["original"] > 0
+                and Path(receipt["path"]).name == ref["filename"], "Invalid operator original or receipt")
+        require_fields(receipt, sha256=ref["sha256"])
+        require_fields(record, original=ref["original"], task=task, visibility="PUBLIC_OPERATOR_METADATA_ONLY",
+                       disposition="ADDITIVE_M1_SOURCE_NOTE_REGISTERED_TO_EXISTING_SOURCE_OWNER")
+        require_fields(record["owner"], new_case_allocation=False)
+        require_fields(record["credits_added"], scientific=0, formal=0, calibration=0, production=0)
+        require_fields(record["preservation"], existing_science_unchanged=True, operator_note_in_assessor_inputs=False,
+                       new_positive_sources_added=0, new_assessments_from_this_uptake=0)
+        descriptors.append(receipt)
+    require(all(type(r["bytes"]) is int and r["bytes"] > 0 and valid_digest(r["sha256"]) for r in descriptors)
+            and len({r["sha256"] for r in descriptors}) == len(descriptors), "Invalid or repeated receipt descriptor")
+    keys = ("original", "status", "native_completion_utc", "root_accepted_utc", "outer_exit_code", "exact_outer_exit_utc",
+            "assessment_scope", "independent_result", "source_artifact_readback", "independent_runtime_readback",
+            "actual_source_delivery", "source_extent_by_reader", "source_limits", "source_roles", "self_readback_limit",
+            "native_clocks", "retained_runtime_limits", "artifact_pins", "ordinary_completion_delta", "formal_credit_delta", "production_credit_delta")
+    return {**{k: case[k] for k in keys}, "physical_identity": {k: row[k] for k in IDENTITY},
+            "command_audit": audit, "terminal": terminal, "root_acceptance_receipt": case["root_acceptance_pin"],
+            "outer_receipt": terminal["root_outer_receipt"], "operator_note_receipts": expected}
 
 
 def indexed_terminal_completion(owner, task, row):
