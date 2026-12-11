@@ -64,6 +64,9 @@ def submission():
         required_detail_count=19,
         cumulative_totals="NOT_RECOMPUTED",
         status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS",
+        scientific_categories_and_reasoning=(
+            "Remain in unchanged private case artifacts; not exported in this public return."
+        ),
         scientific_approval=False,
         credits_added=dict(credits, quoted_words=0),
         source_contract=dict(
@@ -148,6 +151,17 @@ def submission():
 def test_complete_inline_terminal(submission):
     owner, row = submission
     assert indexed_terminal_completion(owner, 9, row)["ordinary_evidence"]["ordinal"] == 3
+
+
+@pytest.mark.parametrize("replacement", [None, "Categories enclosed."])
+def test_inline_reasoning_must_be_withheld(submission, replacement):
+    owner, row = submission
+    case = owner["case"]
+    del case["scientific_categories_and_reasoning"]
+    if replacement is not None:
+        case["scientific_categories_and_reasoning"] = replacement
+    with pytest.raises(ValueError, match="scientific_categories_and_reasoning"):
+        indexed_terminal_completion(owner, 9, row)
 
 
 @pytest.mark.parametrize(

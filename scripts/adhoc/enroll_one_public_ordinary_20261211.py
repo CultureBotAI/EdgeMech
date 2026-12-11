@@ -595,6 +595,9 @@ def indexed_terminal_completion(owner, task, row):
         six_axis_count=6,
         required_detail_count=19,
         status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS",
+        scientific_categories_and_reasoning=(
+            "Remain in unchanged private case artifacts; not exported in this public return."
+        ),
         scientific_approval=False,
         cumulative_totals="NOT_RECOMPUTED",
         credits_added=dict.fromkeys(
