@@ -22,3 +22,5 @@ def test_native_citations_require_selected_directional_owner():
         native_pmids(excerpt.replace(b"/19598", b"/19597"))
     with pytest.raises(ValueError, match="Duplicate citation"):
         native_pmids(excerpt + b"\n" + rows[-1].encode())
+    with pytest.raises(ValueError, match="citation set differs"):
+        native_pmids(excerpt.replace(b"rdf.ncbi.nlm.nih.gov", b"rdf-ncbi.nlm.nih.gov", 1))

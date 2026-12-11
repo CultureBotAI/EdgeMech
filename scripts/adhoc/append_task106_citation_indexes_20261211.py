@@ -71,7 +71,8 @@ def native_pmids(excerpt):
         if subject:
             owner = subject[1]
         citation = re.search(
-            r'<rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/(\d+)"/>', statement
+            r'<rh:citation rdf:resource="http://rdf\.ncbi\.nlm\.nih\.gov/pubmed/([1-9][0-9]*)"/>',
+            statement,
         )
         if citation:
             require(owner == "http://rdf.rhea-db.org/19598", "Citation has another RDF owner")
