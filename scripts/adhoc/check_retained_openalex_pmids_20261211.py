@@ -23,6 +23,8 @@ PREVIOUS = "0588096f066f658e2a9c365bb2492b38e6b8c75179bc2c473262106adc2e1ed3"
 CONTROL = "wsm2073-shape-field-paper-20261209/primary-openalex.json"
 CONTROL_SHA = "0580b32250037afa7a3ca96abe8fd2fb3a1ab33f88399c5b82089a5d3a816a68"
 PREDECLARED = "bacdive-openalex-residual-37-20261211/retained-files.txt"
+PREDECLARED_SHA = "82fd1c20670e16a14247f97cdb9085997a677dbb47cb322b256c335d2a68b8a7"
+EXCLUDED = {"unresolved-1083-openalex-identity-20261211", "retained-openalex-1083-offline-20261211"}
 ARCHIVES = (
     "bacdive-openalex-residual-37-20261211/openalex-residual-37-source-receipts.zip",
     "bacdive-publisher-abstract-46-20261210/publisher-abstract-availability-46.zip",
@@ -65,9 +67,16 @@ def identity_rows(raw):
     return rows
 
 
+def eligible_path(base, path):
+    relative = path.resolve(strict=True).relative_to(base)
+    require(".." not in path.parts and relative.parts[0] not in EXCLUDED, "Excluded source path")
+    return base / relative
+
+
 def local_paths(base):
     """Search hidden and ignored files, plus the deep previously named locators."""
-    paths = {base / name for name in (base / PREDECLARED).read_text().splitlines()}
+    roster = checked_file(base / PREDECLARED, PREDECLARED_SHA).decode().splitlines()
+    paths = {eligible_path(base, base / name) for name in roster}
     patterns = ["*.json", "*.body"]
     args = ["rg", "-l", "-0", "--hidden", "--no-ignore", "--max-depth", "5", "--max-filesize", "2M",
             "-g", "!**/unresolved-1083-openalex-identity-20261211/**",
@@ -76,14 +85,13 @@ def local_paths(base):
         args.extend(["-g", pattern])
     found = subprocess.run([*args, "openalex[.]org/(W[0-9]+|works)", str(base)], check=True,
                            stdout=subprocess.PIPE).stdout
-    excluded = {"unresolved-1083-openalex-identity-20261211", "retained-openalex-1083-offline-20261211"}
     for entry in found.split(b"\0"):
         if entry:
             path = Path(entry.decode())
-            if path.relative_to(base).parts[0] not in excluded:
+            if path.relative_to(base).parts[0] not in EXCLUDED:
                 paths.add(path)
     paths.update(base / name for name in ARCHIVES)
-    return sorted(paths)
+    return sorted({eligible_path(base, path) for path in paths})
 
 
 def read_container(name, blob, seen, counts, hits, wanted):

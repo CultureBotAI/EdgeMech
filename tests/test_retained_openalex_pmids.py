@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from check_retained_openalex_pmids_20261211 import identity_rows  # noqa: E402
+from check_retained_openalex_pmids_20261211 import eligible_path, identity_rows  # noqa: E402
 
 
 def test_only_a_work_own_pmid_is_attached():
@@ -28,3 +28,16 @@ def test_response_envelope_authenticates_body_before_reading():
     envelope["body_sha256"] = "0" * 64
     with pytest.raises(ValueError, match="digest differs"):
         identity_rows(json.dumps(envelope))
+
+
+def test_predeclared_path_must_stay_in_older_sources(tmp_path):
+    current = tmp_path / "unresolved-1083-openalex-identity-20261211"
+    current.mkdir()
+    source = current / "source.json"
+    source.touch()
+    with pytest.raises(ValueError, match="Excluded"):
+        eligible_path(tmp_path, source)
+    link = tmp_path / "old.json"
+    link.symlink_to(source)
+    with pytest.raises(ValueError, match="Excluded"):
+        eligible_path(tmp_path, link)
