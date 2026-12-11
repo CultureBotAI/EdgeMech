@@ -235,9 +235,10 @@ def enroll(args):
         else:
             details = revised_indexed_terminal(owner, task, row,
                                                separate=profile == "separate_registrations_terminal")
-    elif profile in {"combined_source_notes_terminal", "grouped_source_scopes_terminal"}:
+    elif profile in {"combined_source_notes_terminal", "grouped_source_scopes_terminal", "direct_source_scopes_terminal"}:
         require(args.public_addendum is None, "Unexpected public addendum")
-        require_fields(owner["case"], neutral_release_file_sha256=hashlib.sha256(header + raw).hexdigest())
+        release_file = raw if profile == "direct_source_scopes_terminal" else header + raw
+        require_fields(owner["case"], neutral_release_file_sha256=hashlib.sha256(release_file).hexdigest())
         details = combined_source_notes(owner, task, row, control, fields)
     elif profile in {"combined_case_terminal", "combined_conditional_slot_terminal"}:
         require(args.public_addendum is None, "Unexpected public addendum")
@@ -733,8 +734,11 @@ def combined_source_notes(owner, task, row, control, fields):
     """Validate an ordinary terminal and keep the administrative registrations separate."""
     n = row["ordinal"]
     grouped = control.get("public_return_profile") == "grouped_source_scopes_terminal"
+    direct = control.get("public_return_profile") == "direct_source_scopes_terminal"
     disposition = ("ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_THREE_OPERATOR_SOURCE_SCOPES_REGISTERED" if grouped
                    else "ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_TWO_OPERATOR_SOURCE_NOTES_REGISTERED")
+    if direct:
+        disposition = "ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_TWO_OPERATOR_SCOPES_REGISTERED"
     require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN",
                    disposition=disposition)
     require_fields(owner["boundaries"], new_ordinary_completions=1, formal_qualified_pair_increment=0,
@@ -752,23 +756,29 @@ def combined_source_notes(owner, task, row, control, fields):
                    source_extent_by_reader=control["reading_attribution"], source_roles=control["source_roles"])
     require(all(valid_digest(control[k]) for k in ("source_packet_sha256", "neutral_manifest_sha256")),
             "Invalid packet or neutral manifest digest")
-    if grouped:
+    if direct:
+        check_direct_delivery(owner, case, control, fields)
+    elif grouped:
         check_grouped_delivery(owner, case, control, fields)
     else:
         check_separate_delivery(owner, case, control, fields)
     terminal = case["operational_boundaries"]["terminal"]
-    audit = case["operational_boundaries"]["command_audit"]
+    audit = case["operational_boundaries"]["command_counts" if direct else "command_audit"]
     artifacts = case["artifact_pins"]
     require(set(artifacts) == {"ACCEPTANCE.json", "ASSESSMENT.json", "COMPLETION.json", "ISSUANCE.md",
             "NATIVE-FINAL.md", "READBACK.json", "REPORT.md", "cli.stderr", "events.jsonl"}, "Different artifact set")
-    descriptors = [case["root_acceptance_pin"], terminal["root_outer_receipt"], *artifacts.values()]
+    descriptors = [case["root_acceptance_pin"], *artifacts.values()]
+    if not direct:
+        descriptors.append(terminal["root_outer_receipt"])
     for key, suffix in (("source_artifact_readback", f"SOURCE-ARTIFACT-COMPLETION-{n}-01.json"),
                         ("independent_runtime_readback", f"ACTUAL-TERMINAL-{n}-INDEPENDENT-01.json")):
         receipt = case[key]
         require(Path(receipt["path"]).name == f"PUBLIC-TASK{task}-{suffix}", "Wrong independent receipt")
         descriptors.append(receipt)
     expected = control["operator_notes"]
-    if grouped:
+    if direct:
+        descriptors.extend(direct_registrations(owner, task, expected))
+    elif grouped:
         descriptors.extend(check_scope_registrations(owner, task, n, expected))
     else:
         descriptors.extend(check_source_notes(owner, task, n, expected))
@@ -780,7 +790,84 @@ def combined_source_notes(owner, task, row, control, fields):
             "native_clocks", "retained_runtime_limits", "artifact_pins", "ordinary_completion_delta", "formal_credit_delta", "production_credit_delta")
     return {**{k: case[k] for k in keys}, "physical_identity": {k: row[k] for k in IDENTITY},
             "command_audit": audit, "terminal": terminal, "root_acceptance_receipt": case["root_acceptance_pin"],
-            "outer_receipt": terminal["root_outer_receipt"], "operator_note_receipts": expected}
+            **({} if direct else {"outer_receipt": terminal["root_outer_receipt"]}), "operator_note_receipts": expected}
+
+
+def direct_registrations(owner, task, expected):
+    notes = owner["operator_source_uptakes"]
+    require(len(notes) == len(expected) == 2, "Different registration count")
+    descriptors = []
+    for note, ref, marker, roles, credits in zip(notes, expected,
+            ("EXPLICITLY_PUBLIC_OPERATOR_REGISTRATION", "EXPLICITLY_PUBLIC_OPERATOR_SOURCE_IDENTITY_REGISTRATION"),
+            (("receipt",), ("receipt", "owner_readback")),
+            (("scientific_reviews", "formal_credit", "calibration", "production", "source_acquisition", "scheduler_mutations"),
+             ("source_acquisitions", "new_physical_originals", "field_paper_bindings", "scientific_reviews",
+              "formal", "calibration", "production", "census", "scheduler_mutations")), strict=True):
+        require(set(note) == {"owner_record", *roles} and set(ref) == set(roles), "Different registration roles")
+        record = note["owner_record"]
+        require_fields(record, task=task, classification=marker, increments=dict.fromkeys(credits, 0))
+        for role in roles:
+            pin = note[role]
+            basename = Path(pin["path"]).name
+            require(basename.startswith(f"PUBLIC-TASK{task}-"), "Wrong registered receipt task")
+            require_fields(ref[role], filename=basename, sha256=pin["sha256"])
+            descriptors.append(pin)
+    require(len({p["path"] for p in descriptors}) == len(descriptors), "Repeated operator path")
+    return descriptors
+
+
+def check_direct_delivery(owner, case, control, fields):
+    files = control["neutral_files"]
+    require(len(files) == 14 and all(type(p["bytes"]) is int and p["bytes"] > 0 and valid_digest(p["sha256"])
+            for p in files.values()), "Invalid registered neutral file")
+    require_fields(case, neutral_release_file_sha256=files[control["neutral_release_filename"]]["sha256"])
+    require_fields(files[control["neutral_header_filename"]], sha256=HEADER)
+    require_fields(case["assessment_scope"], axes=6, required_details=19, nonempty_detail_values=19,
+                   all_category_values_permitted=True, all_required_detail_keys_present=True,
+                   strict_model_project_convention_and_primary_relation_fields_separate=True)
+    require_fields(case["source_roles"], primary_source=fields[b"primary_knowledge_source"].decode(),
+                   released_relation=" ".join(fields[k].decode() for k in (b"subject", b"predicate", b"object")),
+                   release_and_producer_publications=fields[b"publications"].decode(), operator_paper_access_separate_from_assessor=True,
+                   M1_or_operator_notes_in_assessor_inputs=False, extra_PDF_or_model_added=False)
+    extent = case["source_extent_by_reader"]
+    require_fields(extent["preparation-worker-01"], whole_files=len(files), source_bytes=sum(p["bytes"] for p in files.values()),
+                   all_exact=True, original_source_truncation=False)
+    paper = extent["preparation_operator_paper"]
+    require_fields(paper, whole_column_or_page=False, rendered_page=False, abstract=False, whole_article=False,
+                   in_assessor_inputs=False)
+    require(valid_digest(paper["source_object_sha256"]) and type(paper["matched_text_lines"]) is int
+            and paper["matched_text_lines"] > 0, "Invalid preparer paper extent")
+    delivery = case["actual_source_delivery"]
+    size = sum(p["bytes"] for p in files.values())
+    require(isinstance(delivery["scope"], str) and re.search(rf"\b{size} source bytes\.$", delivery["scope"]),
+            "Assessor source byte extent differs")
+    require_fields(delivery, direct_cat_results=len(files), whole_exact_file_comparisons=len(files),
+                   source_truncations=0, source_recovery_required=False, article_abstract_pdf_image_read=False,
+                   external_source_targets_accessed=0, additional_positive_sources=0)
+    limits = case["self_readback_limit"]
+    require_fields(limits, whole_assessment_json_equals_saved=True, whole_numbered_report_equals_saved=True,
+                   whole_readback_json_equals_saved=True, whole_completion_json_equals_saved=True,
+                   all_six_axes_nineteen_details_in_delivered_assessment=True, original_truncation=False,
+                   native_final_links_completion_path=True, native_final_has_completion_hash=False)
+    operational = case["operational_boundaries"]
+    require_fields(operational, acceptance_before_source=True, full_operational_compliance=True)
+    require_fields(operational["terminal"], native_task_complete_observed=True, root_outer_exit_code=0, events_turn_completed=1,
+                   events_turn_failed=0, exact_outer_exit_utc="UNKNOWN", native_final_saved_and_matches_actual_final=True)
+    counts = operational["command_counts"]
+    require(all(type(counts[k]) is int and counts[k] > 0 for k in ("calls", "numeric_results")), "Invalid result count")
+    require_fields(counts, public_results=counts["calls"], exit0=counts["numeric_results"], inputs=len(files), axes=6,
+                   details=19, nonempty_details=19, output_files=len(case["artifact_pins"]))
+    clocks = case["native_clocks"]
+    require_fields(clocks, first_source_call_utc=delivery["call_utc"], fourteen_source_results_utc=delivery["result_utc"],
+                   whole_assessment_and_report_self_readback_result_utc=limits["assessment_report_result_utc"],
+                   measured_completion_clock_utc=case["saved_completion_utc"], native_task_complete_utc=case["native_completion_utc"],
+                   exact_outer_exit_utc="UNKNOWN")
+    times = [utc(clocks[k]) for k in ("native_task_started_utc", "actual_prompt_utc", "acceptance_write_result_utc",
+             "acceptance_reopen_result_utc", "first_source_call_utc", "fourteen_source_results_utc",
+             "whole_assessment_and_report_self_readback_result_utc", "measured_completion_clock_utc", "completion_write_result_utc",
+             "completion_reopen_hash_result_utc", "native_task_complete_utc", "root_outer_receipt_utc")]
+    times.extend([utc(case["root_accepted_utc"]), utc(owner["saved_utc"])])
+    require(times == sorted(times), "Unexpected public event order")
 
 
 def check_source_notes(owner, task, n, expected):
