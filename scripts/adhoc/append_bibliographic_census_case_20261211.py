@@ -55,6 +55,8 @@ from join_task103_citation_reports_727_20261211 import (
 from lpsn_publication_citation_evidence_20261211 import SCHEMA as LPSN_PUBLICATION_SCHEMA
 from lpsn_publication_citation_evidence_20261211 import STATUS as LPSN_PUBLICATION_STATUS
 from lpsn_publication_citation_evidence_20261211 import evidence as publication_evidence
+from metatraits_taxon_citation_evidence_20261211 import SCHEMA as METATRAITS_TAXON_SCHEMA
+from metatraits_taxon_citation_evidence_20261211 import evidence as metatraits_taxon_evidence
 from numbered_observation_citation_update_20261211 import (
     archived_shape_evidence,
     direct_successor,
@@ -70,6 +72,7 @@ LPSN_SCHEMA = "lpsn-accession-census-append/v1"
 PRIOR_SCHEMA = "prior-observation-census-append/v1"
 ASSAY_SCHEMA = "assay-catalogue-census-append/v1"
 CATALOGUE_READERS = {COLLECTION_EXCERPT_SCHEMA: collection_excerpt_evidence,
+                     METATRAITS_TAXON_SCHEMA: metatraits_taxon_evidence,
                      GTDB_SCHEMA: gtdb_evidence, ASSAY_SCHEMA: assay_evidence, DEPOSIT_SCHEMA: deposit_evidence,
                      LPSN_PUBLICATION_SCHEMA: publication_evidence}
 CATALOGUE_SCHEMAS = tuple(CATALOGUE_READERS)
@@ -350,7 +353,7 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") == COLLECTION_EXCERPT_SCHEMA:
+    if doc.get("schema") in (COLLECTION_EXCERPT_SCHEMA, METATRAITS_TAXON_SCHEMA):
         ident = collection_excerpt_identity(case, doc["task"])
     elif doc.get("schema") == LPSN_PUBLICATION_SCHEMA:
         ident = gtdb_identity(case, doc["task"], status=LPSN_PUBLICATION_STATUS)
