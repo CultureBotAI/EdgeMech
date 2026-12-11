@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_one_public_ordinary_20261211 import (  # noqa: E402
+    HEADER,
     combined_case_terminal,
     combined_source_notes,
 )
@@ -432,3 +433,89 @@ def test_grouped_delivery_rejects_contradictory_extent(grouped, path, value):
     data[path[-1]] = value
     with pytest.raises(ValueError):
         combined_source_notes(*grouped)
+
+
+@pytest.fixture
+def direct(grouped):
+    owner, task, row, control, fields = grouped
+    case = owner["case"]
+    control["public_return_profile"] = "direct_source_scopes_terminal"
+    owner["disposition"] = "ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_TWO_OPERATOR_SCOPES_REGISTERED"
+    control["neutral_files"] = {chr(97 + i): receipt(str(i)) for i in range(14)}
+    control["neutral_header_filename"] = "b"
+    control["neutral_files"]["b"]["sha256"] = HEADER
+    entries = [f"{pin['sha256']}  neutral/{name}\n" for name, pin in control["neutral_files"].items()]
+    case["neutral_manifest_sha256"] = control["neutral_manifest_sha256"] = hashlib.sha256("".join(entries).encode()).hexdigest()
+    case["neutral_release_file_sha256"] = control["neutral_files"]["a"]["sha256"]
+    control["source_roles"].update(operator_paper_access_separate_from_assessor=True, M1_or_operator_notes_in_assessor_inputs=False)
+    case["source_roles"] = control["source_roles"].copy()
+    extent = {"preparation-worker-01": dict(whole_files=14, source_bytes=238, all_exact=True, original_source_truncation=False),
+              "preparation_operator_paper": dict(whole_column_or_page=False, rendered_page=False, abstract=False, whole_article=False,
+              in_assessor_inputs=False, source_object_sha256="d" * 64, matched_text_lines=1)}
+    case["source_extent_by_reader"] = control["reading_attribution"] = extent
+    clocks = case["native_clocks"]
+    clocks.update(fourteen_source_results_utc=clocks["seven_source_results_utc"],
+                  completion_reopen_hash_result_utc=clocks["completion_parse_hash_reopen_result_utc"],
+                  whole_assessment_and_report_self_readback_result_utc=clocks["saved_completion_measured_utc"],
+                  measured_completion_clock_utc=case["saved_completion_utc"],
+                  root_outer_receipt_utc=clocks["root_outer_completion_receipt_recorded_utc"], exact_outer_exit_utc="UNKNOWN")
+    case["actual_source_delivery"] = dict(scope="Selected originals,238 source bytes.", direct_cat_results=14,
+            whole_exact_file_comparisons=14, source_truncations=0, source_recovery_required=False, article_abstract_pdf_image_read=False,
+            external_source_targets_accessed=0, additional_positive_sources=0, call_utc=clocks["first_source_call_utc"],
+            result_utc=clocks["fourteen_source_results_utc"])
+    case["self_readback_limit"] = dict(whole_assessment_json_equals_saved=True, whole_numbered_report_equals_saved=True,
+            whole_readback_json_equals_saved=True, whole_completion_json_equals_saved=True,
+            all_six_axes_nineteen_details_in_delivered_assessment=True, original_truncation=False, native_final_links_completion_path=True,
+            native_final_has_completion_hash=False, assessment_report_result_utc=clocks["whole_assessment_and_report_self_readback_result_utc"])
+    case["operational_boundaries"] = dict(acceptance_before_source=True, full_operational_compliance=True,
+            terminal=dict(native_task_complete_observed=True, root_outer_exit_code=0, events_turn_completed=1, events_turn_failed=0,
+                          exact_outer_exit_utc="UNKNOWN", native_final_saved_and_matches_actual_final=True),
+            command_counts=dict(calls=1, numeric_results=2, public_results=1, exit0=2, inputs=14, axes=6, details=19,
+                                nonempty_details=19, output_files=len(case["artifact_pins"])))
+    owner["operator_source_uptakes"] = []
+    control["operator_notes"] = []
+    for i, (classification, credits) in enumerate((
+            ("EXPLICITLY_PUBLIC_OPERATOR_REGISTRATION", "scientific_reviews formal_credit calibration production source_acquisition scheduler_mutations"),
+            ("EXPLICITLY_PUBLIC_OPERATOR_SOURCE_IDENTITY_REGISTRATION",
+             "source_acquisitions new_physical_originals field_paper_bindings scientific_reviews formal calibration production census scheduler_mutations"))):
+        record = dict(task=task, classification=classification, increments=dict.fromkeys(credits.split(), 0))
+        pins = {k: receipt(f"PUBLIC-TASK{task}-DEMO-{i}-{k}.json") for k in (("receipt", "owner_readback") if i else ("receipt",))}
+        owner["operator_source_uptakes"].append(dict(owner_record=record, **pins))
+        control["operator_notes"].append({k: dict(filename=p["path"], sha256=p["sha256"]) for k, p in pins.items()})
+    return grouped
+
+
+def test_direct_public_delivery_preserves_limits(direct):
+    result = combined_source_notes(*direct)
+    assert result["terminal"]["root_outer_exit_code"] == 0
+    assert "outer_receipt" not in result
+    assert result["command_audit"]["numeric_results"] == 2
+    assert result["actual_source_delivery"]["article_abstract_pdf_image_read"] is False
+    assert "owner_readback" not in result["operator_note_receipts"][0]
+
+
+def test_direct_checks_every_member_even_when_its_size_matches(direct):
+    direct[3]["neutral_files"]["m"]["sha256"] = "3" * 64
+    with pytest.raises(ValueError, match="neutral_manifest_sha256"):
+        combined_source_notes(*direct)
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("case", "actual_source_delivery", "scope"), "Selected originals,2238 source bytes."),
+    (("case", "actual_source_delivery", "whole_exact_file_comparisons"), 14.0),
+    (("case", "actual_source_delivery", "article_abstract_pdf_image_read"), True),
+    (("case", "source_extent_by_reader", "preparation_operator_paper", "in_assessor_inputs"), True),
+    (("case", "self_readback_limit", "native_final_has_completion_hash"), True),
+    (("case", "operational_boundaries", "terminal", "events_turn_failed"), False),
+    (("case", "native_clocks", "root_outer_receipt_utc"), "1999-01-01T00:00:00Z"),
+    (("operator_source_uptakes", 0, "owner_record", "classification"), "PRIVATE"),
+    (("operator_source_uptakes", 1, "owner_record", "increments", "field_paper_bindings"), 1),
+    (("operator_source_uptakes", 1, "owner_readback", "bytes"), 0),
+])
+def test_direct_excludes_contradictory_source_or_administrative_claims(direct, path, value):
+    parent = direct[0]
+    for key in path[:-1]:
+        parent = parent[key]
+    parent[path[-1]] = value
+    with pytest.raises(ValueError):
+        combined_source_notes(*direct)
