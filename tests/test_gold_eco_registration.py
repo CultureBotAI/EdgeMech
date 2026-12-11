@@ -30,6 +30,8 @@ def test_same_subject_owns_label_and_exact_match():
     [subject(predicate="closeMatch")], [subject(iri="https://example.org/site")],
     [subject("00000002"), subject(name="Other site")],
     [subject(), subject("00000002")], [subject(), subject()],
+    [subject(), subject(predicate="relatedMatch", iri=GOLD + "second")],
+    [subject(), f'<owl:Class rdf:about="{GOLD}second"><rdfs:label>Example site</rdfs:label></owl:Class>'],
     [subject().replace("owl:Class", "owl:Axiom")],
     [subject().replace("rdfs:label", "skos:altLabel")],
 ])

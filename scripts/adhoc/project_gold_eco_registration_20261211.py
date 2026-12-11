@@ -38,15 +38,16 @@ def explicit_assertion(data, subject_label, target_id):
         if not any(text and text.strip().lower() == subject_label.strip().lower() for text in subjects):
             continue
         links = [link.get(f"{{{NS['rdf']}}}resource") for link in element.findall("skos:exactMatch", NS)]
-        if not links:
-            continue
         iri = element.get(f"{{{NS['rdf']}}}about", "")
-        require(element.tag == f"{{{NS['owl']}}}Class" and iri.startswith(GOLD) and len(iri) > len(GOLD)
-                and len(subjects) == 1 and links == [requested], "Conflicting labelled exact-match subject or object")
-        matches.append({"subject_iri": iri, "label": subjects[0], "predicate_iri": NS["skos"] + "exactMatch",
-                        "object_iri": requested})
-    require(len(matches) == 1, "Expected one explicit dictionary assertion for the native label")
-    return matches[0]
+        if element.tag != f"{{{NS['owl']}}}Class" or not iri.startswith(GOLD):
+            require(not links, "Different labelled subject carrying an exact match")
+            continue
+        require(len(iri) > len(GOLD) and len(subjects) == 1, "Incomplete or ambiguously labelled class")
+        matches.append((iri, subjects[0], links))
+    require(len(matches) == 1, "Expected one GOLD vocabulary class for the native label")
+    iri, label, links = matches[0]
+    require(links == [requested], "Expected the unique class to carry the released exact-match target")
+    return {"subject_iri": iri, "label": label, "predicate_iri": NS["skos"] + "exactMatch", "object_iri": requested}
 
 
 def run(config, pin, out):
