@@ -1,0 +1,7 @@
+# BacDive catalogue classifications in the September release
+
+All 503 eligible catalogue-to-category originals have a unique historical producer row and a unique native catalogue item. The archived writer constructs the subject identifier from the kit and item names and explicitly assigns the same ontology class to every generated catalogue node. The release publication field is empty in all 503 rows. Checking the native item and the enclosing kit metadata separately yielded zero DOI or PMID identifiers or citation fields at either level.
+
+The private lookup preserves each physical original, producer line and digest, and the native JSON pointers used for the subject identifier. The control is recomputed on the same path and matched to its protected one-case output before a population lookup. The reader authenticates the release and scope partitions, the complete finalized producer, the original catalogue from the two archived build manifests and the dated generator source.
+
+The frozen eligibility mask excludes exact source and subject–predicate–object tuples from the admitted ontology inputs. All 503 pass that filter. In this source audit they are catalogue hierarchy declarations, with zero organism-specific assessments or ordinary-case enrollments. The eleven-family measured count remains 2,719,804 of 4,518,786 eligible primary BacDive originals. The structural accounting alone leaves its 1,798,982 residual unchanged.
