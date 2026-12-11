@@ -1,0 +1,83 @@
+"""Verify review populations, citation routes and the direct-work alias independently."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
+import join_portable_doi_census_20261211 as coverage  # noqa: E402
+from join_portable_doi_census_20261211 import case_links, case_records, encode_table  # noqa: E402
+
+
+def case(ordinal, cohort, numbered=(), bibliography=(), released=()):
+    return {"ordinal": ordinal, "census_role": cohort,
+            "distinct_normalized_keys_by_role": {"reference_doi": numbered, "bibliography_doi": bibliography,
+                                                 "record_doi": ["version"]},
+            "release_literal_identifiers": released}
+
+
+def test_one_original_can_supply_multiple_distinct_routes():
+    entries = [
+        case(1, "authored_and_historical", ["work"], ["work"]),
+        case(2, "historical_only", ["work", "work"]),
+        case(3, "reported_only", released=[{"kind": "doi", "field": "publications", "key": "work"},
+                                           {"kind": "pmid", "field": "publications", "key": "123"}]),
+        case(4, "authored", ["context"], released=[{"kind": "doi", "field": "source_citation", "key": "context"}]),
+    ]
+    counts = case_links(entries, [(1, "literal", "work")])
+    assert set(counts) == {"context", "literal", "work"}
+    assert counts["work"] == {"authored_any_saved_link": 1, "authored_numbered": 1, "authored_bibliography": 1,
+                              "historical_only_any_saved_link": 1, "historical_only_numbered": 1,
+                              "reported_only_any_saved_link": 1, "reported_only_release_publications": 1,
+                              "direct_field_work": 1}
+    assert counts["literal"] == {"authored_any_saved_link": 1, "direct_field_literal": 1}
+    assert counts["context"] == {"authored_any_saved_link": 1, "authored_numbered": 1}
+    assert case_links(entries, [(1, "literal", "work")], "work") == {"work": counts["work"]}
+    row = encode_table(["unlinked"], counts).decode().splitlines()[1].split("\t")
+    assert row[0] == "unlinked" and set(row[1:]) == {"0"}
+
+
+@pytest.mark.parametrize("ordinal", [2, 5])
+def test_direct_binding_requires_an_enrolled_authored_case(ordinal):
+    with pytest.raises(ValueError, match="authored census"):
+        case_links([case(2, "historical_only")], [(ordinal, "key", "key")])
+
+
+def test_external_context_is_counted_once_with_its_own_route():
+    extra = {1: {("context", "record_numbered_title"), ("context", "record_pmid_only_bibliography")},
+             2: {("context", "release_publications_attributed_pmid")}}
+    result = case_links([case(1, "authored", ["context"]), case(2, "historical_only")], [], extra_routes=extra)
+    assert result["context"] == {"authored_any_saved_link": 1, "authored_numbered": 1,
+                                 "authored_record_numbered_title": 1, "authored_record_pmid_only_bibliography": 1,
+                                 "historical_only_release_publications_attributed_pmid": 1,
+                                 "historical_only_any_saved_link": 1}
+
+
+def test_only_bound_record_locators_enter_external_join():
+    assert case_records({"strains": [{"records": [{"record_pointer": "/11"}]}]}) == {"/11"}
+    compact = {"field_bindings": [], "raw_mentions": [{"pointer": "/12/Reference/0"}, {"pointer": "/record/34"}]}
+    assert case_records(compact) == {"/12"}
+    with pytest.raises(ValueError, match="Unrecognized"):
+        case_records({"identifiers": [12]})
+
+
+def test_pilot_and_damaged_control_only_open_one_case(monkeypatch, tmp_path):
+    control = case(3274299, "historical_only")
+    other = case(6606297, "authored", [coverage.CONTROL], [coverage.CONTROL])
+    inputs = ([coverage.CONTROL, coverage.EXTERNAL_CONTROL], [other, control], [], {}, {})
+    monkeypatch.setattr(coverage, "data_inputs", lambda root: inputs)
+    opened = []
+
+    def track(root, entries, external, pmids):
+        opened.extend(entry["ordinal"] for entry in entries)
+        return {3274299: {(coverage.EXTERNAL_CONTROL, "record_pmid_only_bibliography")}}
+
+    monkeypatch.setattr(coverage, "reported_external_routes", track)
+    coverage.run(tmp_path, tmp_path, "pilot")
+    assert opened == [3274299] and (tmp_path / "pilot.tsv").stat().st_size > 0
+    (tmp_path / "pilot.tsv").write_text("invalid\n")
+    opened.clear()
+    with pytest.raises(ValueError, match="Persisted DOI pilot differs"):
+        coverage.run(tmp_path, tmp_path, "full")
+    assert opened == [3274299]
