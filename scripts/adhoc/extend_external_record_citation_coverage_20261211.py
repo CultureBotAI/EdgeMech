@@ -12,7 +12,6 @@ from pathlib import Path
 
 import overlay_external_record_citation_coverage_20261211 as prior
 
-
 BASE_RESULT_SHA256 = "b1e4e7ff7a57ef92eb99a1c388adea2053e6568d3b8a5303f032c8e810aae262"
 
 
