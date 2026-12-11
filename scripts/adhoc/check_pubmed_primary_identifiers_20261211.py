@@ -71,12 +71,45 @@ def cohort(root):
     return ids, native
 
 
+def direct(parent, expected):
+    """Reject ambiguous spellings only along a primary article identifier path."""
+    children = []
+    for node in parent:
+        local = node.tag.rsplit("}", 1)[-1]
+        if local.casefold() == expected.casefold():
+            if node.tag != expected:
+                raise ValueError(f"Unsupported primary identifier element: {expected}")
+            children.append(node)
+    return children
+
+
+def check_typed_nodes(parent, tag, type_attr):
+    for node in direct(parent, tag):
+        for key in node.attrib:
+            local = key.rsplit("}", 1)[-1].casefold()
+            if (local == type_attr.casefold() and key != type_attr) or (local == "validyn" and key != "ValidYN"):
+                raise ValueError(f"Unsupported attribute spelling on {tag}")
+        raw_type = node.get(type_attr, "")
+        if raw_type.strip().casefold() in {"doi", "pubmed"} and raw_type not in {"doi", "pubmed"}:
+            raise ValueError(f"Unsupported identifier type spelling on {tag}")
+        if not raw_type and (node.text or "").strip().lower().startswith("10."):
+            raise ValueError(f"Untyped DOI-shaped identifier on {tag}")
+
+
 def project(raw, ids):
     root = ET.fromstring(raw)
     if root.tag != "PubmedArticleSet" or any(node.tag.casefold() in {"error", "errorlist"} for node in root):
         raise ValueError("PubMed returned an unexpected response or provider error")
     if any(node.tag != "PubmedArticle" for node in root):
         raise ValueError("Non-article response needs separate citation reconciliation")
+    for article in root:
+        for citation in direct(article, "MedlineCitation"):
+            direct(citation, "PMID")
+            for owner in direct(citation, "Article"):
+                check_typed_nodes(owner, "ELocationID", "EIdType")
+        for data in direct(article, "PubmedData"):
+            for owner in direct(data, "ArticleIdList"):
+                check_typed_nodes(owner, "ArticleId", "IdType")
     observed = records(raw, include_literals=True)
     if observed.keys() - set(ids):
         raise ValueError("Response contains an unrequested primary PMID")
@@ -110,9 +143,18 @@ def response(directory, number, ids, fetch):
             if remote.status != 200 or remote.geturl() != url:
                 raise ValueError("Unexpected EFetch HTTP response")
             raw = remote.read()
-        project(raw, ids)
         receipt = {"url": url, "requested": ids, "bytes": len(raw), "sha256": digest(raw),
                    "observed_utc": datetime.now(timezone.utc).isoformat()}
+        try:
+            project(raw, ids)
+        except (ET.ParseError, ValueError) as error:
+            failure = {**receipt, "status": "response_failed_validation",
+                       "failure": type(error).__name__, "message": str(error)}
+            name = f"failed-page-{number:02}-{digest(encoded(failure))}.zip"
+            with new_output(directory / name) as temporary, ZipFile(temporary, "w") as archive:
+                member(archive, "source.xml", raw)
+                member(archive, "failure.json", encoded(failure))
+            raise
         with new_output(path) as temporary, ZipFile(temporary, "w") as archive:
             member(archive, "source.xml", raw)
             member(archive, "receipt.json", encoded(receipt))
@@ -122,7 +164,7 @@ def response(directory, number, ids, fetch):
         raw = archive.read("source.xml")
         receipt = json.loads(archive.read("receipt.json"))
     if (receipt["requested"] != ids or receipt["url"] != url or receipt["sha256"] != digest(raw)
-            or receipt["bytes"] != len(raw)
+            or type(receipt["bytes"]) is not int or receipt["bytes"] <= 0 or receipt["bytes"] != len(raw)
             or datetime.fromisoformat(receipt["observed_utc"]).utcoffset() != timezone.utc.utcoffset(None)):
         raise ValueError("Saved EFetch page differs from its request or receipt")
     return receipt, raw, project(raw, ids)
