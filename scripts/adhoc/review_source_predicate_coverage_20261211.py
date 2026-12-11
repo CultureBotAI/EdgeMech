@@ -1,6 +1,6 @@
-"""Measure September eligible source/predicate populations against Task94, 2026-12-11.
+"""Measure eligible September source/predicate populations against a saved census, 2026-12-11.
 
-Inputs: the frozen release, eligibility shards and 720-row ordinary-review census.
+Inputs: the frozen release, eligibility shards and Task94 census or a pinned successor index.
 Output: a private aggregate for one pilot shard or the complete released member.
 """
 
@@ -79,12 +79,38 @@ def table(populations, reviews):
     return rows
 
 
-def run(release_dir, scope_dir, census_path, pilot_path):
+def enrollment(path, index_sha256):
+    digest = CENSUS_SHA if index_sha256 is None else index_sha256
+    document = json.loads(pinned(path, digest))
+    rows = document["rows"] if index_sha256 is None else document["originals"]
+    require(
+        all(type(row["ordinal"]) is int and row["ordinal"] > 0 for row in rows),
+        "Expected a positive integer ordinal",
+    )
+    enrolled = {row["ordinal"]: row for row in rows}
+    require(enrolled and len(enrolled) == len(rows), "Missing or duplicate enrollment")
+    if index_sha256 is not None:
+        additions = list(document.get("additions", []))
+        if "addition" in document:
+            additions.append(document["addition"])
+        for addition in additions:
+            entry = addition["entry"]
+            ordinal = entry["ordinal"]
+            require(
+                type(ordinal) is int and entry == enrolled.get(ordinal),
+                "Addition differs from census enrollment",
+            )
+        enrolled = {n: dict(row, role=row["census_role"]) for n, row in enrolled.items()}
+    roles = {"authored", "authored_and_historical", "historical_only", "reported_only"}
+    require(all(row["role"] in roles for row in enrolled.values()), "Unknown census role")
+    return enrolled, document
+
+
+def run(release_dir, scope_dir, census_path, pilot_path, index_sha256=None):
     manifest = json.loads(pinned(release_dir / "manifest.json", MANIFEST))
     scope = json.loads(pinned(scope_dir / "selected-scope-manifest.json", SCOPE))
-    census = json.loads(pinned(census_path, CENSUS_SHA))
+    enrolled, census = enrollment(census_path, index_sha256)
     require(manifest["members"][MEMBER]["sha256"] == MEMBER_SHA, "Unexpected release")
-    enrolled = {row["ordinal"]: row for row in census["rows"]}
     populations, reviews = Counter(), Counter()
     member_hash = hashlib.sha256()
     pilot = None
@@ -116,7 +142,7 @@ def run(release_dir, scope_dir, census_path, pilot_path):
                     groups=table(counts, roles),
                     release_sha256=MEMBER_SHA,
                     scope_sha256=SCOPE,
-                    census_sha256=CENSUS_SHA,
+                    census_sha256=index_sha256 or CENSUS_SHA,
                 )
                 if pilot_path is None:
                     # Authenticate the pilot against the complete physical release.
@@ -130,10 +156,19 @@ def run(release_dir, scope_dir, census_path, pilot_path):
     if pilot_path is None:
         return pilot
     groups = table(populations, reviews)
-    for source, expected in census["sources"].items():
-        matching = [r for r in groups if r["source"] == source]
-        for field, value in expected.items():
-            require(sum(r[field] for r in matching) == value, f"{source} {field} differs")
+    totals = {
+        field: sum(row[field] for row in groups)
+        for field in (
+            "authored", "authored_and_historical", "documented_or_reported", "eligible",
+            "historical", "outside_documented_or_reported", "public_report_only",
+        )
+    }
+    if index_sha256 is None:
+        for source, expected in census["sources"].items():
+            matching = [r for r in groups if r["source"] == source]
+            for field, value in expected.items():
+                require(sum(r[field] for r in matching) == value, f"{source} {field} differs")
+        require(totals == census["totals"], "Census totals differ")
     require(next_ordinal == manifest["members"][MEMBER]["rows"] + 1, "Physical row count differs")
     require(
         populations.total() == scope["eligible"] and reviews.total() == len(enrolled),
@@ -142,10 +177,10 @@ def run(release_dir, scope_dir, census_path, pilot_path):
     return dict(
         phase="full",
         groups=groups,
-        totals=census["totals"],
+        totals=totals,
         release_sha256=MEMBER_SHA,
         scope_sha256=SCOPE,
-        census_sha256=CENSUS_SHA,
+        census_sha256=index_sha256 or CENSUS_SHA,
         added_reviews=0,
     )
 
@@ -154,11 +189,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("release", "scope", "census", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--index-sha256", help="Use this pinned citation index as the census")
     phases = parser.add_mutually_exclusive_group(required=True)
     phases.add_argument("--pilot", action="store_true")
     phases.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
-    publish(args.out, run(args.release, args.scope, args.census, args.verified_pilot))
+    result = run(args.release, args.scope, args.census, args.verified_pilot, args.index_sha256)
+    publish(args.out, result)
 
 
 if __name__ == "__main__":
