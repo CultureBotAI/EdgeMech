@@ -4,17 +4,28 @@
 Run --pilot, reopen the case report and pilot, then --verified-pilot with that file.
 The numbered-reference route accepts an authenticated native field and reference
 excerpt. The direct-observation route additionally requires a unique field-owned DOI,
-a predecessor case/work map, and the authenticated literal DOI ledger.
+a predecessor case/work map, and the authenticated literal DOI ledger. The LPSN
+route checks a citation-free accession item separately from enclosing taxon metadata.
 """
 
 import argparse
+import gzip
 import json
 import os
+import re
 from pathlib import Path
 
 from append_task104_citation_indexes_20261211 import indexed, read_tsv, require
 from append_task105_citation_indexes_20261211 import physical_roles
 from append_task106_citation_indexes_20261211 import source_table
+from bacdive_occurrence_doi_identities_20261210 import (
+    DOI_CENSUS,
+    PMID_DISPOSITIONS,
+    SOURCE_INDEX,
+    attach_identities,
+    load_identities,
+    load_source_index,
+)
 from join_task103_citation_reports_727_20261211 import (
     checked,
     compact_tsv,
@@ -35,6 +46,7 @@ from numbered_observation_citation_update_20261211 import (
 )
 
 DIRECT_SCHEMA = "direct-observation-census-append/v1"
+LPSN_SCHEMA = "lpsn-accession-census-append/v1"
 
 
 def local(root, name):
@@ -138,6 +150,100 @@ def field_evidence(doc, root, report, ident):
     return outputs
 
 
+def uncited_molecule(row, native):
+    (field,) = row["source_fields"]
+    pointer = field["pointer"]
+    position = re.fullmatch(r"/molecules/(0|[1-9][0-9]*)/identifier", pointer)
+    require(
+        position is not None
+        and field["extra_fields"] == []
+        and field["item_citation_extent"] == "no_citation_field",
+        "Expected a citation-free native molecule identifier",
+    )
+    molecule = native["molecules"][int(position[1])]
+    require(
+        set(molecule) == set(native["identifier_item_fields"]) == {"database", "identifier", "kind"}
+        and molecule["identifier"] == row["accession"]
+        and molecule["database"] == "insdc-nucleotide",
+        "Native accession or immediate citation-field set differs",
+    )
+    return pointer, molecule
+
+
+def lpsn_accession_evidence(files, root, report, ident, roles):
+    """Bind an archived identifier and its enclosing taxon to their own citation roles."""
+
+    def read(name):
+        return pinned(root, files[name])
+
+    trace = json.loads(gzip.decompress(read("native_trace")))
+    occurrence = json.loads(read("native_occurrence"))
+    (row,) = trace["rows"]
+    native = json.loads(read("native_field"))
+    source_id = row["source_id"]
+    owner = trace["records"][source_id]
+    require(
+        triple(row) == ident
+        and encoded(row) == encoded(occurrence["row"])
+        and encoded(owner) == encoded(occurrence["archived_owner"])
+        and owner["extent"] == "verified"
+        and type(native["id"]) is int
+        and str(native["id"]) == source_id
+        and row["source_status"] == "unique_field"
+        and report["record_resolution"] == "no_explicit_locator"
+        and report["strains"] == []
+        and report["release_locators"] == [],
+        "Accession trace or ordinary locator scope differs",
+    )
+    pointer, molecule = uncited_molecule(row, native)
+    (release,) = read_tsv(read("release_header") + read("release_line"))
+    producer_bytes = read("producer_line")
+    (producer,) = read_tsv(read("producer_header") + producer_bytes)
+    ((_, producer_pin),) = row["producer_rows"]
+    require(
+        digest(producer_bytes) == producer_pin
+        and all(release[key] == value for key, value in producer.items())
+        and release["primary_knowledge_source"] == roles["primary_source"] == "infores:lpsn"
+        and release["subject"] == "lpsn:" + source_id
+        and release["object"] == "INSDC:" + row["accession"]
+        and " ".join(release[k] for k in ("subject", "predicate", "object"))
+        == roles["released_assertion"]
+        and release["relation"] == roles["separate_relation"]
+        and release["publications"]
+        == row["release_publications"]
+        == roles["release_publications"]
+        == roles["producer_publications"]
+        == "",
+        "Archived producer, released source or publication field differs",
+    )
+    record = owner["taxon_record_fields"]
+    article = roles["taxon_publication"]
+    require(
+        set(record) == {"publication_doi", "publication_pmid", "ijsem_list_doi"}
+        and all(encoded(native[key]) == encoded(value) for key, value in record.items())
+        and article["doi"] == record["publication_doi"]
+        and type(article["pmid"]) is int
+        and encoded(article["pmid"]) == encoded(record["publication_pmid"])
+        and roles["notification_list_doi"] == record["ijsem_list_doi"]
+        and roles["accession_field"]
+        == (
+            f"{pointer}; database={molecule['database']}; identifier={row['accession']}; kind={molecule['kind']}"
+        ),
+        "Public source roles differ from native accession or taxon record",
+    )
+    return dict(
+        field_pointer=pointer,
+        source_id=source_id,
+        accession=row["accession"],
+        item_field_names=sorted(molecule),
+        direct_article_dois=[],
+        release_publications=release["publications"],
+        producer_publications=producer["publications"],
+        taxon_publication=article,
+        notification_list_doi=record["ijsem_list_doi"],
+    )
+
+
 def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
@@ -153,15 +259,20 @@ def produce_pilot(root, census, doc, out):
         "Public and physical identities or scope differ",
     )
     outer_exit = select(case, doc.get("outer_exit_path", ["outer_exit_code"]))
+    source_pass = case["independent_source_disposition"].startswith("PASS_")
+    if doc["schema"] == LPSN_SCHEMA:
+        source_pass = (
+            source_pass
+            or case["independent_source_disposition"]
+            == "BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE_PASS"
+        )
     require(
         case["completed_ordinary_originals_this_intake"] == 1
         and type(outer_exit) is int
         and outer_exit == 0
         and case["disposition"].startswith("ACCEPTED_COMPLETED_")
-        and all(
-            case[k].startswith("PASS_")
-            for k in ("independent_source_disposition", "independent_runtime_disposition")
-        ),
+        and source_pass
+        and case["independent_runtime_disposition"].startswith("PASS_"),
         "Public ordinary completion or independent final differs",
     )
     require(
@@ -175,6 +286,19 @@ def produce_pilot(root, census, doc, out):
     ) as reader:
         report = reader.lookup(ident[0], ident[1])
         source, release_citations = release_evidence(reader, ident)
+    if doc["schema"] == LPSN_SCHEMA:
+        identity_inputs = ("doi_identities", "pmid_dispositions", "citation_source_index")
+        require(
+            tuple(files[k]["sha256"] for k in identity_inputs)
+            == (DOI_CENSUS, PMID_DISPOSITIONS, SOURCE_INDEX),
+            "Ordinary identity and availability input pins differ",
+        )
+        doi_path, pmid_path, source_path = (local(root, files[k]["path"]) for k in identity_inputs)
+        attach_identities(
+            report,
+            *load_identities(doi_path, pmid_path),
+            source_index=load_source_index(source_path),
+        )
     data = encoded(report)
     require(
         triple(report) == ident
@@ -238,6 +362,9 @@ def produce_pilot(root, census, doc, out):
         else:
             evidence = observation_evidence(report, ident, native, selected, roles, producer)
             public_roles = case["source_roles"]
+    elif doc["schema"] == LPSN_SCHEMA:
+        public_roles = case["source_roles"]
+        evidence = lpsn_accession_evidence(files, root, report, ident, public_roles)
     else:
         evidence = field_evidence(doc, root, report, ident)
         public_roles = case["source_roles"]
@@ -256,7 +383,7 @@ def run(args):
     root = args.root.resolve()
     spec = json.loads(checked(args.manifest, args.manifest_sha256))
     require(
-        spec["schema"] in ("numbered-reference-census-append/v1", DIRECT_SCHEMA),
+        spec["schema"] in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA),
         "Unknown manifest format",
     )
     out = local(root, spec["output_directory"])
@@ -343,6 +470,8 @@ def run(args):
         )
     else:
         require(not pilot["citation_roles"]["direct_article_dois"], "Unexpected direct binding")
+        if spec["schema"] == LPSN_SCHEMA:
+            direct_outputs["case-to-work.tsv"] = previous["case-to-work.tsv"]
     index = dict(
         originals=rows,
         additions=[pilot],
