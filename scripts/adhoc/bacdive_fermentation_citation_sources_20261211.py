@@ -66,6 +66,10 @@ FAMILIES = {item.predicate: item for item in (PREVIOUS, ADDITIONAL, SOURCE_38)}
 
 
 def selectors(root, kg, *, family=PREVIOUS):
+    return relation_selectors(root, kg, predicate=family.predicate, panel_count=family.panels)
+
+
+def relation_selectors(root, kg, *, predicate, panel_count):
     raw = kg / "data/raw"
     panels, _ = historical_selectors(root, kg)
     kits = json.loads(checked_file(raw / "assay_kits_simple.json", KIT))["api_kits"]
@@ -75,11 +79,11 @@ def selectors(root, kg, *, family=PREVIOUS):
         if name not in panels:
             continue
         signs = {s for s, key in (("+", "positive"), ("-", "negative"))
-                 if kit.get("metpo_predicates", {}).get(key, {}).get("id") == family.predicate}
+                 if kit.get("metpo_predicates", {}).get(key, {}).get("id") == predicate}
         if signs:
             mapped[name] = (signs, panels[name])
-    require(len(mapped) == family.panels, "Archived panel selector differs")
-    return entry_selectors(raw, family.predicate), mapped
+    require(len(mapped) == panel_count, "Archived panel selector differs")
+    return entry_selectors(raw, predicate), mapped
 
 
 def source_fields(record, selected, panels):
