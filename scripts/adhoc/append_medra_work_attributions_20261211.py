@@ -8,6 +8,7 @@ import argparse
 import gzip
 import io
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from zipfile import ZipFile
@@ -50,11 +51,15 @@ def registry_work(row, source, archive):
 def attach(item, role):
     added = ["", "", "", "", item["v4_confirmed_doi"]]
     if role is not None:
+        index = r"(?:0|[1-9][0-9]*)"
+        base = item["record_pointer"]
+        branch = {"reference": "Reference", "bibliography": "External links/literature"}.get(item["native_role"])
+        require(branch is not None and re.fullmatch("/" + index, base)
+                and re.fullmatch(rf"{base}/{branch}(?:/{index})?", item["item_pointer"]),
+                "Native item pointer differs from its record or citation role")
         require(item["pmid"] == role["pmid"] and item["pubmed_response_sha256"] == role["pubmed_response_sha256"]
                 and item["openalex_candidate_doi"] == role["doi"] and item["openalex_status"] == "same_work_doi"
-                and item["disposition"] == "outside_checked_registry" and not item["v4_confirmed_doi"]
-                and item["native_role"] in {"reference", "bibliography"}
-                and item["item_pointer"].startswith(item["record_pointer"] + "/"),
+                and item["disposition"] == "outside_checked_registry" and not item["v4_confirmed_doi"],
                 "A native item differs from its own unresolved work or PubMed source")
         added = [role["disposition"], role["source_member"], role["source_sha256"], role["reason"],
                  role["doi"] if role["disposition"] == "primary_article_verified" else ""]
