@@ -259,19 +259,19 @@ def produce_pilot(root, census, doc, out):
         "Public and physical identities or scope differ",
     )
     outer_exit = select(case, doc.get("outer_exit_path", ["outer_exit_code"]))
-    source_pass = case["independent_source_disposition"].startswith("PASS_")
-    if doc["schema"] == LPSN_SCHEMA:
-        source_pass = (
-            source_pass
-            or case["independent_source_disposition"]
-            == "BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE_PASS"
-        )
     require(
         case["completed_ordinary_originals_this_intake"] == 1
         and type(outer_exit) is int
         and outer_exit == 0
         and case["disposition"].startswith("ACCEPTED_COMPLETED_")
-        and source_pass
+        and (
+            case["independent_source_disposition"].startswith("PASS_")
+            or (
+                doc["schema"] == LPSN_SCHEMA
+                and case["independent_source_disposition"]
+                == "BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE_PASS"
+            )
+        )
         and case["independent_runtime_disposition"].startswith("PASS_"),
         "Public ordinary completion or independent final differs",
     )
