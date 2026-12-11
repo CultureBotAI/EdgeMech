@@ -5,7 +5,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from compiled_row_citation_evidence_20261211 import NEUTRAL, contextual_parents, delivery  # noqa: E402
+from compiled_row_citation_evidence_20261211 import (  # noqa: E402
+    NEUTRAL,
+    contextual_parents,
+    delivery,
+)
 
 
 def source_files():

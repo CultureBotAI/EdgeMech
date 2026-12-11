@@ -27,14 +27,14 @@ from bacdive_occurrence_doi_identities_20261210 import (
     load_identities,
     load_source_index,
 )
-from compiled_row_citation_evidence_20261211 import SCHEMA as COMPILED_ROW_SCHEMA
-from compiled_row_citation_evidence_20261211 import evidence as compiled_row_evidence
-from compiled_row_citation_evidence_20261211 import identity as compiled_row_identity
 from collection_excerpt_citation_evidence_20261211 import SCHEMA as COLLECTION_EXCERPT_SCHEMA
 from collection_excerpt_citation_evidence_20261211 import evidence as collection_excerpt_evidence
 from collection_excerpt_citation_evidence_20261211 import (
     public_identity as collection_excerpt_identity,
 )
+from compiled_row_citation_evidence_20261211 import SCHEMA as COMPILED_ROW_SCHEMA
+from compiled_row_citation_evidence_20261211 import evidence as compiled_row_evidence
+from compiled_row_citation_evidence_20261211 import identity as compiled_row_identity
 from deposit_field_citation_evidence_20261211 import SCHEMA as DEPOSIT_SCHEMA
 from deposit_field_citation_evidence_20261211 import evidence as deposit_evidence
 from entry_field_citation_evidence_20261211 import SCHEMA as ENTRY_SCHEMA
