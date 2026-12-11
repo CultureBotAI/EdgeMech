@@ -173,7 +173,7 @@ def source_entry(root):
     }
 
 
-def source_table(prior, rows):
+def source_table(prior, rows, *, added_source="infores:rhea"):
     """Use the prior denominator and require every updated source/class to match the full index."""
     lines = prior.decode().splitlines()
     groups = Counter((r["primary_knowledge_source"], r["census_role"]) for r in rows)
@@ -181,7 +181,7 @@ def source_table(prior, rows):
     for line in lines[1:]:
         label, *cells = line.split("\t")
         eligible, authored, historical, both, public, total, outside = map(int, cells)
-        if label == "infores:rhea":
+        if label == added_source:
             authored, total, outside = authored + 1, total + 1, outside - 1
         counts = [
             groups.pop((label, role), 0)
