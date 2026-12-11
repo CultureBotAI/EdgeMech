@@ -14,6 +14,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from bacdive_private_report_20261210 import publish
+from catalog_bacdive_dois_20261209 import ASCII_LOWER
+from index_bacdive_citation_sources_20261210 import confirm_saved_pilot
 from prego_native_pmid_metadata_20261210 import checked_file, digest, encoded, lite_page, require
 
 ITEMS = "6bdb20085dac1d41e56597451589bdbd24e27739f8eb94f0545da36157286be6"
@@ -41,15 +43,18 @@ def summarize(wanted, evidence, roster, known_external):
     for pmid in sorted(wanted, key=int):
         observations = evidence.get(pmid, {})
         keys = set()
-        for value in observations.values():
-            if value:
-                require(
-                    isinstance(value, str) and re.fullmatch(r"10\.[0-9]{4,9}/\S+", value),
-                    "Unrecognized MED DOI field",
-                )
-                keys.add(value.lower())
+        malformed = []
+        for pin, value in observations.items():
+            if value is None or (isinstance(value, str) and not value.strip()):
+                continue
+            if isinstance(value, str) and re.fullmatch(r"10\.[0-9]{4,9}/\S+", value.strip()):
+                keys.add(value.strip().translate(ASCII_LOWER))
+            else:
+                malformed.append(pin)
         if not observations:
             status = "no_returned_med_record"
+        elif malformed:
+            status = "malformed_reported_doi"
         elif not keys:
             status = "med_without_reported_doi"
         elif len(keys) == 1:
@@ -60,6 +65,7 @@ def summarize(wanted, evidence, roster, known_external):
         counts[status] += 1
         rows[pmid] = {
             "med_doi_by_response_sha256": observations,
+            "malformed_doi_response_sha256": sorted(malformed),
             "status": status,
             "normalized_reported_dois": sorted(keys),
             "keys_in_literal_bacdive_roster": sorted(keys & roster),
@@ -126,7 +132,7 @@ def main():
     if args.phase == "canary":
         publish(pilot_path, pilot, allow_identical=True)
         return
-    require(pilot_path.read_bytes() == pilot, "Saved pilot differs")
+    confirm_saved_pilot(pilot_path, pilot)
     remaining = [pmid for pmid in missing if pmid != args.pilot_pmid]
     for start in range(0, len(remaining), 100):
         if args.fetch:
