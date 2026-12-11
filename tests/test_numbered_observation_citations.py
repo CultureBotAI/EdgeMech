@@ -191,6 +191,16 @@ def test_panel_citation_uses_the_parent_and_keeps_med_pmid_separate():
     with pytest.raises(ValueError, match="separate indexed article"):
         panel_evidence(*arguments)
     candidate["pmid"] = []
+    native["immediate_reference"]["pmids"] = None
+    with pytest.raises(ValueError, match="separate indexed article"):
+        panel_evidence(*arguments)
+    native["immediate_reference"]["pmids"] = {}
+    selected[0]["value"] = True
+    arguments[0]["strains"][0]["bacdive_id"] = 1
+    with pytest.raises(ValueError, match="Selected panel record"):
+        panel_evidence(*arguments)
+    selected[0]["value"] = 33
+    arguments[0]["strains"][0]["bacdive_id"] = 33
     release["object"] = "kgmicrobe.assay:Other_key"
     with pytest.raises(ValueError, match="Panel provenance"):
         panel_evidence(*arguments)

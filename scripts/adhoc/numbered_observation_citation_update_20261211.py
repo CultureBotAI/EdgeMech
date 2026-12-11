@@ -14,6 +14,7 @@ from collections import Counter
 from append_task104_citation_indexes_20261211 import read_tsv, require
 from append_task107_citation_indexes_20261211 import line
 from join_task103_citation_reports_727_20261211 import digest, encoded, raw_mentions, triple
+from verify_bacdive_citation_sidecars_20261208 import same_json
 
 
 def pointer(parts):
@@ -46,15 +47,15 @@ def panel_evidence(
         and candidate["doi"] == [doi] == [article["doi"]]
         and article["source"] == "MED"
         and re.fullmatch(r"[1-9][0-9]*", article["id"])
-        and not candidate["pmid"]
-        and not native["immediate_reference"]["pmids"],
+        and candidate["pmid"] == []
+        and native["immediate_reference"]["pmids"] == {},
         "Panel provenance or separate indexed article differs",
     )
     parent = [native["record_index"], "Physiology and metabolism", panel["panel"]]
     values = {pointer(row["path"]): row["value"] for row in selected}
     require(
         len(values) == len(selected)
-        and values[base + "/General/BacDive-ID"] == strain["bacdive_id"]
+        and same_json(values[base + "/General/BacDive-ID"], strain["bacdive_id"])
         and item_path.startswith(base + "/Reference/")
         and doi_pointer == item_path + "/doi~1url",
         "Selected panel record or DOI source differs",
@@ -106,7 +107,7 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
         and link["ref_pointer"] == owner + "/@ref"
         and link["resolution"] == "unique"
         and link["reference_id"] == item_id
-        and item["raw_reference_id"] == link["raw_reference_id"]
+        and same_json(item["raw_reference_id"], link["raw_reference_id"])
         and str(item["raw_reference_id"]) == item_id
         and mention["pointer"] == item_path + "/doi~1url"
         and mention["role"] == "reference_doi",
@@ -136,7 +137,8 @@ def numbered_evidence(
     ref_pointer = owner + "/@ref"
     require(
         field in values
-        and values[ref_pointer] == values[item_path + "/@id"] == raw_id
+        and same_json(values[ref_pointer], raw_id)
+        and same_json(values[item_path + "/@id"], raw_id)
         and str(raw_id) == item_id
         and values[mention["pointer"]] == mention["raw_token"],
         "Selected native scalar or numbered item differs",
