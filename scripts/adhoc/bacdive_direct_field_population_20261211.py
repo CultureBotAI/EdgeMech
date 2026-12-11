@@ -27,6 +27,8 @@ from verify_bacdive_med_completeness_20261210 import checked_file, digest, requi
 INPUTS = {
     "deposit": ("bacdive-deposit-field-citations-20261210/full.json.gz",
                 "075992bce97618b50061ec4947fc35e8c449c32ca4bb16eaa9d930fa6e6e70e8"),
+    "deposit_encoding": ("bacdive-deposit-field-citations-20261210/encoding-full.json.gz",
+                         "0d45dc452e14ffa01f16eec19fd587c0d9daed92cccbaddb9957c8a376a4dd40"),
     "shape": ("shape-field-doi-identification-20261210/full-700.json.gz", THREE["shape"]),
     "shape_fields": ("bacdive-shape-field-full-v2/occurrences.jsonl",
                      "a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514"),
@@ -34,6 +36,7 @@ INPUTS = {
     "motility": ("motility-field-citations-20261210/full.json.gz", THREE["motility"]),
 }
 PILOT = 4391464
+ENCODING_PILOT = 3068485
 PILOT_CONTENT = "e104556dce29ee5103c04f96e9f170d519e03e044924efb88880a343875cbe80"
 
 
@@ -71,6 +74,26 @@ def deposit_parts(row, report):
     return fields, links, row["own_reference_dois"], row["disposition"]
 
 
+def encoded_deposit(row, corrected):
+    for key in ("ordinal", "occurrence_id", "row_sha256", "bacdive_id", "target", "disposition"):
+        require(row[key] == corrected[key], "Historical deposit comparison is for a different row")
+    matches = corrected["matches"]
+    fields = sorted({m["field"] for m in matches})
+    group = corrected["field_references"]
+    require(matches and len(fields) == 1 and group["status"] == "unique_reference_items",
+            "Expected a single underlying field with resolved parent items")
+    candidates = direct_items([(fields[0], group["items"])], lambda b: b["candidates"][0],
+                              lambda b: len(b["candidates"]) == 1, lambda item: item["item"],
+                              lambda item: [d for _, d in item["typed_doi"]])
+    require(candidates, "Missing historical parent reference item")
+    unique = len(matches) == 1
+    status = "historical_encoding_unique_token" if unique else "historical_encoding_ambiguous_tokens"
+    context = dict(prior_disposition=row["disposition"], reference_field=group["locator"],
+                   token_positions=[m["comma_token_index"] for m in matches],
+                   candidate_field_to_reference_item_and_doi=candidates)
+    return (fields, candidates if unique else [], corrected["qualified_own_keys"], status), context
+
+
 def signed_parts(name, row, report):
     is_gram = name == "gram"
     fields = row["fields" if is_gram else "matching_fields"]
@@ -106,22 +129,32 @@ def record_roles(db):
     return lookup
 
 
-def build(root, db, one):
+def build(root, db, ordinal):
     rows = {}
     roles = record_roles(db)
-    for family in (["deposit"] if one else ["deposit", "shape", "gram", "motility"]):
+    for family in (["deposit"] if ordinal else ["deposit", "shape", "gram", "motility"]):
         report = load(root, family)
         physical = {r["row_number"]: r for r in load(root, "shape_fields")} if family == "shape" else {}
+        corrected = {}
+        if family == "deposit" and ordinal != PILOT:
+            overlay = load(root, "deposit_encoding")
+            require(overlay["sources"]["direct_comparison"] == INPUTS["deposit"][1],
+                    "Deposit encoding predecessor differs")
+            corrected = {r["ordinal"]: r for r in overlay["rows"]}
+            require(len(corrected) == len(overlay["rows"]) == 114, "Incomplete deposit encoding cohort")
         for r in report["occurrences" if family == "gram" else "rows"]:
             n = r["row_number" if family == "shape" else "ordinal"]
-            if one and n != PILOT:
+            if ordinal and n != ordinal:
                 continue
+            encoding = None
             if family == "shape":
                 fields, links, expected, status = shape_parts(r, physical[n])
                 strain = physical[n]["bacdive_id"]
             else:
                 strain = r["bacdive_id"]
-                if family == "deposit":
+                if n in corrected:
+                    (fields, links, expected, status), encoding = encoded_deposit(r, corrected.pop(n))
+                elif family == "deposit":
                     fields, links, expected, status = deposit_parts(r, report)
                 else:
                     fields, links, expected, status = signed_parts(family, r, report)
@@ -133,7 +166,10 @@ def build(root, db, one):
                            transform=family, bacdive_id=strain, field_status=status, field_pointers=sorted(set(fields)),
                            field_to_reference_item_and_doi=links, direct_dois=keys, record_identity=record,
                            record_doi_roles=typed)
-    require(len(rows) == (1 if one else 197608), "Missing enrolled originals")
+            if encoding is not None:
+                rows[n]["historical_deposit_encoding"] = encoding
+        require(ordinal or not corrected, "Unconsumed deposit encoding row")
+    require(len(rows) == (1 if ordinal else 197608), "Missing enrolled originals")
     return rows
 
 
@@ -161,7 +197,7 @@ def measure_release(root, edge, rows, one):
         require(header.startswith(b"subject\tpredicate\tobject\trelation\tprimary_knowledge_source\t"), "Wrong header")
         for n, line in enumerate(stream, 1):
             h.update(line)
-            if one and n != PILOT:
+            if one and n not in rows:
                 continue
             if b"\tinfores:bacdive\t" not in line:
                 continue
@@ -241,23 +277,27 @@ def protected(path):
         return data
 
 
-def run(root, edge, out, expanded):
+def load_catalogue(root, db):
+    """Query the exact image whose file bytes matched the retained catalogue digest."""
+    db.deserialize(checked_file(root / "doi-full.sqlite", CATALOG))
+
+
+def run(root, edge, out, expanded, encoding_pilot=False):
     pilot_path = out / "pilot.json.gz"
     previous = protected(pilot_path) if expanded else None
     if expanded:
         require(digest(previous) == PILOT_CONTENT, "Pilot differs before population input access")
-    db_path = root / "doi-full.sqlite"
-    with db_path.open("rb") as f:
-        require(hashlib.file_digest(f, "sha256").hexdigest() == CATALOG, "Catalogue digest differs")
-    with sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True) as db:
-        canary = build(root, db, True)
+    with sqlite3.connect(":memory:") as db:
+        load_catalogue(root, db)
+        n = ENCODING_PILOT if encoding_pilot else PILOT
+        canary = build(root, db, n)
         measure_release(root, edge, canary, True)
-        baseline = packed(encode(canary[PILOT]), 9)
+        baseline = packed(encode(canary[n]), 9)
         if not expanded:
-            publish(pilot_path, baseline, allow_identical=True)
+            publish(out / "encoding-pilot.json.gz" if encoding_pilot else pilot_path, baseline, allow_identical=True)
             return
         require(previous == baseline, "Pilot does not match the independently recomputed case")
-        rows = build(root, db, False)
+        rows = build(root, db, None)
     counts = measure_release(root, edge, rows, False)
     require(canary[PILOT] == rows[PILOT], "Pilot changed in full projection")
     groups = defaultdict(list)
@@ -280,6 +320,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("root", "edge", "out"):
         parser.add_argument("--" + arg, type=Path, required=True)
-    parser.add_argument("--full", action="store_true")
+    phases = parser.add_mutually_exclusive_group()
+    phases.add_argument("--full", action="store_true")
+    phases.add_argument("--encoding-pilot", action="store_true")
     args = parser.parse_args()
-    run(args.root, args.edge, args.out, args.full)
+    run(args.root, args.edge, args.out, args.full, args.encoding_pilot)

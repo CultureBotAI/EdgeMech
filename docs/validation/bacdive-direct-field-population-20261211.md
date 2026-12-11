@@ -21,5 +21,8 @@ Run `scripts/adhoc/bacdive_direct_field_population_20261211.py` with `--root` po
 | Private result | SHA-256 |
 | --- | --- |
 | Ordinal 4391464 deposit pilot | `e104556dce29ee5103c04f96e9f170d519e03e044924efb88880a343875cbe80` |
-| 197,608 original rows | `d9dc3fb429712652e4e306ada7b2e9112b7ae306e2e64f0af9478a4cc0fc4603` |
-| Summary and primary-source predicate populations | `eb10341f3ab4e0292e362949fc25489683a4429d21156b3fc476a225c7589fc1` |
+| Historical token-encoding pilot, original 3068485 | `7deb8cbad67451c17efdc3fccd96c44afde36fdc0f4cc233226a518e53217020` |
+| 197,608 original rows | `928041d9083f19142e3281375f46ff012af5dadb793751f1874c86118b6f900e` |
+| Summary and primary-source predicate populations | `6549778e636863b6ca45b49d9fa66dbb8d3d827cd536eef635d25401ad5b2816` |
+
+The additional `--encoding-pilot` route reopens one of 114 earlier unresolved deposit tokens. The historical encoder recovers 105 single-token source-field bindings and gives two candidate tokens on nine originals. The nine retain their physical candidate paths and reference items, alongside their earlier dispositions. No recovered item carries a typed DOI. The complete deposit inventory now has 151,986 qualified single-item originals and nine with unresolved token identity. The verified catalogue is deserialized into the connection used for every record-role lookup. [Catalogue binding](https://github.com/CultureBotAI/EdgeMech/issues/844) · [Historical token recovery](https://github.com/CultureBotAI/EdgeMech/issues/845)
