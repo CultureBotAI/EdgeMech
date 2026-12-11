@@ -12,6 +12,7 @@ import json
 import unicodedata
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from append_pubmed_doi_spellings_20261211 import CATALOG, TABLE_HEADER, as_tsv, checked
 from bacdive_private_report_20261210 import publish
@@ -70,8 +71,15 @@ def sibling_attribution(item, page):
     require(len(candidates) == 1 and candidates[0]["doi"].lower() == key
             and folded(candidates[0]["title"]) == folded(raw_title), "Different retained MED work")
     if item["reference_number"] == 43427:
-        native_url = item["native_metadata"]["doi/url"].strip().rstrip("/")
-        require(native_url.rsplit("/", 1)[-1] == candidates[0]["pmcid"] == "PMC167611",
+        native_url = urlsplit(item["native_metadata"]["doi/url"].strip())
+        pmcid = candidates[0]["pmcid"]
+        article_paths = {
+            "www.ncbi.nlm.nih.gov": f"/pmc/articles/{pmcid}",
+            "ncbi.nlm.nih.gov": f"/pmc/articles/{pmcid}",
+            "pmc.ncbi.nlm.nih.gov": f"/articles/{pmcid}",
+        }
+        require(pmcid == "PMC167611" and native_url.scheme in {"http", "https"}
+                and article_paths.get(native_url.netloc.lower()) == native_url.path.removesuffix("/"),
                 "Native URL and MED PMCID differ")
     role = "same_record_exact_title+MED" if match["raw_title_equal"] else "same_record_formatted_title+MED"
     return key, [item["item"], str(item["reference_number"]), pmid, role]
