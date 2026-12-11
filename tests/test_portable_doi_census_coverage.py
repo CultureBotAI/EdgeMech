@@ -66,7 +66,7 @@ def test_pilot_and_damaged_control_only_open_one_case(monkeypatch, tmp_path):
     control = case(3274299, "historical_only")
     other = case(6606297, "authored", [coverage.CONTROL], [coverage.CONTROL])
     inputs = ([coverage.CONTROL, coverage.EXTERNAL_CONTROL], [other, control], [], {}, {})
-    monkeypatch.setattr(coverage, "data_inputs", lambda root: inputs)
+    monkeypatch.setattr(coverage, "data_inputs", lambda root, snapshot: inputs)
     opened = []
 
     def track(root, entries, external, pmids):
@@ -81,3 +81,15 @@ def test_pilot_and_damaged_control_only_open_one_case(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="Persisted DOI pilot differs"):
         coverage.run(tmp_path, tmp_path, "full")
     assert opened == [3274299]
+
+
+def test_registry_object_doi_alone_cannot_supply_an_article():
+    row = {"v5_confirmed_doi": "", "v6_confirmed_doi": "work", "registration_doi_as_reported": "work",
+           "registry_agency": "jalc", "registered_object_role": "indexed_article_version_of_record",
+           "indexed_work_identity": "same_indexed_article", "primary_edition_status": "verified"}
+    assert coverage.confirmed_work(row, "v6_confirmed_doi") == "work"
+    for changed in ({"registered_object_role": "distinct_degree_thesis_with_matching_title"},
+                    {"registry_agency": "datacite"}, {"registration_doi_as_reported": "other"},
+                    {"v5_confirmed_doi": "prior"}):
+        with pytest.raises(ValueError, match="Unsupported change"):
+            coverage.confirmed_work({**row, **changed}, "v6_confirmed_doi")
