@@ -105,16 +105,73 @@ def role_summary(mentions):
     }
 
 
-def run(root, census, pilot_path, out):
+def index_for(entries, mentions):
+    return {
+        "inputs": PINS,
+        "pilot_report": PILOT_REPORT,
+        "originals": entries,
+        "resolution_counts": dict(Counter(r["record_resolution"] for r in entries)),
+        "role_scope": "Record-wide raw DOI leads for explicit eligible release BacDive locators.",
+        "scientific_reviews_added": 0,
+        **role_summary(mentions),
+    }
+
+
+def publish_exports(out, rows, index, pilot_only):
+    prefix = "pilot-" if pilot_only else ""
+    stem = "pilot-index" if pilot_only else "index-77"
+    table = [
+        "ordinal\toccurrence_id\trow_sha256\tresolution\treference_doi_incidences\t"
+        "bibliography_doi_incidences\tversion_doi_incidences\tdistinct_normalized_keys\t"
+        "report\treport_sha256\n"
+    ]
+    hashes = []
+    roster = []
+    for row, entry in zip(rows, index["originals"], strict=True):
+        identity = [str(v) for v in triple(row)]
+        roster.append("\t".join([*identity, row["census_partition_sha256"]]) + "\n")
+        counts = entry["raw_mention_incidences"]
+        table.append(
+            "\t".join(
+                [
+                    *identity,
+                    entry["record_resolution"],
+                    *(
+                        str(counts.get(role, 0))
+                        for role in ("reference_doi", "bibliography_doi", "record_doi")
+                    ),
+                    str(len(entry["distinct_normalized_keys"])),
+                    entry["report_path"],
+                    entry["report_sha256"],
+                ]
+            )
+            + "\n"
+        )
+        hashes.append(entry["report_sha256"] + "  " + entry["report_path"] + "\n")
+    exports = {
+        stem + ".tsv": table,
+        ("pilot-roster.tsv" if pilot_only else "roster-77.tsv"): roster,
+        prefix + "lookup-reports.sha256": hashes,
+        prefix + "distinct-role-keys.tsv": [
+            role + "\t" + key + "\n"
+            for role, keys in index["distinct_normalized_keys_by_role"].items()
+            for key in keys
+        ],
+        prefix + "distinct-keys.txt": [key + "\n" for key in index["distinct_normalized_keys"]],
+    }
+    for name, lines in exports.items():
+        publish(out / name, "".join(lines).encode(), allow_identical=True)
+    publish(out / (stem + ".json"), encoded(index), allow_identical=True)
+
+
+def run(root, census, pilot_path, out, *, pilot_only=False, verified_index=None):
     rows = enrollment(root)
-    pilot_bytes = checked(pilot_path, PILOT_REPORT)
-    pilot = json.loads(pilot_bytes)
-    if (
-        triple(pilot) != triple(rows[0])
-        or pilot["ordinal"] != PILOT
-        or pilot["scope_disposition"] != "eligible"
-    ):
-        raise ValueError("Saved pilot and physical roster disagree")
+    if rows[0]["ordinal"] != PILOT:
+        raise ValueError("Different pilot ordinal")
+    if pilot_only:
+        rows = rows[:1]
+    elif verified_index is not None:
+        pilot_path = verified_index.parent / "lookups" / f"{PILOT}.json"
     reused_bytes = checked(root / REUSABLE, PINS[REUSABLE])
     reused = json.loads(reused_bytes)
     if reused["ordinal"] != 3059063:
@@ -132,9 +189,10 @@ def run(root, census, pilot_path, out):
         for row in rows:
             ordinal, urn, _ = triple(row)
             path = folder / f"{ordinal}.json"
-            mode = "reopened_pilot" if ordinal == PILOT else "ordinary_replay"
-            if ordinal == PILOT:
-                report, data = pilot, pilot_bytes
+            mode = "ordinary_replay"
+            if ordinal == PILOT and not pilot_only:
+                data = checked(pilot_path, PILOT_REPORT)
+                report, mode = json.loads(data), "reopened_pilot"
             else:
                 report = reader.lookup(ordinal, urn)
                 data = encoded(report)
@@ -148,6 +206,8 @@ def run(root, census, pilot_path, out):
                 or report["census_partition_sha256"] != row["census_partition_sha256"]
             ):
                 raise ValueError("Physical identity, scope or partition mismatch")
+            if ordinal == PILOT and digest(data) != PILOT_REPORT:
+                raise ValueError("Pilot bytes differ from the retained ordinary lookup")
             publish(path, data, allow_identical=True)
             case_mentions = list(raw_mentions(report))
             mentions.extend(case_mentions)
@@ -163,21 +223,29 @@ def run(root, census, pilot_path, out):
                     **role_summary(case_mentions),
                 }
             )
-    index = {
-        "inputs": PINS,
-        "pilot_report": PILOT_REPORT,
-        "originals": entries,
-        "resolution_counts": dict(Counter(r["record_resolution"] for r in entries)),
-        "role_scope": "Record-wide raw DOI leads for explicit eligible release BacDive locators.",
-        "scientific_reviews_added": 0,
-        **role_summary(mentions),
-    }
-    publish(out / "index-77.json", encoded(index), allow_identical=True)
+            if ordinal == PILOT and verified_index is not None:
+                single = index_for([dict(entries[0], mode="ordinary_replay")], case_mentions)
+                if verified_index.read_bytes() != encoded(single):
+                    raise ValueError("Saved single-case index differs")
+    publish_exports(out, rows, index_for(entries, mentions), pilot_only)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for option in ("root", "census", "pilot-report", "out"):
+    for option in ("root", "census", "out"):
         parser.add_argument("--" + option, type=Path, required=True)
+    phase = parser.add_mutually_exclusive_group(required=True)
+    phase.add_argument("--pilot", action="store_true")
+    phase.add_argument("--verified-pilot-index", type=Path)
+    phase.add_argument(
+        "--pilot-report", type=Path, help="Replay from the original ordinary-CLI pilot"
+    )
     args = parser.parse_args()
-    run(args.root, args.census, args.pilot_report, args.out)
+    run(
+        args.root,
+        args.census,
+        args.pilot_report,
+        args.out,
+        pilot_only=args.pilot,
+        verified_index=args.verified_pilot_index,
+    )
