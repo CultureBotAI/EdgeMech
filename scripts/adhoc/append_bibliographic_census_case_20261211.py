@@ -40,6 +40,7 @@ from join_task103_citation_reports_727_20261211 import (
     triple,
 )
 from numbered_observation_citation_update_20261211 import (
+    archived_shape_evidence,
     direct_successor,
     observation_evidence,
     panel_evidence,
@@ -47,6 +48,7 @@ from numbered_observation_citation_update_20261211 import (
 
 DIRECT_SCHEMA = "direct-observation-census-append/v1"
 LPSN_SCHEMA = "lpsn-accession-census-append/v1"
+PRIOR_SCHEMA = "prior-observation-census-append/v1"
 
 
 def local(root, name):
@@ -244,20 +246,9 @@ def lpsn_accession_evidence(files, root, report, ident, roles):
     )
 
 
-def produce_pilot(root, census, doc, out):
-    files = doc["files"]
-    case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
+def public_case_identity(case, doc):
     require(type(case["task"]) is int and case["task"] == doc["task"], "Public task number differs")
     ident = triple(case["identity"])
-    (physical,) = json.loads(pinned(root, files["physical_pilot"]))["rows"]
-    require(
-        ident == triple(physical)
-        and physical["eligible"]
-        and not any(
-            physical[k] for k in ("already_observed", "historical_overlap", "frozen_overlap")
-        ),
-        "Public and physical identities or scope differ",
-    )
     outer_exit = select(case, doc.get("outer_exit_path", ["outer_exit_code"]))
     require(
         case["completed_ordinary_originals_this_intake"] == 1
@@ -274,6 +265,76 @@ def produce_pilot(root, census, doc, out):
         )
         and case["independent_runtime_disposition"].startswith("PASS_"),
         "Public ordinary completion or independent final differs",
+    )
+    return ident
+
+
+def prior_case_identity(case, doc, root):
+    """Consume the physical owner's sealed bridge from an ordinal-only public receipt."""
+    files = doc["files"]
+    contract = json.loads(pinned(root, files["enrollment_contract"]))
+    runtime = json.loads(pinned(root, files["public_runtime"]))
+    addendum = json.loads(pinned(root, files["public_addendum"]))
+    corroboration = addendum[contract["corroboration_section"]]
+    ident = triple(runtime["physical_identity"])
+    require(
+        contract["public_return_profile"] == "finite_prior"
+        and type(contract["task"]) is int
+        and contract["task"] == doc["task"]
+        and contract["public_final_sha256"]
+        == files["public_final"]["sha256"]
+        == corroboration["existing_public_completion"]["sha256"]
+        and contract["public_addendum_sha256"] == files["public_addendum"]["sha256"]
+        and contract["physical_pilot_sha256"] == files["physical_pilot"]["sha256"]
+        and type(case["original"]) is int
+        and case["original"] == contract["ordinal"] == ident[0]
+        and runtime["role"] == "authored"
+        and case["visibility"] == "PUBLIC"
+        and case["record_type"] == "explicitly_public_finite_ordinary_completion_disposition",
+        "Prior public result or physical enrollment contract differs",
+    )
+    for key in ("ordinary_completion", "outer_execution", "native_completion", "exact_pins"):
+        require(encoded(runtime[key]) == encoded(case[key]), "Public completion projection differs")
+    completion = case["ordinary_completion"]
+    exit_code = case["outer_execution"]["exit_code"]
+    artifact_keys = (
+        "assessment_sha256",
+        "native_final_sha256",
+        "accepted_source_review_sha256",
+        "independent_native_output_linkage_review_sha256",
+    )
+    artifacts = {case["exact_pins"][k] for k in artifact_keys}
+    require(
+        completion["status"] == "COMPLETE_WITH_SOURCE_AND_LITERATURE_LIMITS"
+        and type(completion["finite_original_count"]) is int
+        and completion["finite_original_count"] == 1
+        and len(artifacts) == len(artifact_keys)
+        and all(re.fullmatch(r"[0-9a-f]{64}", pin) for pin in artifacts)
+        and completion["assessed_axes"] == 6
+        and completion["required_detail_fields"] == 19
+        and type(exit_code) is int
+        and exit_code == 0
+        and case["native_completion"]["saved_final_and_native_response_equal"] is True
+        and encoded(runtime["source_extent_by_reader"])
+        == encoded(case["source_access_and_limits"]),
+        "Prior ordinary result or source extent differs",
+    )
+    return ident
+
+
+def produce_pilot(root, census, doc, out):
+    files = doc["files"]
+    case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
+    prior = doc.get("schema") == PRIOR_SCHEMA
+    ident = prior_case_identity(case, doc, root) if prior else public_case_identity(case, doc)
+    (physical,) = json.loads(pinned(root, files["physical_pilot"]))["rows"]
+    require(
+        ident == triple(physical)
+        and physical["eligible"] is True
+        and not any(
+            physical[k] for k in ("already_observed", "historical_overlap", "frozen_overlap")
+        ),
+        "Public and physical identities or scope differ",
     )
     require(
         digest(pinned(root, files["release_line"])) == ident[2], "Raw physical release line differs"
@@ -322,12 +383,15 @@ def produce_pilot(root, census, doc, out):
         release_literal_identifiers=release_citations,
         **role_summary(list(raw_mentions(report))),
     )
-    if doc["schema"] == DIRECT_SCHEMA:
+    if doc["schema"] in (DIRECT_SCHEMA, PRIOR_SCHEMA):
         native, selected, roles, producer = (
             pinned(root, files[name])
             for name in ("native_field", "selected_values", "citation_role_table", "producer_line")
         )
-        if "panel_key" in files:
+        if prior:
+            evidence = archived_shape_evidence(report, ident, native, selected, roles, producer)
+            public_roles = {"publication_scope": case["publication_scope"]}
+        elif "panel_key" in files:
             (release,) = read_tsv(
                 pinned(root, files["release_header"]) + pinned(root, files["release_line"])
             )
@@ -372,7 +436,9 @@ def produce_pilot(root, census, doc, out):
         entry=entry,
         citation_roles=evidence,
         public_source_roles=public_roles,
-        source_extent_by_reader=case["source_extent_by_reader"],
+        source_extent_by_reader=case["source_access_and_limits"]
+        if prior
+        else case["source_extent_by_reader"],
         public_final_sha256=files["public_final"]["sha256"],
         new_field_bindings=len(evidence["direct_article_dois"]),
         scientific_reviews_added_by_index=0,
@@ -383,7 +449,8 @@ def run(args):
     root = args.root.resolve()
     spec = json.loads(checked(args.manifest, args.manifest_sha256))
     require(
-        spec["schema"] in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA),
+        spec["schema"]
+        in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA, PRIOR_SCHEMA),
         "Unknown manifest format",
     )
     out = local(root, spec["output_directory"])
@@ -395,13 +462,16 @@ def run(args):
         reversed(line.split("  ", 1))
         for line in pinned(root, files["physical_seal"]).decode().splitlines()
     )
-    for key in (
+    enrollment_inputs = [
         "physical_pilot",
         "public_final",
         "release_line",
         "exact_enrollment",
         "authored_enrollment",
-    ):
+    ]
+    if spec["schema"] == PRIOR_SCHEMA:
+        enrollment_inputs.extend(["public_runtime", "enrollment_contract", "public_addendum"])
+    for key in enrollment_inputs:
         relative = local(root, files[key]["path"]).relative_to(physical_dir)
         require(members.get(str(relative)) == files[key]["sha256"], "Physical manifest differs")
     out.mkdir(mode=0o700, exist_ok=True)
@@ -459,7 +529,7 @@ def run(args):
     stats = old["direct_field_counts"]
     require(read_tsv(counts) == [stats], "Direct accounting boundary differs")
     direct_outputs = {"direct-counts.tsv": counts}
-    if spec["schema"] == DIRECT_SCHEMA:
+    if spec["schema"] in (DIRECT_SCHEMA, PRIOR_SCHEMA):
         stats, direct_outputs = direct_successor(
             pilot,
             stats,

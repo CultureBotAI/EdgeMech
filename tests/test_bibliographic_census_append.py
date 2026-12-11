@@ -8,11 +8,79 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+import append_bibliographic_census_case_20261211 as appender
 from append_bibliographic_census_case_20261211 import (
     authored_enrollment,
     field_evidence,
     uncited_molecule,
 )
+
+
+def test_ordinal_only_disposition_is_bound_to_physical_projection(monkeypatch, tmp_path):
+    final_pin = "a" * 64
+    contract = dict(
+        public_return_profile="finite_prior",
+        task=1,
+        ordinal=2,
+        public_final_sha256=final_pin,
+        physical_pilot_sha256="b" * 64,
+        public_addendum_sha256="c" * 64,
+        corroboration_section="earlier_case",
+    )
+    addendum = {"earlier_case": {"existing_public_completion": {"sha256": final_pin}}}
+    case = dict(
+        original=2,
+        visibility="PUBLIC",
+        record_type="explicitly_public_finite_ordinary_completion_disposition",
+        ordinary_completion=dict(
+            status="COMPLETE_WITH_SOURCE_AND_LITERATURE_LIMITS",
+            finite_original_count=1,
+            assessed_axes=6,
+            required_detail_fields=19,
+        ),
+        outer_execution={"exit_code": 0},
+        native_completion={"saved_final_and_native_response_equal": True},
+        exact_pins={
+            k: str(i) * 64
+            for i, k in enumerate(
+                (
+                    "assessment_sha256",
+                    "native_final_sha256",
+                    "accepted_source_review_sha256",
+                    "independent_native_output_linkage_review_sha256",
+                ),
+                1,
+            )
+        },
+        source_access_and_limits={"m5_abstract_text_read": False},
+    )
+    identity = dict(ordinal=2, occurrence_id="local-example", row_sha256="d" * 64)
+    runtime = {
+        **case,
+        "role": "authored",
+        "physical_identity": identity,
+        "source_extent_by_reader": case["source_access_and_limits"],
+    }
+    data = {"contract": contract, "runtime": runtime, "addendum": addendum}
+    monkeypatch.setattr(
+        appender, "pinned", lambda _, entry: json.dumps(data[entry["path"]]).encode()
+    )
+    files = {
+        "enrollment_contract": {"path": "contract"},
+        "public_runtime": {"path": "runtime"},
+        "public_addendum": {"path": "addendum", "sha256": "c" * 64},
+        "physical_pilot": {"sha256": "b" * 64},
+        "public_final": {"sha256": final_pin},
+    }
+    doc = {"task": 1, "files": files}
+    assert appender.prior_case_identity(case, doc, tmp_path) == (2, "local-example", "d" * 64)
+    identity["ordinal"] = 3
+    with pytest.raises(ValueError, match="Prior public result"):
+        appender.prior_case_identity(case, doc, tmp_path)
+    identity["ordinal"] = 2
+    case["outer_execution"]["exit_code"] = False
+    with pytest.raises(ValueError, match="Prior ordinary result"):
+        appender.prior_case_identity(case, doc, tmp_path)
 
 
 def test_accession_pointer_and_item_fields_before_treating_citation_as_absent():

@@ -131,6 +131,75 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
     )
 
 
+def archived_shape_evidence(
+    report, ident, envelope_bytes, projection_bytes, roles_bytes, producer_bytes
+):
+    """Read the early shape inventory and its separate one-record native field excerpt."""
+    envelope = json.loads(envelope_bytes)
+    native = envelope["inventory_row"]
+    trace = envelope["source_context"]
+    require(
+        digest(line(native)) == envelope["inventory_row_sha256"]
+        and trace["release_edge_member_sha256"] == report["edge_member_sha256"]
+        and trace["raw_sha256"] == report["raw_bacdive_sha256"]
+        and trace["catalog_sha256"] == report["catalog_sha256"],
+        "Earlier shape inventory is not bound to the same source",
+    )
+    projected = json.loads(projection_bytes)
+    (index,) = native["raw_record_indices"]
+    (observation,) = native["matching_field_observations"]
+    (link,) = observation["reference_links"]
+    (item,) = link["entries"]
+    (field,) = projected["morphology"]
+    parent = [index, "Morphology", "cell morphology", field["index"]]
+    numbered_path = re.fullmatch(r"/([0-9]+)/Reference/(0|[1-9][0-9]*)", item["reference_pointer"])
+    require(
+        numbered_path
+        and str(index) == numbered_path[1]
+        and type(field["index"]) is int
+        and field["index"] >= 0
+        and same_json(native["bacdive_id"], projected["bacdive_id"])
+        and pointer([*parent, "cell shape"]) == observation["field_pointer"]
+        and same_json(observation["raw_shape"], field["shape"]),
+        "Compact field projection differs from the archived source position",
+    )
+    item_prefix = [index, "Reference", int(numbered_path[2])]
+    reference = projected["field_reference"]
+    selected = [
+        dict(path=[*parent, "cell shape"], value=field["shape"]),
+        dict(path=[*parent, "@ref"], value=field["ref"]),
+        dict(path=[*item_prefix, "@id"], value=reference["@id"]),
+        dict(path=[*item_prefix, "doi/url"], value=reference["doi/url"]),
+    ]
+    evidence = observation_evidence(
+        report,
+        ident,
+        encoded(native),
+        b"".join(line(row) for row in selected),
+        roles_bytes,
+        producer_bytes,
+    )
+    biblio = projected["bibliography"]
+    biblio_mentions = [
+        m
+        for m in raw_mentions(report)
+        if m["role"] == "bibliography_doi" and m["raw_doi"] == biblio["DOI"]
+    ]
+    require(
+        reference["doi/url"] == biblio["DOI"]
+        and type(reference["pubmed"]) is int
+        and reference["pubmed"] > 0
+        and str(reference["pubmed"]) == biblio["Pubmed-ID"]
+        and len(biblio_mentions) == 1,
+        "Separate numbered and bibliography identifiers differ",
+    )
+    return {
+        **evidence,
+        "immediate_item_pmid": reference["pubmed"],
+        "separate_bibliography_doi_pointer": biblio_mentions[0]["pointer"],
+    }
+
+
 def numbered_evidence(
     report, record, field, owner, item_path, item_id, raw_id, mention, values, roles_bytes, producer
 ):
