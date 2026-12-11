@@ -1,7 +1,10 @@
 """Source-boundary controls for three journal metadata comparisons, 2026-12-11."""
 
+import hashlib
 import io
+import json
 import sys
+from email.message import Message
 from pathlib import Path
 
 import pytest
@@ -10,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 from read_journal_citation_head_20261211 import (  # noqa: E402
     Citation,
     ContentsLinks,
+    capture,
     front_fields,
     head_bytes,
 )
@@ -62,3 +66,47 @@ def test_contents_doi_requires_same_article_link_and_title():
     pages["publisher-citation"]["url"] += "-other"
     with pytest.raises(ValueError, match="differ"):
         publication_doi("26927383", pages)
+
+
+def test_bilingual_citation_fields_keep_only_declared_languages():
+    reader = Citation()
+    for attr, language in (("xml:lang", "cn"), ("lang", "en")):
+        for name in ("citation_title", "citation_authors"):
+            reader.feed(f'<meta name="{name}" content="value" {attr}="{language}" data-note="private">')
+    assert reader.tags == [{"name": n, "content": "value", k: v}
+                           for k, v in (("xml:lang", "cn"), ("lang", "en"))
+                           for n in ("citation_title", "citation_authors")]
+
+
+@pytest.mark.parametrize("url", [
+    "https://example.invalid/portal/journal/portal/client/paperPage_list?year=2016&issue=02",
+    "https://xbfm.cbpt.cnki.net/portal/journal/portal/client/paperPage_list?year=2016&issue=03",
+    "https://xbfm.cbpt.cnki.net/portal/journal/portal/client/paperPage_list?year=2016&issue=02&extra=1",
+])
+def test_catalogue_route_precedes_opener(monkeypatch, tmp_path, url):
+    monkeypatch.setattr("read_journal_citation_head_20261211.build_opener", lambda *args: pytest.fail("network probe"))
+    with pytest.raises(ValueError, match="catalogue"):
+        capture(url, tmp_path / "unused", "issue-contents")
+
+
+def test_redirect_capture_preserves_safe_scope_and_binds_full_target(monkeypatch, tmp_path):
+    response = io.BytesIO(b"<head><title>record</title></head>")
+    response.status = 200
+    response.headers = Message()
+    response.headers["Content-Type"] = "text/html; charset=utf-8"
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.full_url == "https://example.invalid/metadata?opaque=sample"
+            return response
+
+    monkeypatch.setattr("read_journal_citation_head_20261211.build_opener", lambda *args: Opener())
+    target = "https://example.invalid/metadata?opaque=sample"
+    out = tmp_path / "source.json"
+    capture(target, out, "head", display_url="https://resolver.invalid/id", redirect_receipt_sha256="a" * 64)
+    saved = json.loads(out.read_bytes())
+    assert saved["url"] == "https://resolver.invalid/id"
+    assert saved["requested_origin_path"] == "https://example.invalid/metadata"
+    assert saved["requested_url_sha256"] == hashlib.sha256(target.encode()).hexdigest()
+    assert saved["redirect_receipt_sha256"] == "a" * 64
+    assert b"opaque" not in out.read_bytes()

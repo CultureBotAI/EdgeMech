@@ -51,7 +51,13 @@ class Citation(HTMLParser):
         name = (values.get("name") or values.get("property") or "").strip().lower()
         content = (values.get("content") or "").strip()
         if name in FIELDS and content and "@" not in content:
-            self.tags.append({"name": name, "content": content})
+            selected = {"name": name, "content": content}
+            for key in ("lang", "xml:lang"):
+                if label := values.get(key):
+                    if not re.fullmatch(r"[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*", label):
+                        raise ValueError("Invalid language on a selected citation tag")
+                    selected[key] = label
+            self.tags.append(selected)
 
     def handle_endtag(self, tag):
         if tag == "title":
@@ -184,10 +190,20 @@ def head_bytes(stream):
     raise ValueError("No HTML head/body boundary in the bounded read")
 
 
-def capture(url, out, mode, display_url=None):
+def capture(url, out, mode, display_url=None, redirect_receipt_sha256=None):
     parsed = urlsplit(url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
         raise ValueError("Expected a public HTTPS URL")
+    if mode == "issue-contents":
+        query = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
+        if (parsed.netloc != "xbfm.cbpt.cnki.net" or parsed.path != "/portal/journal/portal/client/paperPage_list"
+                or query.get("year") != ["2016"] or query.get("issue") != ["02"]
+                or not set(query) <= {"year", "issue", "pageNum"}
+                or not re.fullmatch(r"[1-9][0-9]*", "".join(query.get("pageNum", ["1"])))
+                or len(query.get("pageNum", [])) > 1):
+            raise ValueError("Expected the journal's 2016 issue 2 catalogue")
+    if display_url and (not redirect_receipt_sha256 or not re.fullmatch(r"[0-9a-f]{64}", redirect_receipt_sha256)):
+        raise ValueError("Missing upstream redirect receipt digest")
     started = datetime.now(timezone.utc).isoformat()
     req = Request(url, headers={"Accept": "text/html", "User-Agent": "Bibliographic-Metadata-Reader/1"})
     try:
@@ -197,11 +213,11 @@ def capture(url, out, mode, display_url=None):
     with response:
         result = {"url": display_url or url, "status": response.status, "requested_at": started,
                   "content_type": response.headers.get("Content-Type"), "citation_tags": []}
+        if display_url:
+            result.update(requested_origin_path=parsed._replace(query="", fragment="").geturl(),
+                          requested_url_sha256=hashlib.sha256(url.encode()).hexdigest(),
+                          redirect_receipt_sha256=redirect_receipt_sha256)
         if response.status == 200 and response.headers.get_content_type() == "text/html" and mode == "issue-contents":
-            query = parse_qs(parsed.query)
-            if (parsed.netloc != "xbfm.cbpt.cnki.net" or parsed.path != "/portal/journal/portal/client/paperPage_list"
-                    or query.get("year") != ["2016"] or query.get("issue") != ["02"]):
-                raise ValueError("Expected the journal's 2016 issue 2 catalogue")
             data = response.read(512 * 1024 + 1)
             if len(data) > 512 * 1024:
                 raise ValueError("Unexpectedly large contents catalogue")
@@ -224,7 +240,11 @@ def capture(url, out, mode, display_url=None):
             result.update(encoding=encoding, head_bytes=len(data), head_sha256=hashlib.sha256(data).hexdigest(),
                           citation_tags=reader.tags, document_title=title if "@" not in title else "")
         if 300 <= response.status < 400:
-            result["location"] = response.headers.get("Location")
+            location = response.headers.get("Location")
+            if display_url:
+                result["location_sha256"] = hashlib.sha256(location.encode()).hexdigest() if location else None
+            else:
+                result["location"] = location
     result["retrieved_at"] = datetime.now(timezone.utc).isoformat()
     publish(out, (json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode())
 
@@ -237,12 +257,14 @@ if __name__ == "__main__":
     parser.add_argument("--from-cnki-redirect", type=Path, help="Use the HTTPS metadata location in a saved CNKI DOI response")
     args = parser.parse_args()
     if args.from_cnki_redirect:
-        receipt = json.loads(args.from_cnki_redirect.read_bytes())
+        raw = args.from_cnki_redirect.read_bytes()
+        receipt = json.loads(raw)
         target = urlsplit(receipt["location"])
         if (receipt["url"] != args.url or receipt["status"] not in (301, 302, 303, 307, 308)
                 or urlsplit(args.url).netloc != "link.oversea.cnki.net" or target.netloc != "oversea.cnki.net"
                 or target.path != "/kcms2/article/abstract"):
             raise ValueError("Expected the official DOI resolver and its article metadata route")
-        capture(receipt["location"], args.out, args.mode, display_url=args.url)
+        capture(receipt["location"], args.out, args.mode, display_url=args.url,
+                redirect_receipt_sha256=hashlib.sha256(raw).hexdigest())
     else:
         capture(args.url, args.out, args.mode)
