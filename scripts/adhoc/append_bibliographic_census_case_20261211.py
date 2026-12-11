@@ -45,6 +45,9 @@ from numbered_observation_citation_update_20261211 import (
     observation_evidence,
     panel_evidence,
 )
+from rhea_record_citation_evidence_20261211 import SCHEMA as RHEA_SCHEMA
+from rhea_record_citation_evidence_20261211 import case_identity as rhea_identity
+from rhea_record_citation_evidence_20261211 import rhea_evidence
 
 DIRECT_SCHEMA = "direct-observation-census-append/v1"
 LPSN_SCHEMA = "lpsn-accession-census-append/v1"
@@ -326,7 +329,12 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    ident = prior_case_identity(case, doc, root) if prior else public_case_identity(case, doc)
+    if doc["schema"] == RHEA_SCHEMA:
+        ident = rhea_identity(case, doc["task"])
+    elif prior:
+        ident = prior_case_identity(case, doc, root)
+    else:
+        ident = public_case_identity(case, doc)
     (physical,) = json.loads(pinned(root, files["physical_pilot"]))["rows"]
     require(
         ident == triple(physical)
@@ -383,7 +391,11 @@ def produce_pilot(root, census, doc, out):
         release_literal_identifiers=release_citations,
         **role_summary(list(raw_mentions(report))),
     )
-    if doc["schema"] in (DIRECT_SCHEMA, PRIOR_SCHEMA):
+    if doc["schema"] == RHEA_SCHEMA:
+        evidence, public_roles, reading = rhea_evidence(
+            case, report, lambda key: pinned(root, files[key])
+        )
+    elif doc["schema"] in (DIRECT_SCHEMA, PRIOR_SCHEMA):
         native, selected, roles, producer = (
             pinned(root, files[name])
             for name in ("native_field", "selected_values", "citation_role_table", "producer_line")
@@ -432,13 +444,13 @@ def produce_pilot(root, census, doc, out):
     else:
         evidence = field_evidence(doc, root, report, ident)
         public_roles = case["source_roles"]
+    if doc["schema"] != RHEA_SCHEMA:
+        reading = case["source_access_and_limits"] if prior else case["source_extent_by_reader"]
     return dict(
         entry=entry,
         citation_roles=evidence,
         public_source_roles=public_roles,
-        source_extent_by_reader=case["source_access_and_limits"]
-        if prior
-        else case["source_extent_by_reader"],
+        source_extent_by_reader=reading,
         public_final_sha256=files["public_final"]["sha256"],
         new_field_bindings=len(evidence["direct_article_dois"]),
         scientific_reviews_added_by_index=0,
@@ -450,7 +462,7 @@ def run(args):
     spec = json.loads(checked(args.manifest, args.manifest_sha256))
     require(
         spec["schema"]
-        in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA, PRIOR_SCHEMA),
+        in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA, PRIOR_SCHEMA, RHEA_SCHEMA),
         "Unknown manifest format",
     )
     out = local(root, spec["output_directory"])
@@ -540,7 +552,7 @@ def run(args):
         )
     else:
         require(not pilot["citation_roles"]["direct_article_dois"], "Unexpected direct binding")
-        if spec["schema"] == LPSN_SCHEMA:
+        if spec["schema"] in (LPSN_SCHEMA, RHEA_SCHEMA):
             direct_outputs["case-to-work.tsv"] = previous["case-to-work.tsv"]
     index = dict(
         originals=rows,
