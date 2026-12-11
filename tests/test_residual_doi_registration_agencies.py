@@ -32,7 +32,10 @@ def test_foreign_or_conflicting_items_reject(item):
         replay.read_rows(json.dumps([item]), ["10.9999/unit"])
 
 
-def test_changed_pilot_cannot_unlock_full(monkeypatch, tmp_path):
+@pytest.mark.parametrize("pilot_item", [
+    {"RA": "DataCite"}, {"status": "DOI does not exist"}, {"status": "Unknown"}, {},
+])
+def test_only_a_reopened_agency_control_can_unlock_full(monkeypatch, tmp_path, pilot_item):
     docs = {replay.PILOT: {"state": "not_returned"}}
     docs.update({f"10.9999/{i}": {"state": "not_returned"} for i in range(41)})
     docs.update({f"10.8888/{i}": {"state": "crossref_registered"} for i in range(45)})
@@ -56,10 +59,17 @@ def test_changed_pilot_cannot_unlock_full(monkeypatch, tmp_path):
     for page in plan["pages"]:
         path = tmp_path / f"page-{page['page']}.json"
         raw = replay.encoded([{"DOI": doi, "RA": "DataCite"} for doi in page["requested"]])
+        if page["page"] == 0:
+            raw = replay.encoded([{"DOI": replay.PILOT, **pilot_item}])
         path.write_bytes(raw)
         receipts.append({"url": page["url"], "path": path.name, "sha256": replay.digest(raw)})
     assert [len(p["requested"]) for p in plan["pages"]] == [1, 8, 8, 8, 8, 8, 1]
     run("pilot", receipts[:1])
+    if "RA" not in pilot_item:
+        with pytest.raises(ValueError, match="did not return a registration agency"):
+            run("full", receipts)
+        assert not (tmp_path / "full.json").exists()
+        return
     run("full", receipts)
     assert json.loads((tmp_path / "full.json").read_bytes())["registration_agencies"] == {"DataCite": 42}
     path = tmp_path / receipts[0]["path"]

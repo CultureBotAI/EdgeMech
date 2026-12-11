@@ -102,6 +102,8 @@ def main():
         publish(a.out / "pilot.json", encoded(control), allow_identical=True)
         return
     require((a.out / "pilot.json").read_bytes() == encoded(control), "Saved pilot or response bytes differ")
+    require(first["by_doi"][PILOT]["state"] == "agency_returned",
+            "The selected pilot did not return a registration agency")
     evidence = [first, *(check_page(a.receipts.parent, page, receipt)
                          for page, receipt in zip(pages[1:], receipts[1:], strict=True))]
     by_doi = {doi: {**row, "page": page["page"], "response_sha256": page["sha256"]}
