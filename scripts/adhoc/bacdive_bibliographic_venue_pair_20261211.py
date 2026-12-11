@@ -25,6 +25,8 @@ LABELS = {
 }
 KOCH = ("10.1099/ijs.0.65303-0", "18450699")
 MED_TABLE_SHA = "af97719e6dcb94e40a5eae3ec30f4bc90ac17d845d368f2fd09d2faad986f4da"
+# Decompressed canonical JSON from the reopened real pilot, including its MED page.
+PILOT_JSON_SHA = "107fd9b30d22eb537c4b02e76fa9d6ade34e3b2557eca90139df95ec515ec2ad"
 DIRECTIONS = {(SAM, IJSEM), (IJSEM, SAM)}
 
 
@@ -151,6 +153,12 @@ def audit(raw, directory, table, pilot):
             "discrepant_works": works, "records": records}
 
 
+def load_verified_pilot(path):
+    data = gzip.decompress(path.read_bytes())
+    require(hashlib.sha256(data).hexdigest() == PILOT_JSON_SHA, "Unrecognized or incomplete pilot")
+    return json.loads(data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, required=True)
@@ -161,11 +169,7 @@ def main():
     phases.add_argument("--pilot", action="store_true")
     phases.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
-    pilot = None
-    if args.verified_pilot:
-        pilot = json.loads(gzip.decompress(args.verified_pilot.read_bytes()))
-        require(pilot["phase"] == "pilot" and len(pilot["records"]) == 1
-                and pilot["records"][0]["bacdive_id"] == 133, "Expected the saved one-record pilot")
+    pilot = load_verified_pilot(args.verified_pilot) if args.verified_pilot else None
     report = audit(args.raw, args.med_pages, args.med_table, args.pilot)
     data = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False).encode() + b"\n"
     if pilot:

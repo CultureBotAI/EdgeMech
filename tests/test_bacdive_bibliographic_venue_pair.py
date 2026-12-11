@@ -1,5 +1,7 @@
 """Preserve native venue roles when a DOI and PMID jointly identify a paper (#321)."""
 
+import gzip
+import hashlib
 import importlib
 from pathlib import Path
 
@@ -51,3 +53,14 @@ def test_singletons_same_venue_duplicates_and_unrecognized_labels(audit):
     assert audit.venue(None) == "missing"
     assert audit.venue("INT J SYST EVOL MICROBIOL.") == audit.IJSEM
     assert audit.item(dict(ref, **{"doi/url": "10.1234/x 10.9876/y"}), "/path", "reference")[0] is None
+
+
+def test_pilot_with_removed_med_evidence_refuses_before_full_audit(audit, tmp_path, monkeypatch):
+    path = tmp_path / "pilot.gz"
+    genuine = b'{"discrepant_works":[{"med":[{"pmid":"1"}]}]}'
+    monkeypatch.setattr(audit, "PILOT_JSON_SHA", hashlib.sha256(genuine).hexdigest())
+    path.write_bytes(gzip.compress(genuine))
+    assert audit.load_verified_pilot(path)["discrepant_works"][0]["med"][0]["pmid"] == "1"
+    path.write_bytes(gzip.compress(b'{"discrepant_works":[]}'))
+    with pytest.raises(ValueError, match="incomplete pilot"):
+        audit.load_verified_pilot(path)
