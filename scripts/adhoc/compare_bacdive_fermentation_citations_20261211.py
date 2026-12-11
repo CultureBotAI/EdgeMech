@@ -16,10 +16,12 @@ import bacdive_seven_family_key_union_20261211 as seven
 import ijson
 from bacdive_direct_field_population_20261211 import encode, protected
 from bacdive_fermentation_citation_sources_20261211 import (
+    ADDITIONAL,
     ENTRY_RELATION,
+    FAMILIES,
     PANEL_RELATION,
-    POPULATION,
     PREDICATE,
+    PREVIOUS,
 )
 from bacdive_private_report_20261210 import publish
 from compare_signed_utilization_coverage_20261211 import ALL, ELEVEN, LOOKUP, key_increments
@@ -29,9 +31,13 @@ SIGNED = ("bacdive-signed-utilization-field-sources-20261211/key-union.json",
           "65d047a7803975df56ae6756748823057e05e998db8c26ad8e8b60f20d27ac59")
 VARIABLE = ("bacdive-variable-gram-field-references-20261211/verified-889/full.json.gz",
             "74a54662c8ed9cae4a30ff6d81652e5703d4d96ad512f06413ee3b7d29e84643")
+PREVIOUS_KEYS = ("bacdive-fermentation-citation-sources-20261211/verified/key-union.json",
+                 "ac5b799eb8168927f22f9082df255e569941d09978d7afa0118013645f65d7d7")
+PREVIOUS_ORIGINALS = ("bacdive-fermentation-citation-sources-20261211/verified/originals.jsonl.gz",
+                      "6d317fcc218dc0ff63fb6f122b60322d54a460a0eaedadc51bb5aa31356ecdb9")
 
 
-def previous_groups(root):
+def previous_groups(root, family=PREVIOUS):
     doc = json.loads(seven.read(root, ELEVEN))
     prior = eleven.role_sets(doc["keys"])
     signed = json.loads(seven.read(root, SIGNED))
@@ -41,10 +47,18 @@ def previous_groups(root):
     possible = prior[seven.ANY] | set(change["any_added"])
     require(len(accepted) == change["qualified_union"] == 3339 and len(possible) == change["any_union"] == 3346,
             "Previous key unions differ")
+    if family == ADDITIONAL:
+        previous = json.loads(seven.read(root, PREVIOUS_KEYS))
+        require(previous["inputs"]["originals.jsonl.gz"] == PREVIOUS_ORIGINALS[1], "Earlier source lookup differs")
+        earlier = previous["key_incidence"]
+        accepted.update(k for k, roles in earlier.items() if roles.get(seven.DIRECT) or roles.get(seven.COMMON))
+        possible.update(k for k, roles in earlier.items() if roles.get(seven.ANY))
+        require(len(accepted) == previous["change"]["qualified_union"] == 3340
+                and len(possible) == previous["change"]["any_union"] == 3347, "Cumulative key unions differ")
     return accepted, possible
 
 
-def collision_check(root, current):
+def collision_check(root, current, family=PREVIOUS):
     ten, nine = eleven.ten, eleven.nine
     populations = [
         (seven.FOUR, "ordinal", 197608), (seven.LOCATION_FULL, "rows.item.ordinal", 222880),
@@ -53,6 +67,8 @@ def collision_check(root, current):
         (ten.COLLECTION, "originals.item.ordinal", 151558), (eleven.POSITIVE, "originals.item.ordinal", 438289),
         (VARIABLE, "rows.item.ordinal", 119), ((str(LOOKUP / "originals.jsonl.gz"), ALL), "originals.item.ordinal", 323282),
     ]
+    if family == ADDITIONAL:
+        populations.append((PREVIOUS_ORIGINALS, "originals.item.ordinal", PREVIOUS.size))
     output = {}
     for source, path, expected in populations:
         with gzip.GzipFile(fileobj=io.BytesIO(seven.read(root, source))) as stream:
@@ -78,13 +94,13 @@ def alternatives(row):
     return "multiple_positions_same_owners" if len(set(owners)) == 1 else "multiple_positions_different_owners"
 
 
-def measure(root, folder, summary_pin, full):
-    accepted, possible = previous_groups(root)
+def measure(root, folder, summary_pin, full, family=PREVIOUS):
+    accepted, possible = previous_groups(root, family)
     roster = set(gzip.decompress(seven.read(root, seven.ROSTER)).decode().splitlines())
     require(len(roster) == 84671, "Frozen typed roster differs")
     stem = "verification.json" if full else "pilot-verification.json"
     summary = json.loads(checked_file(folder / stem, summary_pin))
-    require(summary["predicate"] == PREDICATE, "Wrong source family")
+    require(summary["predicate"] == family.predicate, "Wrong source family")
     name = "originals.jsonl.gz" if full else "pilot.jsonl.gz"
     current = set()
     counts = defaultdict(Counter)
@@ -104,14 +120,16 @@ def measure(root, folder, summary_pin, full):
                     counts[key][role] += 1
     own_q = {k for k, c in counts.items() if c[seven.DIRECT] or c[seven.COMMON]}
     own_any = set(counts)
-    require(own_q <= own_any <= roster and len(current) == (POPULATION if full else 1), "Typed key or enrollment differs")
+    require(own_q <= own_any <= roster and len(current) == (family.size if full else 1), "Typed key or enrollment differs")
     require(per_relation.keys() <= {PANEL_RELATION, ENTRY_RELATION}, "Unexpected producer relation")
     result = dict(inputs=dict([SIGNED, ELEVEN, VARIABLE, seven.ROSTER, (name, summary["lookup_sha256"]), (stem, summary_pin)]),
                   key_incidence=counts, eligible=len(current), by_relation=per_relation,
                   unique_qualified=len(own_q), unique_possible=len(own_any),
                   change=key_increments(own_q, own_any, accepted, possible), scientific_reviews_added=0)
+    if family == ADDITIONAL:
+        result["inputs"][PREVIOUS_KEYS[0]] = PREVIOUS_KEYS[1]
     if full:
-        result["physical_disjointness"] = collision_check(root, current)
+        result["physical_disjointness"] = collision_check(root, current, family)
     return result
 
 
@@ -120,16 +138,18 @@ def main():
     for name in ("root", "folder", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--pilot-summary", required=True)
+    parser.add_argument("--predicate", choices=FAMILIES, default=PREDICATE)
     parser.add_argument("--full-summary")
     parser.add_argument("--verified-control", type=Path)
     args = parser.parse_args()
     if bool(args.full_summary) != bool(args.verified_control):
         parser.error("Supply both --verified-control and --full-summary for population comparison")
-    result = measure(args.root, args.folder, args.pilot_summary, False)
+    family = FAMILIES[args.predicate]
+    result = measure(args.root, args.folder, args.pilot_summary, False, family)
     if args.full_summary:
         control = encode(result)
         require(protected(args.verified_control) == control, "Earlier key control differs")
-        result = measure(args.root, args.folder, args.full_summary, True)
+        result = measure(args.root, args.folder, args.full_summary, True, family)
         require(protected(args.verified_control) == control, "Earlier key control changed")
         result["comparison_pilot_sha256"] = digest(control)
     data = encode(result)

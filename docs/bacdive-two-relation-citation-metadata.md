@@ -1,4 +1,4 @@
-# September source-reference ownership for METPO:2000037
+# September source-reference ownership for two signed predicates
 
 This offline lookup links eligible primary BacDive originals to their immediate raw
 reference owners using the physical release and producer row, including its relation.
@@ -36,3 +36,17 @@ file before supplying its path as `--verified-control`, the digest of
 measures ordinal intersections against the constituent earlier lookup files and
 distinguishes citation keys newly present from those newly qualified. The number
 of mapped records has no effect on scientific assessment counts.
+
+Both commands default to the original `METPO:2000037` lookup. To reproduce
+`METPO:2000027`, pass `--predicate METPO:2000027` to both commands, supply its
+private control ordinal and choose a separate output directory. This family
+uses the archived selector for individual entries and the historically selected
+chemical positions from fourteen panel definitions. The reference on each panel
+belongs to that panel. Separate positions for the same endpoint can have
+different owners, including two different panels in one record.
+
+The full run compares the earlier fourteen publication-specific source witnesses
+to their physical producer, original and native positions. For cumulative coverage
+the comparison adds the preceding predicate's frozen ordinal list and DOI roles
+to the earlier baseline. The resulting lookup supplies citation provenance and
+preserves ambiguity without assigning individual reviews or reading the papers.

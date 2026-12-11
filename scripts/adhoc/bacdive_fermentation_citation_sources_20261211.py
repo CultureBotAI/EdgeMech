@@ -9,6 +9,8 @@ import json
 import os
 import tempfile
 from collections import defaultdict
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from bacdive_activity_field_citations_20261211 import (
@@ -20,12 +22,14 @@ from bacdive_activity_field_citations_20261211 import (
 )
 from bacdive_direct_field_population_20261211 import encode, protected
 from bacdive_private_report_20261210 import publish
-from bacdive_signed_utilization_sources_20261211 import RELATION as ENTRY_RELATION
 from bacdive_signed_utilization_sources_20261211 import (
+    PRIOR,
+    PRIOR_FULL,
     entry_selectors,
     field_sources,
     source_counts,
 )
+from bacdive_signed_utilization_sources_20261211 import RELATION as ENTRY_RELATION
 from verify_activity_field_sources_20261211 import verify
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
@@ -38,7 +42,26 @@ CONTROL_LOOKUP = "3e2838f26101324a0eff2831379f2652fbe915035312fa5ac52ac9079524ec
 CONTROL_VERIFICATION = "7df3e7dfb94dcc895c88d754507038f5b36a57c72ee20495459cc477f8d5d95c"
 
 
-def selectors(root, kg):
+@dataclass(frozen=True)
+class Family:
+    predicate: str
+    size: int
+    panels: int
+    pilot_row: str
+    pilot_lookup: str
+    pilot_verification: str
+    pilot_source: str
+
+
+PREVIOUS = Family(PREDICATE, POPULATION, 1, CONTROL_ROW, CONTROL_LOOKUP, CONTROL_VERIFICATION, "panel")
+ADDITIONAL = Family("METPO:2000027", 163942, 14,
+                    "14cb44cef14e39c74cea1f25b47e858bc5fd22aa9001f46650e363fbbab729dc",
+                    "72d14452850b3b69f4a4cc7b22d1238d620dc24ce6f37c55101fd76397ef6dee",
+                    "422fdfddc73eaef7ecc7f676fc4597991285437dc7fc4227577bd27636a9466c", "entry")
+FAMILIES = {item.predicate: item for item in (PREVIOUS, ADDITIONAL)}
+
+
+def selectors(root, kg, *, family=PREVIOUS):
     raw = kg / "data/raw"
     panels, _ = historical_selectors(root, kg)
     kits = json.loads(checked_file(raw / "assay_kits_simple.json", KIT))["api_kits"]
@@ -48,11 +71,11 @@ def selectors(root, kg):
         if name not in panels:
             continue
         signs = {s for s, key in (("+", "positive"), ("-", "negative"))
-                 if kit.get("metpo_predicates", {}).get(key, {}).get("id") == PREDICATE}
+                 if kit.get("metpo_predicates", {}).get(key, {}).get("id") == family.predicate}
         if signs:
             mapped[name] = (signs, panels[name])
-    require(len(mapped) == 1, "Archived panel selector differs")
-    return entry_selectors(raw, PREDICATE), mapped
+    require(len(mapped) == family.panels, "Archived panel selector differs")
+    return entry_selectors(raw, family.predicate), mapped
 
 
 def source_fields(record, selected, panels):
@@ -76,7 +99,7 @@ def source_fields(record, selected, panels):
     return found
 
 
-def run(args):
+def run(args, family=PREVIOUS):
     args.out.mkdir(exist_ok=True, parents=True, mode=0o700)
     pilot = args.out / "pilot.jsonl.gz"
     receipt = args.out / "pilot-verification.json"
@@ -84,20 +107,22 @@ def run(args):
     if args.full:
         saved = protected(pilot)
         receipt_bytes = protected(receipt)
-        require(digest(receipt_bytes) == args.pilot_verification == CONTROL_VERIFICATION
-                and json.loads(receipt_bytes)["lookup_sha256"] == digest(saved) == CONTROL_LOOKUP,
+        require(digest(receipt_bytes) == args.pilot_verification == family.pilot_verification
+                and json.loads(receipt_bytes)["lookup_sha256"] == digest(saved) == family.pilot_lookup,
                 "Pilot receipt and protected content differ")
         control = json.loads(gzip.decompress(saved))
         row, = control["originals"]
-        require((row["ordinal"], row["row_sha256"]) == (args.ordinal, CONTROL_ROW),
+        require((row["ordinal"], row["row_sha256"]) == (args.ordinal, family.pilot_row),
                 "Prior control identity differs")
     with tempfile.TemporaryDirectory(dir=args.out) as tmp:
         path, sample, counts = compute(args.root, args.kg, Path(tmp), not args.full,
-                                       selectors=selectors, field_reader=source_fields, family=PREDICATE,
-                                       relation=RELATIONS, pilot=args.ordinal, pilot_pin=CONTROL_ROW, population=POPULATION)
+                                       selectors=partial(selectors, family=family), field_reader=source_fields,
+                                       family=family.predicate, relation=RELATIONS, pilot=args.ordinal,
+                                       pilot_pin=family.pilot_row, population=family.size)
         row, = sample["originals"]
-        require(len(row["producer"]) == 1 and row["source_class"] == "unique_panel"
-                and row["producer_relation"] == PANEL_RELATION, "Unexpected physical control source")
+        relation = PANEL_RELATION if family.pilot_source == "panel" else ENTRY_RELATION
+        require(len(row["producer"]) == 1 and row["source_class"] == "unique_" + family.pilot_source
+                and row["producer_relation"] == relation, "Unexpected physical control source")
         candidate, = row["candidates"]
         binding, = candidate["reference_bindings"]
         require(len(binding["candidate_items"]) == 1, "Physical control reference is unresolved")
@@ -106,12 +131,19 @@ def run(args):
         data = path.read_bytes()
         pin = digest(data)
         if not args.full:
-            require(pin == CONTROL_LOOKUP, "Reference control differs from enrolled bytes")
+            require(pin == family.pilot_lookup, "Reference control differs from enrolled bytes")
         verified = verify(path, pin, {}, control_record=json.loads(encode(sample)))
-        details = source_counts(path, {})
-        require(verified["counts"]["originals"] == (POPULATION if args.full else 1)
+        inputs = PINS.copy()
+        prior = {}
+        if args.full and family == ADDITIONAL:
+            old = json.loads(checked_file(args.root / PRIOR / "full-fixed.json", PRIOR_FULL))
+            prior = {r["ordinal"]: r for r in old["rows"] if r["predicate"] == family.predicate}
+            require(len(prior) == 14 and args.ordinal in prior, "Earlier reference controls differ")
+            inputs["earlier_field_comparison"] = PRIOR_FULL
+        details = source_counts(path, prior)
+        require(verified["counts"]["originals"] == (family.size if args.full else 1)
                 and verified["counts"]["records"] == counts["records"], "Incomplete lookup")
-        summary = dict(predicate=PREDICATE, inputs=PINS, lookup_sha256=pin, scientific_reviews_added=0,
+        summary = dict(predicate=family.predicate, inputs=inputs, lookup_sha256=pin, scientific_reviews_added=0,
                        counts=dict(counts, **details), verification=verified)
         if saved is not None:
             require(protected(pilot) == saved and protected(receipt) == receipt_bytes,
@@ -129,12 +161,13 @@ def main():
     for name in ("root", "kg", "out"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--ordinal", type=int, required=True, help="Private enrolled control ordinal")
+    p.add_argument("--predicate", default=PREDICATE, choices=FAMILIES)
     p.add_argument("--full", action="store_true")
     p.add_argument("--pilot-verification", help="SHA-256 of the reopened pilot verification")
     args = p.parse_args()
     if args.full and not args.pilot_verification:
         p.error("--full requires --pilot-verification")
-    run(args)
+    run(args, FAMILIES[args.predicate])
 
 
 if __name__ == "__main__":
