@@ -43,3 +43,24 @@ def test_different_or_incomplete_membership_fails(reader):
         reader.project(json.dumps(page([item, item])), ["10"])
     with pytest.raises(ValueError, match="Incomplete"):
         reader.project(json.dumps({"meta": {"count": 1}, "results": []}), ["10"])
+
+
+def test_cache_rejects_unexpected_fields(tmp_path, reader):
+    import hashlib
+
+    ids = ["10"]
+    url = reader.request_url(ids)
+    path = tmp_path / (hashlib.sha256(url.encode()).hexdigest() + ".json")
+    path.write_text(json.dumps({"url": url, "extra": "unrelated cached data"}))
+    with pytest.raises(ValueError, match="Unexpected cached response fields"):
+        reader.get_page(tmp_path, ids, False)
+
+
+def test_multiple_page_work_collision_and_malformed_doi(reader):
+    first = reader.project(json.dumps(page([work("10", "90", 123)])), ["10"])
+    assert first["10"]["status"] == "inconsistent_or_unparsed_doi"
+    later = reader.project(json.dumps(page([work("11", "90")])), ["11"])
+    seen = set()
+    reader.observe_work_ids(seen, first)
+    with pytest.raises(ValueError, match="multiple request pages"):
+        reader.observe_work_ids(seen, later)

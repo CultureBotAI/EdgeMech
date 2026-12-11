@@ -66,7 +66,7 @@ def project(raw, requested):
         seen.add(ident)
         raw_doi = work["doi"]
         typed_doi = ids.get("doi")
-        parsed = DOI_URL.fullmatch(raw_doi or "")
+        parsed = DOI_URL.fullmatch(raw_doi) if isinstance(raw_doi, str) else None
         doi = parsed[1].translate(ASCII_LOWER) if parsed and typed_doi == raw_doi else None
         by_pmid[match[1]].append({"work": ident, "result_index": index, "doi": doi,
                                   "work_doi": raw_doi, "typed_doi": typed_doi})
@@ -99,11 +99,21 @@ def get_page(directory, ids, fetch):
                   "sha256": digest(raw), "body_b64": base64.b64encode(raw).decode("ascii")}
         publish(path, encoded(record), allow_identical=True)
     record = json.loads(path.read_bytes())
+    require(set(record) == {"url", "retrieved_utc", "sha256", "body_b64"},
+            "Unexpected cached response fields")
     raw = base64.b64decode(record.pop("body_b64"), validate=True)
     require(record["url"] == url and record["sha256"] == digest(raw), "Saved response differs")
     require(datetime.fromisoformat(record["retrieved_utc"]).utcoffset() == timezone.utc.utcoffset(None),
             "Expected a UTC source timestamp")
     return {**record, "requested": ids}, raw, project(raw, ids)
+
+
+def observe_work_ids(seen, projected):
+    for row in projected.values():
+        for match in row["matches"]:
+            ident = match["work"]
+            require(ident not in seen, "Work ID appears on multiple request pages")
+            seen.add(ident)
 
 
 def main():
@@ -124,6 +134,8 @@ def main():
     cache = args.out / "responses"
     cache.mkdir(mode=0o700, exist_ok=True)
     receipt, raw, projected = get_page(cache, groups[0], args.phase == "pilot" and args.fetch)
+    seen_works = set()
+    observe_work_ids(seen_works, projected)
     control = projected.pop(POSITIVE)
     require(control["status"] == "same_work_doi" and control["matches"][0]["doi"] == CONTROL_DOI,
             "Off-cohort positive DOI control failed")
@@ -140,6 +152,7 @@ def main():
         if args.fetch:
             time.sleep(1)
         receipt, raw, projected = get_page(cache, group, args.fetch)
+        observe_work_ids(seen_works, projected)
         pages.append(receipt)
         members["responses/" + receipt["sha256"] + ".json"] = raw
         results.update({pmid: {**row, "page": number} for pmid, row in projected.items()})
