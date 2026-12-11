@@ -1,12 +1,19 @@
 """Verify source roles across the archived field, catalogue, article and release."""
 
+import hashlib
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
-from collection_excerpt_citation_evidence_20261211 import source_roles  # noqa: E402
+from collection_excerpt_citation_evidence_20261211 import (  # noqa: E402
+    NEUTRAL,
+    evidence,
+    public_identity,
+    source_roles,
+)
 
 
 def deposit_example():
@@ -54,3 +61,45 @@ def test_evidence_from_another_field_or_paper_is_rejected(mismatch):
         mapping["field_pointers"] = ["/2/Reference/2"]
     with pytest.raises(ValueError):
         source_roles(files, mapping, report, ident, release)
+
+
+@pytest.mark.parametrize("key", ["ordinal", "bacdive_id"])
+def test_field_identity_requires_integer_values(key):
+    files, mapping, report, ident, release = deposit_example()
+    mapping[key] = float(mapping[key])
+    with pytest.raises(ValueError, match="Source field"):
+        source_roles(files, mapping, report, ident, release)
+
+
+def test_public_original_rejects_fractional_json_type():
+    with pytest.raises(ValueError, match="Public final"):
+        public_identity({"task": 135, "case": {"original": 5.0}}, 135)
+
+
+@pytest.mark.parametrize("defect", ["producer", "group_bytes", "runtime_ordinal"])
+def test_authenticated_subset_still_requires_a_complete_producer_and_typed_measurements(defect):
+    fields = b"subject\tpredicate\tobject\trelation\tprimary_knowledge_source\n"
+    row = b"strain\tbiolink:close_match\tdeposit\tskos:closeMatch\tinfores:bacdive\n"
+    files = dict.fromkeys(NEUTRAL, b"{}")
+    files.update({
+        "release.tsv": fields + row,
+        "producer.tsv": b"subject\nstrain\n" if defect == "producer" else fields + row,
+        "endpoints.tsv": b"id\nstrain\ndeposit\n",
+    })
+    sizes = [len(data) for data in files.values()]
+    if defect == "group_bytes":
+        sizes[0] = float(sizes[0])
+    case = {
+        "source_artifact_readback": {}, "independent_runtime_readback": {},
+        "source_extent_by_reader": {}, "artifact_pins": {}, "native_completion_utc": "time",
+        "actual_source_delivery": {
+            "exact_group_bytes_compared": True, "group_bytes": sizes,
+            "group_sha256": [hashlib.sha256(data).hexdigest() for data in files.values()],
+        },
+    }
+    ident = (5, "original", hashlib.sha256(row).hexdigest())
+    physical = {"ordinal": 5.0 if defect == "runtime_ordinal" else 5, "occurrence_id": ident[1], "row_sha256": ident[2]}
+    files["public_runtime"] = json.dumps({**case, "physical_identity": physical}).encode()
+    error = {"producer": "Release, producer", "group_bytes": "Case files differ", "runtime_ordinal": "Runtime and physical"}
+    with pytest.raises(ValueError, match=error[defect]):
+        evidence({"case": case}, {}, ident, files.__getitem__)
