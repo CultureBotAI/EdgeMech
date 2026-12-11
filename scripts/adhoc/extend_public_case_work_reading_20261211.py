@@ -10,6 +10,7 @@ import csv
 import io
 import json
 import os
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -50,10 +51,32 @@ def checked_status(node, fact, abstract=False):
     value = pointer(node, fact["pointer"])
     if json_bytes(value) != json_bytes(fact["expected"]):
         raise ValueError("Personal reading observation differs")
-    if type(value) in (bool, int) and value == 0:
-        return "EXPLICITLY_UNREAD"
-    if (type(value) is int and value == 1) or (isinstance(value, str) and value.strip()):
-        return "CONFIRMED_COMPLETE" if abstract else "CONFIRMED_SELECTED_TEXT"
+    field = fact["pointer"].rsplit("/", 1)[-1]
+    if abstract:
+        if field in {"M5_assessor_abstract_body_read", "m5_abstract_text_read"} and value is False:
+            return "EXPLICITLY_UNREAD"
+        if field == "abstract_characters" and type(value) is int and value == 0:
+            return "EXPLICITLY_UNREAD"
+        if field == "personal_complete_abstracts" and type(value) is int and value == 1:
+            return "CONFIRMED_COMPLETE"
+        if field == "article_abstracts_read" and type(value) is int and value == 1:
+            return "READ_COMPLETENESS_UNESTABLISHED"
+    else:
+        if field in {"M5_assessor_article_body_read", "m5_article_body_read"} and value is False:
+            return "EXPLICITLY_UNREAD"
+        if field == "article_pages" and type(value) is int and value == 0:
+            return "EXPLICITLY_UNREAD"
+        if field in {"personal_article_bodies", "article_bodies_read_in_selected_part"}:
+            if type(value) is int and value == 1:
+                return "CONFIRMED_SELECTED_TEXT"
+        if fact["pointer"] == "/assessor/actual_reading/publication" and isinstance(value, str):
+            if re.fullmatch(
+                r"Selected layout-text passages across PDF pages [1-9]\d*[–-][1-9]\d*, "
+                r"including complete page [1-9]\d* layout text and selected page [1-9]\d* "
+                r"word coordinates\. Pages [1-9]\d*, [1-9]\d* and [1-9]\d* were partial\.",
+                value,
+            ):
+                return "CONFIRMED_SELECTED_TEXT"
     raise ValueError("Unsupported personal reading observation")
 
 
@@ -66,7 +89,7 @@ def new_access(note, docs, holdings):
     abstract = checked_status(case, note["abstract"], abstract=True)
     proof = note.get("work_evidence")
     doi = note["doi"]
-    if body.startswith("CONFIRMED") or abstract.startswith("CONFIRMED"):
+    if body.startswith("CONFIRMED") or abstract.startswith(("CONFIRMED", "READ_")):
         if not proof:
             raise ValueError("Positive reading lacks work identity")
     if proof:

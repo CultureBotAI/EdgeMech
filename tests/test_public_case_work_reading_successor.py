@@ -45,3 +45,28 @@ def test_positive_body_requires_typed_personal_extent():
     docs["receipt"]["unit"]["personal_article_bodies"] = True
     with pytest.raises(ValueError, match="observation differs"):
         new_access(note, docs, holdings)
+
+
+@pytest.mark.parametrize(
+    ("leaf", "status"),
+    [
+        ("article_abstracts_read", "READ_COMPLETENESS_UNESTABLISHED"),
+        ("personal_complete_abstracts", "CONFIRMED_COMPLETE"),
+    ],
+)
+def test_abstract_completeness_follows_the_public_source_field(leaf, status):
+    note, docs, holdings = fixture()
+    note["abstract"] = {"pointer": "/" + leaf, "expected": 1}
+    docs["receipt"]["unit"][leaf] = 1
+    assert new_access(note, docs, holdings)["personal_complete_abstract"] == status
+
+
+def test_negative_narrative_cannot_be_a_positive_body_witness():
+    note, docs, holdings = fixture()
+    note["body"] = {
+        "pointer": "/assessor/actual_reading/publication",
+        "expected": "No paper was read.",
+    }
+    docs["receipt"]["unit"]["assessor"] = {"actual_reading": {"publication": "No paper was read."}}
+    with pytest.raises(ValueError, match="Unsupported personal reading observation"):
+        new_access(note, docs, holdings)
