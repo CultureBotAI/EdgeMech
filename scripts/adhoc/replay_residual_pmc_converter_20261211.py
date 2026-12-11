@@ -38,7 +38,7 @@ def parse_response(raw, expected):
         require(identifier in expected and identifier not in rows, "Unexpected or duplicate response ID")
         row = {"pmcid": identifier, "expected_pmid": expected[identifier], "result_index": i}
         if record.get("status") == "error":
-            require(not record.get("doi"), "Conflicting error and DOI")
+            require(record.get("doi") is None, "Unexpected DOI value on an identifier error")
             row.update(state="identifier_error", error=record.get("errmsg"))
         else:
             require(record.get("status", "ok") == "ok" and record.get("pmcid") == identifier,

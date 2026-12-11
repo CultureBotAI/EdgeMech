@@ -39,6 +39,13 @@ def test_foreign_echo_and_duplicate_records_are_rejected():
         parse_response(body(["PMC10"], [record, record]), expected)
 
 
+@pytest.mark.parametrize("malformed", [False, 0, [], ""])
+def test_error_record_does_not_hide_malformed_doi(malformed):
+    raw = body(["PMC10"], [{"requested-id": "PMC10", "status": "error", "doi": malformed}])
+    with pytest.raises(ValueError, match="DOI value on an identifier error"):
+        parse_response(raw, {"PMC10": "11"})
+
+
 def test_full_requires_separately_reopened_external_positive_when_pilot_lacks_doi(tmp_path, monkeypatch):
     import replay_residual_pmc_converter_20261211 as replay
 
