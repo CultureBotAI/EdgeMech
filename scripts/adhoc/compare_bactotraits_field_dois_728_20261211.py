@@ -79,10 +79,10 @@ def project(native, index, census):
             reviewed[n] = dict(role=role, field_doi_count=len(keys), record_doi_count=len(context))
         if context:
             counts["with_record_doi"] += 1
-        if not keys:
-            continue
         refs = row["field_references"]
         require(keys == {key for ref in refs for key in ref["typed_keys"]}, "Field links differ")
+        if not keys:
+            continue
         cases.append(
             dict(
                 ordinal=n,
