@@ -95,7 +95,8 @@ def raw_record_result(index, record):
     return flags, raw_refs(record)
 
 
-def physical_check(args, reported):
+def physical_check(args, reported, *, pilot_ordinal=PILOT, observe_predicate=None):
+    """Verify all retained identities, optionally observing their predicate during the same read."""
     predicates = residual_scope(args.root)
     exclusions = prior_identities(args.root)
     scope, ends, bitmaps = scope_bits(args.root / "selected-review-scope-v1")
@@ -117,7 +118,7 @@ def physical_check(args, reported):
         predicate_bytes = {p.encode() for p in predicates}
         for n, row in enumerate(stream, 1):
             hasher.update(row)
-            if args.pilot and n != PILOT:
+            if args.pilot and n != pilot_ordinal:
                 continue
             cells = row.split(b"\t", max(pred, source) + 1)
             if (
@@ -142,6 +143,8 @@ def physical_check(args, reported):
             require(len(ids) <= 1, "Multiple record IDs in the publications field")
             links[n] = next(iter(ids), None)
             counts[cells[pred].decode()] += 1
+            if observe_predicate is not None:
+                observe_predicate(n, cells[pred])
     require(
         hasher.hexdigest() == MEMBER and links.keys() == reported.keys(),
         "Release bytes or scope differ",
