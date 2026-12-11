@@ -7,7 +7,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from enroll_one_public_ordinary_20261211 import indexed_terminal_completion  # noqa: E402
+from enroll_one_public_ordinary_20261211 import (  # noqa: E402
+    indexed_terminal_completion,
+    revised_indexed_terminal,
+)
 
 
 def receipt(name):
@@ -187,3 +190,69 @@ def test_inconsistent_inline_terminal(submission, path, value):
     obj[path[-1]] = value
     with pytest.raises(ValueError):
         indexed_terminal_completion(owner, 9, row)
+
+
+@pytest.fixture
+def revision(submission):
+    owner, row = submission
+    case = owner["case"]
+    for key in ("scope_count", "credits_added", "source_input_preservation"):
+        case.pop(key)
+    case.update(
+        ordinary_assessments_completed_this_intake=1, formal_calibration_production_credit=0,
+        status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_LIMITS",
+        scientific_categories_and_reasoning="Retained in unchanged private case artifacts; not exported in this public return.",
+        source_contract=dict(axes=6, required_nonempty_details=19, release_fields=30, categories_allowed=True),
+        input_sha256={"input": "1" * 64}, control_sha256={"control": "2" * 64},
+    )
+    case["saved_schema_and_preservation"].update(
+        all1_positive_inputs_and1_controls_unchanged=True, actual_axis_details_are_direct_named_fields=True)
+    case["actual_reader_extent"] = {
+        "assessor_limits": ["No article, abstract, publisher image, strain record or independent experiment was inspected."],
+        "preparation": dict(whole_supplied_files=1, article_pages=0, abstract_characters=0, images=0,
+                            source_enrichment=False, original_truncation_observed=False),
+        "assessor": dict(whole_files_compared=1, source_groups=1, group_token_counts=[4],
+                         numbered_source_text_matches_frozen_files=True, original_truncation_observed=False,
+                         recovery_required=False, supplied_fragments_do_not_establish_full_upstream_reading=True,
+                         first_source_call_utc=case["actual_start_utc"], first_source_result_utc=case["saved_completion_utc"]),
+    }
+    metadata = receipt("PUBLIC-METADATA-01.json")
+    owner.update(revision=2, state="ONE_ORDINARY_CASE_COMPLETE_AND_SEPARATE_OPERATOR_REGISTRATIONS_COMPLETE",
+                 public_receipt_correction=dict(scientific_artifacts_results_and_pins_changed=False,
+                     prior_return_and_delivery_receipts_preserved=True, supersedes_sha256="3" * 64),
+                 census224_registration=dict(new_originals=0, new_reviews=0), metadata_root_readback=metadata,
+                 public_receipts=dict(source=case["source_independent"], runtime=case["runtime_independent"],
+                                      metadata=metadata))
+    owner["preservation"].update(prior_cases_frozen_inputs_and_assessor_depth_unchanged=True,
+                                extra_cases_or_comparators=0, formal_calibration_production_credit=0,
+                                source_maps_add_no_reviews=True, canonical_save=False)
+    return owner, row
+
+
+def test_revised_terminal(revision):
+    owner, row = revision
+    assert revised_indexed_terminal(owner, 9, row)["ordinary_evidence"]["ordinal"] == 3
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("public_receipt_correction", "scientific_artifacts_results_and_pins_changed"), True),
+    (("case", "output_directory"), "unexpected"),
+    (("case", "scientific_categories_and_reasoning"), "unexpected"),
+    (("case", "actual_reader_extent", "assessor_limits"), []),
+    (("case", "actual_reader_extent", "preparation", "article_pages"), False),
+    (("case", "actual_reader_extent", "assessor", "whole_files_compared"), 1.0),
+    (("case", "actual_reader_extent", "assessor", "group_token_counts"), [True]),
+    (("census224_registration", "new_reviews"), 1),
+    (("public_receipts", "runtime", "sha256"), "f" * 64),
+])
+def test_revised_terminal_rejects_inconsistent_evidence(revision, path, value):
+    import copy
+
+    owner, row = revision
+    owner["public_receipts"] = copy.deepcopy(owner["public_receipts"])
+    obj = owner
+    for field in path[:-1]:
+        obj = obj[field]
+    obj[path[-1]] = value
+    with pytest.raises(ValueError):
+        revised_indexed_terminal(owner, 9, row)
