@@ -596,6 +596,7 @@ def combined_case_terminal(owner, task, row, control):
     require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN",
                    disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_OPERATOR_REGISTRATIONS_COMPLETE")
     case, n = owner["case"], row["ordinal"]
+    require(valid_digest(control["source_packet_sha256"]), "Invalid source packet digest")
     require_fields(case, original=n, occurrence=row["occurrence_id"], release_row_sha256=row["row_sha256"],
                    physical_release_line=n + 1, status="ACCEPTED_ORDINARY_COMPLETION_WITH_SOURCE_LIMITS",
                    preflight="ELIGIBLE_NO_COLLISION_IDENTIFIED_IN_DOCUMENTED_FINITE_SCOPE",

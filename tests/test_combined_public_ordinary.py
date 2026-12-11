@@ -184,3 +184,10 @@ def test_inconsistent_public_completion_is_rejected(packet, path, replacement):
     value[path[-1]] = replacement
     with pytest.raises(ValueError):
         combined_case_terminal(*packet)
+
+
+@pytest.mark.parametrize("bad", [None, "", "same bad token", "A" * 64])
+def test_matching_malformed_packet_identifiers_are_rejected(packet, bad):
+    packet[0]["case"]["case_handoff_sha256"] = packet[3]["source_packet_sha256"] = bad
+    with pytest.raises(ValueError, match="Invalid source packet digest"):
+        combined_case_terminal(*packet)
