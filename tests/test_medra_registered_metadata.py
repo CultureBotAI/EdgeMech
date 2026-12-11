@@ -21,6 +21,7 @@ def source(doi):
     ({}, "article_metadata", True),
     ({"type": "dataset"}, "other_registered_type", False),
     ({"DOI": "10.9999/other"}, "different_doi", False),
+    ({"DOI": "10.9999/other", "type": None}, "different_doi", False),
     ({"DOI": None}, "incomplete_registration_metadata", False),
     ({"author": "Smith"}, "article_metadata", False),
     ({"issued": {"date-parts": [[True]]}}, "article_metadata", False),
@@ -29,6 +30,8 @@ def test_source_identity_and_complete_positive(changes, state, positive):
     doi = "10.9999/example"
     status, fields = reader.read_csl(reader.encoded({**source(doi), **changes}), doi)
     assert status == state and "abstract" not in fields
+    if state == "different_doi":
+        assert "title" not in fields
     assert reader.positive_article({"state": status, "source_fields": fields}) is positive
 
 
@@ -54,6 +57,9 @@ def test_archive_reproduces_positive_before_reading_remaining(tmp_path):
     with ZipFile(tmp_path / "medra-article-metadata.zip") as archive:
         assert archive.namelist() == ["manifest.json", "responses/0.json", "responses/1.json"]
         assert archive.read("responses/0.json") == (tmp_path / "responses/0.json").read_bytes()
+        receipt = json.loads(archive.read("manifest.json"))["pages"][0]
+        assert receipt["planned_accept"] == reader.MIME
+        assert "accept" not in receipt and receipt["response_content_type"] == "application/json"
     (tmp_path / "pilot.json").write_bytes(b"{}")
     (tmp_path / "responses/1.json").unlink()
     with pytest.raises(ValueError, match="Pilot differs"):

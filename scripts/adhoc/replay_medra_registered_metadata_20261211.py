@@ -64,11 +64,12 @@ def audit_local(directory, cohort):
 def read_csl(raw, doi):
     value = json.loads(raw)
     require(isinstance(value, dict), "Expected one CSL object")
+    returned_doi = value.get("DOI")
+    if isinstance(returned_doi, str) and returned_doi.strip() and returned_doi.casefold() != doi.casefold():
+        return "different_doi", {key: value[key] for key in ("DOI", "type") if key in value}
     projection = {key: value[key] for key in CSL_FIELDS if key in value}
     if not all(isinstance(value.get(key), str) and value[key].strip() for key in ("DOI", "title", "type")):
         return "incomplete_registration_metadata", projection
-    if value["DOI"].casefold() != doi.casefold():
-        return "different_doi", {key: value[key] for key in ("DOI", "type")}
     state = "article_metadata" if value["type"] == "article-journal" else "other_registered_type"
     return state, projection
 
@@ -78,7 +79,7 @@ def inspect_request(directory, req):
     receipt, body, transfer = direct_transfer(directory, i, f"responses/{i}.json",
                                              req["url"], {200, 204, 400, 404, 406, 410})
     http_code = transfer["http_code"]
-    receipt.update(accept=MIME, doi=req["doi"], http_code=http_code,
+    receipt.update(planned_accept=MIME, doi=req["doi"], http_code=http_code,
                    response_content_type=transfer["content_type"])
     if http_code == 200:
         state, fields = read_csl(body, req["doi"])
