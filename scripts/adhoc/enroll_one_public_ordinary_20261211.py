@@ -820,6 +820,10 @@ def check_direct_delivery(owner, case, control, fields):
     files = control["neutral_files"]
     require(len(files) == 14 and all(type(p["bytes"]) is int and p["bytes"] > 0 and valid_digest(p["sha256"])
             for p in files.values()), "Invalid registered neutral file")
+    require(all(re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*", name) for name in files),
+            "Invalid neutral member name")
+    manifest = "".join(f"{files[name]['sha256']}  neutral/{name}\n" for name in sorted(files))
+    require_fields(case, neutral_manifest_sha256=hashlib.sha256(manifest.encode()).hexdigest())
     require_fields(case, neutral_release_file_sha256=files[control["neutral_release_filename"]]["sha256"])
     require_fields(files[control["neutral_header_filename"]], sha256=HEADER)
     require_fields(case["assessment_scope"], axes=6, required_details=19, nonempty_detail_values=19,

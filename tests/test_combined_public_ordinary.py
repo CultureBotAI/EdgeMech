@@ -444,6 +444,8 @@ def direct(grouped):
     control["neutral_files"] = {chr(97 + i): receipt(str(i)) for i in range(14)}
     control["neutral_header_filename"] = "b"
     control["neutral_files"]["b"]["sha256"] = HEADER
+    entries = [f"{pin['sha256']}  neutral/{name}\n" for name, pin in control["neutral_files"].items()]
+    case["neutral_manifest_sha256"] = control["neutral_manifest_sha256"] = hashlib.sha256("".join(entries).encode()).hexdigest()
     case["neutral_release_file_sha256"] = control["neutral_files"]["a"]["sha256"]
     control["source_roles"].update(operator_paper_access_separate_from_assessor=True, M1_or_operator_notes_in_assessor_inputs=False)
     case["source_roles"] = control["source_roles"].copy()
@@ -490,6 +492,12 @@ def test_direct_public_delivery_preserves_limits(direct):
     assert result["command_audit"]["numeric_results"] == 2
     assert result["actual_source_delivery"]["article_abstract_pdf_image_read"] is False
     assert "owner_readback" not in result["operator_note_receipts"][0]
+
+
+def test_direct_checks_every_member_even_when_its_size_matches(direct):
+    direct[3]["neutral_files"]["m"]["sha256"] = "3" * 64
+    with pytest.raises(ValueError, match="neutral_manifest_sha256"):
+        combined_source_notes(*direct)
 
 
 @pytest.mark.parametrize(("path", "value"), [
