@@ -8,7 +8,32 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from append_bibliographic_census_case_20261211 import authored_enrollment, field_evidence
+from append_bibliographic_census_case_20261211 import (
+    authored_enrollment,
+    field_evidence,
+    uncited_molecule,
+)
+
+
+def test_accession_pointer_and_item_fields_before_treating_citation_as_absent():
+    pointer = "/molecules/1/identifier"
+    item = {"identifier": "example", "database": "insdc-nucleotide", "kind": "example kind"}
+    native = {
+        "molecules": [{**item, "identifier": "different"}, item],
+        "identifier_item_fields": list(item),
+        "publication_doi": "10.1234/taxon",
+    }
+    field = {"pointer": pointer, "extra_fields": [], "item_citation_extent": "no_citation_field"}
+    row = {"source_fields": [field], "accession": "example"}
+    assert uncited_molecule(row, native) == (pointer, item)
+    field["pointer"] = "/molecules/0/identifier"
+    with pytest.raises(ValueError, match="Native accession"):
+        uncited_molecule(row, native)
+    field["pointer"] = pointer
+    item["publication_doi"] = "10.1234/immediate"
+    native["identifier_item_fields"] = list(item)
+    with pytest.raises(ValueError, match="citation-field set"):
+        uncited_molecule(row, native)
 
 
 def test_numbered_reference_ownership_is_checked_against_the_lookup(tmp_path):
