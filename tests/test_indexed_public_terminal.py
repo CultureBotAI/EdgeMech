@@ -254,6 +254,8 @@ def separate(revision):
     assessor["group_bytes"] = [12]
     extent["assessor_limits"] = ["No publisher page, abstract transcription, index, paper body, image or linked "
                                  "catalogue was inspected by the assessor."]
+    extent["M1"] = ("Complete publisher-rendered abstract reading is M1-attributed. Prep and assessor read only "
+                    "supplied reading-report/concordance metadata, not abstract or article bytes.")
     return owner, row
 
 
@@ -264,11 +266,29 @@ def test_separate_registrations(separate):
     assert result["ordinary_evidence"]["ordinal"] == 3
 
 
+def test_separate_registrations_cannot_reuse_paths(separate):
+    owner, row = separate
+    sections = owner["source321_registrations"]
+    for a, b in zip(sections["FIRST"]["receipts"], sections["SECOND"]["receipts"], strict=True):
+        b["path"] = a["path"]
+        assert b["sha256"] != a["sha256"]
+    with pytest.raises(ValueError, match="descriptor"):
+        revised_indexed_terminal(owner, 9, row, separate=True)
+
+
+def test_separate_registrations_require_attributed_reading(separate):
+    owner, row = separate
+    del owner["case"]["actual_reader_extent"]["M1"]
+    with pytest.raises(ValueError, match="M1"):
+        revised_indexed_terminal(owner, 9, row, separate=True)
+
+
 @pytest.mark.parametrize(("path", "value"), [
     (("revision",), 2),
     (("preservation", "census_original_increment_from_source_inventories"), False),
     (("case", "actual_reader_extent", "assessor", "group_bytes"), [True]),
     (("case", "actual_reader_extent", "assessor_limits"), ["Unspecified"]),
+    (("case", "actual_reader_extent", "M1"), "An operator read the full paper."),
     (("case", "actual_reader_extent", "preparation", "original_scientific_source_truncation_observed"), True),
     (("source321_registrations", "FIRST", "receipts", 0, "bytes"), 1.0),
     (("source321_registrations", "FIRST", "receipts", 1, "path"), "PUBLIC-TASK9-OTHER-321-OWNER-READBACK-01.json"),

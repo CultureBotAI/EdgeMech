@@ -710,7 +710,7 @@ def check_separate_registrations(owner, task):
     require_fields(owner["preservation"], census_original_increment_from_source_inventories=0)
     sections = owner["source321_registrations"]
     require(isinstance(sections, dict) and sections, "Missing separate registrations")
-    checked = set()
+    paths, digests = set(), set()
     for section in sections.values():
         pair = section["receipts"]
         require(isinstance(pair, list) and len(pair) == 2, "Missing registration receipt pair")
@@ -721,9 +721,11 @@ def check_separate_registrations(owner, task):
             suffix = f"-321-{role}-01.json"
             require(name.startswith(prefix) and name.endswith(suffix)
                     and type(descriptor["bytes"]) is int and descriptor["bytes"] > 0
-                    and valid_digest(descriptor["sha256"]) and descriptor["sha256"] not in checked,
+                    and valid_digest(descriptor["sha256"]) and descriptor["sha256"] not in digests
+                    and descriptor["path"] not in paths,
                     "Invalid separate registration descriptor")
-            checked.add(descriptor["sha256"])
+            paths.add(descriptor["path"])
+            digests.add(descriptor["sha256"])
             section_name = name.removeprefix(prefix).removesuffix(suffix)
             require(section_name and (base is None or base == section_name), "Unpaired registration receipts")
             base = section_name
@@ -780,6 +782,10 @@ def revised_indexed_terminal(owner, task, row, *, separate=False):
                    original_truncation_observed=False, recovery_required=False)
     if separate:
         require_fields(source["preparation"], original_scientific_source_truncation_observed=False)
+        require_fields(source, M1=(
+            "Complete publisher-rendered abstract reading is M1-attributed. Prep and assessor read only "
+            "supplied reading-report/concordance metadata, not abstract or article bytes."
+        ))
         require("original_truncation_observed" not in source["preparation"]
                 and "numbered_source_text_matches_frozen_files" not in assessor
                 and "supplied_fragments_do_not_establish_full_upstream_reading" not in assessor,
