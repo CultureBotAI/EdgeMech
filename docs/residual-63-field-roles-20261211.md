@@ -1,0 +1,9 @@
+# Later field attribution for the 63 earlier unmapped citation keys
+
+The enrollment comes from #881. Each literal is a non-dataset DOI with a raw field reference resolving to one record-local reference item and with no DOI attribution in the eleven source families at that cutoff. Multiple fields can cite the same item. The reader reuses the corrected 119-original lookup and three later saved family comparisons. For #891, its increments against the original eleven identify the individual keys because this enrollment excludes every prior positive. That family has zero common-to-all multiple-parent DOI cases.
+
+Of the 63, 14 are now found on a direct field or single candidate, three occur only on alternatives, and 46 still have no field attribution in the measured release families. All 46 and all three alternative-only keys have observed text under the dated 38,409-key source inventory. One of the 14 direct keys is a correction whose own text remains unmeasured. Previously registered administrative field references and the 46,260 dataset registration keys keep their separate scope.
+
+The later 163,942-original source includes one physically enrolled original with unresolved finalization and zero candidates in the generic field lookup. A separate diagnostic source record attributes one additional field association using a DOI already qualified elsewhere in that family. It contributes zero additional distinct keys. The 503 catalogue category rows in the prior technical audit do not add a direct DOI observation. These are source-attribution and text-availability counts; the number of new scientific reviews is zero.
+
+Run the reader against the pinned local inputs with `--root` and private `--out`. Reopen its one-key pilot, then use `--full` with the same arguments. The output retains the source-specific status of each literal, its historical raw roles, the typed ownership counts and its dated observed-text group.
