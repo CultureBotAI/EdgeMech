@@ -1,0 +1,9 @@
+# Exact DOI abstract availability for the remaining 37 works
+
+The December 11 comparison joined the literal DOI roster to its earlier per-DOI registry titles. It verified the previously recovered positive control by reconstructing 107 token positions and comparing the complete result against the retained publisher-concordant text. A second, in-cohort control verified an anonymous OpenAlex singleton response, its work identity and its nonempty indexed words before expansion.
+
+All 37 returned the exact DOI and matched title. Thirty-four articles had 34 distinct nonempty abstract strings with a contiguous mapping from zero-based token positions. One article, one correction and one book had null abstract indices. The earlier control is additional to these 37. The book's retained Crossref title and subtitle establish the full volume title. For one article, a reversible decoding of the registered title matched an earlier secondary index and the OpenAlex title.
+
+The count measures indexed text availability. Each private row records the observed work ID, DOI, title, provider update timestamp, original response hash and observation time. Positive records also carry the ordered text hash, length, token count and distinct-token count. The inventory reader performs no individual scientific review. A separate reading on M1 compared two of the 34 complete abstracts with their original publisher displays; those works occur once each in the 34.
+
+The reader accepts a private root and output directory. Its phases are `--phase pilot`, `--phase first` and `--phase full`. The latter two reuse persisted observations and permit new anonymous singleton requests only with `--online`. Full expansion checks both earlier controls. Removing `--online` replays retained source bytes. A provider error stops new requests and preserves the unqueried remainder. Raw provider payloads remain in the private source archive.
