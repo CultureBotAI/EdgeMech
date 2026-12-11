@@ -199,3 +199,25 @@ def test_structured_comparator_cannot_be_selected(structured):
     structured["case"]["screen"]["comparator_only_not_allocated"].append(123)
     with pytest.raises(ValueError):
         check_final(structured, 9, 123, "demo_registration", "structured")
+
+
+@pytest.mark.parametrize(
+    "profile,fixture,allocation",
+    [
+        ("text", "public_return", "only_scientific_ordinal_allocated"),
+        ("structured", "structured", "only_original_allocated"),
+    ],
+)
+@pytest.mark.parametrize("field", ["task", "case_task", "ordinal", "allocation"])
+def test_reported_json_identifiers_must_be_integers(request, profile, fixture, allocation, field):
+    owner = request.getfixturevalue(fixture)
+    case = owner["case"]
+    obj, key = {
+        "task": (owner, "task"),
+        "case_task": (case, "task"),
+        "ordinal": (case["identity"], "ordinal"),
+        "allocation": (case["screen"], allocation),
+    }[field]
+    obj[key] = float(obj[key])
+    with pytest.raises(ValueError):
+        check_final(owner, 9, 123, "demo_registration", profile)

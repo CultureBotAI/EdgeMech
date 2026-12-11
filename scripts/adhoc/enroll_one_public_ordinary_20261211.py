@@ -44,6 +44,7 @@ def required_reported_fields(case, ordinal, structured):
             and type(case["identity"]["physical_line"]) is int
             and case["identity"]["physical_line"] == ordinal + 1
             and case["identity"]["release"] == "20260929"
+            and type(screen["only_original_allocated"]) is int
             and screen["only_original_allocated"] == ordinal
             and type(prior) is int
             and prior > 0
@@ -73,6 +74,7 @@ def required_reported_fields(case, ordinal, structured):
         return outer["observed_utc"]
     require(
         case["independent_source_disposition"] == "PASS_BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE"
+        and type(screen["only_scientific_ordinal_allocated"]) is int
         and screen["only_scientific_ordinal_allocated"] == ordinal
         and isinstance(extent, str)
         and extent.strip(),
@@ -96,6 +98,8 @@ def check_final(owner, task, ordinal, registration_key, profile="text"):
     require(
         owner["visibility"] == case["visibility"] == "PUBLIC_STATUS_ONLY"
         and case.get("private_ratings_prose_native_ids_and_raw_sources_included") is False
+        and type(owner["task"]) is int
+        and type(case["task"]) is int
         and owner["task"] == case["task"] == task
         and owner["state"]
         == f"ONE_ORDINARY_CASE_COMPLETED_WITH_INDEPENDENT_READBACK_AND_SEPARATE_{section}_REGISTRATION"
@@ -103,6 +107,7 @@ def check_final(owner, task, ordinal, registration_key, profile="text"):
         == "ACCEPTED_COMPLETED_ORDINARY_SIX_AXIS_ASSESSMENT_WITH_BOUNDED_INDEPENDENT_READBACK"
         and case["independent_runtime_disposition"]
         == "PASS_ACTUAL_NATIVE_TERMINAL_AND_SAVED_ARTIFACT_INTEGRITY"
+        and type(case["identity"]["ordinal"]) is int
         and case["identity"]["ordinal"] == ordinal
         and all(type(case[k]) is int for k in count_keys)
         and case["completed_ordinary_originals_this_intake"] == 1
@@ -203,7 +208,8 @@ def enroll(args):
     pilot = pinned(args.out / "physical-pilot.json", control["physical_pilot_sha256"])
     (row,) = json.loads(pilot)["rows"]
     require(
-        {k: row[k] for k in IDENTITY} == {k: case["identity"][k] for k in IDENTITY}
+        type(row["ordinal"]) is int
+        and {k: row[k] for k in IDENTITY} == {k: case["identity"][k] for k in IDENTITY}
         and (profile == "structured" or set(case["identity"]) == set(IDENTITY))
         and row["eligible"] is True
         and all(
