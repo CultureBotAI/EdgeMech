@@ -1,5 +1,6 @@
 """Verify review populations, citation routes and the direct-work alias independently."""
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -108,3 +109,21 @@ def test_journal_assignment_preserves_prior_edition_and_named_pmid():
             coverage.confirmed_work(row | altered, "v7_confirmed_doi")
     legacy = {"v5_confirmed_doi": "prior", "v6_confirmed_doi": "prior", "v7_confirmed_doi": "prior"}
     assert coverage.confirmed_work(legacy, "v7_confirmed_doi") == "prior"
+
+
+def test_pinned_input_and_case_report_must_resolve_inside_root(tmp_path):
+    root = tmp_path / "evidence"
+    root.mkdir()
+    payload = b"{}"
+    sha = hashlib.sha256(payload).hexdigest()
+    external = tmp_path / "other.json"
+    external.write_bytes(payload)
+    link = root / "data.json"
+    link.symlink_to(external)
+    with pytest.raises(ValueError, match="outside evidence root"):
+        coverage.checked_source(root, (link.name, sha))
+    with pytest.raises(ValueError, match="outside evidence root"):
+        coverage.reported_external_routes(root, [{"report_path": link.name, "report_sha256": sha}], {}, {})
+    resident = root / "copy.json"
+    resident.write_bytes(payload)
+    assert coverage.checked_source(root, (resident.name, sha)) == payload

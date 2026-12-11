@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from append_pubmed_doi_spellings_20261211 import as_tsv, checked
+from append_pubmed_doi_spellings_20261211 import as_tsv
 from bacdive_private_report_20261210 import publish
 from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
 from verify_bacdive_med_completeness_20261210 import checked_file, require
@@ -73,6 +73,16 @@ COLUMNS = tuple(f"{cohort}_{route}" for cohort in dict.fromkeys(COHORT.values())
 
 def tsv_rows(blob):
     return csv.DictReader(io.StringIO(gzip.decompress(blob).decode()), delimiter="\t")
+
+
+def checked_source(root, pin):
+    relative, expected = pin
+    base = root.resolve(strict=True)
+    source = Path(relative)
+    require(relative and not source.is_absolute() and ".." not in source.parts, "Invalid source locator")
+    resolved = (base / source).resolve(strict=True)
+    require(resolved != base and resolved.is_relative_to(base), "Source resolves outside evidence root")
+    return checked_file(resolved, expected)
 
 
 def read_snapshot(path, expected):
@@ -173,7 +183,7 @@ def case_records(report):
 
 
 def data_inputs(root, snapshot):
-    blobs = {name: checked(root, pin) for name, pin in snapshot.inputs.items()}
+    blobs = {name: checked_source(root, pin) for name, pin in snapshot.inputs.items()}
     keys = [row["doi"] for row in tsv_rows(blobs["lookup"])]
     require(len(keys) == snapshot.doi_keys and keys == sorted(set(keys)), "Portable DOI order or count differs")
     entries = json.loads(blobs["cases"])["originals"]
@@ -201,7 +211,7 @@ def reported_external_routes(root, entries, external, pmids):
     extra_routes = {}
     for entry in entries:
         identity = ("ordinal", "occurrence_id", "row_sha256")
-        report = json.loads(checked(root, (entry["report_path"], entry["report_sha256"])))
+        report = json.loads(checked_source(root, (entry["report_path"], entry["report_sha256"])))
         require(all(report[k] == entry[k] for k in identity), "Pinned lookup refers to a different original")
         routes = {pair for record in case_records(report) for pair in external.get(record, ())}
         for identifier in entry["release_literal_identifiers"]:
