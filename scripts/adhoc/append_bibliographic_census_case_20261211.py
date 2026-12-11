@@ -62,6 +62,8 @@ from lpsn_publication_citation_evidence_20261211 import STATUS as LPSN_PUBLICATI
 from lpsn_publication_citation_evidence_20261211 import evidence as publication_evidence
 from metatraits_taxon_citation_evidence_20261211 import SCHEMA as METATRAITS_TAXON_SCHEMA
 from metatraits_taxon_citation_evidence_20261211 import evidence as metatraits_taxon_evidence
+from native_taxonomy_citation_evidence_20261211 import SCHEMA as NATIVE_TAXONOMY_SCHEMA
+from native_taxonomy_citation_evidence_20261211 import evidence as native_taxonomy_evidence
 from numbered_observation_citation_update_20261211 import (
     archived_shape_evidence,
     direct_successor,
@@ -77,6 +79,7 @@ LPSN_SCHEMA = "lpsn-accession-census-append/v1"
 PRIOR_SCHEMA = "prior-observation-census-append/v1"
 ASSAY_SCHEMA = "assay-catalogue-census-append/v1"
 CATALOGUE_READERS = {COMPENDIUM_SCHEMA: compendium_evidence, COMPILED_ROW_SCHEMA: compiled_row_evidence, COLLECTION_EXCERPT_SCHEMA: collection_excerpt_evidence,
+                     NATIVE_TAXONOMY_SCHEMA: native_taxonomy_evidence,
                      METATRAITS_TAXON_SCHEMA: metatraits_taxon_evidence,
                      GTDB_SCHEMA: gtdb_evidence, ASSAY_SCHEMA: assay_evidence, DEPOSIT_SCHEMA: deposit_evidence,
                      LPSN_PUBLICATION_SCHEMA: publication_evidence}
@@ -358,7 +361,7 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") in (COMPILED_ROW_SCHEMA, COMPENDIUM_SCHEMA):
+    if doc.get("schema") in (COMPILED_ROW_SCHEMA, COMPENDIUM_SCHEMA, NATIVE_TAXONOMY_SCHEMA):
         ident = compiled_row_identity(case, doc["task"])
     elif doc.get("schema") in (COLLECTION_EXCERPT_SCHEMA, METATRAITS_TAXON_SCHEMA):
         ident = collection_excerpt_identity(case, doc["task"])
