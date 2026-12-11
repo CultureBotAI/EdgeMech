@@ -27,6 +27,7 @@ from kg_microbe_curation.identity import occurrence_id
 from lookup_release_bacdive_citations_20261209 import MEMBER, RELEASE, SCOPE, checked, digest
 
 PACKET = "39094fa034b9a7998fc98db64d0fc35d1d2c50bf948ca5bb2e4b63079cd44561"
+PILOT = "ec837af74eacde5ed4ae07c6e786aea2ad529a3c2b06c1f06b3c2b0ca548683b"
 PINS = {
     "census": "f0417cc74a085f2fd5054f03c808cb6c90a35d2dc89d12a4c6b80a27d240e353",
     "residual": "4e69345eba5d0c05a1d0ab97e3543ac3133632cd43cdfa367406d46d6b82c2b5",
@@ -100,6 +101,7 @@ def main():
     mode.add_argument("--one", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
+    saved_pilot = checked(args.verified_pilot, PILOT) if args.verified_pilot else None
     manifest = {name: sha for sha, name in (
         line.split("  ", 1) for line in checked(args.packet / "HANDOFF.sha256", PACKET).decode().splitlines()
     )}
@@ -146,8 +148,8 @@ def main():
                    producer=PRODUCER, finalization=FINAL, **PINS)
     pilot_report = dict(rows=[pilot_row], sources=sources, scientific_reviews_added=0)
     result = pilot_report
-    if args.verified_pilot:
-        if args.verified_pilot.read_bytes() != encoded(pilot_report):
+    if saved_pilot is not None:
+        if saved_pilot != encoded(pilot_report):
             raise ValueError("Full run must reproduce the saved pilot")
         visible = {key(row): row["graph"] for row in rows.values()}
         if not census.keys() <= visible.keys():
