@@ -53,7 +53,10 @@ def work_matches(work, titles, identifiers, *, original_titles=False):
         require(isinstance(values, list) and all(isinstance(t, str) for t in values),
                 "Invalid Crossref title array")
         for title in values:
-            for uid in titles.get(title_key(title), []):
+            key = title_key(title)
+            if not key:
+                continue
+            for uid in titles.get(key, []):
                 result[uid].add(role)
     values = work.get("alternative-id", [])
     require(isinstance(values, list) and all(isinstance(value, str) for value in values),
@@ -160,8 +163,8 @@ def measure(root, bindings, selected_uid, *, column=None):
                 for i in piis:
                     ids[i].add(uid)
                 for title in (record["title"], record["vernaculartitle"]):
-                    if title.strip():
-                        titles[title_key(title)].add(uid)
+                    if key := title_key(title):
+                        titles[key].add(uid)
                 out[uid] = {"native_items": sorted(cohort[uid]), "pii": piis,
                             "pubmed_response_sha256": page["sha256"], "registry_leads": []}
     require(out.keys() == cohort.keys(), "Unverified PubMed cohort")
@@ -197,6 +200,15 @@ def measure(root, bindings, selected_uid, *, column=None):
             "source_files": len(files), "source_counts": dict(counts)}
 
 
+def check_positive_control(result, uid, column, expected_doi):
+    require(result.get("item_doi_column") == column and isinstance(expected_doi, str) and expected_doi.strip(),
+            "Invalid work-title control configuration")
+    leads = result["by_pmid"][uid]["registry_leads"]
+    require(any(row["doi"].casefold() == expected_doi.casefold() and "same_title" in row["matches"]
+                for row in leads),
+            "Positive work-title control failed")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("phase", choices=["pilot", "full"])
@@ -208,19 +220,19 @@ def main():
     config = json.loads(checked_file(args.config, args.config_sha))
     uid = config["control_pmid"]
     path = args.out / "pilot.json"
+    column = config.get("item_doi_column")
     if args.phase == "full":
         require(args.pilot_sha, "Full comparison needs the reopened pilot digest")
         pilot = json.loads(checked_file(path, args.pilot_sha))
         require(pilot["config_sha256"] == args.config_sha and set(pilot["by_pmid"]) == {uid},
                 "Missing earlier pilot or different inputs")
-    column = config.get("item_doi_column")
+        if column is not None:
+            check_positive_control(pilot, uid, column, config["control_registry_doi"])
     result = measure(args.root, config["inputs"], uid if args.phase == "pilot" else None, column=column)
     result["config_sha256"] = args.config_sha
     if column is not None:
         result["item_doi_column"] = column
-        control = config["control_registry_doi"]
-        require(any(row["doi"].lower() == control.lower() and "same_title" in row["matches"]
-                    for row in result["by_pmid"][uid]["registry_leads"]), "Positive work-title control failed")
+        check_positive_control(result, uid, column, config["control_registry_doi"])
     if args.phase == "full":
         require(result["by_pmid"][uid] == pilot["by_pmid"][uid]
                 and result["source_counts"] == pilot["source_counts"]

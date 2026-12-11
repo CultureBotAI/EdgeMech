@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from check_retained_publisher_item_identifiers_20261211 import (  # noqa: E402
+    check_positive_control,
     crossref_works,
     unresolved_items,
     work_matches,
@@ -62,3 +63,10 @@ def test_original_title_belongs_to_registry_work_and_is_an_optional_lead():
     titles = {"the original": {"3"}, "a cited work": {"8"}}
     assert work_matches(work, titles, {}) == {}
     assert work_matches(work, titles, {}, original_titles=True) == {"3": {"same_original_title"}}
+    assert not work_matches({"DOI": "10.1234/unit", "title": [".", " "]}, {"": {"9"}}, {})
+
+
+def test_saved_pilot_requires_expected_registered_title_match():
+    data = {"item_doi_column": "v8_confirmed_doi", "by_pmid": {"7": {"registry_leads": []}}}
+    with pytest.raises(ValueError, match="Positive"):
+        check_positive_control(data, "7", "v8_confirmed_doi", "10.1234/work")
