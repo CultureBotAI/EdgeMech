@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
+import join_portable_doi_census_20261211 as coverage  # noqa: E402
 from join_portable_doi_census_20261211 import case_links, case_records, encode_table  # noqa: E402
 
 
@@ -59,3 +60,24 @@ def test_only_bound_record_locators_enter_external_join():
     assert case_records(compact) == {"/12"}
     with pytest.raises(ValueError, match="Unrecognized"):
         case_records({"identifiers": [12]})
+
+
+def test_pilot_and_damaged_control_only_open_one_case(monkeypatch, tmp_path):
+    control = case(3274299, "historical_only")
+    other = case(6606297, "authored", [coverage.CONTROL], [coverage.CONTROL])
+    inputs = ([coverage.CONTROL, coverage.EXTERNAL_CONTROL], [other, control], [], {}, {})
+    monkeypatch.setattr(coverage, "data_inputs", lambda root: inputs)
+    opened = []
+
+    def track(root, entries, external, pmids):
+        opened.extend(entry["ordinal"] for entry in entries)
+        return {3274299: {(coverage.EXTERNAL_CONTROL, "record_pmid_only_bibliography")}}
+
+    monkeypatch.setattr(coverage, "reported_external_routes", track)
+    coverage.run(tmp_path, tmp_path, "pilot")
+    assert opened == [3274299] and (tmp_path / "pilot.tsv").stat().st_size > 0
+    (tmp_path / "pilot.tsv").write_text("invalid\n")
+    opened.clear()
+    with pytest.raises(ValueError, match="Persisted DOI pilot differs"):
+        coverage.run(tmp_path, tmp_path, "full")
+    assert opened == [3274299]

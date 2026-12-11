@@ -129,6 +129,11 @@ def data_inputs(root):
     external, pmids = external_identifiers(tsv_rows(blobs["lookup"]),
                                            json.loads(gzip.decompress(blobs["native_items"]))["rows"],
                                            list(tsv_rows(blobs["later_items"])))
+    return keys, entries, bindings, external, pmids
+
+
+def reported_external_routes(root, entries, external, pmids):
+    """Only open the individual reports selected for this step of the join."""
     extra_routes = {}
     for entry in entries:
         identity = ("ordinal", "occurrence_id", "row_sha256")
@@ -139,7 +144,7 @@ def data_inputs(root):
             if identifier["kind"] == "pmid" and identifier["field"] == "publications":
                 routes.update((key, "release_publications_attributed_pmid") for key in pmids.get(identifier["key"], ()))
         extra_routes[entry["ordinal"]] = routes
-    return keys, entries, bindings, extra_routes
+    return extra_routes
 
 
 def case_links(cases, bindings, selected=None, extra_routes=None):
@@ -176,19 +181,22 @@ def encode_table(keys, counts):
 
 
 def run(root, out, mode):
-    keys, cases, bindings, extra_routes = data_inputs(root)
+    keys, cases, bindings, external, pmids = data_inputs(root)
     control, = (r for r in cases if r["ordinal"] == 6606297)
     require(CONTROL in keys and all(CONTROL in control["distinct_normalized_keys_by_role"][k]
             for k in ("reference_doi", "bibliography_doi")) and not any(n == 6606297 for n, _, _ in bindings),
             "Granulicella catalogue and sibling-article control differs")
-    require((EXTERNAL_CONTROL, "record_pmid_only_bibliography") in extra_routes[3274299],
+    witness, = (case for case in cases if case["ordinal"] == 3274299)
+    pilot_routes = reported_external_routes(root, [witness], external, pmids)
+    require((EXTERNAL_CONTROL, "record_pmid_only_bibliography") in pilot_routes[3274299],
             "Historical PMID bibliography witness lost")
-    control_row = encode_table([EXTERNAL_CONTROL], case_links(cases, bindings, EXTERNAL_CONTROL, extra_routes))
+    control_row = encode_table([EXTERNAL_CONTROL], case_links([witness], [], EXTERNAL_CONTROL, pilot_routes))
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     if mode == "pilot":
         publish(out / "pilot.tsv", control_row, allow_identical=True)
         return
     require((out / "pilot.tsv").read_bytes() == control_row, "Persisted DOI pilot differs")
+    extra_routes = reported_external_routes(root, cases, external, pmids)
     counts = case_links(cases, bindings, extra_routes=extra_routes)
     require(encode_table([EXTERNAL_CONTROL], counts) == control_row, "Complete join differs from the control")
     on_roster = set(keys)
