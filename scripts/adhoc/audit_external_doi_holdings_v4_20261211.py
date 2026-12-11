@@ -36,6 +36,10 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def json_matches(raw, expected):
+    return json.dumps(json.loads(raw), sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
 def selectors(path):
     raw = path.read_bytes()
     require(sha(raw) == V4, "Different v4 table")
@@ -83,7 +87,7 @@ def record_matches(root, catalog, index, names):
         matched = sorted(name for name in names if pin in index.get(name, ()))
         require(SHA256.fullmatch(pin), "Malformed canonical record pin")
         raw = (root / "records" / (pin + ".json")).read_bytes()
-        require(sha(raw) == pin and json.loads(raw) == entry, "Canonical record and catalog differ")
+        require(sha(raw) == pin and json_matches(raw, entry), "Canonical record and catalog differ")
         results.append({"matched": matched, "record_sha256": pin, "object_sha256": entry["object_sha256"],
                         "size_bytes": entry["size_bytes"], "kind": entry["kind"],
                         "publication_kind": entry["kind"] in PUBLICATION_KINDS, "state": object_state(root, entry)})
@@ -117,7 +121,7 @@ def measurement(phase, selection, snapshot):
             "selectors_sha256": SELECTORS, "v4_sha256": V4, "positive_control": control}
     if phase == "pilot":
         return base
-    require(json.loads((snapshot / "pilot.json").read_bytes()) == base, "Stored positive control differs")
+    require(json_matches((snapshot / "pilot.json").read_bytes(), base), "Stored positive control differs")
     hits, totals = [], Counter()
     for row in rows:
         doi, pmid = "doi:" + row["doi"], "pmid:" + row["pmid"]
