@@ -4,6 +4,9 @@ First run the documented physical reader at db889e01609b1dcccbe3cc324b30895d415e
 as in extend_task104_physical_census_20261211.py, with --ordinal 6041298 and
 --out EVIDENCE/task111-census-243-20261211/physical-pilot.json. Reopen it before
 running this adapter. Supply the same dated --root and the original --owner-return.
+Place the enrolled private operator note at workflow/operator-readback-template.md in
+the output directory. Its expected SHA is READBACK. It is also preserved verbatim as
+handoff/READBACK.md in the sealed packet for future offline reproductions.
 """
 
 import argparse
@@ -21,6 +24,7 @@ FINAL = "5b12a89d54112b5e96add867fcc87a04e8433837e21d62f089890cba330a4725"
 PILOT = "c5a854b482f22ed18608c4f9ff2961607421e6e1f97608dfe7b1fcc6989d6954"
 EXACT = "8010e943a07cd183ac2180da760eb87553f5cb9f92edc719e8ce2cb87a757d31"
 AUTHORED = "29139dfdee89b9b4637e23c5361b03670c8a8338eb3823e159d8d778219ee9ee"
+READBACK = "06f05c775fe0cd24b878e13b6f34ef8fbc861d0226a8e64f0461c33fc7a88ff5"
 
 
 def accepted_case(owner):
@@ -136,7 +140,7 @@ def enroll(root, owner_return):
             "handoff/exact-734.tsv": exact,
             "handoff/authored-243.tsv": authored,
             "handoff/public-source-runtime.json": (json.dumps(detail, indent=2) + "\n").encode(),
-            "handoff/READBACK.md": Path(__file__).with_suffix(".md").read_bytes() + b"\n",
+            "handoff/READBACK.md": pinned(out / "workflow/operator-readback-template.md", READBACK),
         },
     )
 

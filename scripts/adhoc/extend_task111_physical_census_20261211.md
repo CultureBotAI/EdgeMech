@@ -1,9 +1,0 @@
-# September ordinary census after Task111
-
-One eligible BacDive original, 6041298, brings the frozen September census to **734 distinct originals, including 243 authored**. The 488 historical originals include one authored overlap, and four other originals have public-report-only status. Of 16,044,752 eligible originals, 16,044,018 remain outside this ledger. [Full ledger](exact-734.tsv) · [Authored ledger](authored-243.tsv)
-
-The one-original release and eligibility replay reproduced the saved pilot. Its ordinal, occurrence ID and complete physical 30-column row digest match the public return. Both predecessor ledgers had zero collisions in any identity column. Removing the single addition reconstructs both byte for byte. [Physical replay](../physical-pilot.json) · [Added original](added-one.tsv)
-
-The public final records six saved axes, 19 nonempty details, 20 inputs and three controls. Independent checks covered source-to-artifact correspondence and the terminal runtime. The native task completed at 12:20:29.327 UTC on December 11. The coordinator observed outer exit 0 at 12:20:33 UTC with one-second precision. The exact process-exit instant remains unknown. The separate scheduling registration and the two unallocated comparators add zero cases. Formal, calibration and production increments are zero. [Public return](PUBLIC-TASK111-RETURN.json)
-
-The M5 assessor inspected selected local field records, release and endpoint rows, citation metadata and model records. The assessor read zero abstracts, article bodies or images. Earlier M1 reading covered a publisher abstract with collective species/strain scope. The object description in the assessor's representation is a locatable paraphrase. The historical generating execution remains unverified. The 63 raw links sharing the reference express source reuse. This intake assessed one original. [Source roles and limits](public-source-runtime.json)
