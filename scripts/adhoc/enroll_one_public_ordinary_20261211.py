@@ -224,6 +224,9 @@ def enroll(args):
         else:
             details = revised_indexed_terminal(owner, task, row,
                                                separate=profile == "separate_registrations_terminal")
+    elif profile == "literal_empty_source_label":
+        require(args.public_addendum is None, "Unexpected public addendum")
+        details = literal_detail_completion(owner, task, row, control)
     elif profile in {"source_owner", "source_owner_indexed"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = source_owner_completion(
@@ -807,18 +810,7 @@ def revised_indexed_terminal(owner, task, row, *, separate=False):
             and isinstance(source["assessor_limits"], list) and source["assessor_limits"],
             "Missing or inconsistent source observation")
     require(reading_limit in source["assessor_limits"], "Missing documented personal reading limit")
-    allowed_case_fields = {
-        "ordinal", "physical_release_line", "identity", "owners", "preflight", "preflight_scope",
-        "reservation_utc", "reservation_sha256", "clearance_sha256", "ready_utc", "ready_sha256",
-        "scientific_native_thread", "scientific_outer_session", "actual_start_utc",
-        "native_completion_utc", "saved_completion_utc", "outer", "model_controls", "status",
-        "six_axis_count", "required_detail_count", "ordinary_assessments_completed_this_intake",
-        "cumulative_totals", "output_pins", "actual_reader_extent", "input_sha256", "control_sha256",
-        "runtime_independent", "source_independent", "runtime_checks", "saved_schema_and_preservation",
-        "source_contract", "retained_advisories_and_limits", "scientific_categories_and_reasoning",
-        "scientific_approval", "formal_calibration_production_credit",
-    }
-    require(set(case) <= allowed_case_fields, "Unexpected public case fields on corrected return")
+    require(set(case) <= INDEXED_CASE_FIELDS, "Unexpected public case fields on corrected return")
     indexed = owner["public_receipts"]
     metadata = owner["metadata_root_readback"]
     require(isinstance(metadata, dict) and type(metadata.get("bytes")) is int
@@ -832,14 +824,115 @@ def revised_indexed_terminal(owner, task, row, *, separate=False):
     return indexed_ordinary_details(owner, task, row)
 
 
-def indexed_ordinary_details(owner, task, row):
+INDEXED_CASE_FIELDS = {
+    "ordinal", "physical_release_line", "identity", "owners", "preflight", "preflight_scope",
+    "reservation_utc", "reservation_sha256", "clearance_sha256", "ready_utc", "ready_sha256",
+    "scientific_native_thread", "scientific_outer_session", "actual_start_utc",
+    "native_completion_utc", "saved_completion_utc", "outer", "model_controls", "status",
+    "six_axis_count", "required_detail_count", "ordinary_assessments_completed_this_intake",
+    "cumulative_totals", "output_pins", "actual_reader_extent", "input_sha256", "control_sha256",
+    "runtime_independent", "source_independent", "runtime_checks", "saved_schema_and_preservation",
+    "source_contract", "retained_advisories_and_limits", "scientific_categories_and_reasoning",
+    "scientific_approval", "formal_calibration_production_credit",
+}
+
+
+def literal_detail_completion(owner, task, row, control):
+    """Check a retained literal empty label, scoped source deviation and separate metadata registration."""
+    case = owner["case"]
+    ordinal = row["ordinal"]
+    require(set(case) <= INDEXED_CASE_FIELDS | {
+        "literal_empty_detail", "procedural_deviations", "exact_row_fields", "source_process_limits",
+        "runtime_pass_scope", "source_disposition",
+    }, "Unexpected public fields on literal-detail return")
+    require("required_nonempty_details" not in case["source_contract"]
+            and "six_allowed_axis_categories_and19_nonempty_named_details" not in case["saved_schema_and_preservation"],
+            "Conflicting literal-detail formats")
+    require_fields(owner, visibility="PUBLIC", task=task,
+                   state="ONE_ORDINARY_CASE_COMPLETE_AND_SEPARATE_SOURCE_REGISTRATION_COMPLETE")
+    require_fields(case, ordinal=ordinal, physical_release_line=ordinal + 1,
+                   identity={k: row[k] for k in ("occurrence_id", "row_sha256")},
+                   ordinary_assessments_completed_this_intake=1, six_axis_count=6,
+                   required_detail_count=19, scientific_approval=False,
+                   formal_calibration_production_credit=0, cumulative_totals="NOT_RECOMPUTED",
+                   status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_AND_PROCESS_LIMITS",
+                   source_disposition="BOUNDED_COMPLETED_SOURCE_ARTIFACT_CORRESPONDENCE_WITH_DISCLOSED_PROCESS_DEVIATION",
+                   scientific_categories_and_reasoning=(
+                       "Retained in unchanged private case artifacts; not exported in this public return."))
+    require_fields(owner["preservation"], prior_cases_frozen_inputs_and_assessor_depth_unchanged=True,
+                   extra_cases=0, new_acquisitions=0, new_quote_words=0, source_registration_adds_no_reviews=True,
+                   scientific_approval=False, canonical_save=False, formal_calibration_production_credit=0)
+    require_fields(case["source_contract"], axes=6, required_detail_keys=19, nonempty_detail_values=18,
+                   literal_empty_label_preserved=True, required_keys_complete=True, categories_allowed=True)
+    inputs, controls = case["input_sha256"], case["control_sha256"]
+    require(isinstance(inputs, dict) and inputs and isinstance(controls, dict) and controls
+            and all(valid_digest(v) for pins in (inputs, controls) for v in pins.values()),
+            "Invalid frozen input inventory")
+    require_fields(case["saved_schema_and_preservation"], category_values_exported=False,
+                   six_allowed_axis_categories_and19_required_detail_keys=True,
+                   eighteen_nonempty_details_and_one_literal_empty_source_label=True,
+                   empty_label_has_explicit_surrounding_uncertainty_and_equal_source_field=True,
+                   nine_expected_output_files_only=True, seven_saved_artifact_hash_entries_match=True,
+                   **{f"all{len(inputs)}_positive_inputs_and{len(controls)}_controls_unchanged": True})
+    require_fields(case["source_process_limits"], full_operational_compliance_claimed=False)
+    require(isinstance(case["procedural_deviations"], list) and case["procedural_deviations"]
+            and all(isinstance(v, str) and v.strip() for v in case["procedural_deviations"]),
+            "Missing disclosed process deviation")
+    source = case["actual_reader_extent"]
+    require_fields(source["preparation"], whole_supplied_files=len(inputs), article_pages=0,
+                   abstract_characters=0, images=0, source_enrichment=False,
+                   original_scientific_source_truncation_observed=False)
+    assessor = source["assessor"]
+    tokens, sizes = assessor["group_token_counts"], assessor["group_bytes"]
+    require(isinstance(tokens, list) and tokens and isinstance(sizes, list) and len(tokens) == len(sizes)
+            and all(type(v) is int and v > 0 for v in tokens + sizes), "Invalid observed source groups")
+    require_fields(assessor, whole_files_compared=len(inputs), source_groups=len(sizes),
+                   original_group_bytes_match_frozen_files=True, original_truncation_observed=False,
+                   recovery_required=False)
+    require(utc(case["actual_start_utc"]) <= utc(assessor["first_source_call_utc"])
+            <= utc(assessor["first_source_result_utc"]) <= utc(case["saved_completion_utc"]),
+            "Inconsistent source reading times")
+    basis = control["reading_attribution"]
+    require(isinstance(basis, dict) and set(basis) == {"M1", "assessor_limit"}
+            and all(isinstance(v, str) and v.strip() for v in basis.values())
+            and source["M1"] == basis["M1"] and isinstance(source["assessor_limits"], list)
+            and basis["assessor_limit"] in source["assessor_limits"], "Different reading attribution")
+    indexed = owner["public_receipts"]
+    require_fields(indexed, source=case["source_independent"], runtime=case["runtime_independent"])
+    receipts = owner["source321_registration"]["receipts"]
+    require(isinstance(receipts, list) and len(receipts) == 2, "Missing administrative receipt pair")
+    paths = []
+    for receipt, key in zip(receipts, ("metadata", "metadata_readback"), strict=True):
+        require_fields(indexed, **{key: receipt})
+        require(isinstance(receipt, dict) and type(receipt.get("bytes")) is int and receipt["bytes"] > 0
+                and valid_digest(receipt.get("sha256")) and isinstance(receipt.get("path"), str),
+                "Invalid administrative receipt")
+        paths.append(receipt["path"])
+    suffix = "-UPTAKE-01.json"
+    require(Path(paths[0]).name.startswith(f"PUBLIC-TASK{task}-") and paths[0].endswith(suffix)
+            and paths[1] == paths[0].removesuffix(suffix) + "-OWNER-READBACK-01.json"
+            and receipts[0]["sha256"] != receipts[1]["sha256"], "Different administrative receipt roles")
+    diagnostic = control["diagnostic_stderr"]
+    require(isinstance(diagnostic, dict) and set(diagnostic) == {"bytes", "sha256"}
+            and type(diagnostic["bytes"]) is int and diagnostic["bytes"] > 0
+            and valid_digest(diagnostic["sha256"])
+            and diagnostic["sha256"] != EMPTY_SHA256, "Missing pinned diagnostic stream")
+    return indexed_ordinary_details(owner, task, row, stderr=diagnostic)
+
+
+EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+
+def indexed_ordinary_details(owner, task, row, *, stderr=None):
     case, ordinal = owner["case"], row["ordinal"]
+    if stderr is None:
+        stderr = {"bytes": 0, "sha256": EMPTY_SHA256}
     require_fields(
         case["runtime_checks"],
         fresh_single_native_session_independently_bound=True,
         native_task_complete_count=1, turn_completed_count=1, turn_failed_count=0,
         root_outer_exit_code=0, exact_outer_exit_utc="UNKNOWN", original_truncation_observed=False,
-        native_final_equals_runner_file=True, stderr_bytes=0,
+        native_final_equals_runner_file=True, stderr_bytes=stderr["bytes"],
     )
     commands = case["runtime_checks"]["actual_command_results"]
     require(type(commands) is int and commands > 0, "Missing command observations")
@@ -889,14 +982,11 @@ def indexed_ordinary_details(owner, task, row):
     for name, pin in pins.items():
         require(
             type(pin["bytes"]) is int
-            and (pin["bytes"] == 0 if name == "cli.stderr" else pin["bytes"] > 0)
+            and (pin["bytes"] == stderr["bytes"] if name == "cli.stderr" else pin["bytes"] > 0)
             and valid_digest(pin["sha256"]),
             "Invalid saved artifact pin",
         )
-    require_fields(
-        pins["cli.stderr"],
-        sha256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    )
+    require_fields(pins["cli.stderr"], **stderr)
     ordinary = evidence(
         ordinal,
         {
