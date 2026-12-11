@@ -37,11 +37,14 @@ SOURCE = "8a764f125767d6887177462c853e4cc44e3edd26d69eb491784fad1a719ddc98"
 PHYSICAL = "4dc6eafd2982b28167f0d43948af36acb856a94f12d476641899a2e4e0c5df2a"
 LEDGER = "009b3c53761a017b8e4754f6d35c6cc3e163db415d780203ff6536efd3ea27c8"
 EXCLUDED = "12a756063d6927e0b6a12610811ebc95c42b3b06b12bb0d49b1ebf0329f7da21"
+RELEASE_HEADER = "38e530c8a3e72dfbc088628b1270528467df55f010bac09dce9c854155b6b844"
+PRODUCER_HEADER = "bb35967cfd06ffa89b76b5128490e3d0c9643cc1ead094971db7383c3a4ad2d5"
 
 
-def original_line(path, ordinal, expected):
+def original_line(path, ordinal, expected, expected_header):
     with path.open("rb") as stream:
         header = next(stream)
+        require(digest(header) == expected_header, "Physical header digest differs")
         (line,) = islice(stream, ordinal - 1, ordinal)
     require(digest(line) == expected, "Physical row digest differs")
     return header + line
@@ -190,9 +193,14 @@ def main():
     )
     rows = {
         "release.tsv": original_line(
-            args.kg / "data/merged/20260929/merged-kg_edges.tsv", ORDINAL, target["row_sha256"]
+            args.kg / "data/merged/20260929/merged-kg_edges.tsv",
+            ORDINAL,
+            target["row_sha256"],
+            RELEASE_HEADER,
         ),
-        "producer.tsv": original_line(args.kg / "data/transformed/bacdive/edges.tsv", *producer),
+        "producer.tsv": original_line(
+            args.kg / "data/transformed/bacdive/edges.tsv", *producer, PRODUCER_HEADER
+        ),
     }
     fields = dict(
         raw_sha256=RAW_SHA,
