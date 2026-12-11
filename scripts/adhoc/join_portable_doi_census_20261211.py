@@ -14,10 +14,10 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from append_pubmed_doi_spellings_20261211 import as_tsv, checked
+from append_pubmed_doi_spellings_20261211 import as_tsv
 from bacdive_private_report_20261210 import publish
 from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
-from verify_bacdive_med_completeness_20261210 import require
+from verify_bacdive_med_completeness_20261210 import checked_file, require
 
 INPUTS = {
     "lookup": ("portable-medra-doi-20261211/doi-lookup-v5.tsv.gz",
@@ -75,7 +75,42 @@ def tsv_rows(blob):
     return csv.DictReader(io.StringIO(gzip.decompress(blob).decode()), delimiter="\t")
 
 
+def checked_source(root, pin):
+    relative, expected = pin
+    base = root.resolve(strict=True)
+    source = Path(relative)
+    require(relative and not source.is_absolute() and ".." not in source.parts, "Invalid source locator")
+    resolved = (base / source).resolve(strict=True)
+    require(resolved != base and resolved.is_relative_to(base), "Source resolves outside evidence root")
+    return checked_file(resolved, expected)
+
+
+def read_snapshot(path, expected):
+    """Read the version and private input locators from an authenticated local contract."""
+    contract = CensusSnapshot(**json.loads(checked_file(path, expected)))
+    require(contract.inputs.keys() == INPUTS.keys(), "Incomplete snapshot source list")
+    for relative, sha in contract.inputs.values():
+        source = Path(relative)
+        require(relative and not source.is_absolute() and ".." not in source.parts and re.fullmatch("[0-9a-f]{64}", sha),
+                "Invalid snapshot source locator or digest")
+    require(all(type(n) is int and n > 0 for n in (contract.originals, contract.authored, contract.doi_keys,
+                                                     contract.assigned_bibliography))
+            and contract.item_doi_column in {"v5_confirmed_doi", "v6_confirmed_doi", "v7_confirmed_doi"},
+            "Invalid snapshot count or DOI version")
+    return contract
+
+
 def confirmed_work(item, column):
+    if column == "v7_confirmed_doi":
+        prior = confirmed_work(item, "v6_confirmed_doi")
+        key = item[column]
+        if key != prior:
+            require(not prior and key and key == item["openalex_candidate_doi"]
+                    and item["openalex_status"] == "same_work_doi" and item["native_role"] == "bibliography"
+                    and item["journal_identifier_role"] == "publisher_article_identifier_verified"
+                    and item["journal_pubmed_pointer"] == "/result/" + item["pmid"],
+                    "Unsupported journal article assignment")
+        return key
     key = item[column]
     if key != item["v5_confirmed_doi"]:
         require(not item["v5_confirmed_doi"] and key and key == item["registration_doi_as_reported"]
@@ -148,7 +183,7 @@ def case_records(report):
 
 
 def data_inputs(root, snapshot):
-    blobs = {name: checked(root, pin) for name, pin in snapshot.inputs.items()}
+    blobs = {name: checked_source(root, pin) for name, pin in snapshot.inputs.items()}
     keys = [row["doi"] for row in tsv_rows(blobs["lookup"])]
     require(len(keys) == snapshot.doi_keys and keys == sorted(set(keys)), "Portable DOI order or count differs")
     entries = json.loads(blobs["cases"])["originals"]
@@ -176,7 +211,7 @@ def reported_external_routes(root, entries, external, pmids):
     extra_routes = {}
     for entry in entries:
         identity = ("ordinal", "occurrence_id", "row_sha256")
-        report = json.loads(checked(root, (entry["report_path"], entry["report_sha256"])))
+        report = json.loads(checked_source(root, (entry["report_path"], entry["report_sha256"])))
         require(all(report[k] == entry[k] for k in identity), "Pinned lookup refers to a different original")
         routes = {pair for record in case_records(report) for pair in external.get(record, ())}
         for identifier in entry["release_literal_identifiers"]:
@@ -257,6 +292,13 @@ if __name__ == "__main__":
     cli.add_argument("mode", choices=("pilot", "full"))
     cli.add_argument("root", type=Path)
     cli.add_argument("out", type=Path)
-    cli.add_argument("--snapshot", choices=SNAPSHOTS, default="task135")
+    source = cli.add_mutually_exclusive_group()
+    source.add_argument("--snapshot", choices=SNAPSHOTS)
+    source.add_argument("--snapshot-manifest", type=Path)
+    cli.add_argument("--snapshot-sha256")
     args = cli.parse_args()
-    run(args.root, args.out, args.mode, SNAPSHOTS[args.snapshot])
+    if bool(args.snapshot_manifest) != bool(args.snapshot_sha256):
+        cli.error("--snapshot-manifest and --snapshot-sha256 are required together")
+    selected = (read_snapshot(args.snapshot_manifest, args.snapshot_sha256) if args.snapshot_manifest
+                else SNAPSHOTS[args.snapshot or "task135"])
+    run(args.root, args.out, args.mode, selected)

@@ -1,5 +1,6 @@
 """Verify review populations, citation routes and the direct-work alias independently."""
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -93,3 +94,36 @@ def test_registry_object_doi_alone_cannot_supply_an_article():
                     {"v5_confirmed_doi": "prior"}):
         with pytest.raises(ValueError, match="Unsupported change"):
             coverage.confirmed_work({**row, **changed}, "v6_confirmed_doi")
+
+
+def test_journal_assignment_preserves_prior_edition_and_named_pmid():
+    row = {"v5_confirmed_doi": "", "v6_confirmed_doi": "", "v7_confirmed_doi": "new",
+           "openalex_candidate_doi": "new", "openalex_status": "same_work_doi", "native_role": "bibliography",
+           "journal_identifier_role": "publisher_article_identifier_verified", "pmid": "42",
+           "journal_pubmed_pointer": "/result/42"}
+    assert coverage.confirmed_work(row, "v7_confirmed_doi") == "new"
+    for altered in ({"journal_pubmed_pointer": "/result/24"}, {"journal_identifier_role": "repository"},
+                    {"native_role": "reference"}, {"openalex_candidate_doi": "other"},
+                    {"v5_confirmed_doi": "prior", "v6_confirmed_doi": "prior"}):
+        with pytest.raises(ValueError):
+            coverage.confirmed_work(row | altered, "v7_confirmed_doi")
+    legacy = {"v5_confirmed_doi": "prior", "v6_confirmed_doi": "prior", "v7_confirmed_doi": "prior"}
+    assert coverage.confirmed_work(legacy, "v7_confirmed_doi") == "prior"
+
+
+def test_pinned_input_and_case_report_must_resolve_inside_root(tmp_path):
+    root = tmp_path / "evidence"
+    root.mkdir()
+    payload = b"{}"
+    sha = hashlib.sha256(payload).hexdigest()
+    external = tmp_path / "other.json"
+    external.write_bytes(payload)
+    link = root / "data.json"
+    link.symlink_to(external)
+    with pytest.raises(ValueError, match="outside evidence root"):
+        coverage.checked_source(root, (link.name, sha))
+    with pytest.raises(ValueError, match="outside evidence root"):
+        coverage.reported_external_routes(root, [{"report_path": link.name, "report_sha256": sha}], {}, {})
+    resident = root / "copy.json"
+    resident.write_bytes(payload)
+    assert coverage.checked_source(root, (resident.name, sha)) == payload
