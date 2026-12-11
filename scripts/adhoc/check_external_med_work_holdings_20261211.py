@@ -87,6 +87,33 @@ def work_measurement(pmid, doi, catalog, root):
     return {"pmid": pmid, "doi": doi, "matches": matches}
 
 
+def measure_full(pairs, control, catalog, root, plan_sha, pilot_path, started):
+    pilot = json.loads(pilot_path.read_bytes())
+    check(
+        set(pilot) == {"scope", "plan", "works", "started", "finished"}
+        and pilot["scope"] == "pilot"
+        and pilot["plan"] == plan_sha,
+        "Wrong saved control or plan",
+    )
+    start, finish = (datetime.fromisoformat(pilot[k]) for k in ("started", "finished"))
+    check(
+        start.utcoffset() == finish.utcoffset() == timezone.utc.utcoffset(None)
+        and start <= finish <= datetime.fromisoformat(started),
+        "Invalid pilot interval",
+    )
+    measured = work_measurement(control, pairs[control][0], catalog, root)
+    check(encoded(pilot["works"]) == encoded([measured]), "Control differs before batch")
+    rows = [
+        measured if p == control else work_measurement(p, d, catalog, root)
+        for p, (d, _) in pairs.items()
+    ]
+    check(
+        encoded(pilot["works"]) == encoded([r for r in rows if r["pmid"] == control]),
+        "Control differs in full output",
+    )
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ("med", "prior", "publisher", "catalog", "status", "out"):
@@ -144,20 +171,17 @@ def main():
         and (args.out / "pairs.tsv").read_bytes() == pairs_bytes,
         "Saved plan differs",
     )
-    chosen = [control] if args.phase == "pilot" else pairs
-    rows = [work_measurement(p, pairs[p][0], catalog, Path(status["root"])) for p in chosen]
-    if args.phase == "full":
-        pilot = json.loads((args.out / "pilot.json").read_bytes())
-        expected = [row for row in rows if row["pmid"] == control]
-        check(
-            pilot["scope"] == "pilot"
-            and pilot["plan"] == digest(encoded(plan))
-            and encoded(pilot["works"]) == encoded(expected),
-            "Control differs in full run",
+    root = Path(status["root"])
+    plan_sha = digest(encoded(plan))
+    if args.phase == "pilot":
+        rows = [work_measurement(control, pairs[control][0], catalog, root)]
+    else:
+        rows = measure_full(
+            pairs, control, catalog, root, plan_sha, args.out / "pilot.json", started
         )
     result = {
         "scope": args.phase,
-        "plan": digest(encoded(plan)),
+        "plan": plan_sha,
         "works": rows,
         "started": started,
         "finished": datetime.now(timezone.utc).isoformat(),
