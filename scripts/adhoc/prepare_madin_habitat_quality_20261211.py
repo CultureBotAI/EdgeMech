@@ -184,7 +184,8 @@ def prepare(args):
         name = f"case-{n}.json"
         publish(args.out / name, output, allow_identical=True)
         files[name] = digest(output)
-    publish(args.out / "INDEX.json", json_bytes(files), allow_identical=True)
+    index = "INDEX.json" if args.all else f"INDEX-{args.ordinal}.json"
+    publish(args.out / index, json_bytes(files), allow_identical=True)
 
 
 if __name__ == "__main__":
