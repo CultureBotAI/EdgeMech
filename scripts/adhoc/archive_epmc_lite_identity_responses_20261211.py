@@ -49,7 +49,12 @@ def archive(report_path, report_sha256, responses, output):
                          "requested": ids, "returned": returned})
     manifest_data = encoded({"pages": sorted(manifest, key=lambda page: page["member"])})
     members["manifest.json"] = manifest_data
+    return {**save_response_zip(members, output), "pages": len(pages),
+            "manifest_sha256": digest(manifest_data)}
 
+
+def save_response_zip(members, output):
+    """Persist a deterministic collection of caller-selected request/response members."""
     buffer = io.BytesIO()
     with ZipFile(buffer, "w", compression=ZIP_STORED) as bundle:
         for name in sorted(members):
@@ -64,8 +69,7 @@ def archive(report_path, report_sha256, responses, output):
         require(saved.namelist() == sorted(members), "Saved member set or order differs")
         for name, expected in members.items():
             require(saved.read(name) == expected, "Saved member bytes differ")
-    return {"sha256": archive_sha, "bytes": len(archive_data), "pages": len(pages),
-            "manifest_sha256": digest(manifest_data)}
+    return {"sha256": archive_sha, "bytes": len(archive_data)}
 
 
 def main():
