@@ -9,9 +9,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 from rhea_record_citation_evidence_20261211 import (
     bibliography_pairs,
     case_identity,
+    check_reading_extent,
     reaction_pmids,
     rhea_evidence,
 )
+
+
+@pytest.mark.parametrize("pointers,reads", [(1.0, 0), (True, 0), (1, False), (1, 0.0)])
+def test_reading_extent_requires_integer_counts(pointers, reads):
+    extent = {"native_citation_pointers": 1, "article_or_abstract_contents_read": 0}
+    check_reading_extent(extent, False, 1)
+    extent.update(native_citation_pointers=pointers, article_or_abstract_contents_read=reads)
+    with pytest.raises(ValueError, match="publication reading or pointer count"):
+        check_reading_extent(extent, False, 1)
 
 
 def test_bibliographic_identifiers_must_share_the_exact_native_item():

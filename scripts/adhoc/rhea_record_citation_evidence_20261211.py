@@ -141,6 +141,14 @@ def product_evidence(staged, read, pmids):
     return rows, {"matches": sorted(matched), "frozen_literal_keys": len(roster)}, bib
 
 
+def check_reading_extent(extent, content_access, pointer_count):
+    observed = [extent["native_citation_pointers"], extent["article_or_abstract_contents_read"]]
+    require(
+        encoded(observed) == encoded([pointer_count, 0]) and content_access is False,
+        "Actual publication reading or pointer count differs",
+    )
+
+
 def rhea_evidence(final, report, read, *, product_bibliography=False):
     case = final["case"]
     attestation = case["source_owner_public_readback"]
@@ -237,12 +245,7 @@ def rhea_evidence(final, report, read, *, product_bibliography=False):
                 "Public registration/readback locator differs",
             )
     extent = attestation["actual_source_access"]
-    require(
-        extent["native_citation_pointers"] == len(pmids)
-        and extent["article_or_abstract_contents_read"] == 0
-        and case["actual_reader_extent"]["publication_content_access"] is False,
-        "Actual publication reading or pointer count differs",
-    )
+    check_reading_extent(extent, case["actual_reader_extent"]["publication_content_access"], len(pmids))
     evidence = dict(
         native_citation_owner=subject,
         citation_property="rh:citation",
