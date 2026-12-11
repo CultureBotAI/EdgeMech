@@ -44,6 +44,8 @@ def extract(raw, expected_sha, pmid, pmcid):
     if header.get("status") == "deleted" or one(header, OAI + "identifier").text != oai_id:
         raise ValueError("Expected the live OAI record header for the supplied PMCID")
     article = one(one(record, OAI + "metadata"), "{*}article")
+    if not re.fullmatch(r"\{https?://jats\.nlm\.nih\.gov/ns/archiving/1\.[0-4]/?\}article", article.tag):
+        raise ValueError("Expected the PMC JATS journal archiving namespace")
     if article.find("{*}body") is not None:
         raise ValueError("Expected front-matter-only XML")
     ns = article.tag.removesuffix("article")

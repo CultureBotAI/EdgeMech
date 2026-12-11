@@ -26,6 +26,9 @@ def native_positions(raw, doi_column):
     items = defaultdict(dict)
     seen = set()
     reader = csv.DictReader(io.StringIO(gzip.decompress(raw).decode()), delimiter="\t")
+    if (not re.fullmatch(r"v[1-9][0-9]*_confirmed_doi", doi_column)
+            or not reader.fieldnames or reader.fieldnames.count(doi_column) != 1):
+        raise ValueError("Expected one versioned confirmed DOI column")
     for row in reader:
         pointer = row["item_pointer"]
         if pointer in seen:
@@ -35,7 +38,10 @@ def native_positions(raw, doi_column):
         if (row["native_role"] != "bibliography" or not re.fullmatch(r"/[0-9]+", parent)
                 or not re.fullmatch(re.escape(parent) + r"/External links/literature(?:/(?:0|[1-9][0-9]*))?", pointer)):
             raise ValueError(f"Unexpected bibliography role: {pointer}")
-        items[row["pmid"]][pointer] = row[doi_column]
+        doi = row[doi_column]
+        if doi is None or (doi and not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi)):
+            raise ValueError(f"Invalid confirmed DOI for {pointer}")
+        items[row["pmid"]][pointer] = doi
     return items
 
 
