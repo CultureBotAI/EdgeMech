@@ -5,7 +5,9 @@ one literal DOI, the publisher's UTF-8 abstract transcription, and its local
 source JSON (doi, title, publisher_url, observed_no_later_than_utc, access,
 extent, source_file, sha256, size_bytes, capture_kind). Use capture_kind
 "complete_rendered_publisher_abstract" when the operator observed the complete
-displayed abstract. Keep the original locator and reading notes in that JSON.
+displayed HTML abstract. For the enrolled OUP PDF use
+"complete_publisher_pdf_summary" for the complete Summary on printed page 147.
+Keep the original locator and reading notes in that JSON.
 """
 
 import argparse
@@ -24,6 +26,9 @@ from verify_bacdive_med_completeness_20261210 import checked_file, digest, requi
 INVENTORY = "619f392480168046a49506719bc355a1bba61bf582a5b5151aef8b25477dbcff"
 PRIOR_COMPARISONS = {CONTROL, "10.1099/00207713-21-1-3", "10.1099/00207713-33-3-480"}
 COMPLETE_ABSTRACT = "complete_rendered_publisher_abstract"
+COMPLETE_PDF_SUMMARY = "complete_publisher_pdf_summary"
+OUP_PDF_DOI = "10.1111/j.1574-6968.1992.tb05081.x"
+OUP_PDF_URL = "https://academic.oup.com/femsle/article-pdf/93/2/147/19091476/93-2-147.pdf"
 
 # Primary landing-page families for the four publishers in the dated inventory.
 # The DOI-bearing routes bind the path itself. Other routes identify the work
@@ -45,7 +50,13 @@ def measures(text):
     return {"characters": len(text), "utf8_bytes": len(raw), "sha256": digest(raw)}
 
 
-def publisher_locator(doi, raw_url):
+def publisher_locator(doi, raw_url, capture_kind=COMPLETE_ABSTRACT):
+    if capture_kind == COMPLETE_PDF_SUMMARY:
+        require(doi == OUP_PDF_DOI and raw_url == OUP_PDF_URL,
+                "Expected the enrolled DOI and exact OUP Summary PDF URL")
+        return OUP_PDF_URL
+    require(capture_kind == COMPLETE_ABSTRACT,
+            "Expected operator attestation of the complete rendered publisher abstract")
     url = urlsplit(raw_url)
     host, route = PUBLISHER_ROUTES[doi.split("/", 1)[0]]
     require(url.scheme == "https" and url.hostname == host and url.port in (None, 443)
@@ -67,14 +78,13 @@ def publisher_input(doi, returned_title, abstract_file, source_file):
     require(len(raw) == source["size_bytes"], "Transcription size differs")
     require(all(isinstance(source.get(k), str) and source[k].strip() for k in
                 ("access", "extent", "observed_no_later_than_utc")), "Missing source provenance")
-    require(source.get("capture_kind") == COMPLETE_ABSTRACT,
-            "Expected operator attestation of the complete rendered publisher abstract")
-    locator = publisher_locator(doi, source["publisher_url"])
+    capture_kind = source.get("capture_kind")
+    locator = publisher_locator(doi, source["publisher_url"], capture_kind)
     observed = datetime.fromisoformat(source["observed_no_later_than_utc"].replace(" UTC", "+00:00"))
     require(observed.tzinfo and observed.utcoffset().total_seconds() == 0, "Expected UTC observation")
     text = raw.decode("utf-8")
     require(normalized(text), "Empty publisher transcription")
-    return text, {"publisher_url": locator, "capture_kind": COMPLETE_ABSTRACT,
+    return text, {"publisher_url": locator, "capture_kind": capture_kind,
                   "observed_no_later_than_utc": observed.isoformat(),
                   "source_metadata_sha256": digest(metadata), "extent_note_sha256": digest(source["extent"].encode()),
                   "transcription": measures(text)}

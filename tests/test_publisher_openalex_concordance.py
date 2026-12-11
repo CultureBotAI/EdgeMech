@@ -14,30 +14,31 @@ TITLE = "Synthetic work"
 URL = f"https://www.microbiologyresearch.org/content/journal/ijsem/{DOI}"
 
 
-def files(directory, monkeypatch, *, transcription="ＯＮＥ\u2003two.\n", index=None):
+def files(directory, monkeypatch, *, transcription="ＯＮＥ\u2003two.\n", index=None,
+          doi=DOI, url=URL, kind=cc.COMPLETE_ABSTRACT):
     abstract = directory / "capture.txt"
     abstract.write_bytes(transcription.encode())
-    source = {"doi": DOI, "title": TITLE, "source_file": abstract.name, "sha256": cc.digest(abstract.read_bytes()),
-              "size_bytes": abstract.stat().st_size, "publisher_url": URL, "capture_kind": cc.COMPLETE_ABSTRACT,
+    source = {"doi": doi, "title": TITLE, "source_file": abstract.name, "sha256": cc.digest(abstract.read_bytes()),
+              "size_bytes": abstract.stat().st_size, "publisher_url": url, "capture_kind": kind,
               "access": "Rendered article", "extent": "Entire displayed abstract",
               "observed_no_later_than_utc": "2026-12-11 00:00:00 UTC"}
     provenance = directory / "source.json"
     provenance.write_bytes(cc.encoded(source))
     work = {"abstract_inverted_index": {"two.": [1], "One": [0]} if index is None else index,
-            "id": "https://openalex.org/W42", "doi": "https://doi.org/" + DOI, "title": TITLE}
+            "id": "https://openalex.org/W42", "doi": "https://doi.org/" + doi, "title": TITLE}
     body = json.dumps(work)
-    raw = cc.encoded({"body_utf8": body, "body_sha256": cc.digest(body.encode()), "request": cc.endpoint(DOI),
+    raw = cc.encoded({"body_utf8": body, "body_sha256": cc.digest(body.encode()), "request": cc.endpoint(doi),
                       "status": 200, "error": None})
     responses = directory / "responses"
     responses.mkdir()
-    (responses / (cc.digest(DOI.encode()) + ".json")).write_bytes(raw)
+    (responses / (cc.digest(doi.encode()) + ".json")).write_bytes(raw)
     row = {"work_id": work["id"], "returned_title": TITLE, "returned_doi": work["doi"],
            "source_receipt_sha256": cc.digest(raw), "source_body_sha256": cc.digest(body.encode()),
            "state": "indexed_abstract", "indexed_text_sha256": cc.digest(b"One two."), "indexed_characters": 8,
            "indexed_utf8_bytes": 8, "token_positions": 2, "distinct_tokens": 2}
     if index == {}:
         row.update(state="no_indexed_abstract", indexed_text_sha256=None)
-    inventory = cc.encoded({"rows": {DOI: row}})
+    inventory = cc.encoded({"rows": {doi: row}})
     (directory / "full.json").write_bytes(inventory)
     monkeypatch.setattr(cc, "INVENTORY", cc.digest(inventory))
     return abstract, provenance
@@ -115,3 +116,32 @@ def test_a_partial_capture_cannot_supply_the_complete_abstract_declaration(tmp_p
     source.write_bytes(cc.encoded({**metadata, "extent": "First word only", "access": "Search snippet"}))
     with pytest.raises(ValueError, match="attestation"):
         cc.compare(tmp_path, DOI, abstract, source)
+
+
+OUP_DOI = "10.1111/j.1574-6968.1992.tb05081.x"
+OUP_PDF = "https://academic.oup.com/femsle/article-pdf/93/2/147/19091476/93-2-147.pdf"
+OUP_HTML = "https://academic.oup.com/femsle/article/93/2/147/19091476"
+PDF_KIND = "complete_publisher_pdf_summary"
+
+
+@pytest.mark.parametrize(("url", "kind"), [(OUP_PDF, PDF_KIND), (OUP_HTML, cc.COMPLETE_ABSTRACT)])
+def test_oup_complete_captures_preserve_their_source_kind(tmp_path, monkeypatch, url, kind):
+    abstract, source = files(tmp_path, monkeypatch, doi=OUP_DOI, url=url, kind=kind)
+    result = cc.compare(tmp_path, OUP_DOI, abstract, source)
+    assert result["concordant"] is True
+    assert result["publisher"]["publisher_url"] == url and result["publisher"]["capture_kind"] == kind
+    assert result["publisher"]["source_metadata_sha256"] == cc.digest(source.read_bytes())
+
+
+@pytest.mark.parametrize(("doi", "url", "kind"), [
+    ("10.1111/other", OUP_PDF, PDF_KIND),
+    (OUP_DOI, OUP_PDF, cc.COMPLETE_ABSTRACT),
+    (OUP_DOI, OUP_HTML, PDF_KIND),
+    (OUP_DOI, OUP_PDF + "?download=1", PDF_KIND),
+    (OUP_DOI, OUP_PDF + "#page=1", PDF_KIND),
+    (OUP_DOI, OUP_PDF.replace("/19091476/", "/19091477/"), PDF_KIND),
+    (OUP_DOI, OUP_PDF.replace("academic.oup.com", "journal.example"), PDF_KIND),
+])
+def test_oup_pdf_attestation_is_exclusive_to_its_doi_and_exact_route(doi, url, kind):
+    with pytest.raises(ValueError):
+        cc.publisher_locator(doi, url, kind)
