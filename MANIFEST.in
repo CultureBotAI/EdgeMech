@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/read_corroborating_bacdive_doi_roles_20261211.sql
 recursive-include conf *.yaml
