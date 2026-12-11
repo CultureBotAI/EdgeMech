@@ -47,6 +47,9 @@ from join_task103_citation_reports_727_20261211 import (
     role_summary,
     triple,
 )
+from lpsn_publication_citation_evidence_20261211 import SCHEMA as LPSN_PUBLICATION_SCHEMA
+from lpsn_publication_citation_evidence_20261211 import STATUS as LPSN_PUBLICATION_STATUS
+from lpsn_publication_citation_evidence_20261211 import evidence as publication_evidence
 from numbered_observation_citation_update_20261211 import (
     archived_shape_evidence,
     direct_successor,
@@ -61,7 +64,8 @@ DIRECT_SCHEMA = "direct-observation-census-append/v1"
 LPSN_SCHEMA = "lpsn-accession-census-append/v1"
 PRIOR_SCHEMA = "prior-observation-census-append/v1"
 ASSAY_SCHEMA = "assay-catalogue-census-append/v1"
-CATALOGUE_READERS = {GTDB_SCHEMA: gtdb_evidence, ASSAY_SCHEMA: assay_evidence, DEPOSIT_SCHEMA: deposit_evidence}
+CATALOGUE_READERS = {GTDB_SCHEMA: gtdb_evidence, ASSAY_SCHEMA: assay_evidence, DEPOSIT_SCHEMA: deposit_evidence,
+                     LPSN_PUBLICATION_SCHEMA: publication_evidence}
 CATALOGUE_SCHEMAS = tuple(CATALOGUE_READERS)
 
 
@@ -340,7 +344,9 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") in (ASSAY_SCHEMA, DEPOSIT_SCHEMA):
+    if doc.get("schema") == LPSN_PUBLICATION_SCHEMA:
+        ident = gtdb_identity(case, doc["task"], status=LPSN_PUBLICATION_STATUS)
+    elif doc.get("schema") in (ASSAY_SCHEMA, DEPOSIT_SCHEMA):
         ident = gtdb_identity(case, doc["task"], status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_LIMITS")
     elif doc.get("schema") == GTDB_SCHEMA:
         ident = gtdb_identity(case, doc["task"])
@@ -407,10 +413,16 @@ def produce_pilot(root, census, doc, out):
         **role_summary(list(raw_mentions(report))),
     )
     if doc["schema"] in CATALOGUE_SCHEMAS:
-        require(not release_citations, "Catalogue release contains a literal publication identifier")
+        if doc["schema"] != LPSN_PUBLICATION_SCHEMA:
+            require(not release_citations, "Catalogue release contains a literal publication identifier")
         evidence, public_roles, reading = CATALOGUE_READERS[doc["schema"]](
             case, report, ident, lambda key: pinned(root, files[key])
         )
+        if doc["schema"] == LPSN_PUBLICATION_SCHEMA:
+            (literal,) = release_citations
+            require(literal["field"] == "object" and literal["kind"] == "doi"
+                    and literal["literal"] == evidence["native_publication_doi"],
+                    "Released DOI is outside the LPSN publication endpoint")
     elif doc["schema"] == ENTRY_SCHEMA:
         evidence, public_roles, reading = entry_evidence(
             case, report, ident, lambda key: pinned(root, files[key])
