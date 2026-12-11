@@ -83,3 +83,32 @@ def test_secondary_title_needs_independent_lossless_registry_repair():
     row = {**ROW, "book_full_title": "An example: Volume Five"}
     assert oa.title_match("An example Volume Five", row) == "registry_book_title_and_subtitle"
     assert oa.title_match("An example: a different volume", row) is None
+
+
+@pytest.mark.parametrize("phase", ["first", "full"])
+def test_null_live_control_cannot_publish_or_release_expansion(tmp_path, monkeypatch, phase):
+    root = tmp_path / "source"
+    source = root / "enterococcus-publisher-abstract-20261211"
+    source.mkdir(parents=True)
+    literal = "10.0000/test"
+    monkeypatch.setattr(oa, "CONTROL", "10.0000/example")
+    monkeypatch.setattr(oa, "IN_COHORT", literal)
+    tokens = {f"w{i}": [i] for i in range(64)}
+    for i in range(64, 107):
+        tokens[f"w{i - 64}"].append(i)
+    raw = observed(abstract_inverted_index=tokens)["body_utf8"].encode()
+    (source / "openalex-work.json").write_bytes(raw)
+    control_bytes = (oa.words(tokens) + "\n").encode()
+    (source / "indexed-abstract.txt").write_bytes(control_bytes)
+    monkeypatch.setattr(oa, "PREVIOUS", oa.digest(raw))
+    monkeypatch.setattr(oa, "CONTROL_TEXT", oa.digest(control_bytes))
+    monkeypatch.setattr(oa, "literal_rows", lambda root: {oa.CONTROL: ROW, literal: ROW, "other": ROW})
+    out = tmp_path / "test-out"
+    oa.run(root, out, "pilot", False)
+    result = observed(doi="https://doi.org/" + literal, abstract_inverted_index=None)
+    result["request"] = oa.endpoint(literal)
+    (out / "responses" / (oa.digest(literal.encode()) + ".json")).write_bytes(oa.encoded(result))
+    with pytest.raises(ValueError, match="supply indexed words"):
+        oa.run(root, out, phase, False)
+    assert not (out / "first.json").exists()
+    assert not (out / "full.json").exists()

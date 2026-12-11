@@ -206,12 +206,12 @@ def run(root, directory, phase, online):
         if result["state"] == "provider_stop":
             paused = True
         if key == IN_COHORT:
+            require(result["state"] == "indexed_abstract", "First live control must supply indexed words")
             first = encoded(product(checked))
             if phase == "first":
                 publish(directory / "first.json", first, allow_identical=True)
                 return
             verify_existing(directory / "first.json", first)
-            require(result["state"] in {"indexed_abstract", "no_indexed_abstract"}, "First live control failed")
     require(len(checked) == 38, "Residual population differs")
     publish(directory / "full.json", encoded(product(checked)), allow_identical=True)
 
