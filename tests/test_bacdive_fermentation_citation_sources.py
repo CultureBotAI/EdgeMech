@@ -4,6 +4,7 @@ import json
 import sqlite3
 import sys
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -76,3 +77,25 @@ def test_full_refuses_unenrolled_receipt_before_opening_any_population_input(tmp
     args = SimpleNamespace(out=tmp_path, full=True, pilot_verification=route.digest(receipt.read_bytes()))
     with pytest.raises(ValueError, match="Pilot receipt"):
         route.run(args)
+
+
+def test_family_selects_only_its_own_panels_and_property(tmp_path, monkeypatch):
+    earlier = replace(route.PREVIOUS, predicate="old", panels=1)
+    later = replace(route.ADDITIONAL, predicate="new", panels=2)
+    kits = [{"kit_name": name, "metpo_predicates": {"negative": {"id": term}}}
+            for name, term in [("first", "new"), ("second", "new"), ("third", "old")]]
+    monkeypatch.setattr(route, "historical_selectors", lambda *args: ({k["kit_name"]: {} for k in kits}, set()))
+    monkeypatch.setattr(route, "checked_file", lambda *args: json.dumps({"api_kits": kits}).encode())
+    monkeypatch.setattr(route, "entry_selectors", lambda raw, predicate: {predicate})
+    assert route.selectors(tmp_path, tmp_path, family=earlier) == ({"old"}, {"third": ({"-"}, {})})
+    assert route.selectors(tmp_path, tmp_path, family=later) == (
+        {"new"}, {"first": ({"-"}, {}), "second": ({"-"}, {})})
+
+
+def test_distinct_panels_for_one_target_preserve_both_local_reference_owners():
+    record, kinds, panels = fixtures()
+    second = {"extra": "-", "@ref": 15}
+    record[route.SECTION]["API second"] = second
+    panels["API second"] = ({"-"}, {"extra": {"type": ["chemical"], "chebi_id": ["CHEBI:7"]}})
+    matches = route.source_fields(record, kinds, panels)[route.PANEL_RELATION, "CHEBI:7"]
+    assert [(p, parent["@ref"]) for _, p, parent in matches] == [([1, None, 0], 3), ([2, None, 0], 15)]
