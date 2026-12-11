@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -72,11 +73,13 @@ def local_member(root, name):
 
 def check_observation(note, documents):
     checks = note["checks"]
-    if not any(
-        check["pointer"].endswith(("/ordinal", "/original"))
-        and str(check.get("equals")) == str(note["ordinal"])
+    ordinal_checks = [
+        check
         for check in checks
-    ):
+        if check["pointer"].endswith(("/ordinal", "/original"))
+        and str(check.get("equals")) == str(note["ordinal"])
+    ]
+    if not ordinal_checks:
         raise ValueError("Missing observation ordinal check")
     if note["personal_body"] not in {
         "CONFIRMED_SELECTED_TEXT",
@@ -100,6 +103,39 @@ def check_observation(note, documents):
                 raise ValueError("Public evidence text differs")
         else:
             raise ValueError("Malformed evidence check")
+    if note["personal_body"] == note["personal_complete_abstract"] == "UNKNOWN":
+        return
+    # The human interpretation is private input. Validate its two evidence links:
+    # a personal extent in this case's node, and the exact work in a verified statement.
+    same_case = []
+    for identity in ordinal_checks:
+        prefix = identity["pointer"].rsplit("/", 1)[0].removesuffix("/identity") + "/"
+        same_case.extend(
+            check
+            for check in checks
+            if check["source"] == identity["source"] and check["pointer"].startswith(prefix)
+        )
+    checked_fields = {check["pointer"].rsplit("/", 1)[-1] for check in same_case}
+    fields_by_status = {
+        "CONFIRMED_SELECTED_TEXT": {"actual_personal_access", "personal_article_bodies"},
+        "PRIMARY_PDF_EXPLICITLY_UNREAD": {"limits"},
+        "EXPLICITLY_UNREAD_BODY": {"personal_article_body_access", "m5_primary_article_pages_read"},
+        "CONFIRMED_COMPLETE": {"personal_complete_abstracts"},
+        "EXPLICITLY_UNREAD_ABSTRACT": {
+            "personal_abstract_access",
+            "m5_primary_abstract_or_summary_text_read",
+        },
+        "ZERO_CASE_WIDE": {"personal_complete_abstracts"},
+    }
+    for field, suffix in (("personal_body", "BODY"), ("personal_complete_abstract", "ABSTRACT")):
+        status = note[field]
+        if status == "EXPLICITLY_UNREAD":
+            status += "_" + suffix
+        if status != "UNKNOWN" and not checked_fields.intersection(fields_by_status[status]):
+            raise ValueError("Missing same-case personal extent evidence")
+    literal = re.compile(r"(?<![\w./-])" + re.escape(note["doi"]) + r"(?=$|[\s,;)\]])", re.I)
+    if not any(literal.search(str(check.get("equals", check.get("contains")))) for check in checks):
+        raise ValueError("Missing explicit work identity in the checked evidence")
 
 
 def audit(holdings, manifest, roots, selected):

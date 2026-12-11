@@ -18,7 +18,8 @@ def test_case_depth_and_held_body_do_not_confirm_either_work(tmp_path):
                 "occurrence_id": "occ",
                 "row_sha256": "row",
                 "depth": "FULL_ARTICLE",
-                "role_extent": "selected compilation text",
+                "actual_personal_access": "selected methods text",
+                "work": "compilation",
             }
         ]
     }
@@ -72,9 +73,10 @@ def test_case_depth_and_held_body_do_not_confirm_either_work(tmp_path):
             {"source": "public", "pointer": "/cases/0/ordinal", "equals": 42},
             {
                 "source": "public",
-                "pointer": "/cases/0/role_extent",
-                "equals": "selected compilation text",
+                "pointer": "/cases/0/actual_personal_access",
+                "equals": "selected methods text",
             },
+            {"source": "public", "pointer": "/cases/0/work", "equals": "compilation"},
         ],
     }
     manifest["observations"].append(note)
@@ -82,6 +84,14 @@ def test_case_depth_and_held_body_do_not_confirm_either_work(tmp_path):
     assert final["body_status"] == {"UNKNOWN": 1, "CONFIRMED_SELECTED_TEXT": 1}
     assert final["held_body_unconfirmed"] == 1
     assert final["works"] == report.audit(holdings, manifest, roots, "42")["works"]
+    work_check = note["checks"].pop()
+    with pytest.raises(ValueError, match="work identity"):
+        report.audit(holdings, manifest, roots, None)
+    note["checks"].append(work_check)
+    extent_check = note["checks"].pop(1)
+    with pytest.raises(ValueError, match="same-case"):
+        report.audit(holdings, manifest, roots, None)
+    note["checks"].insert(1, extent_check)
     note["checks"][1]["equals"] = "whole paper"
     with pytest.raises(ValueError, match="evidence value differs"):
         report.audit(holdings, manifest, roots, None)
