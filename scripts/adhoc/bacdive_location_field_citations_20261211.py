@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 import zlib
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
@@ -50,13 +51,32 @@ GROUP = "isolation source categories"
 EDGE = "biolink:location_of"
 
 
+@dataclass(frozen=True)
+class CategoryFamily:
+    predicate: str
+    strain_column: str
+    category_column: str
+    population: int
+    pilot_pins: tuple
+    override: str | None = None
+
+
+LOCATION = CategoryFamily(EDGE, "object", "subject", 222880, ((PILOT, PILOT_ROW), (AUDIT_PILOT, AUDIT_PILOT_ROW)))
+
+
 def committed(kg, path, sha):
     content = subprocess.check_output(["git", "-C", str(kg), "show", REVISION + ":" + path])
     require(digest(content) == sha, "Historical producer resource differs")
     return content
 
 
-def historical_rules(root, kg):
+def category_target(trusted, label, prefix, override):
+    if trusted is None:
+        return prefix + label.lower() if override is None else None
+    return trusted[0] if trusted[3] == override else None
+
+
+def historical_rules(root, kg, family=LOCATION):
     proof = json.loads(checked_file(root / "historical-bacdive-build-input/whole-file.json", CHAIN))
     historical = kg / "data/issue1224-quarantine-20260929.xjuS9H/production-rebuild/attempt-5cenu5jq/code-before.json"
     snapshot = json.loads(checked_file(historical, BEFORE))
@@ -94,14 +114,12 @@ def historical_rules(root, kg):
     def endpoint(raw):
         label = raw.strip().translate(translation)
         trusted = mapping.get(mod.normalize_isolation_source_label(label))
-        if trusted is None:
-            return prefix + label.lower()
-        return None if trusted[3] else trusted[0]
+        return category_target(trusted, label, prefix, family.override)
 
     return endpoint
 
 
-def release_rows(root, kg, ordinal):
+def release_rows(root, kg, ordinal, family=LOCATION):
     scope_dir = root / "selected-review-scope-v1"
     scope = json.loads(checked_file(scope_dir / "selected-scope-manifest.json", SCOPE))
     require(scope["edge_member_sha256"] == MEMBER and scope["release_manifest_sha256"] == RELEASE, "Scope drift")
@@ -116,16 +134,17 @@ def release_rows(root, kg, ordinal):
     rows = {}
     hashes = hashlib.sha256()
     file_name = "merged-kg_edges.tsv"
+    marker = ("\t" + family.predicate + "\t").encode()
     with (kg / "data/merged/20260929" / file_name).open("rb") as file:
         header = file.readline()
         hashes.update(header)
         columns = header.decode().rstrip().split("\t")
         for n, line in enumerate(file, 1):
             hashes.update(line)
-            if (ordinal and n != ordinal) or b"\tbiolink:location_of\t" not in line:
+            if (ordinal and n != ordinal) or marker not in line:
                 continue
             data = physical(columns, line)
-            if data.get("predicate") != EDGE or data.get("primary_knowledge_source") != "infores:bacdive":
+            if data.get("predicate") != family.predicate or data.get("primary_knowledge_source") != "infores:bacdive":
                 continue
             first, bits = bitmap((n - 1) // 20000)
             off = n - first
@@ -135,13 +154,16 @@ def release_rows(root, kg, ordinal):
             raw_hash = digest(line)
             uid = occurrence_id(manifest_sha256=RELEASE, member=file_name, member_sha256=MEMBER,
                                 row_number=n, row_sha256=raw_hash)
-            obj = re.fullmatch(r"kgmicrobe\.strain:bacdive_([1-9][0-9]*)", data["object"])
+            obj = re.fullmatch(r"kgmicrobe\.strain:bacdive_([1-9][0-9]*)", data[family.strain_column])
             require(obj is not None, "Unrecognized organism endpoint")
+            if family.override:
+                require(data.get("relation") == family.override and re.fullmatch(r"PATO:[0-9]+", data[family.category_column]),
+                        "Unexpected quality edge shape")
             rows[n] = dict(ordinal=n, occurrence_id=uid, row_sha256=raw_hash, bacdive_id=int(obj[1]),
-                           key=tuple(sorted(data.items())), subject=data["subject"])
-    require(hashes.hexdigest() == MEMBER and len(rows) == (1 if ordinal else 222880),
+                           key=tuple(sorted(data.items())), category_endpoint=data[family.category_column])
+    require(hashes.hexdigest() == MEMBER and len(rows) == (1 if ordinal else family.population),
             "Incorrect release enrollment")
-    for n, pin in ((PILOT, PILOT_ROW), (AUDIT_PILOT, AUDIT_PILOT_ROW)):
+    for n, pin in family.pilot_pins:
         if ordinal is None or ordinal == n:
             require(rows[n]["row_sha256"] == pin, "Incorrect pilot row")
     return rows
@@ -187,23 +209,24 @@ def restore_original_subjects(kg, rows):
             if matched_audit(audit, original, released):
                 require(n not in used, "More than one exact audit member")
                 used.add(n)
-                rows[n]["subject"] = audit["original_id"]
+                rows[n]["category_endpoint"] = audit["original_id"]
                 rows[n]["finalizer_audit"] = dict(member_sha256=GO_AUDIT, data_ordinal=i, row_sha256=digest(lines[i]),
                                                   disposition=audit["disposition"])
     require(used == set(changed), "Finalized subject lacks a unique matching audit member")
 
 
-def producer_rows(kg, rows):
+def producer_rows(kg, rows, family=LOCATION):
     selected = {r["key"] for r in rows.values()}
     matched = defaultdict(list)
     h = hashlib.sha256()
+    marker = ("\t" + family.predicate + "\t").encode()
     with (kg / "data/transformed/bacdive/edges.tsv").open("rb") as file:
         header = file.readline()
         h.update(header)
         columns = header.decode().rstrip().split("\t")
         for n, line in enumerate(file, 1):
             h.update(line)
-            if b"\tbiolink:location_of\t" in line:
+            if marker in line:
                 key = tuple(sorted(physical(columns, line).items()))
                 if key in selected:
                     matched[key].append([n, digest(line)])
@@ -270,7 +293,7 @@ def record_projection(r, index, wanted, endpoint, db):
 def gather(root, kg, rows, endpoint):
     needed = defaultdict(set)
     for r in rows.values():
-        needed[r["bacdive_id"]].add(r["subject"])
+        needed[r["bacdive_id"]].add(r["category_endpoint"])
     owner_indices = defaultdict(list)
     candidates = defaultdict(list)
     contexts = {}
@@ -331,17 +354,18 @@ def count_related_identifiers(rows, contexts):
     return {role + "/" + kind: dict(counts) for (role, kind), counts in sorted(supports.items())}
 
 
-def run(root, kg, ordinal):
-    endpoint = historical_rules(root, kg)
-    rows = release_rows(root, kg, ordinal)
-    producer = producer_rows(kg, rows)
-    restore_original_subjects(kg, rows)
+def run(root, kg, ordinal, family=LOCATION):
+    endpoint = historical_rules(root, kg, family)
+    rows = release_rows(root, kg, ordinal, family)
+    producer = producer_rows(kg, rows, family)
+    if family == LOCATION:
+        restore_original_subjects(kg, rows)
     indices, candidates, contexts = gather(root, kg, rows, endpoint)
     summary = Counter()
     for r in rows.values():
         bid = r["bacdive_id"]
         sources = producer[r.pop("key")]
-        fields = candidates[bid, r.pop("subject")]
+        fields = candidates[bid, r.pop("category_endpoint")]
         r.update(record_indices=indices[bid], producer_ordinals_and_sha256=sources, matching_raw_cells=fields)
         r.update(qualify(fields, indices[bid], sources, contexts))
         summary["eligible"] += 1
