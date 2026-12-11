@@ -82,14 +82,27 @@ def table(populations, reviews):
 def enrollment(path, index_sha256):
     digest = CENSUS_SHA if index_sha256 is None else index_sha256
     document = json.loads(pinned(path, digest))
-    if index_sha256 is not None:
-        rows = [dict(row, role=row["census_role"]) for row in document["originals"]]
-    else:
-        rows = document["rows"]
+    rows = document["rows"] if index_sha256 is None else document["originals"]
+    require(
+        all(type(row["ordinal"]) is int and row["ordinal"] > 0 for row in rows),
+        "Expected a positive integer ordinal",
+    )
     enrolled = {row["ordinal"]: row for row in rows}
     require(enrolled and len(enrolled) == len(rows), "Missing or duplicate enrollment")
+    if index_sha256 is not None:
+        additions = list(document.get("additions", []))
+        if "addition" in document:
+            additions.append(document["addition"])
+        for addition in additions:
+            entry = addition["entry"]
+            ordinal = entry["ordinal"]
+            require(
+                type(ordinal) is int and entry == enrolled.get(ordinal),
+                "Addition differs from census enrollment",
+            )
+        enrolled = {n: dict(row, role=row["census_role"]) for n, row in enrolled.items()}
     roles = {"authored", "authored_and_historical", "historical_only", "reported_only"}
-    require(all(row["role"] in roles for row in rows), "Unknown census role")
+    require(all(row["role"] in roles for row in enrolled.values()), "Unknown census role")
     return enrolled, document
 
 
