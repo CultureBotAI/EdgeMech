@@ -30,6 +30,31 @@ def family_sets(root, lookup, verification):
     return {"direct": direct, "common": common, "possible": possible}
 
 
+def check_new_family(previous, predicate):
+    legacy_column = None
+    if predicate.startswith("METPO:"):
+        legacy_column = "family_" + predicate.removeprefix("METPO:") + "_roles"
+    already_applied = predicate in previous.get("family_successor_receipts", {})
+    for row in previous["rows"]:
+        if legacy_column in row or predicate in row.get("field_family_roles", {}):
+            already_applied = True
+            break
+    require(not already_applied, "Family already applied to this ledger")
+
+
+def check_deltas(previous_rows, qualified, possible, coverage):
+    old_qualified = {r["doi"] for r in previous_rows if r["strongest_field_status"] == "qualified"}
+    old_possible = {r["doi"] for r in previous_rows if r["strongest_field_status"] != "unmapped"}
+    require(old_qualified <= qualified and old_possible <= possible, "Prior field coverage lost")
+    expected = {
+        "qualified_added": qualified - old_qualified,
+        "possible_added": possible - old_possible,
+        "promoted": qualified & (old_possible - old_qualified),
+    }
+    for name, delta in expected.items():
+        require(sorted(delta) == sorted(coverage[name]), f"Predecessor disagrees on {name}")
+
+
 def apply_family(row, predicate, family):
     doi = row["doi"]
     roles = [role for role, keys in family.items() if doi in keys]
@@ -66,7 +91,7 @@ def main():
     verification = json.loads(read(args.root, args.verification))
     predicate = verification["predicate"]
     sources = previous.get("family_successor_receipts", {})
-    require(predicate not in sources, "Family already applied to this ledger")
+    check_new_family(previous, predicate)
     family = family_sets(args.root, args.lookup, verification)
     by_doi = {row["doi"]: row for row in previous["rows"]}
     roster = gzip.decompress(read(args.root, ROSTER)).decode().splitlines()
@@ -104,6 +129,7 @@ def main():
         if status != old["strongest_field_status"]:
             changed.append({"doi": row["doi"], "before": old["strongest_field_status"], "after": status})
     coverage = verification["coverage"]
+    check_deltas(previous["rows"], qualified, possible, coverage)
     raw = coverage["raw_positions"]["combined_possible"]
     require(qualified == set(coverage["union_qualified"]) and possible == set(coverage["union_possible"]),
             "Reconstructed key sets differ from independent family verification")
@@ -111,6 +137,7 @@ def main():
             and mapped_mentions == raw["by_role"], "Typed mention totals differ")
     result = {"inputs": inputs, "literal_keys": len(rows), "raw_mention_counts": typed,
               "direct_bindings": previous["direct_bindings"], "source_availability": previous["source_availability"],
+              "authored_originals": previous["authored_originals"], "physical_census": previous["physical_census"],
               "family_successor_receipts": {**sources, predicate: args.verification[1]},
               "partition": partitions, "qualified_keys": len(qualified), "possible_keys": len(possible),
               "changed_attribution": changed, "mapped_typed_mentions": mapped_mentions, "pilot": pilot,
