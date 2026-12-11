@@ -14,7 +14,7 @@ The record roles can overlap. These counts measure source provenance. Article ac
 
 Run `scripts/adhoc/bacdive_observation_field_citations_20261211.py --root EVIDENCE --kg HISTORICAL_KG --out PRIVATE` and reopen `pilot.json.gz`. Add `--verify` to check its identifier bindings. The subsequent `--full` run verifies the protected pilot and reproduces it before opening the population. It checks its identity again inside the full result. Run `--verify --full` to reopen the full result and recompute each field identifier from the raw-item table. Review the retained counts and digests.
 
-The lookup authenticates the September release and eligible ordinals, the producer rows, the archived producer and lookup rules, and the raw field and citation sources. The private lookup stores physical row digests, original ordinals, numeric field positions, reference links, and literal and normalized identifiers. It preserves alternative field positions or unresolved references if encountered. It omits biological names, result values and article text.
+The standalone verification uses the frozen population summary digest to authenticate the full lookup. It compares the complete pilot row and its citation-item table with those in the population. The lookup authenticates the September release and eligible ordinals, the producer rows, the archived producer and lookup rules, and the raw field and citation sources. The private lookup stores physical row digests, original ordinals, numeric field positions, reference links, and literal and normalized identifiers. It preserves alternative field positions or unresolved references if encountered. It omits biological names, result values and article text.
 
 | Private artifact | SHA-256 |
 | --- | --- |

@@ -1,6 +1,7 @@
 """Read September METPO:2000511 field citations and separate record roles (2026-12-11)."""
 import argparse
 import ast
+import gzip
 import json
 import os
 import tempfile
@@ -26,6 +27,7 @@ CONTROL_ROW = "d290ecb9efc8bdcaa156bdefef40a0733f1fecf2f98585625bea6504113221b6"
 POPULATION = 706765
 CONTROL_PRODUCT = "33f8f528fb761a6ce13fb3f882762692db12f4b7a525eefa713265a286801f1d"
 CONTROL_PRODUCER = "8e91a21b1eb5fe527a4647fabe18184aacd3db190f723f566a5cc5137fef24bf"
+SUMMARY_PIN = "764750c6a269e11675ed0e26911fd33f9681aad24e97515ae731bde02f8432c3"
 
 
 def rules(root, kg):
@@ -88,8 +90,12 @@ def verify_saved(out, full):
         publish(pilot_report, encode(control), allow_identical=True)
         return
     require(protected(pilot_report) == encode(control), "Prior pilot verification differs")
-    summary = json.loads(protected(out / "summary.json"))
-    result = verify(out / "originals.jsonl.gz", summary["lookup_sha256"], {})
+    summary_bytes = protected(out / "summary.json")
+    require(digest(summary_bytes) == SUMMARY_PIN, "Stored population summary differs from measured version")
+    summary = json.loads(summary_bytes)
+    saved_control = checked_file(out / "pilot.json.gz", CONTROL_PRODUCT)
+    control_record, = json.loads(gzip.decompress(saved_control))["records"]
+    result = verify(out / "originals.jsonl.gz", summary["lookup_sha256"], {}, control_record=control_record)
     require(result["counts"]["originals"] == POPULATION and
             all(summary["counts"][cls] == v["originals"] for cls, v in result["by_class"].items()),
             "Physical source classifications differ")

@@ -1,4 +1,5 @@
 """Check neutral candidate selection and control ordering for the citation lookup."""
+import gzip
 import sys
 from pathlib import Path
 
@@ -33,3 +34,28 @@ def test_wrong_control_refuses_before_expansion(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["lookup", "--root", "absent", "--kg", "absent", "--out", str(tmp_path), "--full"])
     with pytest.raises(ValueError, match="before population access"):
         lookup.main()
+
+
+def test_standalone_verifier_rejects_changed_control_even_with_consistent_counts(tmp_path):
+    row = dict(ordinal=15, row_sha256="right", producer=[[2, "p"]], source_class="unique_panel",
+               candidates=[dict(source="panel", position=[1, None, 0], reference_bindings=[], doi=[], pmid=[])])
+    original = dict(record_index=2, originals=[row], citation_items={})
+    path = tmp_path / "rows.jsonl.gz"
+    altered = dict(original, originals=[dict(row, row_sha256="different")])
+    path.write_bytes(gzip.compress(lookup.encode(altered)))
+    with pytest.raises(ValueError, match="Bound control differs"):
+        lookup.verify(path, lookup.digest(path.read_bytes()), {}, control_record=original)
+    path.write_bytes(gzip.compress(lookup.encode(dict(original, originals=[dict(row, ordinal=16)]))))
+    with pytest.raises(ValueError, match="lacks its bound control"):
+        lookup.verify(path, lookup.digest(path.read_bytes()), {}, control_record=original)
+
+
+def test_standalone_verifier_rejects_self_consistent_replacement_summary(tmp_path, monkeypatch):
+    monkeypatch.setattr(lookup, "verify", lambda *args, **kwargs: {
+        "counts": {"originals": 1}, "by_class": {"unique_panel": {"with_typed_doi": 1}}})
+    lookup.verify_saved(tmp_path, False)
+    summary = tmp_path / "summary.json"
+    summary.write_bytes(lookup.encode({"lookup_sha256": "new-byte-stream"}))
+    summary.chmod(0o600)
+    with pytest.raises(ValueError, match="differs from measured version"):
+        lookup.verify_saved(tmp_path, True)
