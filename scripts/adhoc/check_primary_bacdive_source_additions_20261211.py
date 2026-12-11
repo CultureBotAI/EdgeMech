@@ -7,17 +7,41 @@ attachments. Emits JSON on stdout for a private handoff, 2026-12-11.
 import argparse
 import csv
 import hashlib
+import io
 import json
 from pathlib import Path
+
+# Expected bytes from the independently sealed Task105 and Task126 indexes and
+# source handoffs. The directories may differ between M1 and M5.
+PREVIOUS_INDEX = "b1cdfa345bda202de312410091f380cb78809d31465765dc992bd73423e127df"
+CURRENT_INDEX = "7b83e954ce6ec347ab64d4036000490b0b0158b5e1ba838795839f951b1bb7ca"
+SOURCE_HASHES = {
+    "5a383274668bd72c64a3bd70ff0e8350e2ba4d6c91f2ecda79bb56b5b9791ab7",  # Task126
+    "d833069b0e19dd929950c22aa6392719eb3d2438cb02f0adc46e465943c2cdd6",  # Task116
+    "a5d611cc33b39294a5bc3f491f0b6a4a94c88816c8590e0413de164f53cad8f8",  # Task110
+    "6e3273d49202871e0e6976439a7eb6c5865bf81b89dd277c03b26b21376e76e1",  # Task112
+    "a8c3326ef6a130ed596f516fb639ea98c4b79f02e21c39652c2b70d09351b0d7",  # Task111
+    "bb257394aa307d5ab4e67384317a7aeea3c056c552f1eb81d284157c1488fb45",  # Task84
+    "1f0bf1ae3e2037345b3e1cd14d1426b836e4b0a1f255b936340ad14e189e568e",  # Task120
+    "9d0694f73421afc7256b91da65df1e3470a3e26921d03390e0498cfaf9627056",  # Task107
+}
+
+
+def verified_bytes(path, expected_digests):
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest not in expected_digests:
+        raise ValueError(f"Unexpected digest for {path}: {digest}")
+    return raw, digest
 
 
 def identity(row):
     return int(row["ordinal"]), row["occurrence_id"], row["row_sha256"]
 
 
-def census(path):
-    with path.open() as stream:
-        rows = list(csv.DictReader(stream, delimiter="\t"))
+def census(path, expected_digest):
+    raw, _ = verified_bytes(path, {expected_digest})
+    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8")), delimiter="\t"))
     result = {identity(row): row for row in rows}
     if len({key[0] for key in result}) != len(rows):
         raise ValueError(f"Duplicate ordinal in {path}")
@@ -52,8 +76,8 @@ def main():
     parser.add_argument("attachments", type=Path, nargs="+")
     parser.add_argument("--only-ordinal", type=int)
     args = parser.parse_args()
-    previous = census(args.previous)
-    current = census(args.current)
+    previous = census(args.previous, PREVIOUS_INDEX)
+    current = census(args.current, CURRENT_INDEX)
     for key, old in previous.items():
         new = current[key]
         for column in ("primary_knowledge_source", "census_role", "report_sha256"):
@@ -70,7 +94,7 @@ def main():
 
     evidence = {}
     for path in args.attachments:
-        raw = path.read_bytes()
+        raw, attachment_digest = verified_bytes(path, SOURCE_HASHES)
         items = json.loads(raw)
         for item in items if isinstance(items, list) else [items]:
             entry = item["entry"]
@@ -91,7 +115,7 @@ def main():
                 "ordinal": key[0], "occurrence_id": key[1], "row_sha256": key[2],
                 "report_sha256": entry["report_sha256"], "census_role": entry["census_role"],
                 "attachment": f"{path.parent.name}/{path.name}",
-                "attachment_sha256": hashlib.sha256(raw).hexdigest(), **field,
+                "attachment_sha256": attachment_digest, **field,
             }
     if added != evidence.keys():
         raise ValueError(f"Missing source evidence for {sorted(added - evidence.keys())}")
