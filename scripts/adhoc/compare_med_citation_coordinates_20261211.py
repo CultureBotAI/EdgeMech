@@ -171,11 +171,13 @@ def compare_with_pilot(args):
         raise ValueError("Expected a saved single-PMID pilot")
     verify = copy(args)
     verify.only_pmid = next(iter(pilot["by_pmid"]))
-    if json.loads(json.dumps(compare(verify))) != pilot:
+    if json.dumps(compare(verify), sort_keys=True) != json.dumps(pilot, sort_keys=True):
         raise ValueError("Saved pilot is inconsistent with current inputs")
     result = compare(args)
-    if (json.loads(json.dumps(result["by_pmid"][verify.only_pmid])) != pilot["by_pmid"][verify.only_pmid]
-            or result["control"] != pilot["control"]):
+    uid = verify.only_pmid
+    full_row = [result["by_pmid"][uid], result["control"]]
+    pilot_row = [pilot["by_pmid"][uid], pilot["control"]]
+    if json.dumps(full_row, sort_keys=True) != json.dumps(pilot_row, sort_keys=True):
         raise ValueError("Single-PMID pilot differs in full comparison")
     return result
 

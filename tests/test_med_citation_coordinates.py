@@ -60,3 +60,9 @@ def test_full_replays_saved_pilot_before_comparing_batch(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="inconsistent"):
         reader.compare_with_pilot(args)
     assert calls == ["42"]
+    for changed_count in (True, 1.0):
+        path.write_text(json.dumps({**saved, "selected_pmids": changed_count}))
+        calls.clear()
+        with pytest.raises(ValueError, match="inconsistent"):
+            reader.compare_with_pilot(args)
+        assert calls == ["42"]
