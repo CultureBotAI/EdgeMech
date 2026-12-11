@@ -185,18 +185,33 @@ def build(args):
         )
         for r in selected
     ]
+    return report(args.phase, pins, rows, pages)
+
+
+def report(phase, pins, rows, pages):
     by_role = defaultdict(Counter)
     for row in rows:
         by_role[row["source_role"]][row["med_status"]] += 1
     return {
-        "phase": args.phase,
+        "phase": phase,
         "inputs": pins,
         "rows": rows,
         "pages": pages,
         "items_by_role_and_med_status": by_role,
-        "distinct_pmids": len(pmids),
+        "distinct_pmids": len({r["pmid"] for r in rows}),
         "distinct_native_records": len({r["bacdive_id"] for r in rows}),
     }
+
+
+def verify_pilot(control, full):
+    rows = [r for r in full["rows"] if r["pmid"] == PILOT]
+    require(len(rows) == 1, "Missing or ambiguous pilot item")
+    pages = {p: full["pages"][p] for p in rows[0]["med_results_by_page_sha256"]}
+    pins = {**full["inputs"], "provider": PROVIDER["pilot"]}
+    require(
+        same_json(control, report("pilot", pins, rows, pages)),
+        "Saved control differs from full source and MED join",
+    )
 
 
 def main():
@@ -208,16 +223,7 @@ def main():
     result = build(args)
     if args.phase == "full":
         control = json.loads(gzip.decompress((args.output / "pilot.json.gz").read_bytes()))
-        require(
-            control["phase"] == "pilot"
-            and same_json(control["inputs"], {**result["inputs"], "provider": PROVIDER["pilot"]})
-            and same_json(control["rows"], [r for r in result["rows"] if r["pmid"] == PILOT])
-            and same_json(
-                control["pages"],
-                {p: result["pages"][p] for p in control["rows"][0]["med_results_by_page_sha256"]},
-            ),
-            "Saved control differs from full source and MED join",
-        )
+        verify_pilot(control, result)
     output = gzip_bytes((json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n").encode())
     publish(args.output / (args.phase + ".json.gz"), output)
 
