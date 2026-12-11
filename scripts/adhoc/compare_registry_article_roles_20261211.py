@@ -36,7 +36,8 @@ def pubmed_year(date):
 def registration_evidence(med, item):
     dates = {k: item[k]["date-parts"] for k in ("issued", "published-online", "published-print") if k in item}
     years = [parts[0][0] for parts in dates.values() if parts and parts[0] and type(parts[0][0]) is int]
-    titles = item.get("title", []) + item.get("original-title", [])
+    titles = item.get("title", [])
+    original_titles = item.get("original-title", [])
     venue = item.get("container-title", [])
     serials = item.get("ISSN", [])
     normalized_serials = [v.replace("-", "").lower() for v in serials]
@@ -44,6 +45,7 @@ def registration_evidence(med, item):
     mf, ml = page_range(med["pages"])
     rf, rl = page_range(item.get("page") or "")
     obs = {"title": compare_values([med["title"]], titles),
+           "original_title": compare_values([med["title"]], original_titles),
            "year": compare_values([pubmed_year(med["pubdate"])], years),
            "issn": compare_values(native_serials, normalized_serials),
            "venue": compare_values([med["fulljournalname"]], venue),
@@ -51,7 +53,8 @@ def registration_evidence(med, item):
            "issue": compare_values([med["issue"]], [item.get("issue")]),
            "first_page": compare_values([mf], [rf]), "last_page": compare_values([ml], [rl])}
     return {"fields": obs, "registry_type": item["type"], "publisher": item.get("publisher"),
-            "registered_titles": titles, "registered_venues": venue, "registered_issns": serials,
+            "registered_titles": titles, "original_titles": original_titles,
+            "registered_venues": venue, "registered_issns": serials,
             "date_parts": dates, "volume": item.get("volume"), "issue": item.get("issue"),
             "pages": item.get("page"), "article_number": item.get("article-number"),
             "relations": item.get("relation", {}), "pubmed_fields": med}
@@ -60,7 +63,7 @@ def registration_evidence(med, item):
 def disposition(evidence):
     """Classify positive roles conservatively. Record missing and discrepant fields separately."""
     obs = evidence["fields"]
-    venue = obs["issn"] == "agree" or obs["venue"] == "agree"
+    venue = obs["issn"] == "agree" or (obs["issn"] == "missing" and obs["venue"] == "agree")
     if any(evidence["relations"].get(k) for k in RELATIONS_TO_ORIGINAL):
         if obs["title"] == obs["year"] == "agree" and venue:
             return "alternate_version_or_deposit", "Title, year and venue correspond; registry describes a version."
@@ -71,7 +74,7 @@ def disposition(evidence):
     if (obs["title"] == "agree" and venue and obs["year"] == "agree" and obs["volume"] == "agree"
             and obs["first_page"] == "agree" and "differ" not in coords):
         return "primary_article_verified", "Exact DOI journal-article registration agrees on title, venue, year, volume and first page."
-    if obs["title"] == "differ" or "differ" in coords or not venue and obs["issn"] == obs["venue"] == "differ":
+    if obs["title"] == "differ" or "differ" in coords or obs["issn"] == "differ" or (not venue and obs["venue"] == "differ"):
         return "unresolved_bibliographic_discrepancy", "One or more bibliographic coordinates require reconciliation."
     return "registry_record_role_unconfirmed", "Available coordinates are insufficient for primary-article verification."
 

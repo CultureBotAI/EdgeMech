@@ -39,3 +39,21 @@ def test_do_not_confirm_conflicts_or_alternate_types(key, value, status):
     native, registry = sample()
     registry[key] = value
     assert disposition(registration_evidence(native, registry))[0] == status
+
+
+def test_matching_journal_name_preserves_disjoint_supplied_serials():
+    native, registry = sample()
+    registry["ISSN"] = ["9999-8888"]
+    evidence = registration_evidence(native, registry)
+    assert evidence["fields"]["venue"] == "agree"
+    assert evidence["fields"]["issn"] == "differ"
+    assert disposition(evidence)[0] == "unresolved_bibliographic_discrepancy"
+
+
+def test_original_title_alone_does_not_confirm_registry_edition():
+    native, registry = sample()
+    registry.update(title=["Separate edition"], **{"original-title": [native["title"]]})
+    evidence = registration_evidence(native, registry)
+    assert evidence["fields"]["original_title"] == "agree"
+    assert evidence["fields"]["title"] == "differ"
+    assert disposition(evidence)[0] == "unresolved_bibliographic_discrepancy"
