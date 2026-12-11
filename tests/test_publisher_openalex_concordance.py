@@ -1,0 +1,93 @@
+"""Test the December 11, 2026 offline comparison with synthetic, private source files."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts/adhoc"))
+import compare_publisher_openalex_abstract_20261211 as cc  # noqa: E402
+
+DOI = "10.0000/example"
+TITLE = "Synthetic work"
+
+
+def files(directory, monkeypatch, *, transcription="ＯＮＥ\u2003two.\n", index=None):
+    abstract = directory / "capture.txt"
+    abstract.write_bytes(transcription.encode())
+    source = {"doi": DOI, "title": TITLE, "source_file": abstract.name, "sha256": cc.digest(abstract.read_bytes()),
+              "size_bytes": abstract.stat().st_size, "publisher_url": f"https://journal.example/{DOI}",
+              "access": "Rendered article", "extent": "Entire displayed abstract",
+              "observed_no_later_than_utc": "2026-12-11 00:00:00 UTC"}
+    provenance = directory / "source.json"
+    provenance.write_bytes(cc.encoded(source))
+    work = {"abstract_inverted_index": {"two.": [1], "One": [0]} if index is None else index,
+            "id": "https://openalex.org/W42", "doi": "https://doi.org/" + DOI, "title": TITLE}
+    body = json.dumps(work)
+    raw = cc.encoded({"body_utf8": body, "body_sha256": cc.digest(body.encode()), "request": cc.endpoint(DOI),
+                      "status": 200, "error": None})
+    responses = directory / "responses"
+    responses.mkdir()
+    (responses / (cc.digest(DOI.encode()) + ".json")).write_bytes(raw)
+    row = {"work_id": work["id"], "returned_title": TITLE, "returned_doi": work["doi"],
+           "source_receipt_sha256": cc.digest(raw), "source_body_sha256": cc.digest(body.encode()),
+           "state": "indexed_abstract", "indexed_text_sha256": cc.digest(b"One two."), "indexed_characters": 8,
+           "indexed_utf8_bytes": 8, "token_positions": 2, "distinct_tokens": 2}
+    if index == {}:
+        row.update(state="no_indexed_abstract", indexed_text_sha256=None)
+    inventory = cc.encoded({"rows": {DOI: row}})
+    (directory / "full.json").write_bytes(inventory)
+    monkeypatch.setattr(cc, "INVENTORY", cc.digest(inventory))
+    return abstract, provenance
+
+
+@pytest.mark.parametrize(("transcription", "match"), [
+    ("ＯＮＥ\u2003two.\r\n", True), ("ＯＮＥ\u2003two!\n", False), ("one", False), ("one two. extra", False)
+])
+def test_complete_strings_and_private_replay(tmp_path, monkeypatch, transcription, match):
+    abstract, source = files(tmp_path, monkeypatch, transcription=transcription)
+    output = tmp_path / "result.json"
+    monkeypatch.setattr(sys, "argv", ["compare", "--verified", str(tmp_path), "--doi", DOI, "--abstract",
+                                     str(abstract), "--source", str(source), "--out", str(output)])
+    cc.main()
+    data = output.read_bytes()
+    result = json.loads(data)
+    assert result["concordant"] is match
+    assert result["status"] == ("match" if match else "mismatch")
+    assert result["publisher"]["transcription"]["sha256"] == cc.digest(transcription.encode())
+    assert b"One two." not in data and b"Entire displayed abstract" not in data
+    cc.main()
+    assert output.read_bytes() == data
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("doi", "10.0000/other"), ("title", "Unrelated"), ("source_file", "other.txt"),
+    ("sha256", "0" * 64), ("size_bytes", 0), ("extent", ""),
+    ("publisher_url", "https://journal.example/10.0000/other"),
+])
+def test_reject_unbound_primary_evidence(tmp_path, monkeypatch, field, value):
+    abstract, source = files(tmp_path, monkeypatch)
+    source.write_bytes(cc.encoded({**json.loads(source.read_bytes()), field: value}))
+    with pytest.raises(ValueError):
+        cc.compare(tmp_path, DOI, abstract, source)
+
+
+def test_missing_or_gapped_positions_are_distinct(tmp_path, monkeypatch):
+    for name, index in (("missing", {}), ("gapped", {"One": [0], "two.": [2]})):
+        directory = tmp_path / name
+        directory.mkdir()
+        abstract, source = files(directory, monkeypatch, index=index)
+        if name == "missing":
+            result = cc.compare(directory, DOI, abstract, source)
+            assert result["concordant"] is None and result["status"] == "no_indexed_abstract"
+        else:
+            with pytest.raises(ValueError, match="Gapped"):
+                cc.compare(directory, DOI, abstract, source)
+
+
+def test_reject_substituted_raw_receipt(tmp_path, monkeypatch):
+    abstract, source = files(tmp_path, monkeypatch)
+    next((tmp_path / "responses").glob("*.json")).write_bytes(b"{}")
+    with pytest.raises(ValueError, match="digest"):
+        cc.compare(tmp_path, DOI, abstract, source)
