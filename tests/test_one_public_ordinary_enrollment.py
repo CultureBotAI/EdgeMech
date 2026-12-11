@@ -17,6 +17,7 @@ def public_return():
     public = dict(visibility="PUBLIC_STATUS_ONLY", task=9)
     case = dict(
         **public,
+        private_ratings_prose_native_ids_and_raw_sources_included=False,
         disposition="ACCEPTED_COMPLETED_ORDINARY_SIX_AXIS_ASSESSMENT_WITH_BOUNDED_INDEPENDENT_READBACK",
         independent_source_disposition="PASS_BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE",
         independent_runtime_disposition="PASS_ACTUAL_NATIVE_TERMINAL_AND_SAVED_ARTIFACT_INTEGRITY",
@@ -99,4 +100,18 @@ def test_rejected_or_wrong_original(public_return):
 def test_reported_native_order(public_return):
     public_return["case"]["milestones"]["native_task_complete_utc"] = "2026-01-01T13:00:00Z"
     with pytest.raises(ValueError, match="Incomplete"):
+        check_final(public_return, 9, 123, "demo_registration")
+
+
+@pytest.mark.parametrize("flag", [True, None, 0])
+def test_private_content_disclosure(public_return, flag):
+    public_return["case"]["private_ratings_prose_native_ids_and_raw_sources_included"] = flag
+    with pytest.raises(ValueError, match="Incomplete"):
+        check_final(public_return, 9, 123, "demo_registration")
+
+
+@pytest.mark.parametrize("size", [True, 1.0])
+def test_index_member_needs_integer_size_independently(public_return, size):
+    public_return["source_receipts"][0] = dict(public_return["source_receipts"][0], bytes=size)
+    with pytest.raises(ValueError, match="receipt index"):
         check_final(public_return, 9, 123, "demo_registration")

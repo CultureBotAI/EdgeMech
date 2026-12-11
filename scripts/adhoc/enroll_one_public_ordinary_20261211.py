@@ -41,6 +41,7 @@ def check_final(owner, task, ordinal, registration_key):
     )
     require(
         owner["visibility"] == case["visibility"] == "PUBLIC_STATUS_ONLY"
+        and case.get("private_ratings_prose_native_ids_and_raw_sources_included") is False
         and owner["task"] == case["task"] == task
         and owner["state"]
         == f"ONE_ORDINARY_CASE_COMPLETED_WITH_INDEPENDENT_READBACK_AND_SEPARATE_{section}_REGISTRATION"
@@ -115,7 +116,7 @@ def check_final(owner, task, ordinal, registration_key):
             and valid_digest(r["sha256"])
             and type(r["bytes"]) is int
             and r["bytes"] > 0
-            for r in receipts
+            for r in (*receipts, *index)
         )
         and len({r["path"] for r in receipts}) == len(receipts) == len(index)
         and sorted(receipts, key=lambda r: r["path"]) == sorted(index, key=lambda r: r["path"]),
