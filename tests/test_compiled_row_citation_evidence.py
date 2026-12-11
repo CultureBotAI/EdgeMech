@@ -9,6 +9,7 @@ from compiled_row_citation_evidence_20261211 import (  # noqa: E402
     NEUTRAL,
     contextual_parents,
     delivery,
+    work_access,
 )
 
 
@@ -55,3 +56,26 @@ def test_contextual_parent():
 def test_contextual_pointer_scope(ref, pointer):
     with pytest.raises(ValueError):
         parents(ref, pointer)
+
+
+@pytest.mark.parametrize("host,page", [("pmc.ncbi.nlm.nih.gov", "5"), ("elsewhere.invalid", "4"),
+                                       ("pmc.ncbi.nlm.nih.gov.invalid", "4")])
+def test_operator_work_must_match_provider_and_page(host, page):
+    note, sources = operator_fixture(host, page)
+    with pytest.raises(ValueError):
+        work_access(note, sources)
+
+
+def operator_fixture(host, page):
+    note = (f"Printed page 4, Table 3 [paper](https://{host}/articles/PMC1234567/pdf/#page={page}) "
+            "[summary](https://genomes.atcc.org/genomes/a0b0c0)")
+    sources = [{"source": "ATCC assembly summary for test"},
+               {"source": "Example, printed page4 Table3 Example comparison column",
+                "targeted_extent": "Example column heading"}]
+    return note, sources
+
+
+def test_independent_reading_is_extracted_from_operator_sources():
+    note, sources = operator_fixture("pmc.ncbi.nlm.nih.gov", "4")
+    assert work_access(note, sources) == {"ATCC:a0b0c0": "assembly summary",
+                                         "PMC1234567": "printed page 4, Table 3, selected Example comparison column"}

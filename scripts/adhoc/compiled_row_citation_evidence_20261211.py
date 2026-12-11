@@ -6,6 +6,7 @@ reading records. Return positions, bibliographic identifiers and reader extents.
 
 import json
 import re
+from urllib.parse import urlsplit
 
 from append_task104_citation_indexes_20261211 import read_tsv, require
 from join_task103_citation_reports_727_20261211 import digest, encoded, triple
@@ -74,12 +75,35 @@ def owner_record(public, ordinal, read):
             and all(owner["actual_owner_access"][k] is False for k in (
                 "underlying_article_or_abstract_opened_here", "assembly_record_or_sequence_opened_here")),
             "Independent operator scope differs")
-    names = ("M1-SOURCE-READBACK.md", "BACDIVE-GC-ROWS.txt", "BACDIVE-REFERENCES.txt")
+    names = [member["name"] for member in owner["members"]]
+    require(len(names) == len(set(names)) == 3, "Expected three distinct supplement members")
     blobs = {name: read(name) for name in names}
     require(sorted((m["name"], m["sha256"], encoded(m["bytes"])) for m in owner["members"])
             == sorted((name, digest(data), encoded(len(data))) for name, data in blobs.items()),
             "Operator supplement differs from its public registration")
-    return owner, blobs
+    (note,) = (data for name, data in blobs.items() if name.endswith(".md"))
+    texts = [data for name, data in blobs.items() if name.endswith(".txt")]
+    (field,) = (data for data in texts if data.lstrip().startswith(b'"'))
+    (references,) = (data for data in texts if data.lstrip().startswith(b"{"))
+    return owner, note.decode(), field, references
+
+
+def work_access(note, sources):
+    atcc, article = sources
+    match = re.fullmatch(r".+, printed page([1-9][0-9]*) Table([1-9][0-9]*) ([\w-]+ comparison column)",
+                         article["source"])
+    require(match is not None and atcc["source"].startswith("ATCC assembly summary for "),
+            "Operator record lacks the two documented source extents")
+    page, table, column = match.groups()
+    links = [urlsplit(href) for href in re.findall(r"\[[^\]]+\]\((https://[^\s)]+)\)", note)]
+    catalogue = [item for item in links if item.netloc == "genomes.atcc.org" and not item.query
+                 and not item.fragment and re.fullmatch(r"/genomes/[a-f0-9]+", item.path)]
+    papers = [item for item in links if item.netloc == "pmc.ncbi.nlm.nih.gov" and not item.query
+              and item.fragment == f"page={page}" and re.fullmatch(r"/articles/PMC[1-9][0-9]*/pdf/", item.path)]
+    require(len(catalogue) == len(papers) == 1 and f"Printed page {page}, Table {table}" in note
+            and column.split()[0] in article["targeted_extent"], "Documented per-work source or extent differs")
+    return {"ATCC:" + catalogue[0].path.rsplit("/", 1)[1]: "assembly summary",
+            papers[0].path.split("/")[2]: f"printed page {page}, Table {table}, selected {column}"}
 
 
 def evidence(public, report, ident, read):
@@ -129,7 +153,7 @@ def evidence(public, report, ident, read):
             and role["BacDive_crosswalk_role"] == "identity intermediate; not an immediate article citation"
             and role["M1_notes_in_assessor_positive_inputs"] is False,
             "Physical release, producer, native record, property or crosswalk differs")
-    owner, supplement = owner_record(public, ident[0], read)
+    owner, note, field_excerpt, reference_excerpt = owner_record(public, ident[0], read)
     field = owner["m1_attributed_source_roles"]["bacdive_field"]
     (strain,) = route["strains"]
     (record,) = strain["records"]
@@ -138,14 +162,9 @@ def evidence(public, report, ident, read):
             and record["record_pointer"] == f"/{field['record_index']}"
             and field["raw_file_sha256_reported"] == report["raw_bacdive_sha256"],
             "Contextual record identity differs")
-    parents = contextual_parents(field, supplement["BACDIVE-GC-ROWS.txt"], supplement["BACDIVE-REFERENCES.txt"])
+    parents = contextual_parents(field, field_excerpt, reference_excerpt)
     mentions = [{k: item[k] for k in ("role", "normalized_doi", "pointer")} for item in record["doi_occurrences"]]
-    note = supplement["M1-SOURCE-READBACK.md"].decode()
-    atcc, article = owner["m1_attributed_source_roles"]["assembly_reading"]
-    require("ATCC assembly summary" in atcc["source"] and "printed page2 Table1" in article["source"]
-            and "https://genomes.atcc.org/genomes/00c4eb8149a94066" in note
-            and "https://pmc.ncbi.nlm.nih.gov/articles/PMC12243475/pdf/#page=2" in note,
-            "Per-work operator reading and registered note differ")
+    work_reading = work_access(note, owner["m1_attributed_source_roles"]["assembly_reading"])
     roles = {"primary_source": release["primary_knowledge_source"], "release_publications": "",
              "producer_publications": "", "native_csv_line": cell["physical_line"],
              "native_column_one_based": column["column_1_based"], "bacdive_id": source_id,
@@ -153,8 +172,7 @@ def evidence(public, report, ident, read):
              "contextual_numbered_catalogue_sources": parents, "contextual_record_doi_mentions": mentions,
              "ordinary_lookup": report["record_resolution"], "direct_article_dois": []}
     reading = {"by_reader": case["source_extent_by_reader"], "assessor_delivery": case["actual_source_delivery"],
-               "M1_work_access": {"ATCC:00c4eb8149a94066": "assembly summary",
-                                  "PMC12243475": "printed page 2, Table 1, selected HB8 comparison column"},
+               "M1_work_access": work_reading,
                "M1_exact_reading_utc": owner["exact_m1_reading_utc"],
                "source_owner_access": owner["actual_owner_access"]}
     return roles, {"source": case["source_artifact_readback"], "runtime": case["independent_runtime_readback"],
