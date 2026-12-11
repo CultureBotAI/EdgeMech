@@ -22,6 +22,12 @@ OWNER = re.compile(r"^/\d+/(?:Reference(?:/\d+)?|External links(?:/\d+)?/literat
 EXCEPTIONS = "d03e15ebc444c342fb1cad9d8eed42599fbb51d492d347a4a9d8b9afd358531d"
 PAIRED = "0e13166253b85171738b24e78bb1b0d1ac8dbb1ab924ed102dc24b616830d51b"
 RECORDS = 99392
+ITEM_PRESENCE = {
+    (True, True): "both",
+    (True, False): "doi_only",
+    (False, True): "pmid_only",
+    (False, False): "neither",
+}
 
 
 def same_json(first, second):
@@ -83,6 +89,9 @@ def check(args):
     typed, incidental = doi_index(args.catalog)
     paired, unpaired, item_pmids = defaultdict(set), set(), {}
     counts = Counter()
+    presence = {
+        role: dict.fromkeys(ITEM_PRESENCE.values(), 0) for role in ("reference", "bibliography")
+    }
     raw_count = 0
     for index, record in iter_records(args.raw):
         raw_count += 1
@@ -99,6 +108,9 @@ def check(args):
                 )
                 ids.add(str(int(text)))
             counts[role + "_items"] += 1
+            if args.include_item_presence:
+                key = ITEM_PRESENCE[bool(typed.get(item)), bool(ids)]
+                presence[role][key] += 1
             if typed.get(item):
                 for pmid in ids:
                     paired[pmid].update(typed[item])
@@ -190,7 +202,7 @@ def check(args):
         "such_items_with_external_attribution": counts["items_with_external_attribution"],
     }
     require(same_json(report["summary"], reported_counts), "Reported summary differs")
-    return {
+    result = {
         "phase": report["phase"],
         "raw_sha256": RAW_SHA,
         "catalog_sha256": CATALOG,
@@ -200,6 +212,9 @@ def check(args):
         "counts": counts,
         "verified_items": len(item_pmids),
     }
+    if args.include_item_presence:
+        result["identifier_presence_by_item_role"] = presence
+    return result
 
 
 def main():
@@ -208,6 +223,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--report-sha256", required=True)
     parser.add_argument("--pilot-item")
+    parser.add_argument("--include-item-presence", action="store_true")
     args = parser.parse_args()
     publish(args.output, (json.dumps(check(args), sort_keys=True) + "\n").encode())
 

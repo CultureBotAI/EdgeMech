@@ -20,6 +20,7 @@ def candidate(tmp_path, monkeypatch):
     monkeypatch.setattr(verify, "iter_records", lambda _: enumerate([record]))
     monkeypatch.setattr(verify, "doi_index", lambda _: ({}, {}))
     args = SimpleNamespace(
+        include_item_presence=True,
         raw=None,
         catalog=None,
         pilot_item=item,
@@ -76,7 +77,12 @@ def candidate(tmp_path, monkeypatch):
 
 def test_complete_report(candidate):
     _, run = candidate
-    assert run()["verified_items"] == 1
+    result = run()
+    assert result["verified_items"] == 1
+    assert result["identifier_presence_by_item_role"] == {
+        "reference": {"both": 0, "doi_only": 0, "pmid_only": 1, "neither": 0},
+        "bibliography": {"both": 0, "doi_only": 0, "pmid_only": 0, "neither": 0},
+    }
 
 
 @pytest.mark.parametrize(
