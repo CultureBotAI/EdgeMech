@@ -787,7 +787,8 @@ def combined_source_notes(owner, task, row, control, fields):
              "root_outer_completion_receipt_recorded_utc")] + [utc(case["root_accepted_utc"]), utc(owner["saved_utc"])]
     require(order == sorted(order), "Different readback or terminal chronology")
     audit = case["operational_boundaries"]["command_audit"]
-    require_fields(audit, case_only_scope=True, all_decoded_exit_codes_zero=True, original_source_or_self_readback_truncation_observed=False,
+    require_fields(audit, case_only_scope=True, stock_commands_and_literal_writes_only=True,
+                   all_decoded_exit_codes_zero=True, original_source_or_self_readback_truncation_observed=False,
                    assessor_read_or_modified_runner_streams_or_final=False, extra_sources_or_sessions=False, scientific_source_acquisition_requests=0)
     require(all(type(audit[k]) is int and audit[k] > 0 for k in ("public_calls", "public_results", "decoded_results"))
             and audit["public_calls"] == audit["public_results"], "Incomplete public command accounting")

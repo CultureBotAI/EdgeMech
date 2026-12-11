@@ -288,7 +288,8 @@ def source_notes(packet):
                                      model_visible_whole_readback_result_utc=clocks["whole_assessment_report_self_readback_result_utc"])
     case["actual_source_delivery"].update(source_bytes=17, assembly_analysis=False, source_review_repeated_extraction=False)
     case["operational_boundaries"]["terminal"].update(native_final_links_saved_completion=True, native_final_quotes_completion_hash=False)
-    case["operational_boundaries"]["command_audit"].update(all_decoded_exit_codes_zero=True, scientific_source_acquisition_requests=0,
+    case["operational_boundaries"]["command_audit"].update(stock_commands_and_literal_writes_only=True,
+                    all_decoded_exit_codes_zero=True, scientific_source_acquisition_requests=0,
                     original_source_or_self_readback_truncation_observed=False, public_calls=2, public_results=2, decoded_results=4)
     case["independent_runtime_readback"] = receipt("PUBLIC-TASK7-ACTUAL-TERMINAL-3-INDEPENDENT-01.json")
     control["operator_notes"], owner["operator_source_uptakes"] = [], []
@@ -318,6 +319,7 @@ def test_two_notes_count_as_a_single_ordinary_terminal(source_notes):
     (("operator_source_uptakes", 0, "owner_record", "preservation", "operator_note_in_assessor_inputs"), True),
     (("case", "actual_source_delivery", "source_bytes"), 17.0),
     (("case", "actual_source_delivery", "assembly_analysis"), True),
+    (("case", "operational_boundaries", "command_audit", "stock_commands_and_literal_writes_only"), False),
     (("case", "operational_boundaries", "terminal", "native_final_quotes_completion_hash"), True),
     (("case", "independent_runtime_readback", "sha256"), "short"),
     (("case", "source_roles", "retained_property"), "different"),
@@ -329,4 +331,10 @@ def test_rejects_inconsistent_source_note_return(source_notes, path, replacement
         value = value[key]
     value[path[-1]] = replacement
     with pytest.raises(ValueError):
+        combined_source_notes(*source_notes)
+
+
+def test_requires_explicit_stock_command_attestation(source_notes):
+    del source_notes[0]["case"]["operational_boundaries"]["command_audit"]["stock_commands_and_literal_writes_only"]
+    with pytest.raises(ValueError, match="stock_commands"):
         combined_source_notes(*source_notes)
