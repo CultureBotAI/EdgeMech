@@ -52,13 +52,12 @@ def scope_bits(directory):
 
 
 def native_index(path):
-    with path.open("rb") as stream:
-        if hashlib.file_digest(stream, "sha256").hexdigest() != CATALOGUE:
-            raise ValueError("Native DOI catalogue changed")
     records = defaultdict(list)
     roles = defaultdict(set)
     field_linked = set()
-    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(verified_bytes(path, CATALOGUE))
+        db.execute("PRAGMA query_only=ON")
         for index, strain in db.execute("SELECT record_index,bacdive_id FROM records"):
             records[strain].append(index)
         query = """
