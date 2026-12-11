@@ -1,5 +1,6 @@
 """Check endpoint and reference ownership in a publication-object citation append."""
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
 from lpsn_publication_citation_evidence_20261211 import (  # noqa: E402
+    endpoint_fields,
     publication_roles,
     separate_references,
 )
@@ -45,3 +47,20 @@ def test_separate_reference_preserves_both_coordinates():
     assert separate_references([item], item["doi"])[0]["reference_id"] == "8"
     with pytest.raises(ValueError):
         separate_references([{**item, "doi_pointer": "/3/Reference/1/doi~1url"}], item["doi"])
+
+
+@pytest.mark.parametrize("change", ["name", "id", "category", "byte_length"])
+def test_projected_node_must_match_retained_bytes(change):
+    identifier = "doi:10.1234/paper"
+    fields = dict(id=identifier, category="biolink:Publication", name="Original name")
+    fields.update({f"other{i}": "" for i in range(10)})
+    text = "\t".join(fields.values()) + "\n"
+    row = dict(fields=fields, row_text=text, row_sha256=hashlib.sha256(text.encode()).hexdigest(),
+               byte_length=len(text.encode()))
+    assert endpoint_fields(row, identifier)["name"] == "Original name"
+    if change == "byte_length":
+        row[change] -= 1
+    else:
+        fields[change] = ""
+    with pytest.raises(ValueError):
+        endpoint_fields(row, identifier)

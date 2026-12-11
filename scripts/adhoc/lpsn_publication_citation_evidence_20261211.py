@@ -63,6 +63,20 @@ def separate_references(rows, doi):
             for row in rows]
 
 
+def endpoint_fields(row, identifier):
+    fields = row["fields"]
+    text = row["row_text"]
+    data = text.encode()
+    # The released node table begins with id, category and name, in that order.
+    cells = text.removesuffix("\n").split("\t")
+    require(text.endswith("\n") and data.count(b"\n") == 1
+            and type(row["byte_length"]) is int and row["byte_length"] == len(data)
+            and digest(data) == row["row_sha256"] and len(cells) == len(fields) == 13
+            and cells[:3] == [identifier, fields["category"], fields["name"]]
+            and fields["id"] == identifier, "Retained release node or projected fields differ")
+    return fields
+
+
 def evidence(final, report, ident, read):
     case = final["case"]
     runtime = json.loads(read("public_runtime"))
@@ -84,13 +98,11 @@ def evidence(final, report, ident, read):
     doi = roles["native_publication_doi"]
     nodes = json.loads(inputs["ENDPOINTS.json"])["matches_by_id"]
     require(set(nodes) == {release["subject"], release["object"]}, "Endpoint identities differ")
+    endpoints = {}
     for key, rows in nodes.items():
         (row,) = rows
-        fields = row["fields"]
-        require(len(fields) == 13 and fields["id"] == key
-                and digest(row["row_text"].encode()) == row["row_sha256"],
-                "Retained endpoint differs")
-    article = nodes[release["object"]][0]["fields"]
+        endpoints[key] = endpoint_fields(row, key)
+    article = endpoints[release["object"]]
     require(article["category"] == "biolink:Publication" and article["name"] == "",
             "Publication endpoint type or empty source label differs")
     roles["publication_endpoint_label"] = article["name"]
