@@ -111,3 +111,28 @@ def test_conflicting_output_and_wrong_case_check_refused(tmp_path):
         report.check_observation({"ordinal": 42, "checks": []}, {})
     with pytest.raises(ValueError, match="escapes"):
         report.local_member(tmp_path, "../outside")
+
+
+@pytest.mark.parametrize(
+    ("field", "count", "body", "abstract"),
+    [
+        ("personal_article_bodies", 0, "CONFIRMED_SELECTED_TEXT", "UNKNOWN"),
+        ("personal_complete_abstracts", 0, "UNKNOWN", "CONFIRMED_COMPLETE"),
+        ("personal_complete_abstracts", 1, "UNKNOWN", "ZERO_CASE_WIDE"),
+        ("personal_article_body_access", True, "EXPLICITLY_UNREAD", "UNKNOWN"),
+    ],
+)
+def test_definitive_status_must_agree_with_its_public_counter(field, count, body, abstract):
+    doc = {"original": 42, "doi": "10.1000/work", field: count}
+    checks = [
+        {"source": "public", "pointer": "/" + key, "equals": value} for key, value in doc.items()
+    ]
+    note = {
+        "ordinal": 42,
+        "doi": doc["doi"],
+        "personal_body": body,
+        "personal_complete_abstract": abstract,
+        "checks": checks,
+    }
+    with pytest.raises(ValueError, match="contradicts"):
+        report.check_observation(note, {"public": doc})

@@ -133,6 +133,40 @@ def check_observation(note, documents):
             status += "_" + suffix
         if status != "UNKNOWN" and not checked_fields.intersection(fields_by_status[status]):
             raise ValueError("Missing same-case personal extent evidence")
+    for check in same_case:
+        value = check.get("equals")
+        leaf = check["pointer"].rsplit("/", 1)[-1]
+        if type(value) not in (int, bool):
+            continue
+        # A positive case-wide count may be for a different work. A zero rules out
+        # personal reading for every work in the case.
+        body = note["personal_body"]
+        abstract = note["personal_complete_abstract"]
+        contradiction = (
+            (leaf == "personal_article_bodies" and body == "CONFIRMED_SELECTED_TEXT" and value <= 0)
+            or (
+                leaf == "personal_complete_abstracts"
+                and abstract == "CONFIRMED_COMPLETE"
+                and value <= 0
+            )
+            or (
+                leaf == "personal_complete_abstracts"
+                and abstract == "ZERO_CASE_WIDE"
+                and value != 0
+            )
+            or (
+                leaf in fields_by_status["EXPLICITLY_UNREAD_BODY"]
+                and body == "EXPLICITLY_UNREAD"
+                and value > 0
+            )
+            or (
+                leaf in fields_by_status["EXPLICITLY_UNREAD_ABSTRACT"]
+                and abstract == "EXPLICITLY_UNREAD"
+                and value > 0
+            )
+        )
+        if contradiction:
+            raise ValueError("Reading status contradicts a checked public counter")
     literal = re.compile(r"(?<![\w./-])" + re.escape(note["doi"]) + r"(?=$|[\s,;)\]])", re.I)
     if not any(literal.search(str(check.get("equals", check.get("contains")))) for check in checks):
         raise ValueError("Missing explicit work identity in the checked evidence")
