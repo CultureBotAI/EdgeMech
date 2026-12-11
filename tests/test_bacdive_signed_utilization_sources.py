@@ -1,6 +1,9 @@
 """Synthetic immediate-field reference checks for the September metadata lookup."""
+import gzip
+import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -43,3 +46,42 @@ def test_prior_is_bound_to_the_same_parent_and_physical_line():
     source["position"][1] = 4
     with pytest.raises(ValueError, match="Earlier field"):
         lookup.compare_prior(row, prior, 12)
+
+
+def test_replacing_persisted_pilot_during_full_verification_is_refused(tmp_path, monkeypatch):
+    prior_dir = tmp_path / lookup.PRIOR
+    prior_dir.mkdir()
+    prior = [dict(ordinal=i, predicate=lookup.PREDICATE, row_sha256="synthetic") for i in range(345)]
+    for attr, name, rows in (("PRIOR_PILOT", "canary-fixed.json", prior[:1]),
+                             ("PRIOR_FULL", "full-fixed.json", prior)):
+        source = json.dumps({"rows": rows}).encode()
+        (prior_dir / name).write_bytes(source)
+        monkeypatch.setattr(lookup, attr, lookup.digest(source))
+    out = tmp_path / "results"
+    out.mkdir()
+    original = {"control": 1}
+    blob = gzip.compress(json.dumps(original).encode())
+    pilot = out / "pilot.jsonl.gz"
+    pilot.write_bytes(blob)
+    receipt = json.dumps({"lookup_sha256": lookup.digest(blob)}).encode()
+    (out / "pilot-verification.json").write_bytes(receipt)
+
+    def fake_compute(root, kg, stage, single, **kwargs):
+        if not single:
+            pilot.write_bytes(gzip.compress(b'{"control": 2}'))
+        result = stage / "result"
+        result.write_bytes(blob)
+        return result, None, {"records": 1}
+
+    def fake_verify(path, pin, expected, control_record):
+        assert control_record == original
+        return {"counts": {"originals": lookup.POPULATION, "records": 1}}
+
+    monkeypatch.setattr(lookup, "compute", fake_compute)
+    monkeypatch.setattr(lookup, "verify", fake_verify)
+    monkeypatch.setattr(lookup, "source_counts", lambda *args: {})
+    args = SimpleNamespace(root=tmp_path, kg=tmp_path, out=out, full=True,
+                           pilot_verification=lookup.digest(receipt))
+    with pytest.raises(ValueError, match="enrolled digest"):
+        lookup.run(args)
+    assert not (out / "originals.jsonl.gz").exists()

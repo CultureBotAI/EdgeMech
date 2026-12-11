@@ -133,6 +133,7 @@ def run(args):
         require(prior.get(control["ordinal"]) == control and len(prior) == 345, "Earlier cohort differs")
     args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
     pilot_path = args.out / "pilot.jsonl.gz"
+    checked_pilot = None
     with tempfile.TemporaryDirectory(dir=args.out) as tmp:
         folder = Path(tmp)
         for full in ([False, True] if args.full else [False]):
@@ -145,16 +146,18 @@ def run(args):
             blob = result.read_bytes()
             pin = digest(blob)
             if not full and args.full:
-                checked_file(pilot_path, pin)
+                checked_pilot = checked_file(pilot_path, pin)
                 require(json.loads(checked_file(args.out / "pilot-verification.json", args.pilot_verification))
                         ["lookup_sha256"] == pin, "Pilot verification differs")
                 continue
             product = args.out / ("originals.jsonl.gz" if full else "pilot.jsonl.gz")
             verified = verify(result, pin, {}, control_record=json.loads(gzip.decompress(
-                pilot_path.read_bytes())) if full else None)
+                checked_pilot)) if full else None)
             details = source_counts(result, prior if full else {control["ordinal"]: control})
             require(verified["counts"]["originals"] == (POPULATION if full else 1)
                     and verified["counts"]["records"] == counts["records"], "Verification count differs")
+            if full:
+                checked_file(pilot_path, digest(checked_pilot))
             publish(product, blob, allow_identical=True)
             checked_file(product, pin)
             summary = dict(inputs=dict(PINS, prior_pilot=PRIOR_PILOT, prior_full=PRIOR_FULL),
