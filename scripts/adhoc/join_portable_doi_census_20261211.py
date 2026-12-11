@@ -11,6 +11,7 @@ import io
 import json
 import re
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 from append_pubmed_doi_spellings_20261211 import as_tsv, checked
@@ -32,6 +33,33 @@ INPUTS = {
     "later_items": ("portable-medra-doi-20261211/item-attributions-v5.tsv.gz",
                     "8fc0e23982831f4f3ade13186aa68c2ce54f33e9cb6093b8440dbe86e41bacfb"),
 }
+
+
+@dataclass(frozen=True)
+class CensusSnapshot:
+    inputs: dict
+    originals: int
+    authored: int
+    doi_keys: int
+    item_doi_column: str
+    assigned_bibliography: int
+
+
+SNAPSHOTS = {
+    "task135": CensusSnapshot(INPUTS, 753, 262, 85122, "v5_confirmed_doi", 586),
+    "task136": CensusSnapshot({
+        **INPUTS,
+        "lookup": ("portable-jalc-datacite-doi-20261211/doi-lookup-v6.tsv.gz",
+                   "d5b1c299dcdf0deabd8e1af72d64c889394002c13dd4b8449b0e41f5eb0b8272"),
+        "physical": ("task136-census-263-20261211/handoff/exact-754.tsv",
+                     "519a49f4ae7c3ff2af8076e0d2243fbddf5680ac46abe48bb125dfd9d8f25585"),
+        "cases": ("task136-citation-attachment-263-20261211/index-754.json",
+                  "4c6a12031eacac6caf75ba5874c2814f34ee73a31d349637370c1d3948a8e713"),
+        "bindings": ("task136-citation-attachment-263-20261211/case-to-work.tsv", INPUTS["bindings"][1]),
+        "later_items": ("portable-jalc-datacite-doi-20261211/item-attributions-v6.tsv.gz",
+                        "9ab4b4f6ec73daa9187bd58434af59ff27fbfa7991b590211d577270ec656266"),
+    }, 754, 263, 85125, "v6_confirmed_doi", 591),
+}
 CONTROL = "10.1099/ijs.0.031864-0"
 EXTERNAL_CONTROL = "10.22037/ijpr.2016.1836"
 COHORT = {"authored": "authored", "authored_and_historical": "authored",
@@ -47,8 +75,18 @@ def tsv_rows(blob):
     return csv.DictReader(io.StringIO(gzip.decompress(blob).decode()), delimiter="\t")
 
 
-def external_identifiers(lookup, native_rows, later_rows):
-    """Resolve native items by exact pointer and PMID, retaining only the v5 confirmed DOI."""
+def confirmed_work(item, column):
+    key = item[column]
+    if key != item["v5_confirmed_doi"]:
+        require(not item["v5_confirmed_doi"] and key and key == item["registration_doi_as_reported"]
+                and item["registry_agency"] == "jalc" and item["registered_object_role"] == "indexed_article_version_of_record"
+                and item["indexed_work_identity"] == "same_indexed_article" and item["primary_edition_status"] == "verified",
+                "Unsupported change in primary-work assignment")
+    return key
+
+
+def external_identifiers(lookup, native_rows, later_rows, snapshot):
+    """Resolve native items by exact pointer and PMID, retaining only confirmed work DOIs."""
     by_pmid = {}
     titles = []
     expected_early = Counter()
@@ -81,7 +119,7 @@ def external_identifiers(lookup, native_rows, later_rows):
             item = later[ptr]
             require((record, role, pmid) == (item["record_pointer"], item["native_role"], item["pmid"])
                     and pmid not in by_pmid, "Conflicting residual item identity")
-            key = item["v5_confirmed_doi"]
+            key = confirmed_work(item, snapshot.item_doi_column)
         else:
             key = by_pmid[pmid]
             prior_counts[key, role] += 1
@@ -90,7 +128,8 @@ def external_identifiers(lookup, native_rows, later_rows):
             by_record[record].add((key, f"record_pmid_only_{role}"))
             assigned_pmids[pmid].add(key)
     require(len(seen) == 1827 and later.keys() <= seen and prior_counts == expected_early
-            and role_counts == {"reference": 1, "bibliography": 586}, "External DOI item census differs")
+            and role_counts == {"reference": 1, "bibliography": snapshot.assigned_bibliography},
+            "External DOI item census differs")
     require(len(titles) == len({ptr for _, _, ptr in titles}) == 3, "Title attribution population differs")
     for key, pmid, ptr in titles:
         require(ptr not in seen and pmid.isdecimal(), "Title pointer overlaps native PMID-only items")
@@ -108,18 +147,18 @@ def case_records(report):
     return {m[0] for row in report["raw_mentions"] if (m := re.match(r"^/\d+(?=/|$)", row["pointer"]))}
 
 
-def data_inputs(root):
-    blobs = {name: checked(root, pin) for name, pin in INPUTS.items()}
+def data_inputs(root, snapshot):
+    blobs = {name: checked(root, pin) for name, pin in snapshot.inputs.items()}
     keys = [row["doi"] for row in tsv_rows(blobs["lookup"])]
-    require(len(keys) == 85122 and keys == sorted(set(keys)), "Portable DOI order or count differs")
+    require(len(keys) == snapshot.doi_keys and keys == sorted(set(keys)), "Portable DOI order or count differs")
     entries = json.loads(blobs["cases"])["originals"]
     exact = [line.split("\t") for line in blobs["physical"].decode().splitlines()]
     case_ids = [(r["ordinal"], r["occurrence_id"], r["row_sha256"], r["census_role"]) for r in entries]
     require(all(type(n) is int for n, *_ in case_ids), "Invalid ordinal type")
-    require(len(case_ids) == len(set(case_ids)) == len({r[0] for r in case_ids}) == len(exact) == 753
+    require(len(case_ids) == len(set(case_ids)) == len({r[0] for r in case_ids}) == len(exact) == snapshot.originals
             and set(case_ids) == {(int(n), urn, sha, role) for n, urn, sha, role in exact},
             "Physical identities or census roles differ")
-    require(Counter(r[-1] for r in case_ids) == {"authored": 261, "authored_and_historical": 1,
+    require(Counter(r[-1] for r in case_ids) == {"authored": snapshot.authored - 1, "authored_and_historical": 1,
                                                  "historical_only": 487, "reported_only": 4}, "Cohort differs")
     bindings = [(int(n), literal, work) for n, literal, work in csv.reader(
         io.StringIO(blobs["bindings"].decode()), delimiter="\t")]
@@ -128,7 +167,7 @@ def data_inputs(root):
             "Authored binding table differs")
     external, pmids = external_identifiers(tsv_rows(blobs["lookup"]),
                                            json.loads(gzip.decompress(blobs["native_items"]))["rows"],
-                                           list(tsv_rows(blobs["later_items"])))
+                                           list(tsv_rows(blobs["later_items"])), snapshot)
     return keys, entries, bindings, external, pmids
 
 
@@ -180,8 +219,8 @@ def encode_table(keys, counts):
     return as_tsv(("doi", *COLUMNS), ([key, *(counts.get(key, {}).get(col, 0) for col in COLUMNS)] for key in keys))
 
 
-def run(root, out, mode):
-    keys, cases, bindings, external, pmids = data_inputs(root)
+def run(root, out, mode, snapshot=SNAPSHOTS["task135"]):
+    keys, cases, bindings, external, pmids = data_inputs(root, snapshot)
     control, = (r for r in cases if r["ordinal"] == 6606297)
     require(CONTROL in keys and all(CONTROL in control["distinct_normalized_keys_by_role"][k]
             for k in ("reference_doi", "bibliography_doi")) and not any(n == 6606297 for n, _, _ in bindings),
@@ -204,11 +243,11 @@ def run(root, out, mode):
     totals = {route: sum(counts[key][route] > 0 for key in counts.keys() & on_roster) for route in COLUMNS}
     both_case_routes = sum(bool(counts[key]["authored_numbered"] or counts[key]["authored_bibliography"])
                            for key in counts.keys() & on_roster)
-    summary = {"lookup_keys": len(keys), "documented_originals": len(cases), "authored_originals": 262,
+    summary = {"lookup_keys": len(keys), "documented_originals": len(cases), "authored_originals": snapshot.authored,
                "keys_with_any_case_link": len(counts.keys() & on_roster),
                "keys_with_authored_raw_reference_or_bibliography": both_case_routes,
                "lookup_keys_by_route": totals, "case_keys_outside_portable_lookup": outside,
-               "source_sha256": {k: v[1] for k, v in INPUTS.items()}, "scientific_reviews_added": 0}
+               "source_sha256": {k: v[1] for k, v in snapshot.inputs.items()}, "scientific_reviews_added": 0}
     publish(out / "doi-case-coverage.tsv.gz", gzip_bytes(encode_table(keys, counts)), allow_identical=True)
     publish(out / "summary.json", (json.dumps(summary, indent=2) + "\n").encode(), allow_identical=True)
 
@@ -218,5 +257,6 @@ if __name__ == "__main__":
     cli.add_argument("mode", choices=("pilot", "full"))
     cli.add_argument("root", type=Path)
     cli.add_argument("out", type=Path)
+    cli.add_argument("--snapshot", choices=SNAPSHOTS, default="task135")
     args = cli.parse_args()
-    run(args.root, args.out, args.mode)
+    run(args.root, args.out, args.mode, SNAPSHOTS[args.snapshot])
