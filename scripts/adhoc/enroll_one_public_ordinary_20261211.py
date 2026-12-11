@@ -12,6 +12,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from extend_ordinary_census_208_20261211 import ordinary_records
 from extend_task104_physical_census_20261211 import check_authored_projection, insert_original
 from extend_task105_physical_census_20261211 import save_packet
 from extend_task110_physical_census_20261211 import HEADER
@@ -204,19 +205,34 @@ def enroll(args):
     final_bytes = pinned(args.owner_return, control["public_final_sha256"])
     owner = json.loads(final_bytes)
     profile = control.get("public_return_profile", "text")
-    case = check_final(owner, task, ordinal, control["registration_key"], profile)
     pilot = pinned(args.out / "physical-pilot.json", control["physical_pilot_sha256"])
     (row,) = json.loads(pilot)["rows"]
     require(
         type(row["ordinal"]) is int
-        and {k: row[k] for k in IDENTITY} == {k: case["identity"][k] for k in IDENTITY}
-        and (profile == "structured" or set(case["identity"]) == set(IDENTITY))
+        and row["ordinal"] == ordinal
         and row["eligible"] is True
         and all(
             row[k] is False for k in ("already_observed", "frozen_overlap", "historical_overlap")
         ),
         "Public identity or physical eligibility differs",
     )
+    extra_files = {}
+    if profile == "finite_prior":
+        require(args.public_addendum is not None, "Missing public addendum")
+        addendum = pinned(args.public_addendum, control["public_addendum_sha256"])
+        details = recovered_prior(
+            control, owner, json.loads(addendum), row, len(final_bytes), args.owner_return.name
+        )
+        extra_files["handoff/PUBLIC-ADDITIVE-READBACK.json"] = addendum
+    else:
+        require(args.public_addendum is None, "Unexpected public addendum")
+        case = check_final(owner, task, ordinal, control["registration_key"], profile)
+        require(
+            {k: row[k] for k in IDENTITY} == {k: case["identity"][k] for k in IDENTITY}
+            and (profile == "structured" or set(case["identity"]) == set(IDENTITY)),
+            "Public identity or physical eligibility differs",
+        )
+        details = dict(case, root_acceptance_receipt=owner["root_acceptance_receipt"])
     raw = pinned(args.release_row, row["row_sha256"])
     header = pinned(args.release_header, HEADER)
     fields = dict(
@@ -245,7 +261,6 @@ def enroll(args):
     authored = insert_original(old_authored, row, m)
     check_authored_projection(exact, authored)
     added = "\t".join([str(row[k]) for k in IDENTITY] + [source]) + "\n"
-    detail = dict(case, root_acceptance_receipt=owner["root_acceptance_receipt"])
     save_packet(
         args.out,
         {
@@ -259,9 +274,90 @@ def enroll(args):
             "handoff/added-one.tsv": added.encode(),
             f"handoff/exact-{n + 1}.tsv": exact,
             f"handoff/authored-{m + 1}.tsv": authored,
-            "handoff/public-source-runtime.json": (json.dumps(detail, indent=2) + "\n").encode(),
+            "handoff/public-source-runtime.json": (json.dumps(details, indent=2) + "\n").encode(),
             "handoff/READBACK.md": pinned(args.note, control["private_note_sha256"]),
+            **extra_files,
         },
+    )
+
+
+def recovered_prior(control, owner, addendum, row, final_size, basename):
+    """Verify the original finite disposition and the later public pointer to those bytes."""
+    n = row["ordinal"]
+    note = addendum[control["corroboration_section"]]
+    link = note["existing_public_completion"]
+    matches = [r for r in addendum["source_receipts"] if r["path"] == basename]
+    native = owner["native_completion"]
+    outer = owner["outer_execution"]
+    completion = owner["ordinary_completion"]
+    gates = owner["counts_and_gates"]
+    public_counts = (
+        completion["finite_original_count"],
+        completion["assessed_axes"],
+        completion["required_detail_fields"],
+        gates["finite_ordinary_completed_count_in_this_receipt"],
+    )
+    require(
+        owner["record_type"] == "explicitly_public_finite_ordinary_completion_disposition"
+        and owner["visibility"] == "PUBLIC"
+        and owner["eligibility"]["status"] == "ELIGIBLE_WITHIN_PINNED_RELEASE_SCOPE"
+        and type(owner["original"]) is int
+        and owner["original"] == control["ordinal"] == n
+        and all(type(value) is int for value in public_counts)
+        and public_counts == (1, 6, 19, 1)
+        and completion["status"] == "COMPLETE_WITH_SOURCE_AND_LITERATURE_LIMITS"
+        and completion["rating_prose_published"] is False
+        and completion["scientific_approval_granted"] is False
+        and all(
+            type(gates[k]) is int and gates[k] == 0
+            for k in (
+                "qualified_paired_or_calibration_credit",
+                "production_credit",
+                "new_scientific_credit_from_registration",
+                "new_assessment_launched_by_registration",
+            )
+        )
+        and type(outer["exit_code"]) is int
+        and outer["exit_code"] == 0
+        and type(native["saved_final_bytes"]) is int
+        and native["saved_final_bytes"] > 0
+        and utc(native["final_response_utc"])
+        <= utc(native["task_complete_utc"])
+        <= utc(outer["observation_utc"])
+        <= utc(owner["observed_clock_utc"])
+        <= utc(addendum["recorded_utc"]),
+        "Incomplete prior ordinary disposition",
+    )
+    require(
+        addendum["visibility"] == "PUBLIC_STATUS_ONLY"
+        and addendum["root_readback"]["all_listed_public_hashes_verified"] is True
+        and note["status"]
+        == f"EXISTING_TASK{control['task']}_SOURCE_POINTER_REUSED_NO_NEW_ALLOCATION"
+        and note["new_registration_or_duplicate_allocation"] is False
+        and link["path"] == basename
+        and link["sha256"] == control["public_final_sha256"]
+        and type(link["bytes"]) is int
+        and link["bytes"] == final_size
+        and len(matches) == 1
+        and type(matches[0]["bytes"]) is int
+        and matches[0] == link
+        and note["existing_completion"]["status"] == completion["status"]
+        and note["existing_completion"]["native_completion_utc"] == native["task_complete_utc"]
+        and json.dumps(note["original_assessor_source_extent"], sort_keys=True)
+        == json.dumps(owner["source_access_and_limits"], sort_keys=True),
+        "Prior completion and additive readback differ",
+    )
+    evidence = ordinary_records(owner, None, {n: row}, pilot=True)[n]
+    return dict(
+        physical_identity={k: row[k] for k in IDENTITY},
+        role=evidence["role"],
+        ordinary_completion=completion,
+        native_completion=native,
+        outer_execution=outer,
+        exact_pins=owner["exact_pins"],
+        source_extent_by_reader=owner["source_access_and_limits"],
+        counts_and_gates=gates,
+        later_public_receipt=link,
     )
 
 
@@ -278,4 +374,5 @@ if __name__ == "__main__":
     ):
         cli.add_argument("--" + name, type=Path, required=True)
     cli.add_argument("--contract-sha256", required=True)
+    cli.add_argument("--public-addendum", type=Path)
     enroll(cli.parse_args())
