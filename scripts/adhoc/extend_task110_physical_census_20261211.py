@@ -1,8 +1,10 @@
 """Enroll Task110's one public ordinary completion in the September census, 2026-12-11.
 
-First run check_pending_native_original_ids_20261210.py for ordinal 5847544,
-using the same release, campaign root and Task52 comparison as the Task107
-pilot. Write it to task110-census-242-20261211/physical-pilot.json below --root.
+Use the physical-reader command in extend_task104_physical_census_20261211.py
+at the top of the file. Keep its reader checkout db889e01609b1dcccbe3cc324b30895d415eec50,
+campaign root, release and comparison. Set the ordinal to 5847544 and the output
+directory to task110-census-242-20261211 for the new physical-pilot.json. Run
+this adapter with --root and --owner-return pointing to the Task110 public JSON.
 This adapter reopens that pilot, the private case's original physical inputs,
 the Task107 ledgers and the local public owner return. It seals a private packet.
 """
