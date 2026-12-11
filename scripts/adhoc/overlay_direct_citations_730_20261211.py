@@ -172,6 +172,9 @@ def main():
     )
     before_hash, after_hash = hashlib.sha256(), hashlib.sha256()
     partitions, mentions = defaultdict(Counter), Counter()
+    mapped_mentions = Counter()
+    qualified_keys = possible_keys = 0
+    annotated_pairs = Counter()
     for key, row in old.items():
         require(
             row["case_direct_ordinals"] == sorted(prior_case_rows.get(key, [])),
@@ -180,6 +183,11 @@ def main():
         before_hash.update(encode(row))
         after = control["after"] if key == KEY else row
         after_hash.update(encode(after))
+        annotated_pairs.update((str(ordinal), key) for ordinal in after["case_direct_ordinals"])
+        qualified_keys += after["strongest_field_status"] == "qualified"
+        if after["strongest_field_status"] != "unmapped":
+            possible_keys += 1
+            mapped_mentions.update(after["typed_mentions"])
         mentions.update(after["typed_mentions"])
         partitions[after["partition"]].update(
             keys=1, raw_mentions=sum(after["typed_mentions"].values())
@@ -187,7 +195,11 @@ def main():
     require(
         before_hash.hexdigest() == grouped["replayed_canonical_jsonl_sha256"]
         and partitions == grouped["partition"]
-        and mentions == grouped["typed_mentions"],
+        and mentions == grouped["typed_mentions"]
+        and mapped_mentions == grouped["mapped_typed_mentions"]
+        and qualified_keys == grouped["qualified_keys"]
+        and possible_keys == grouped["possible_keys"]
+        and annotated_pairs == Counter((r[0], r[7]) for r in all_bindings),
         "Grouped predecessor row hash, new partition or typed mentions differ",
     )
     result = {
