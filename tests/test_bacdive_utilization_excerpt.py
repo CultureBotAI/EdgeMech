@@ -14,7 +14,7 @@ FILTER = (
 pytestmark = pytest.mark.skipif(shutil.which("jq") is None, reason="This source reader uses jq")
 
 
-def run_excerpt(references):
+def run_excerpt(references, preceding_document=None):
     entry = {"@ref": 5, "Chebi-ID": 17}
     record = {
         "General": {"BacDive-ID": 9},
@@ -30,7 +30,10 @@ def run_excerpt(references):
         ("chebi_id", 17),
     ):
         arguments.extend(["--argjson", key, str(value)])
-    return subprocess.run(arguments, input=json.dumps([{}, record]), text=True, capture_output=True)
+    data = json.dumps([{}, record])
+    if preceding_document is not None:
+        data = json.dumps(preceding_document) + "\n" + data
+    return subprocess.run(arguments, input=data, text=True, capture_output=True)
 
 
 def test_physical_index_and_local_reference():
@@ -45,5 +48,12 @@ def test_physical_index_and_local_reference():
 @pytest.mark.parametrize("references", [[], [{"@id": 5}, {"@id": 5}]])
 def test_ambiguous_or_missing_reference(references):
     result = run_excerpt(references)
+    assert result.returncode != 0
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize("preceding", [[], [{"other": 1}]])
+def test_missing_position_cannot_resolve_in_later_document(preceding):
+    result = run_excerpt([{"@id": 5}], preceding_document=preceding)
     assert result.returncode != 0
     assert result.stdout == ""

@@ -2,13 +2,22 @@
 # JSON array for EdgeMech source review, 2026-12-11. Use jq -ne --stream -f.
 # Numeric inputs: record_index, bacdive_id, entry_index, reference_id and chebi_id.
 # Output: the native entry, its numbered reference, and both original JSON pointers.
+# Verify the archive digest separately. Reading stops after the selected record.
 def index_arg:
   type == "number" and . >= 0 and floor == .;
+
+# A zero-length path represents an empty root or scalar. The closing event
+# for a nonempty root array contains just the path to its last element.
+def first_array_events:
+  label $done | inputs
+  | if (.[0] | length) == 0 or (length == 1 and (.[0] | length) == 1) then break $done
+    elif (.[0][0] | type) != "number" then error("Expected a root array")
+    else . end;
 
 if ([$record_index, $entry_index, $bacdive_id, $reference_id, $chebi_id] | all(index_arg) | not) then
   error("Expected nonnegative integer positions and identifiers")
 else . end
-| (first(fromstream(1 | truncate_stream(inputs | select(.[0][0] == $record_index))))
+| (first(fromstream(1 | truncate_stream(first_array_events | select(.[0][0] == $record_index))))
    // error("Record position absent")) as $record
 | if $record.General["BacDive-ID"] != $bacdive_id then
     error("BacDive record identity differs")
