@@ -1,0 +1,103 @@
+"""Direct-work reading uses manually verified case evidence, independently of library holdings."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+import index_public_field_work_reading_20261211 as report
+
+
+def test_case_depth_and_held_body_do_not_confirm_either_work(tmp_path):
+    public = {
+        "cases": [
+            {
+                "ordinal": 42,
+                "occurrence_id": "occ",
+                "row_sha256": "row",
+                "depth": "FULL_ARTICLE",
+                "role_extent": "selected compilation text",
+            }
+        ]
+    }
+    raw = json.dumps(public).encode()
+    (tmp_path / "public.json").write_bytes(raw)
+    source = {
+        "root": "returns",
+        "path": "public.json",
+        "format": "json",
+        "sha256": report.digest(raw),
+        "collection": "/cases",
+        "ordinal_key": "ordinal",
+        "extent_key": "depth",
+        "row_key": "row_sha256",
+    }
+    record = {"kind": "pdf", "state": "verified_local_bytes"}
+    holdings = {
+        "binding_columns": [
+            "ordinal",
+            "occurrence_id",
+            "row_sha256",
+            "acquisition_work_doi",
+            "field_pointer",
+        ],
+        "bindings": [
+            ["42", "occ", "row", "primary", "/2"],
+            ["42", "occ", "row", "compilation", "/3"],
+        ],
+        "catalogue_records_by_work_doi": {
+            "primary": {"m1": [record], "m5": []},
+            "compilation": {"m1": [], "m5": [record]},
+        },
+        "completed_host_measurements": {},
+    }
+    manifest = {
+        "sources": {"public": source},
+        "pilot_sources": ["public"],
+        "holdings_sha256": "pin",
+        "observations": [],
+    }
+    roots = {"returns": tmp_path}
+    result = report.audit(holdings, manifest, roots, None)
+    assert result["body_status"] == {"UNKNOWN": 2}
+    assert result["held_body_unconfirmed"] == 2
+    note = {
+        "ordinal": 42,
+        "doi": "compilation",
+        "personal_body": "CONFIRMED_SELECTED_TEXT",
+        "personal_complete_abstract": "UNKNOWN",
+        "checks": [
+            {"source": "public", "pointer": "/cases/0/ordinal", "equals": 42},
+            {
+                "source": "public",
+                "pointer": "/cases/0/role_extent",
+                "equals": "selected compilation text",
+            },
+        ],
+    }
+    manifest["observations"].append(note)
+    final = report.audit(holdings, manifest, roots, None)
+    assert final["body_status"] == {"UNKNOWN": 1, "CONFIRMED_SELECTED_TEXT": 1}
+    assert final["held_body_unconfirmed"] == 1
+    assert final["works"] == report.audit(holdings, manifest, roots, "42")["works"]
+    note["checks"][1]["equals"] = "whole paper"
+    with pytest.raises(ValueError, match="evidence value differs"):
+        report.audit(holdings, manifest, roots, None)
+    (tmp_path / "public.json").write_text("{}")
+    with pytest.raises(ValueError, match="digest mismatch"):
+        report.audit(holdings, manifest, roots, None)
+
+
+def test_conflicting_output_and_wrong_case_check_refused(tmp_path):
+    target = tmp_path / "saved"
+    report.write_once(target, b"first")
+    report.write_once(target, b"first")
+    with pytest.raises(ValueError, match="different bytes"):
+        report.write_once(target, b"second")
+    assert target.read_bytes() == b"first"
+    with pytest.raises(ValueError, match="ordinal check"):
+        report.check_observation({"ordinal": 42, "checks": []}, {})
+    with pytest.raises(ValueError, match="escapes"):
+        report.local_member(tmp_path, "../outside")
