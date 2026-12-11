@@ -32,11 +32,40 @@ LOCATORS = ("released-doi-retained-diagnostic-361-20261211/full.json",
             "d1dcfe879663074afe975a49bdf0f297e4db4ce10d51e7b35a720d69c950eed0")
 BASELINE = ("catalogue-level-one-source-ownership-20261211/full-final.json",
             "f2101257a20ea6871f544cf05e78c84d195aa9fadfd32088411cc7dd0fc53b57")
+IN_MAP = ("bacdive-2000027-source-references-20261211/verified/DIAGNOSTIC-SOURCE.json",
+          "076df592c6f45876097bb0f2c3aa4872feca9ad561b9aa71abc5747f44027fec")
 CONTROL = 3267113
 
 
 def canonical(data):
     return json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"), ensure_ascii=False).encode()
+
+
+def diagnostic_extent(root, repo):
+    """Account for the entire retained diagnostic using only its existing line identities and emission flags."""
+    known = json.loads(checked_file(root / LOCATORS[0], LOCATORS[1]))["rows"]
+    outside = {r["retained_diagnostic_line"]: r["retained_diagnostic_row_sha256"] for r in known}
+    within = json.loads(checked_file(root / IN_MAP[0], IN_MAP[1]))
+    extra = within["diagnostic"]
+    require(len(outside) == len(known) == 361 and extra["physical_line"] not in outside
+            and extra["complete_file_sha256"] == DIAGNOSTICS, "Inconsistent historical scope")
+    entries = checked_file(repo / "data/transformed/bacdive/chemical_identity_conflicts.jsonl", DIAGNOSTICS)
+    states = Counter()
+    for number, line in enumerate(entries.splitlines(True), 1):
+        emitted = json.loads(line)["emitted"]
+        if number in outside:
+            require(emitted is True and digest(line) == outside[number], "Prior cohort line differs")
+            states["current_residual_cohort"] += 1
+        elif number == extra["physical_line"]:
+            require(emitted is True and digest(line) == extra["row_sha256"], "Previously mapped line differs")
+            states["outside_residual_already_mapped"] += 1
+        else:
+            require(emitted is False, "An additional emitted diagnostic requires separate scope")
+            states["writer_marked_unemitted"] += 1
+    require(states["current_residual_cohort"] == 361 and states["outside_residual_already_mapped"] == 1,
+            "Missing expected diagnostic lines")
+    return dict(status=dict(states), original_count=sum(states.values()), already_mapped_original=within["ordinal"],
+                retained_diagnostic_sha256=DIAGNOSTICS, prior_in_map_receipt_sha256=IN_MAP[1])
 
 
 def direct_item(index, record, diagnostic, locator):
@@ -150,3 +179,4 @@ if __name__ == "__main__":
         result = investigate(args.root, args.repo, False)
         require(encode(result["control"]) == encode(json.loads(pilot)["control"]), "Control differs in full cohort")
         publish(args.out / "full.json", encode(result), allow_identical=True)
+        publish(args.out / "diagnostic-extent.json", encode(diagnostic_extent(args.root, args.repo)), allow_identical=True)
