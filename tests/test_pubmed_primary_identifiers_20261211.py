@@ -48,6 +48,7 @@ def test_unrequested_and_error_records_raise():
     '<ArticleId IdType="DOI">10.1000/other</ArticleId>',
     '<ArticleId idtype="doi">10.1000/other</ArticleId>',
     '<ArticleId>10.1000/other</ArticleId>',
+    '<ArticleId IdType="  ">10.1000/other</ArticleId>',
 ])
 @pytest.mark.parametrize("sibling", ["", '<ArticleId IdType="doi">10.1000/good</ArticleId>'])
 def test_unsupported_primary_shapes_are_not_silent(foreign, sibling):

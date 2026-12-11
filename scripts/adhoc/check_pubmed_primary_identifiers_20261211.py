@@ -92,7 +92,7 @@ def check_typed_nodes(parent, tag, type_attr):
         raw_type = node.get(type_attr, "")
         if raw_type.strip().casefold() in {"doi", "pubmed"} and raw_type not in {"doi", "pubmed"}:
             raise ValueError(f"Unsupported identifier type spelling on {tag}")
-        if not raw_type and (node.text or "").strip().lower().startswith("10."):
+        if not raw_type.strip() and (node.text or "").strip().lower().startswith("10."):
             raise ValueError(f"Untyped DOI-shaped identifier on {tag}")
 
 
