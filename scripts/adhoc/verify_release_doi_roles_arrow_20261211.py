@@ -25,6 +25,7 @@ NATIVE = "89b8c8ecf7001752a3b79f6e5ce720922f6dc2d80895bfae226a29b3120251a6"
 PILOT = 3063521
 PRIMARY = b"infores:bacdive"
 DOI_START = ("10.", "doi:", "https://doi.org/", "https://dx.doi.org/")
+EMBEDDED_DOI = re.compile(r"10\.[0-9]{4,9}/\S")
 STRAIN = re.compile(rb"kgmicrobe\.strain:bacdive_([1-9][0-9]*)")
 SOURCE_URL = re.compile(rb"https://bacdive\.dsmz\.de/strain/([1-9][0-9]*)")
 
@@ -77,11 +78,14 @@ def classify(locators, doi, indices, roles):
 def publication_keys(value):
     tokens = [item.strip() for item in value.split(b"|")]
     dois = set()
+    other_doi_tokens = 0
     for token in tokens:
         candidate = token.decode()
         if candidate.lower().startswith(DOI_START):
             dois.add(identifier(candidate)[1])
-    return tokens, dois
+        elif EMBEDDED_DOI.search(candidate):
+            other_doi_tokens += 1
+    return tokens, dois, other_doi_tokens
 
 
 def locator_ids(endpoints, publications):
@@ -121,6 +125,7 @@ def measure(census_dir, scope_dir, native_dir, pilot):
     source, publications, subject, obj = map(header.index,
         ("primary_knowledge_source", "publications", "subject", "object"))
     eligible_rows = doi_rows = 0
+    other_doi_tokens = 0
     pair_roles = Counter()
     cardinalities = Counter()
     per_work = defaultdict(Counter)
@@ -132,7 +137,8 @@ def measure(census_dir, scope_dir, native_dir, pilot):
         eligible_rows += 1
         if b"10." not in cells[publications]:
             continue
-        tokens, dois = publication_keys(cells[publications])
+        tokens, dois, other_count = publication_keys(cells[publications])
+        other_doi_tokens += other_count
         if not dois:
             continue
         if hashlib.sha256(raw).hexdigest() != row_hash:
@@ -151,6 +157,7 @@ def measure(census_dir, scope_dir, native_dir, pilot):
         raise ValueError("The physical control was missing")
     return {"scope": "pilot" if pilot else "full", "physical_control": control,
             "eligible_primary_rows": eligible_rows, "rows_with_doi": doi_rows,
+            "doi_shaped_tokens_outside_supported_wrappers": other_doi_tokens,
             "distinct_dois": len(per_work), "original_doi_pairs": sum(pair_roles.values()),
             "roles_by_pair": dict(sorted(pair_roles.items())),
             "rows_by_doi_count": dict(sorted(cardinalities.items())),
