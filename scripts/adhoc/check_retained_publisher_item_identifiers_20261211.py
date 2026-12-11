@@ -1,7 +1,8 @@
 """Compare retained PubMed PIIs and titles to original Crossref work metadata.
 
 2026-12-11, EdgeMech #321. Consume pinned native-item, PubMed and registry
-inputs. Report bibliographic leads only, without querying a provider.
+inputs. Compare the original PII cohort or every unresolved item in a later
+dated attribution table. Report bibliographic leads without querying a provider.
 """
 
 import argparse
@@ -9,6 +10,7 @@ import csv
 import gzip
 import io
 import json
+import re
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -39,14 +41,24 @@ def crossref_works(obj):
             yield f"{prefix}/message/items/{i}", work
 
 
-def work_matches(work, titles, identifiers):
+def work_matches(work, titles, identifiers, *, original_titles=False):
     if not isinstance(work.get("DOI"), str) or not work["DOI"].strip():
         return {}
     result = defaultdict(set)
-    for title in work.get("title", []):
-        for uid in titles.get(title_key(title), []):
-            result[uid].add("same_title")
-    for value in work.get("alternative-id", []):
+    fields = [("title", "same_title")]
+    if original_titles:
+        fields.append(("original-title", "same_original_title"))
+    for field, role in fields:
+        values = work.get(field, [])
+        require(isinstance(values, list) and all(isinstance(t, str) for t in values),
+                "Invalid Crossref title array")
+        for title in values:
+            for uid in titles.get(title_key(title), []):
+                result[uid].add(role)
+    values = work.get("alternative-id", [])
+    require(isinstance(values, list) and all(isinstance(value, str) for value in values),
+            "Invalid Crossref alternative IDs")
+    for value in values:
         for uid in identifiers.get(value, []):
             result[uid].add("same_alternative_id")
     return result
@@ -73,14 +85,58 @@ def selected(rows, locators, only_uid):
     return selected_rows
 
 
-def measure(root, bindings, selected_uid):
+def unresolved_items(reader, locators, column, expected_count, only_uid):
+    """Select the newest confirmed-DOI column and retain exact native positions."""
+    versioned = {int(match[1]): key for key in reader.fieldnames
+                 if (match := re.fullmatch(r"v([1-9][0-9]*)_confirmed_doi", key))}
+    require(versioned and versioned[max(versioned)] == column
+            and reader.fieldnames.count(column) == 1, "Expected the latest confirmed DOI column")
+    seen = set()
+    count = 0
+    by_pmid = defaultdict(list)
+    prior_candidates = {}
+    for row in reader:
+        uid, item = row["pmid"], row["item_pointer"]
+        require(None not in row and row[column] is not None and item not in seen
+                and row["native_role"] == "bibliography"
+                and re.fullmatch(r"/(0|[1-9][0-9]*)", row["record_pointer"])
+                and (item == row["record_pointer"] + "/External links/literature"
+                     or re.fullmatch(re.escape(row["record_pointer"])
+                                     + r"/External links/literature/(0|[1-9][0-9]*)", item)),
+                "Invalid or repeated native bibliography position")
+        seen.add(item)
+        if row[column]:
+            require(re.fullmatch(r"10\.[0-9]{4,9}/\S+", row[column]), "Invalid assigned DOI")
+            continue
+        count += 1
+        if only_uid is not None and uid != only_uid:
+            continue
+        require(uid in locators and uid == locators[uid]["uid"]
+                and row["pubmed_status"] == "no_typed_doi"
+                and row["pubmed_response_sha256"] == locators[uid]["source_sha256"],
+                "Unresolved native item differs from its PubMed locator")
+        candidate = row["openalex_candidate_doi"]
+        require(candidate is not None and prior_candidates.setdefault(uid, candidate) == candidate,
+                "Inconsistent prior candidate for the same PMID")
+        by_pmid[uid].append(item)
+    require(by_pmid and count == expected_count, "Incomplete unresolved item selection")
+    return by_pmid, prior_candidates
+
+
+def measure(root, bindings, selected_uid, *, column=None):
     def source(key):
         rel, sha = bindings[key]
         return checked_file(root / rel, sha)
 
     locators = json.loads(source("locators"))["by_pmid"]
     items = csv.DictReader(io.StringIO(gzip.decompress(source("items")).decode()), delimiter="\t")
-    cohort = selected(items, locators, selected_uid)
+    prior_candidates = {}
+    if column is None:
+        cohort = selected(items, locators, selected_uid)
+    else:
+        summary = json.loads(source("item_summary"))
+        cohort, prior_candidates = unresolved_items(
+            items, locators, column, summary["unresolved_pmid_only_items"], selected_uid)
     ids, titles = defaultdict(set), defaultdict(set)
     out = {}
     with ZipFile(io.BytesIO(source("pubmed"))) as archive:
@@ -114,6 +170,7 @@ def measure(root, bindings, selected_uid):
     require(extra not in files, "Repeated supplemental registry source")
     files[extra] = sha
     counts = Counter()
+    compared_works = set()
     for name, sha in sorted(files.items()):
         for member, raw in responses(name, checked_file(root / name, sha)):
             counts["source_units"] += 1
@@ -123,9 +180,19 @@ def measure(root, bindings, selected_uid):
                 continue
             for pointer, work in crossref_works(obj):
                 counts["crossref_work_positions"] += 1
-                for uid, reasons in work_matches(work, titles, ids).items():
+                if column is not None and work.get("DOI"):
+                    compared_works.add(work["DOI"].strip().lower())
+                    for field in ("title", "original-title", "alternative-id"):
+                        counts[f"positions_with_{field}"] += int(any(work.get(field, [])))
+                for uid, reasons in work_matches(work, titles, ids, original_titles=column is not None).items():
                     out[uid]["registry_leads"].append({"doi": work["DOI"], "matches": sorted(reasons),
                         "source": name, "member": member, "pointer": pointer, "response_sha256": digest(raw)})
+    if column is not None:
+        counts["distinct_registry_dois"] = len(compared_works)
+        for uid, row in out.items():
+            row["previous_openalex_candidate"] = prior_candidates[uid]
+            for lead in row["registry_leads"]:
+                lead["matches_prior_candidate"] = lead["doi"].casefold() == prior_candidates[uid].casefold()
     return {"by_pmid": out, "distinct_pmids": len(out), "native_items": sum(map(len, cohort.values())),
             "source_files": len(files), "source_counts": dict(counts)}
 
@@ -146,8 +213,14 @@ def main():
         pilot = json.loads(checked_file(path, args.pilot_sha))
         require(pilot["config_sha256"] == args.config_sha and set(pilot["by_pmid"]) == {uid},
                 "Missing earlier pilot or different inputs")
-    result = measure(args.root, config["inputs"], uid if args.phase == "pilot" else None)
+    column = config.get("item_doi_column")
+    result = measure(args.root, config["inputs"], uid if args.phase == "pilot" else None, column=column)
     result["config_sha256"] = args.config_sha
+    if column is not None:
+        result["item_doi_column"] = column
+        control = config["control_registry_doi"]
+        require(any(row["doi"].lower() == control.lower() and "same_title" in row["matches"]
+                    for row in result["by_pmid"][uid]["registry_leads"]), "Positive work-title control failed")
     if args.phase == "full":
         require(result["by_pmid"][uid] == pilot["by_pmid"][uid]
                 and result["source_counts"] == pilot["source_counts"]
