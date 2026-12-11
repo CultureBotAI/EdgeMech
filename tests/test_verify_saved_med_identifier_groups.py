@@ -26,11 +26,12 @@ def sample(tmp_path, monkeypatch):
         "resultList": {"result": [item]},
     }
 
-    def check():
+    def check(*, positive_control=None, url_suffix="", returned=("11",)):
         data = json.dumps(page).encode()
         (tmp_path / name).write_bytes(data)
         receipt["sha256"] = hashlib.sha256(data).hexdigest()
-        return verify.verify_page(receipt, ["11"], tmp_path)
+        return verify.verify_page({**receipt, "url": url + url_suffix, "returned": list(returned)}, ["11"], tmp_path,
+                                  positive_control=positive_control)
 
     return item, page, check
 
@@ -39,7 +40,7 @@ def sample(tmp_path, monkeypatch):
 def test_positive_retains_raw_case(sample, label):
     _, page, check = sample
     page["request"]["resultType"] = label
-    assert check() == {"11": "10.1234/CASE"}
+    assert check(positive_control="11") == {"11": "10.1234/CASE"}
 
 
 @pytest.mark.parametrize("key,value", [("source", "PMC"), ("id", "12"), ("pmid", "12")])
@@ -59,3 +60,19 @@ def test_altered_echo_or_count(sample):
     page["hitCount"] = True
     with pytest.raises(ValueError, match="membership"):
         check()
+
+
+def test_positive_control_must_return_its_med_record(sample):
+    _, page, check = sample
+    page["hitCount"] = 0
+    page["resultList"]["result"] = []
+    assert check(returned=[]) == {}
+    with pytest.raises(ValueError, match="Positive control"):
+        check(positive_control="11", returned=[])
+
+
+@pytest.mark.parametrize("suffix", ["&extra=", "&query="])
+def test_extra_empty_query_values_are_visible(sample, suffix):
+    _, _, check = sample
+    with pytest.raises(ValueError, match="URL query differs"):
+        check(url_suffix=suffix)

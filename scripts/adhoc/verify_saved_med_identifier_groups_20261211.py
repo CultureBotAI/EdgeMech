@@ -42,7 +42,7 @@ def record_hits(page, wanted):
     return hits
 
 
-def verify_page(stored, group, response_dir):
+def verify_page(stored, group, response_dir, *, positive_control=None):
     require(stored["requested"] == group and 1 <= len(group) <= 100, "Requested group differs")
     url = urlsplit(stored["url"])
     require(
@@ -53,7 +53,7 @@ def verify_page(stored, group, response_dir):
         "Unexpected API source",
     )
     query = "SRC:MED AND (" + " OR ".join("EXT_ID:" + p for p in group) + ")"
-    params = parse_qs(url.query, strict_parsing=True)
+    params = parse_qs(url.query, strict_parsing=True, keep_blank_values=True)
     require(
         params
         == {
@@ -82,6 +82,7 @@ def verify_page(stored, group, response_dir):
         and sorted(hits, key=int) == stored["returned"],
         "Wrong response membership",
     )
+    require(positive_control is None or positive_control in hits, "Positive control did not return its PMID")
     return hits
 
 
@@ -127,7 +128,9 @@ def verify(args):
         groups.extend(remaining[i : i + 100] for i in range(0, len(remaining), 100))
     require(len(groups) == len(report["pages"]), "Page count differs")
     for page, group in zip(report["pages"], groups, strict=True):
-        for pmid, value in verify_page(page, group, args.report.parent / "responses").items():
+        hits = verify_page(page, group, args.report.parent / "responses",
+                           positive_control=control if group == [control] else None)
+        for pmid, value in hits.items():
             saved[pmid][page["sha256"]] = value
     require(set(report["by_pmid"]) == selected, "Reported PMID roster differs")
     summary, unique_keys, old_roles = Counter(), set(), Counter()
