@@ -12,10 +12,15 @@ import gzip
 import hashlib
 import io
 import json
+import shutil
 import sqlite3
+import subprocess
+import sys
+from contextlib import closing, contextmanager
 from dataclasses import asdict
 from itertools import islice
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from prepare_bacdive_citation_20261208 import encoded, save_once
 
@@ -27,6 +32,8 @@ RDF = "c5ece10984a2f7c4c95c241cde134b108f0dc865335b232bdd77e67e5f074078"
 RDF_READER = "05b0ca0ef3aa24e64f1112af22036bf1f283d6bd7feafb815a81b128a9f5cac9"
 CHEBI = "081d065c12487e567fac48ab8c5ee87cc533b2ac89e22f47c119be4ee37ff0b7"
 MED = "f48c8b47ac726de80092bfd74de7a764c70edc7341d4c8943c649f2c18587ff2"
+RELEASE_HEADER = "38e530c8a3e72dfbc088628b1270528467df55f010bac09dce9c854155b6b844"
+PRODUCER_HEADER = "bb35967cfd06ffa89b76b5128490e3d0c9643cc1ead094971db7383c3a4ad2d5"
 
 
 def checked(data, pin):
@@ -35,9 +42,9 @@ def checked(data, pin):
     return data
 
 
-def selected_row(path, ordinal, expected):
+def selected_row(path, ordinal, expected, header_pin):
     with path.open("rb") as stream:
-        header = next(stream)
+        header = checked(next(stream), header_pin)
         row = next(islice(stream, ordinal - 1, ordinal))
     checked(row, expected)
     fields = dict(
@@ -103,31 +110,49 @@ def rhea_context(ec, table, rdf):
     return result
 
 
+@contextmanager
+def verified_database(path):
+    with TemporaryDirectory() as directory:
+        snapshot = Path(directory) / "chebi.db"
+        if sys.platform == "darwin":
+            # Request a copy-on-write clone for the multi-gigabyte archive.
+            subprocess.run(["/bin/cp", "-c", str(path.resolve()), str(snapshot)], check=True)
+        else:
+            shutil.copyfile(path, snapshot)
+        digest = hashlib.sha256()
+        with snapshot.open("rb") as stream:
+            for block in iter(lambda: stream.read(4 * 1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != CHEBI:
+            raise ValueError("ChEBI source pin differs")
+        uri = snapshot.resolve().as_uri() + "?mode=ro&immutable=1"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            yield db
+
+
 def chebi_context(path, target, compounds):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(4 * 1024 * 1024), b""):
-            digest.update(block)
-    if digest.hexdigest() != CHEBI:
-        raise ValueError("ChEBI source pin differs")
     identifiers = sorted({target} | compounds)
     placeholders = ",".join("?" for _ in identifiers)
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True) as db:
+    with verified_database(path) as db:
         labels = db.execute(
             f"SELECT DISTINCT subject,predicate,value FROM statements WHERE subject IN ({placeholders})"
             " AND predicate IN ('rdfs:label','chemrof:charge') ORDER BY 1,2,3",
             identifiers,
         ).fetchall()
-        links = db.execute(
-            f"SELECT DISTINCT subject,predicate,object FROM edge WHERE subject IN ({placeholders})"
-            f" AND object IN ({placeholders}) AND (subject=? OR object=?) ORDER BY 1,2,3",
+        restrictions = db.execute(
+            "SELECT DISTINCT subject,predicate,object,stanza FROM owl_subclass_of_some_values_from"
+            f" WHERE subject IN ({placeholders}) AND object IN ({placeholders})"
+            " AND (subject=? OR object=?) ORDER BY 1,2,3,4",
             [*identifiers, *identifiers, target, target],
         ).fetchall()
     if {s for s, p, _ in labels if p == "rdfs:label"} != set(identifiers):
         raise ValueError("Missing ChEBI label")
     return {
         "label_and_charge_statements": labels,
-        "asserted_edges_to_or_from_release_object": links,
+        "owl_some_values_from_restrictions": [
+            {"subclass": subject, "property": predicate, "filler": obj, "stanza": stanza}
+            for subject, predicate, obj, stanza in restrictions
+        ],
     }
 
 
@@ -140,11 +165,14 @@ def make_case(ordinal, sources, kg, rdf):
         raise ValueError("Unexpected source membership")
     data = kg / "data"
     release = selected_row(
-        data / "merged/20260929/merged-kg_edges.tsv", ordinal, item["row_sha256"]
+        data / "merged/20260929/merged-kg_edges.tsv", ordinal, item["row_sha256"], RELEASE_HEADER
     )
     (original,) = item["producer"]
     producer = selected_row(
-        data / "transformed/bacdive/edges.tsv", original["ordinal"], original["sha256"]
+        data / "transformed/bacdive/edges.tsv",
+        original["ordinal"],
+        original["sha256"],
+        PRODUCER_HEADER,
     )
     fields = release["fields"]
     if (
