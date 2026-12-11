@@ -31,6 +31,7 @@ REPORT = f"{DEST}/case-3422831.json"
 LEDGER = "bacdive-literal-source-ledger-236-20261211/full.json.gz"
 ELIGIBLE = "task104-census-237-20261211/physical-pilot.json"
 PUBLIC = "18826db1e5626ccc9a113610070e9bbda12d6ebb785e34a48df1c02b36477e0a"
+CENSUS_SHA256 = "009b3c53761a017b8e4754f6d35c6cc3e163db415d780203ff6536efd3ea27c8"
 CASE = 3422831
 VERSION = "10.13145/bacdive132750.20241212.9.2"
 PINS = {
@@ -168,7 +169,7 @@ def run(root, public_final, verified_pilot, census):
     prior = json.loads(pins[f"{OLD}/index-727.json"])
     row = pilot["entry"]
     rows = [*prior["originals"], row]
-    physical = census.read_bytes()
+    physical = checked(census, CENSUS_SHA256)
     actual = {
         (int(n), u, h): role
         for n, u, h, role in (line.split("\t") for line in physical.decode().splitlines())
