@@ -13,6 +13,7 @@ import append_bibliographic_census_case_20261211 as appender
 from numbered_observation_citation_update_20261211 import (
     direct_successor,
     observation_evidence,
+    panel_evidence,
     projected_counts,
 )
 
@@ -114,3 +115,82 @@ def test_false_is_not_a_public_exit_code(monkeypatch, tmp_path):
     monkeypatch.setattr(appender, "pinned", lambda root, entry: json.dumps(entry).encode())
     with pytest.raises(ValueError, match="Public ordinary completion"):
         appender.produce_pilot(tmp_path, tmp_path, spec, tmp_path)
+
+
+def test_panel_citation_uses_the_parent_and_keeps_med_pmid_separate():
+    doi = "10.1234/panel"
+    item = "/2/Reference/1"
+    doi_pointer = item + "/doi~1url"
+    parent = [2, "Physiology and metabolism", "Example"]
+    owner = "/2/Physiology and metabolism/Example"
+    ident = (8, "local", "row")
+    producer = b"retained source\n"
+    binding = {"reference_id": "17", "candidate_items": [item]}
+    selected = [
+        {"path": path, "value": value}
+        for path, value in [
+            ([2, "General", "BacDive-ID"], 33),
+            (parent + ["@ref"], 17),
+            (parent + ["key"], "example value"),
+            ([2, "Reference", 1, "@id"], 17),
+            ([2, "Reference", 1, "doi/url"], doi),
+        ]
+    ]
+    candidate = {"source": "panel", "reference_bindings": [binding], "doi": [doi], "pmid": []}
+    native = dict(
+        record_index=2,
+        original=dict(
+            ordinal=8,
+            occurrence_id="local",
+            row_sha256="row",
+            source_class="unique_panel",
+            candidates=[candidate],
+            producer=[[6, hashlib.sha256(producer).hexdigest()]],
+        ),
+        immediate_reference=dict(role="reference_doi", dois=[[doi_pointer, doi, doi]], pmids={}),
+    )
+    role = dict(
+        role="reference_doi",
+        raw_doi=doi,
+        normalized_doi=doi,
+        pointer=doi_pointer,
+        reference_id="17",
+        reference_pointer=item,
+    )
+    record = dict(
+        record_pointer="/2",
+        doi_occurrences=[role],
+        record_internal_field_reference_links=[
+            dict(owner_pointer=owner, ref_pointer=owner + "/@ref", reference_id="17")
+        ],
+        doi_related_reference_entries=[dict(pointer=item, reference_id="17")],
+    )
+    roles = (
+        "role\traw_token\tnormalized_doi\tpointer\treference_id\treference_pointer\n"
+        f"reference_doi\t{doi}\t{doi}\t{doi_pointer}\t17\t{item}\n"
+    )
+    release = dict(primary_knowledge_source="infores:bacdive", object="kgmicrobe.assay:Example_key")
+    panel = {"panel": "Example", "raw_key": "key"}
+    arguments = (
+        dict(strains=[dict(bacdive_id=33, records=[record])]),
+        ident,
+        native,
+        selected,
+        roles.encode(),
+        producer,
+        panel,
+        dict(doi=doi, id="24", source="MED"),
+        release,
+    )
+    evidence = panel_evidence(*arguments)
+    assert evidence["binding_scope"] == "panel"
+    assert evidence["indexed_article_pmid"] == "24"
+    assert evidence["immediate_item_pmids"] == []
+    assert "example value" not in json.dumps(evidence)
+    candidate["pmid"] = ["24"]
+    with pytest.raises(ValueError, match="separate indexed article"):
+        panel_evidence(*arguments)
+    candidate["pmid"] = []
+    release["object"] = "kgmicrobe.assay:Other_key"
+    with pytest.raises(ValueError, match="Panel provenance"):
+        panel_evidence(*arguments)
