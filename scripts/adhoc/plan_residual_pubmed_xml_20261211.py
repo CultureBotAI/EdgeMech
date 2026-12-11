@@ -16,7 +16,9 @@ import subprocess
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import SpooledTemporaryFile
 
 from compare_residual_pmid_titles_20261211 import ITEMS, PINS, checked, read_targets
 
@@ -43,20 +45,33 @@ def records(raw):
     for index, article in enumerate(root):
         if article.tag != "PubmedArticle":
             continue
-        own = article.findall("./MedlineCitation/PMID")
+        citations = article.findall("MedlineCitation")
+        if len(citations) != 1:
+            raise ValueError("Expected one MedlineCitation")
+        citation = citations[0]
+        articles = citation.findall("Article")
+        if len(articles) != 1:
+            raise ValueError("Expected one Article in MedlineCitation")
+        own = citation.findall("PMID")
         if len(own) != 1 or not re.fullmatch(r"[1-9][0-9]*", own[0].text or ""):
             raise ValueError("Missing or ambiguous primary PMID")
         uid = own[0].text
-        ids = "./PubmedData/ArticleIdList/ArticleId"
-        if any(node.text != uid for node in article.findall(ids + "[@IdType='pubmed']")) or uid in result:
+        data = article.findall("PubmedData")
+        if len(data) > 1:
+            raise ValueError("Ambiguous PubmedData")
+        lists = data[0].findall("ArticleIdList") if data else []
+        if len(lists) > 1:
+            raise ValueError("Ambiguous ArticleIdList")
+        ids = lists[0].findall("ArticleId") if lists else []
+        if any(node.text != uid for node in ids if node.get("IdType") == "pubmed") or uid in result:
             raise ValueError("Conflicting or repeated primary PMID")
         found = {}
-        for label, path in (
-            ("article_id_list", ids + "[@IdType='doi']"),
-            ("article_elocation", "./MedlineCitation/Article/ELocationID[@EIdType='doi']"),
+        for label, nodes in (
+            ("article_id_list", [node for node in ids if node.get("IdType") == "doi"]),
+            ("article_elocation", articles[0].findall("ELocationID[@EIdType='doi']")),
         ):
             values = []
-            for node in article.findall(path):
+            for node in nodes:
                 value = (node.text or "").strip()
                 usable = DOI.fullmatch(value) and node.get("ValidYN", "Y") == "Y"
                 values.append({"doi": value if usable else None, "usable": bool(usable)})
@@ -104,6 +119,24 @@ def pilot(root):
             "control_file": CONTROL, "control_sha256": CONTROL_SHA, "prior_report_sha256": PREVIOUS_SHA}
 
 
+@contextmanager
+def source_stream(path, expected):
+    """For catalogue objects, classify and parse the very bytes authenticated."""
+    with path.open("rb") as original:
+        if expected is None:
+            yield original
+            return
+        hasher = hashlib.sha256()
+        with SpooledTemporaryFile(max_size=8 * 1024 * 1024) as snapshot:
+            while chunk := original.read(1024 * 1024):
+                hasher.update(chunk)
+                snapshot.write(chunk)
+            if hasher.hexdigest() != expected:
+                raise ValueError(f"Catalogue object differs from its SHA-256: {expected}")
+            snapshot.seek(0)
+            yield snapshot
+
+
 def inventory(root, library, cli, uids):
     raw_catalog = subprocess.check_output([str(cli), "list"])
     catalog = json.loads(raw_catalog)
@@ -134,43 +167,37 @@ def inventory(root, library, cli, uids):
             misses.add(record_id)
     for locator, path, expected in sorted(candidates):
         def inspect(stream, member=""):
-            with stream:
-                head = stream.read(8192)
-                if b"<PubmedArticleSet" not in head:
-                    return
-                raw = head + stream.read()
-            if expected and not member and digest(raw) != expected:
-                raise ValueError("Catalogue XML differs from object pin")
+            head = stream.read(8192)
+            if b"<PubmedArticleSet" not in head:
+                return
+            raw = head + stream.read()
             extracted = records(raw)
             evidence.append({"locator": locator, "member": member, "xml_sha256": digest(raw),
                              "primary_pmids": sorted(extracted, key=int),
                              "target_records": {uid: extracted[uid] for uid in sorted(extracted.keys() & uids, key=int)}})
         counts["candidate_files_or_catalog_rows"] += 1
-        with path.open("rb") as reader:
+        with source_stream(path, expected) as reader:
             magic = reader.read(4)
-        if magic[:2] == b"PK" and zipfile.is_zipfile(path):
-            counts["zip_files_or_catalog_rows"] += 1
-            with zipfile.ZipFile(path) as archive:
-                for member in archive.infolist():
-                    if member.is_dir() or not member.filename.lower().endswith((".xml", ".xml.gz")):
-                        continue
-                    counts["zip_xml_members"] += 1
-                    if expected and digest(path.read_bytes()) != expected:
-                        raise ValueError("Catalogue ZIP differs from object pin")
-                    with archive.open(member) as stream:
-                        if member.filename.lower().endswith(".gz"):
-                            inspect(gzip.GzipFile(fileobj=stream), member.filename)
-                        else:
-                            inspect(stream, member.filename)
-        elif magic[:2] == b"\x1f\x8b":
-            with gzip.open(path, "rb") as stream:
-                head = stream.read(8192)
-            if b"<PubmedArticleSet" in head:
-                if expected and digest(path.read_bytes()) != expected:
-                    raise ValueError("Compressed catalogue object digest differs")
-                inspect(gzip.open(path, "rb"), path.name + " (gzip)")
-        else:
-            inspect(path.open("rb"))
+            reader.seek(0)
+            if magic[:2] == b"PK" and zipfile.is_zipfile(reader):
+                counts["zip_files_or_catalog_rows"] += 1
+                with zipfile.ZipFile(reader) as archive:
+                    for member in archive.infolist():
+                        if member.is_dir() or not member.filename.lower().endswith((".xml", ".xml.gz")):
+                            continue
+                        counts["zip_xml_members"] += 1
+                        with archive.open(member) as stream:
+                            if member.filename.lower().endswith(".gz"):
+                                with gzip.GzipFile(fileobj=stream, mode="rb") as expanded:
+                                    inspect(expanded, member.filename)
+                            else:
+                                inspect(stream, member.filename)
+            elif magic[:2] == b"\x1f\x8b":
+                with gzip.GzipFile(fileobj=reader, mode="rb") as expanded:
+                    inspect(expanded, path.name + " (gzip)")
+            else:
+                reader.seek(0)
+                inspect(reader)
     return {"catalog_rows": len(catalog), "catalog_cli_output_sha256": digest(raw_catalog),
             "selector_record_ids": sorted(key for key, row in catalog.items() if SELECTOR in row["identifiers"]),
             "catalog_only_artifact_or_xml_records": sorted(misses), "counts": dict(counts), "pubmed_xml": evidence}
@@ -186,10 +213,11 @@ def main():
     args = parser.parse_args()
     canary = pilot(args.root)
     saved = args.out / "pilot.json"
+    pilot_bytes = (json.dumps(canary, indent=2) + "\n").encode()
     if args.mode == "pilot":
-        saved.write_text(json.dumps(canary, indent=2) + "\n")
+        saved.write_bytes(pilot_bytes)
         return
-    if json.loads(saved.read_bytes()) != canary:
+    if saved.read_bytes() != pilot_bytes:
         raise ValueError("Saved pilot differs")
     rows = native(args.root, None)
     uids = sorted({row["pmid"] for row in rows}, key=int)
