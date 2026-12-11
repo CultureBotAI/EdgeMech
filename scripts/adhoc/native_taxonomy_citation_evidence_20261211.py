@@ -93,10 +93,15 @@ def contextual(citations, context, public, taxon):
 def evidence(public, report, ident, read):
     case = public["case"]
     runtime = json.loads(read("public_runtime"))
+    terminal = runtime["terminal"]
     require(encoded(triple(runtime["physical_identity"])) == encoded(ident)
             and encoded(case["physical_release_line"]) == encoded(ident[0] + 1)
+            and case["scientific_terminal"] == "COMPLETE" and terminal["native_task_complete_observed"] is True
+            and terminal["native_final_saved_and_matches_actual_final"] is True
+            and encoded([terminal["root_outer_exit_code"], terminal["events_turn_completed"], terminal["events_turn_failed"]])
+            == encoded([0, 1, 0])
             and all(encoded(runtime[k]) == encoded(case[k]) for k in (
-                "original", "occurrence", "release_row_sha256", "status", "scientific_terminal", "assessment_scope",
+                "original", "status", "assessment_scope",
                 "outer_exit_code", "native_completion_utc", "ordinary_completion_delta", "artifact_pins",
                 "independent_result", "source_roles", "source_extent_by_reader", "source_limits", "actual_source_delivery",
                 "source_artifact_readback", "independent_runtime_readback")), "Public return or physical runtime differs")
