@@ -16,6 +16,7 @@ from pathlib import Path
 from authored_publication_worklist_20261210 import encoded
 from bacdive_private_report_20261210 import publish
 from bacdive_seven_family_key_union_20261211 import candidates
+from catalog_bacdive_dois_20261209 import doi_literals
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 TIERS = ("body", "abstract", "other_bytes", "catalog_only", "unlisted")
@@ -65,8 +66,10 @@ def bound_items(row, envelope):
             if item is None:
                 continue
             require(item["role"] == "reference_doi", "Wrong source item role")
-            for locator, _, doi in item["dois"]:
-                require(locator.startswith(pointer + "/") and doi, "Different DOI owner")
+            for locator, raw, doi in item["dois"]:
+                require(locator == pointer + "/doi~1url" and isinstance(raw, str)
+                        and list(doi_literals(raw)) == [(raw, 0, len(raw), doi)],
+                        "Different typed DOI locator or token")
                 resolved.add(doi)
                 owners[doi].add(pointer)
         require(resolved == set(candidate["doi"]), "Source references disagree with candidate DOIs")
