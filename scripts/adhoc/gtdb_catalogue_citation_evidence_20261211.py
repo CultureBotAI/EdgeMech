@@ -12,7 +12,7 @@ from join_task103_citation_reports_727_20261211 import PMID, digest, doi_literal
 SCHEMA = "gtdb-catalogue-census-append/v1"
 
 
-def public_identity(final, task):
+def public_identity(final, task, *, status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS"):
     case = final["case"]
     ordinal = case["ordinal"]
     runtime = case["runtime_checks"]
@@ -20,7 +20,7 @@ def public_identity(final, task):
             and final["task"] == task and type(ordinal) is int
             and encoded(case["physical_release_line"]) == encoded(ordinal + 1)
             and set(case["identity"]) == {"occurrence_id", "row_sha256"}
-            and case["status"] == "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS"
+            and case["status"] == status
             and encoded([runtime["native_task_complete_count"], runtime["turn_completed_count"],
                          runtime["turn_failed_count"], case["outer"]["exit_code"],
                          runtime["root_outer_exit_code"]]) == encoded([1, 1, 0, 0, 0])
