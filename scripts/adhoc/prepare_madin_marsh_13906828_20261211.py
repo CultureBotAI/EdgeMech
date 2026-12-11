@@ -1,12 +1,18 @@
-"""Prepare the single Madin habitat occurrence 13906828 for ordinary review, 2026-12-11.
+r"""Prepare the single Madin habitat occurrence 13906828 for ordinary review, 2026-12-11.
 
-Use the Task104 physical-reader recipe at db889e01609b1dcccbe3cc324b30895d415eec50
-with ordinal 13906828. Save its result in --output/operator/physical-pilot.json
-and reopen it first. Stage the original private operator/CHECKED-INTAKES.sha256
+READER is the EdgeMech checkout at db889e01609b1dcccbe3cc324b30895d415eec50.
+Use the project Python, absolute paths, a private operator directory and a fresh pilot path:
+
+    "$PYTHON" -B "$READER/scripts/adhoc/check_pending_native_original_ids_20261210.py" \
+        --root "$EVIDENCE" --release "$KG/data/merged/20260929" \
+        --comparison "$EVIDENCE/native-local-task52-check-20261210/compare-task52-three-706.json" \
+        --comparison-sha256 0866717e31c954b95cade1b53c56ff9c3784d3c3204ee67ca9b73715f7bcbcb4 \
+        --ordinal 13906828 --out "$OUTPUT/operator/physical-pilot.json"
+
+Reopen that pilot first. Stage the original private operator/CHECKED-INTAKES.sha256
 and operator/READBACK.md alongside it. The former names the archived files in
 --returns, and the latter carries the operator's private reading record.
---root is the M1 evidence
-directory, --kg the KG-Microbe checkout, and --admission its archived September
+--root is the M1 evidence directory, --kg the KG-Microbe checkout, and --admission its archived September
 candidate-metadata-02/result.json. All other input locations are relative to
 these roots. The helper writes the neutral and operator sections privately.
 """
