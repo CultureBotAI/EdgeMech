@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+import bacdive_location_field_citations_20261211 as location  # noqa: E402
 from bacdive_environment_quality_citations_20261211 import FAMILY, identifier_summary  # noqa: E402
 from bacdive_location_field_citations_20261211 import LOCATION, category_target  # noqa: E402
 
@@ -32,3 +33,21 @@ def test_distinct_sibling_keys_do_not_acquire_immediate_field_credit():
     assert result["related_identifier_counts"]["resolved_descriptive_sibling/dois"] == {"originals": 2, "records": 1}
     assert result["distinct_related_identifier_counts"]["resolved_descriptive_sibling/dois"] == 1
     assert result["distinct_category_cells"] == 1
+
+
+def test_gather_uses_legacy_subject_and_explicit_quality_object(monkeypatch, tmp_path):
+    def catalogue(root, db):
+        db.execute("CREATE TABLE records AS SELECT 1 AS record_index, 2 AS bacdive_id")
+
+    def projection(record, index, wanted, endpoint, db):
+        return {category: [index] for category in wanted}, {}
+
+    monkeypatch.setattr(location, "load_catalogue", catalogue)
+    monkeypatch.setattr(location, "iter_records", lambda path: [(1, {"General": {"BacDive-ID": 2}})])
+    monkeypatch.setattr(location, "record_projection", projection)
+    prior = {"bacdive_id": 2, "subject": "location"}
+    _, fields, _ = location.gather(tmp_path, tmp_path, {1: prior}, None)
+    assert fields == {(2, "location"): [1]}
+    quality = {"bacdive_id": 2, "subject": "strain", "object": "category"}
+    _, fields, _ = location.gather(tmp_path, tmp_path, {1: quality}, None, FAMILY.category_column)
+    assert fields == {(2, "category"): [1]}

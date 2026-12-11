@@ -160,7 +160,7 @@ def release_rows(root, kg, ordinal, family=LOCATION):
                 require(data.get("relation") == family.override and re.fullmatch(r"PATO:[0-9]+", data[family.category_column]),
                         "Unexpected quality edge shape")
             rows[n] = dict(ordinal=n, occurrence_id=uid, row_sha256=raw_hash, bacdive_id=int(obj[1]),
-                           key=tuple(sorted(data.items())), category_endpoint=data[family.category_column])
+                           key=tuple(sorted(data.items())), **{family.category_column: data[family.category_column]})
     require(hashes.hexdigest() == MEMBER and len(rows) == (1 if ordinal else family.population),
             "Incorrect release enrollment")
     for n, pin in family.pilot_pins:
@@ -209,7 +209,7 @@ def restore_original_subjects(kg, rows):
             if matched_audit(audit, original, released):
                 require(n not in used, "More than one exact audit member")
                 used.add(n)
-                rows[n]["category_endpoint"] = audit["original_id"]
+                rows[n]["subject"] = audit["original_id"]
                 rows[n]["finalizer_audit"] = dict(member_sha256=GO_AUDIT, data_ordinal=i, row_sha256=digest(lines[i]),
                                                   disposition=audit["disposition"])
     require(used == set(changed), "Finalized subject lacks a unique matching audit member")
@@ -290,10 +290,10 @@ def record_projection(r, index, wanted, endpoint, db):
     return found, proj
 
 
-def gather(root, kg, rows, endpoint):
+def gather(root, kg, rows, endpoint, category_column="subject"):
     needed = defaultdict(set)
     for r in rows.values():
-        needed[r["bacdive_id"]].add(r["category_endpoint"])
+        needed[r["bacdive_id"]].add(r[category_column])
     owner_indices = defaultdict(list)
     candidates = defaultdict(list)
     contexts = {}
@@ -360,12 +360,12 @@ def run(root, kg, ordinal, family=LOCATION):
     producer = producer_rows(kg, rows, family)
     if family == LOCATION:
         restore_original_subjects(kg, rows)
-    indices, candidates, contexts = gather(root, kg, rows, endpoint)
+    indices, candidates, contexts = gather(root, kg, rows, endpoint, family.category_column)
     summary = Counter()
     for r in rows.values():
         bid = r["bacdive_id"]
         sources = producer[r.pop("key")]
-        fields = candidates[bid, r.pop("category_endpoint")]
+        fields = candidates[bid, r.pop(family.category_column)]
         r.update(record_indices=indices[bid], producer_ordinals_and_sha256=sources, matching_raw_cells=fields)
         r.update(qualify(fields, indices[bid], sources, contexts))
         summary["eligible"] += 1
