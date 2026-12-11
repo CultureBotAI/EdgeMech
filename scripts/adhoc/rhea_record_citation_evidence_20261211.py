@@ -1,0 +1,170 @@
+"""Validate citation owners in a pinned Rhea RDF excerpt and a public case receipt (2026-12-11).
+
+Used by the manifest-driven census appender. Returns source roles and reader extent.
+"""
+
+import json
+import re
+from pathlib import Path
+
+from append_task104_citation_indexes_20261211 import read_tsv, require
+from join_task103_citation_reports_727_20261211 import digest, encoded, triple
+
+SCHEMA = "rhea-record-census-append/v1"
+
+
+def case_identity(final, task):
+    case = final["case"]
+    source = case["source_owner_public_readback"]
+    identity = case["identity"]
+    ident = triple({**identity, "ordinal": case["ordinal"]})
+    exit_code = case["outer"]["exit_code"]
+    require(
+        final["visibility"] == "PUBLIC"
+        and all(
+            type(value) is int
+            for value in (final["task"], source["task"], task, source["original"])
+        )
+        and final["task"] == source["task"] == task
+        and type(case["ordinal"]) is int
+        and str(case["ordinal"]) == identity["row_number"]
+        and identity["physical_sha"] == ident[2]
+        and case["ordinal"] == source["original"] == ident[0]
+        and case["status"] == "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS"
+        and source["disposition"] == "PASS_BOUNDED_COMPLETED_SOURCE_ARTIFACT_CORRESPONDENCE"
+        and source["independent_runtime_receipt"]["sha256"] == case["runtime_independent"]["sha256"]
+        and type(exit_code) is int
+        and exit_code == 0,
+        "Public case identity or final completion differs",
+    )
+    return ident
+
+
+def reaction_pmids(fragment, reaction):
+    owner = None
+    pmids = []
+    for line in fragment.decode().splitlines():
+        line = line.strip()
+        if line.startswith("<rdf:Description"):
+            node = re.fullmatch(r'<rdf:Description rdf:about="([^"]+)">', line)
+            require(node is not None, "Unexpected RDF description")
+            owner = node[1]
+        elif line == "</rdf:Description>":
+            owner = None
+        elif line.startswith("<rh:citation"):
+            citation = re.fullmatch(
+                r'<rh:citation rdf:resource="http://rdf\.ncbi\.nlm\.nih\.gov/pubmed/([1-9][0-9]*)"/>',
+                line,
+            )
+            require(
+                citation is not None and owner == "http://rdf.rhea-db.org/" + reaction,
+                "Citation belongs to another RDF node or has unexpected form",
+            )
+            pmids.append(citation[1])
+    require(pmids and len(set(pmids)) == len(pmids), "Missing or repeated reaction PMID")
+    return pmids
+
+
+def rhea_evidence(final, report, read):
+    case = final["case"]
+    attestation = case["source_owner_public_readback"]
+    inputs = {row["file"]: row for row in attestation["positive_inputs"]}
+    require(len(inputs) == len(attestation["positive_inputs"]), "Repeated staged filename")
+    require(
+        all(type(row["bytes"]) is int and row["bytes"] >= 0 for row in inputs.values()),
+        "Staged byte count must be a nonnegative integer",
+    )
+
+    def staged(key, name):
+        data = read(key)
+        require(
+            inputs[name]["sha256"] == digest(data) and inputs[name]["bytes"] == len(data),
+            "Staged source differs from independent public pins",
+        )
+        return data
+
+    raw = staged("release_line", "RELEASE-ROW.tsv")
+    (release,) = read_tsv(staged("release_header", "RELEASE-HEADER.tsv") + raw)
+    subject = release["subject"]
+    match = re.fullmatch(r"RHEA:([1-9][0-9]*)", subject)
+    producer = staged("producer_line", "PRODUCER-ROW.tsv").decode().rstrip("\r\n").split("\t")
+    require(
+        match is not None
+        and release["primary_knowledge_source"] == "infores:rhea"
+        and release["publications"] == ""
+        and len(producer) == 11
+        and producer == raw.decode().rstrip("\r\n").split("\t")[:11]
+        and report["record_resolution"] == "no_explicit_locator"
+        and report["release_locators"]
+        == report["unresolved_release_inputs"]
+        == report["strains"]
+        == [],
+        "Release, headerless producer prefix or ordinary BacDive locator differs",
+    )
+    reaction = match[1]
+    directions = []
+    for version in ("141", "142"):
+        (direction,) = read_tsv(staged("direction_" + version, f"RHEA-{version}-DIRECTION.tsv"))
+        require(direction["RHEA_ID_LR"] == reaction, "Native forward direction differs")
+        directions.append(direction)
+        line = staged("relation_" + version, f"RHEA-{version}-RELATION.tsv").decode().strip()
+        coordinate, native = line.split(":", 1)
+        identifier, vocabulary, relation, target_vocab, target = native.split("\t")
+        require(
+            coordinate.isdecimal()
+            and identifier == reaction
+            and f"{vocabulary.upper()}:{relation}" == release["relation"]
+            and f"{target_vocab.upper()}:{target}" == release["object"],
+            "Native relation row differs",
+        )
+    require(directions[0] == directions[1], "Masters or directions differ")
+    pmids = reaction_pmids(staged("native_rdf", "RHEA-142-RDF-FRAGMENT.txt"), reaction)
+    table = json.loads(read("metadata_join"))
+    rows = table["rows"]
+    dois = [row["normalized_doi"] for row in rows]
+    require(
+        table["rhea"] == subject
+        and [row["pmid"] for row in rows] == pmids
+        and all(row["normalized_doi"] == row["reported_doi"].lower() for row in rows)
+        and len(set(dois)) == len(pmids)
+        and table["new_article_reads"] == 0,
+        "Reaction citations disagree with retained bibliographic table",
+    )
+    registration = final["source321_registration"]
+    require(
+        registration["status"] == "TWO_REGISTRATIONS_AND_SAME_OWNER_READBACKS_COMPLETE"
+        and registration["rhea_nine_pmids"]["counts"]
+        == {"reaction_pmids": len(pmids), "distinct_doi_keys": len(set(dois))},
+        "Public bibliographic registration differs",
+    )
+    for key in ("rhea_nine_pmids", "catalogue503"):
+        for kind in ("registration", "owner_readback"):
+            receipt = registration[key][kind]
+            require(
+                encoded(receipt) == encoded(final["public_receipts"][Path(receipt["path"]).name]),
+                "Public registration/readback locator differs",
+            )
+    extent = attestation["actual_source_access"]
+    require(
+        extent["native_citation_pointers"] == len(pmids)
+        and extent["article_or_abstract_contents_read"] == 0
+        and case["actual_reader_extent"]["publication_content_access"] is False,
+        "Actual publication reading or pointer count differs",
+    )
+    evidence = dict(
+        native_citation_owner=subject,
+        citation_property="rh:citation",
+        rdf_version="142",
+        master_id=directions[0]["RHEA_ID_MASTER"],
+        article_metadata=rows,
+        release_publications=release["publications"],
+        direct_article_dois=[],
+        m1_roster_comparison=table["counts"],
+        m1_bibliographic_table_article_reads=table["new_article_reads"],
+        historical_producer_scope="Headerless 11-position row; matched release prefix.",
+    )
+    return (
+        evidence,
+        registration,
+        {"m5_assessor": case["actual_reader_extent"], "m5_independent_source_check": extent},
+    )
