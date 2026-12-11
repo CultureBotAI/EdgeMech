@@ -6,6 +6,7 @@ partitions. Save a private one-original pilot before producing the cumulative fi
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from authored_source_coverage_20261210 import release_sources
@@ -170,7 +171,9 @@ def main():
         publish(args.out, pilot)
         return
     private_readback(
-        args.verified_pilot, (json.dumps(pilot, sort_keys=True, indent=2) + "\n").encode()
+        args.verified_pilot,
+        (json.dumps(pilot, sort_keys=True, indent=2) + "\n").encode(),
+        owner_uid=os.geteuid(),
     )
     result = measure(args.root, args.census, document, previous, False)
     require(
