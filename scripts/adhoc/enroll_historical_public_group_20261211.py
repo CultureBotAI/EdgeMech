@@ -71,6 +71,10 @@ def checked_projection(entry, row, identity, axes, details, clock, pins, reviews
     if "case_state" in entry:
         require(status == entry["case_state"] and (status.startswith("ACCEPTED_") or status.startswith("ORDINARY_COMPLETED")
                 or status.startswith("ONE_ORDINARY_SIX_AXIS_REVIEW_COMPLETED")), "Different accepted case disposition")
+    else:
+        expected = {"outer_status": code, "source_disposition": reviews[0], "runtime_disposition": reviews[1]}
+        require(encoded(entry["public_state"]) == encoded(expected) and encoded(status) == encoded(expected),
+                "Different mapped outer or independent disposition")
     require(bool(reading), "Missing documented reading scope")
     return {"axes": axes, "required_details": details, "native_completed": native, "outer_observed": outer,
             "outer_exit": code, "exact_pins": dict(zip(("assessment", "native_final", "independent_source", "independent_runtime"), pins)),

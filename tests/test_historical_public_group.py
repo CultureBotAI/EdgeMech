@@ -33,3 +33,16 @@ def test_false_credit_and_missing_credit_refused():
     verify_credit({"credits":example})
     with pytest.raises(ValueError):
         verify_credit({"credits": example | {"production":False}})
+
+
+def test_mapped_locator_status_must_match_original_results():
+    values = case()
+    status = {"outer_status": "EXIT_0", "source_disposition":"PASS_BOUNDED", "runtime_disposition":"PASS_BOUNDED"}
+    values["entry"] = {"native_completion_utc":values["clock"][0],"public_state":status}
+    values.update(clock=(*values["clock"][:2], "EXIT_0"), status=status)
+    assert checked_projection(**values)["case_disposition"] == status
+    for key in status:
+        contradictory = status | {key:"FAILED"}
+        altered = values | {"entry":values["entry"] | {"public_state":contradictory},"status":contradictory}
+        with pytest.raises(ValueError, match="Different mapped"):
+            checked_projection(**altered)
