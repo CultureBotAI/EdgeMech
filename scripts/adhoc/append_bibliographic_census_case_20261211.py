@@ -46,6 +46,13 @@ def select(node, route):
     return node
 
 
+def authored_enrollment(data, size):
+    lines = data.decode().splitlines()
+    identities = {tuple(line.split("\t")) for line in lines}
+    require(len(lines) == len(identities) == size, "Authored enrollment row count differs")
+    return identities
+
+
 def field_evidence(doc, root, report, ident):
     files = doc["files"]
     native = json.loads(pinned(root, files["native_field"]))
@@ -69,10 +76,18 @@ def field_evidence(doc, root, report, ident):
     (owner,) = (ref for ref in refs if ref["id"] == owner_id)
     prefix = record["record_pointer"] + "/Reference/"
     require(reference_item == prefix + str(owner["index"]), "Immediate reference item differs")
+    numbered_dois = [
+        mention for mention in raw_mentions(report) if mention["role"] == "reference_doi"
+    ]
     require(
         field_doi is None
         and mapping["direct_dois"] == []
-        and not list(doi_literals(owner["literal"])),
+        and not list(doi_literals(owner["literal"]))
+        and not any(
+            mention["reference_pointer"] == reference_item
+            or str(mention["reference_id"]) == str(owner_id)
+            for mention in numbered_dois
+        ),
         "A direct DOI requires separate binding-ledger reconciliation",
     )
     outputs = {
@@ -85,7 +100,6 @@ def field_evidence(doc, root, report, ident):
     if "contextual_bibliography" in files:
         biblio = json.loads(pinned(root, files["contextual_bibliography"]))
         pointer = biblio["pointer"] + "/DOI"
-        keys = {(m["role"], m["pointer"], m["normalized_doi"]) for m in raw_mentions(report)}
         (context,) = (r for r in refs if r["id"] == cfg["contextual_reference_id"])
         context_item = prefix + str(context["index"])
         doi = biblio["doi"]
@@ -94,8 +108,19 @@ def field_evidence(doc, root, report, ident):
             and context["id"] != owner_id
             and doi == context["literal"]
             and doi in {v[3] for v in doi_literals(doi)}
-            and ("reference_doi", context_item + "/doi~1url", doi) in keys
-            and ("bibliography_doi", pointer, doi) in keys,
+            and any(
+                mention["reference_pointer"] == context_item
+                and str(mention["reference_id"]) == str(context["id"])
+                and mention["pointer"] == context_item + "/doi~1url"
+                and mention["normalized_doi"] == doi
+                for mention in numbered_dois
+            )
+            and any(
+                mention["role"] == "bibliography_doi"
+                and mention["pointer"] == pointer
+                and mention["normalized_doi"] == doi
+                for mention in raw_mentions(report)
+            ),
             "Separate reference and bibliography DOI evidence differs",
         )
         outputs["contextual_numbered_reference"] = dict(
@@ -226,12 +251,9 @@ def run(args):
         + ("\t".join(map(str, (*triple(entry), f"Task{spec['task']}", name, sha))) + "\n").encode()
     )
     auth_rows = read_tsv(auth_table)
-    authority = {
-        tuple(line.split("\t"))
-        for line in pinned(root, files["authored_enrollment"]).decode().splitlines()
-    }
+    authority = authored_enrollment(pinned(root, files["authored_enrollment"]), authored_size)
     require(
-        len(auth_rows) == len(authority) == authored_size
+        len(auth_rows) == authored_size
         and {tuple(map(str, triple(r))) for r in auth_rows}
         == authority
         == {
