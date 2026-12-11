@@ -37,18 +37,23 @@ def collect(out, number):
                     "Pilot archive differs")
         if number > 1:
             read(out, plan["works"][number - 1])
+    capture_response(out, number, work["url"], "application/vnd.api+json")
+    read(out, work)
+
+
+def capture_response(out, number, url, media_type):
+    """Save one caller-selected bibliographic response with its direct transfer receipt."""
     (out / "responses").mkdir(exist_ok=True, mode=0o700)
     publish(out / f"started-{number}.utc", timestamp())
     with (out / f"responses/{number}.json").open("xb") as body:
         with (out / f"transfer-{number}.json").open("xb") as receipt:
             # curl writes the raw HTTP body to stdout and the separate selected transfer fields to stderr.
             run = subprocess.run(["/usr/bin/curl", "--disable", "--silent", "--show-error", "--proto", "=https",
-                                  "--max-time", "60", "--max-redirs", "0", "--header", "Accept: application/vnd.api+json",
-                                  "--write-out", "%{stderr}" + METRICS, "--url", work["url"]],
+                                  "--max-time", "60", "--max-redirs", "0", "--header", "Accept: " + media_type,
+                                  "--write-out", "%{stderr}" + METRICS, "--url", url],
                                  stdout=body, stderr=receipt, check=False)
     publish(out / f"ended-{number}.utc", timestamp())
-    require(run.returncode == 0, "DataCite request failed; captured transfer is retained")
-    read(out, work)
+    require(run.returncode == 0, "Registration request failed; captured transfer is retained")
 
 
 if __name__ == "__main__":

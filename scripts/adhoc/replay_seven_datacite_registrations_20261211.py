@@ -28,13 +28,13 @@ PUBMED_FIELDS = ("uid", "title", "vernaculartitle", "authors", "fulljournalname"
                  "volume", "issue", "pages", "issn", "essn")
 
 
-def plan(root, out):
+def candidate_plan(root, out, *, agency, control, count, endpoint, catalog_sha):
     works = json.loads(checked_file(root / "nonmedra-15-census-coverage-20261211/full.json", MAP))["works"]
     earlier = json.loads(checked_file(root / "openalex87-retained-registry-check-20261211/reviewed/full.json", CACHED))
-    catalog = json.loads(checked_file(out / "catalog.json", CATALOG))
-    selected = sorted((k for k in works if works[k]["agency"] == "DataCite"), key=lambda k: (k != CONTROL, k))
-    require(len(selected) == 7 and selected[0] == CONTROL and set(selected) <= set(earlier["unmatched_dois"]),
-            "Different DataCite cohort or earlier retained response")
+    catalog = json.loads(checked_file(out / "catalog.json", catalog_sha))
+    selected = sorted((k for k in works if works[k]["agency"] == agency), key=lambda k: (k != control, k))
+    require(len(selected) == count and selected[0] == control and set(selected) <= set(earlier["unmatched_dois"]),
+            "Different agency cohort or earlier retained response")
     raw = checked_file(root / "bacdive-med-1085-pubmed-esummary-20261211/ncbi-pubmed-esummary-responses.zip", NCBI)
     entries = []
     with ZipFile(io.BytesIO(raw)) as archive:
@@ -48,11 +48,16 @@ def plan(root, out):
             require(item["uid"] == uid and [i["value"] for i in item["articleids"] if i["idtype"] == "pubmed"] == [uid]
                     and not any(i["idtype"] == "doi" for i in item["articleids"]), "Different PubMed identity")
             matches = [sha for sha, row in catalog.items() if set(row["identifiers"]) & {"doi:" + doi, "pmid:" + uid}]
-            entries.append({"number": number, "doi": doi, "url": "https://api.datacite.org/dois/" + doi,
+            entries.append({"number": number, "doi": doi, "url": endpoint + doi,
                             "pmid": uid, "pubmed": {k: item[k] for k in PUBMED_FIELDS}, "pubmed_member": page["member"],
                             "pubmed_sha256": digest(body), "pubmed_pointer": "/result/" + uid, "catalog_matches": matches})
     return {"source_map_sha256": MAP, "pubmed_archive_sha256": NCBI, "earlier_check_sha256": CACHED,
-            "catalog_sha256": CATALOG, "works": entries}
+            "catalog_sha256": catalog_sha, "works": entries}
+
+
+def plan(root, out):
+    return candidate_plan(root, out, agency="DataCite", control=CONTROL, count=7,
+                          endpoint="https://api.datacite.org/dois/", catalog_sha=CATALOG)
 
 
 def nonblank(value):
