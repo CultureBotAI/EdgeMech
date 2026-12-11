@@ -182,6 +182,17 @@ def main():
         "works": len({r["doi"] for r in items.values()}),
         "raw_records": len({r["raw_record_pointer"] for r in items.values()}),
         "same_raw_record": totals(items, "case_ordinals_on_same_raw_record"),
+        "same_record_witnesses": [
+            {
+                "item_pointer": item_pointer,
+                "raw_record_pointer": row["raw_record_pointer"],
+                "pmid": row["pmid"],
+                "doi": row["doi"],
+                "ordinals": row["case_ordinals_on_same_raw_record"],
+            }
+            for item_pointer, row in items.items()
+            if row["case_ordinals_on_same_raw_record"]
+        ],
         "direct_field_item": totals(items, "case_ordinals_with_bound_item"),
         "literal_or_acquisition_work_in_direct_case_table": totals(
             items, "case_ordinals_with_work_in_direct_table"
