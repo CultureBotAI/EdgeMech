@@ -767,8 +767,14 @@ def revised_indexed_terminal(owner, task, row):
     require(set(case) <= allowed_case_fields, "Unexpected public case fields on corrected return")
     require_fields(owner["census224_registration"], new_originals=0, new_reviews=0)
     indexed = owner["public_receipts"]
+    metadata = owner["metadata_root_readback"]
+    require(isinstance(metadata, dict) and type(metadata.get("bytes")) is int
+            and metadata["bytes"] > 0 and valid_digest(metadata.get("sha256"))
+            and isinstance(metadata.get("path"), str)
+            and Path(metadata["path"]).name == f"PUBLIC-TASK{task}-SOURCE-REGISTRATION-CONSOLIDATION-01.json",
+            "Invalid administrative readback receipt")
     for key, descriptor in (("runtime", case["runtime_independent"]),
-                            ("source", case["source_independent"]), ("metadata", owner["metadata_root_readback"])):
+                            ("source", case["source_independent"]), ("metadata", metadata)):
         require_fields(indexed, **{key: descriptor})
     return indexed_ordinary_details(owner, task, row)
 

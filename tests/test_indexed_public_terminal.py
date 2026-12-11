@@ -216,7 +216,7 @@ def revision(submission):
                          recovery_required=False, supplied_fragments_do_not_establish_full_upstream_reading=True,
                          first_source_call_utc=case["actual_start_utc"], first_source_result_utc=case["saved_completion_utc"]),
     }
-    metadata = receipt("PUBLIC-METADATA-01.json")
+    metadata = receipt("PUBLIC-TASK9-SOURCE-REGISTRATION-CONSOLIDATION-01.json")
     owner.update(revision=2, state="ONE_ORDINARY_CASE_COMPLETE_AND_SEPARATE_OPERATOR_REGISTRATIONS_COMPLETE",
                  public_receipt_correction=dict(scientific_artifacts_results_and_pins_changed=False,
                      prior_return_and_delivery_receipts_preserved=True, supersedes_sha256="3" * 64),
@@ -232,6 +232,16 @@ def revision(submission):
 def test_revised_terminal(revision):
     owner, row = revision
     assert revised_indexed_terminal(owner, 9, row)["ordinary_evidence"]["ordinal"] == 3
+
+
+@pytest.mark.parametrize("replacement", [None, {}, {"bytes": False}, {"bytes": 0}, {"sha256": "bad"}, {"path": "wrong"}])
+def test_both_admin_metadata_receipts_must_identify_an_artifact(revision, replacement):
+    owner, row = revision
+    descriptor = owner["metadata_root_readback"]
+    changed = {**descriptor, **replacement} if replacement else replacement
+    owner["metadata_root_readback"] = owner["public_receipts"]["metadata"] = changed
+    with pytest.raises(ValueError, match="administrative readback receipt"):
+        revised_indexed_terminal(owner, 9, row)
 
 
 @pytest.mark.parametrize(("path", "value"), [
