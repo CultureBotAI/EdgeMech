@@ -29,8 +29,62 @@ def utc(value):
     return stamp
 
 
-def check_final(owner, task, ordinal, registration_key):
+def required_reported_fields(case, ordinal, structured):
+    screen = case["screen"]
+    outer = case["outer_result"]
+    extent = case["source_extent_by_reader"]["M5_assessor"]
+    if structured:
+        require(isinstance(extent, dict), "Structured assessor extent required")
+        groups = extent["intact_source_groups"]
+        prior = screen["completed_original_not_reassessed"]
+        comparators = screen["comparator_only_not_allocated"]
+        require(
+            case["independent_source_disposition"] == "BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE_PASS"
+            and set(case["identity"]) == {*IDENTITY, "physical_line", "release"}
+            and type(case["identity"]["physical_line"]) is int
+            and case["identity"]["physical_line"] == ordinal + 1
+            and case["identity"]["release"] == "20260929"
+            and screen["only_original_allocated"] == ordinal
+            and type(prior) is int
+            and prior > 0
+            and prior != ordinal
+            and isinstance(comparators, list)
+            and all(type(n) is int and n > 0 and n not in (prior, ordinal) for n in comparators)
+            and len(comparators) == len(set(comparators))
+            and "only_scientific_ordinal_allocated" not in screen
+            and "root_receipt_recorded_utc" not in outer
+            and isinstance(extent["access"], str)
+            and extent["access"].strip()
+            and type(extent["positive_files_whole_bytes_matched"]) is int
+            and extent["positive_files_whole_bytes_matched"] == case["input_count"]
+            and type(groups) is int
+            and groups > 0
+            and len(extent["source_group_tokens"])
+            == len(extent["original_numeric_source_exits"])
+            == groups
+            and all(type(n) is int and n > 0 for n in extent["source_group_tokens"])
+            and all(type(n) is int and n == 0 for n in extent["original_numeric_source_exits"])
+            and type(extent["original_source_truncation_markers"]) is int
+            and extent["original_source_truncation_markers"] == 0
+            and extent["paper_text_or_visual_reading"] is False
+            and extent["new_acquisition"] is False,
+            "Different structured source or identity",
+        )
+        return outer["observed_utc"]
+    require(
+        case["independent_source_disposition"] == "PASS_BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE"
+        and screen["only_scientific_ordinal_allocated"] == ordinal
+        and isinstance(extent, str)
+        and extent.strip(),
+        "Incomplete ordinary acceptance",
+    )
+    return outer["root_receipt_recorded_utc"]
+
+
+def check_final(owner, task, ordinal, registration_key, profile="text"):
     case = owner["case"]
+    require(profile in ("text", "structured"), "Unknown public return profile")
+    observed = required_reported_fields(case, ordinal, profile == "structured")
     section = registration_key.removesuffix("_registration").upper()
     count_keys = (
         "completed_ordinary_originals_this_intake",
@@ -47,12 +101,9 @@ def check_final(owner, task, ordinal, registration_key):
         == f"ONE_ORDINARY_CASE_COMPLETED_WITH_INDEPENDENT_READBACK_AND_SEPARATE_{section}_REGISTRATION"
         and case["disposition"]
         == "ACCEPTED_COMPLETED_ORDINARY_SIX_AXIS_ASSESSMENT_WITH_BOUNDED_INDEPENDENT_READBACK"
-        and case["independent_source_disposition"] == "PASS_BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE"
         and case["independent_runtime_disposition"]
         == "PASS_ACTUAL_NATIVE_TERMINAL_AND_SAVED_ARTIFACT_INTEGRITY"
-        and case["identity"]["ordinal"]
-        == case["screen"]["only_scientific_ordinal_allocated"]
-        == ordinal
+        and case["identity"]["ordinal"] == ordinal
         and all(type(case[k]) is int for k in count_keys)
         and case["completed_ordinary_originals_this_intake"] == 1
         and case["six_saved_categories_verified"] == 6
@@ -61,10 +112,8 @@ def check_final(owner, task, ordinal, registration_key):
         and case["control_count"] > 0
         and utc(case["milestones"]["native_started_utc"])
         < utc(case["milestones"]["native_task_complete_utc"])
-        <= utc(case["outer_result"]["root_receipt_recorded_utc"])
+        <= utc(observed)
         <= utc(case["accepted_utc"])
-        and isinstance(case["source_extent_by_reader"]["M5_assessor"], str)
-        and case["source_extent_by_reader"]["M5_assessor"].strip()
         and type(case["outer_result"]["exit_code"]) is int
         and case["outer_result"]["exit_code"] == 0
         and type(case["outer_result"]["invocation_count_as_attributed"]) is int
@@ -77,17 +126,31 @@ def check_final(owner, task, ordinal, registration_key):
         "Incomplete ordinary acceptance",
     )
     registration = owner[registration_key]
-    boundary = registration["boundaries"]
+    if profile == "structured":
+        require("boundaries" not in registration, "Conflicting registration boundary")
+        boundary = registration["preservation"]
+        require(
+            boundary["prior_registers_unchanged"] is True
+            and boundary["scheduling_mutation"] is False
+            and boundary["external_delivery_by_this_owner"] is False,
+            "Different separate registration preservation",
+        )
+        zero_fields = (
+            "new_scientific_assessments",
+            "new_production_or_calibration_credit",
+            "new_GETs",
+            "new_source_producer_or_census_runs",
+        )
+    else:
+        boundary = registration["boundaries"]
+        zero_fields = (
+            "new_case_allocations",
+            "new_assessments",
+            "new_scientific_calibration_production_credit",
+            "scheduling_mutations",
+        )
     require(
-        all(
-            type(boundary[k]) is int and boundary[k] == 0
-            for k in (
-                "new_case_allocations",
-                "new_assessments",
-                "new_scientific_calibration_production_credit",
-                "scheduling_mutations",
-            )
-        ),
+        all(type(boundary[k]) is int and boundary[k] == 0 for k in zero_fields),
         "Nonzero separate registration",
     )
     reviews = case["public_reviews"]
@@ -135,11 +198,13 @@ def enroll(args):
     )
     final_bytes = pinned(args.owner_return, control["public_final_sha256"])
     owner = json.loads(final_bytes)
-    case = check_final(owner, task, ordinal, control["registration_key"])
+    profile = control.get("public_return_profile", "text")
+    case = check_final(owner, task, ordinal, control["registration_key"], profile)
     pilot = pinned(args.out / "physical-pilot.json", control["physical_pilot_sha256"])
     (row,) = json.loads(pilot)["rows"]
     require(
-        {k: row[k] for k in IDENTITY} == case["identity"]
+        {k: row[k] for k in IDENTITY} == {k: case["identity"][k] for k in IDENTITY}
+        and (profile == "structured" or set(case["identity"]) == set(IDENTITY))
         and row["eligible"] is True
         and all(
             row[k] is False for k in ("already_observed", "frozen_overlap", "historical_overlap")
