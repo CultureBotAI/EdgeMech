@@ -24,6 +24,14 @@ def test_typed_and_incidental_identifier_routes_keep_ownership():
     assert row["invalid_native_pmid_fields"] == 1
 
 
+def test_embedded_pubmed_lookalike_is_not_a_source_identifier():
+    item = {"note": "https://example.org/pubmed.ncbi.nlm.nih.gov/36/ "
+                    "https://example.org/?q=PMID:97 PMID:38 "
+                    "https://www.ncbi.nlm.nih.gov/pubmed/39/ "
+                    "https://pubmed.ncbi.nlm.nih.gov/40?filter=1"}
+    assert classify_reference(item)[1]["incidental_pmids"] == ["38", "39", "40"]
+
+
 @pytest.mark.parametrize(("item", "title_kind", "linked"), [
     ({"doi/url": "https://example.org/item"}, "absent", True),
     ({"title": "https://example.org/item"}, "url_in_title", True),
@@ -36,3 +44,21 @@ def test_title_form_is_independent_of_url_presence(item, title_kind, linked):
     assert row["title_status"] == title_kind
     assert row["title"] == item.get("title")
     assert row["explicit_url_on_item"] is linked
+
+
+def test_sibling_title_formats_keep_raw_equality_and_immediate_identifiers():
+    from attach_singleton_title_metadata_20261211 import bibliography_comparison
+
+    entries = [
+        ("reference_doi", "/7/Reference/1", {"title": "Same title", "pubmed": 1}, ("doi/url",)),
+        ("bibliography_doi", "/7/External links/literature/0",
+         {"title": "Same title", "Pubmed-ID": 11}, ("doi", "DOI")),
+        ("bibliography_doi", "/7/External links/literature/1",
+         {"title": "same   title.", "DOI": "10.1234/z"}, ("doi", "DOI")),
+        ("bibliography_doi", "/7/External links/literature/2",
+         {"title": "Other title", "Pubmed-ID": 22}, ("doi", "DOI")),
+    ]
+    count, matches = bibliography_comparison("Same title", entries)
+    assert count == 3
+    assert [(r["raw_title_equal"], r["pmids"], r["doi_keys"]) for r in matches] == [
+        (True, ["11"], []), (False, [], ["10.1234/z"])]

@@ -11,6 +11,7 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from bacdive_same_item_pmids_20261209 import items, pmid_fields, present, publish
 from catalog_bacdive_dois_20261209 import doi_literals
@@ -21,11 +22,11 @@ from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 PRESENCE = "c41117db87c410dd069c32c9592100db758f14e58acb7b792804a306a4f17d26"
 PILOT = "/1/Reference/2"
 URL = re.compile(r"(?:https?://|ftp://|www\.)[^\s<>]+", re.I)
-PUBMED = re.compile(
-    r"(?:(?:https?://)?pubmed\.ncbi\.nlm\.nih\.gov/|"
-    r"(?:https?://)?(?:www\.)?ncbi\.nlm\.nih\.gov/pubmed/|\bpmid\s*:\s*)"
-    r"([1-9]\d*)\b", re.ASCII | re.I
+WEB_TOKEN = re.compile(
+    r"(?:[a-z][a-z0-9+.-]*://|www\.|(?<![\w./:@-])(?:pubmed\.)?ncbi\.nlm\.nih\.gov/)"
+    r"[^\s<>]+", re.ASCII | re.I
 )
+PMID_LABEL = re.compile(r"\bpmid\s*:\s*([1-9][0-9]*)\b", re.I | re.ASCII)
 
 
 def bytes_for(value):
@@ -43,6 +44,28 @@ def strings(value):
             yield from strings(child)
 
 
+def incidental_pmids(text):
+    hits = set()
+    for token in WEB_TOKEN.finditer(text):
+        url = token[0].rstrip(".,;:!)]}'\"")
+        try:
+            parts = urlsplit(url if "://" in url else "https://" + url)
+            host = parts.hostname
+        except ValueError:
+            continue
+        if parts.scheme.lower() not in {"http", "https"}:
+            continue
+        if host == "pubmed.ncbi.nlm.nih.gov":
+            match = re.fullmatch(r"/([1-9][0-9]*)/?", parts.path)
+        elif host in {"www.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov"}:
+            match = re.fullmatch(r"/pubmed/([1-9][0-9]*)/?", parts.path)
+        else:
+            continue
+        if match:
+            hits.add(match[1])
+    return hits.union(PMID_LABEL.findall(WEB_TOKEN.sub(" ", text)))
+
+
 def classify(record_index, role, pointer, obj, doi_fields):
     pmids, invalid = pmid_fields(obj, pointer)
     typed = set()
@@ -56,7 +79,7 @@ def classify(record_index, role, pointer, obj, doi_fields):
         return state, None
     values = list(strings(obj))
     extra_dois = sorted({tok[3] for value in values for tok in doi_literals(value)})
-    extra_pmids = sorted({pmid for value in values for pmid in PUBMED.findall(value)})
+    extra_pmids = sorted({pmid for value in values for pmid in incidental_pmids(value)})
     title = obj.get("title")
     require(title is None or isinstance(title, str), "Unexpected title value type")
     title_status = "absent"
