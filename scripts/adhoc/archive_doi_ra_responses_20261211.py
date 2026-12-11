@@ -19,24 +19,32 @@ from verify_bacdive_med_completeness_20261210 import checked_file, digest, requi
 PLAN = "8b9724bcbe3e72dbd98e97b90bf4222f3649c4e58cf501925764096b3aef22e1"
 
 
+def utc(path):
+    value = path.read_text().strip()
+    parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    require(parsed.strftime("%Y-%m-%dT%H:%M:%SZ") == value, "Expected canonical UTC")
+    return value
+
+
 def read_page(directory, page):
     index = page["page"]
     path = f"responses/{index}.json"
     body = (directory / path).read_bytes()
     transfer = json.loads((directory / f"transfer-{index}.json").read_bytes())
-    require(transfer["url_effective"] == page["url"] and transfer["method"] == "GET"
+    require(transfer["url"] == transfer["url_effective"] == page["url"] and transfer["method"] == "GET"
+            and type(transfer["num_redirects"]) is int and transfer["num_redirects"] == 0
             and type(transfer["http_code"]) is int and transfer["http_code"] == 200
             and type(transfer["size_download"]) is int and transfer["size_download"] == len(body)
             and transfer["exitcode"] == 0 and type(transfer["exitcode"]) is int,
             "Transfer receipt does not match the planned URL and saved response")
-    ended = (directory / f"ended-{index}.utc").read_text().strip()
-    when = datetime.strptime(ended, "%Y-%m-%dT%H:%M:%SZ")
-    require(when.strftime("%Y-%m-%dT%H:%M:%SZ") == ended, "Expected canonical UTC")
+    started = utc(directory / f"started-{index}.utc")
+    ended = utc(directory / f"ended-{index}.utc")
+    require(started <= ended, "Response ended before request start")
     rows = read_rows(body, page["requested"])
     if index == 0:
         require(rows[PILOT]["state"] == "agency_returned", "Positive control lacks an agency")
     receipt = {"url": page["url"], "path": path, "sha256": digest(body), "bytes": len(body),
-               "retrieved_at": ended, "requested": page["requested"]}
+               "started_at": started, "retrieved_at": ended, "requested": page["requested"]}
     return receipt, body, rows
 
 
@@ -58,6 +66,7 @@ def run(phase, directory):
     source_rows = [first_rows]
     for page in pages[1:]:
         entry, body, rows = read_page(directory, page)
+        require(entry["started_at"] >= receipts[-1]["retrieved_at"], "Requests are out of order")
         receipts.append(entry)
         members[entry["path"]] = body
         source_rows.append(rows)

@@ -14,16 +14,19 @@ import replay_residual_doi_registration_agencies_20261211 as replay
 
 @pytest.mark.parametrize("alteration", [
     {}, {"method": "POST"}, {"http_code": 200.0}, {"exitcode": False},
-    {"url_effective": "https://example.org"}, {"size_download": -1},
+    {"url_effective": "https://example.org"}, {"url": "https://example.org"},
+    {"num_redirects": 1}, {"size_download": -1},
 ])
 def test_transfer_binding(tmp_path, alteration):
     unit = {"page": 0, "requested": [archive.PILOT], "url": "https://doi.org/doiRA/" + archive.PILOT}
     body = json.dumps([{"DOI": archive.PILOT, "RA": "DataCite"}]).encode()
     (tmp_path / "responses").mkdir()
     (tmp_path / "responses/0.json").write_bytes(body)
-    meta = {"url_effective": unit["url"], "method": "GET", "http_code": 200,
+    meta = {"url": unit["url"], "url_effective": unit["url"], "method": "GET",
+            "num_redirects": 0, "http_code": 200,
             "size_download": len(body), "exitcode": 0, **alteration}
     (tmp_path / "transfer-0.json").write_text(json.dumps(meta))
+    (tmp_path / "started-0.utc").write_text("2026-12-11T00:01:00Z\n")
     (tmp_path / "ended-0.utc").write_text("2026-12-11T00:01:02Z\n")
     if alteration:
         with pytest.raises(ValueError, match="Transfer receipt"):
@@ -50,9 +53,11 @@ def test_archive_contains_only_exact_source_pages_and_manifest(tmp_path, monkeyp
         i = page["page"]
         raw = archive.encoded([{"DOI": doi, "RA": "Test"} for doi in page["requested"]])
         (tmp_path / f"responses/{i}.json").write_bytes(raw)
+        (tmp_path / f"started-{i}.utc").write_text("2026-12-11T23:12:01Z")
         (tmp_path / f"ended-{i}.utc").write_text("2026-12-11T23:12:01Z")
         (tmp_path / f"transfer-{i}.json").write_bytes(archive.encoded({
-            "url_effective": page["url"], "method": "GET", "http_code": 200,
+            "url": page["url"], "url_effective": page["url"], "method": "GET",
+            "num_redirects": 0, "http_code": 200,
             "size_download": len(raw), "exitcode": 0}))
     for phase in ("pilot", "full"):
         archive.run(phase, tmp_path)
@@ -70,3 +75,6 @@ def test_archive_contains_only_exact_source_pages_and_manifest(tmp_path, monkeyp
     (tmp_path / "full.json").write_bytes(archive.encoded(result))
     with pytest.raises(ValueError, match="full replay"):
         archive.run("archive", tmp_path)
+    (tmp_path / "started-1.utc").write_text("2026-12-11T23:11:00Z")
+    with pytest.raises(ValueError, match="out of order"):
+        archive.run("full", tmp_path)
