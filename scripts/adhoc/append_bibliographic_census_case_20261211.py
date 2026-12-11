@@ -28,6 +28,9 @@ from bacdive_occurrence_doi_identities_20261210 import (
 )
 from entry_field_citation_evidence_20261211 import SCHEMA as ENTRY_SCHEMA
 from entry_field_citation_evidence_20261211 import entry_evidence
+from gtdb_catalogue_citation_evidence_20261211 import SCHEMA as GTDB_SCHEMA
+from gtdb_catalogue_citation_evidence_20261211 import evidence as gtdb_evidence
+from gtdb_catalogue_citation_evidence_20261211 import public_identity as gtdb_identity
 from join_task103_citation_reports_727_20261211 import (
     checked,
     compact_tsv,
@@ -331,7 +334,9 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") in (RHEA_SCHEMA, ENTRY_SCHEMA):
+    if doc.get("schema") == GTDB_SCHEMA:
+        ident = gtdb_identity(case, doc["task"])
+    elif doc.get("schema") in (RHEA_SCHEMA, ENTRY_SCHEMA):
         ident = rhea_identity(case, doc["task"], compact=doc["schema"] == ENTRY_SCHEMA)
     elif prior:
         ident = prior_case_identity(case, doc, root)
@@ -393,7 +398,12 @@ def produce_pilot(root, census, doc, out):
         release_literal_identifiers=release_citations,
         **role_summary(list(raw_mentions(report))),
     )
-    if doc["schema"] == ENTRY_SCHEMA:
+    if doc["schema"] == GTDB_SCHEMA:
+        require(not release_citations, "GTDB release contains a literal publication identifier")
+        evidence, public_roles, reading = gtdb_evidence(
+            case, report, ident, lambda key: pinned(root, files[key])
+        )
+    elif doc["schema"] == ENTRY_SCHEMA:
         evidence, public_roles, reading = entry_evidence(
             case, report, ident, lambda key: pinned(root, files[key])
         )
@@ -451,7 +461,7 @@ def produce_pilot(root, census, doc, out):
     else:
         evidence = field_evidence(doc, root, report, ident)
         public_roles = case["source_roles"]
-    if doc["schema"] not in (RHEA_SCHEMA, ENTRY_SCHEMA):
+    if doc["schema"] not in (RHEA_SCHEMA, ENTRY_SCHEMA, GTDB_SCHEMA):
         reading = case["source_access_and_limits"] if prior else case["source_extent_by_reader"]
     return dict(
         entry=entry,
@@ -469,7 +479,7 @@ def run(args):
     spec = json.loads(checked(args.manifest, args.manifest_sha256))
     require(
         spec["schema"]
-        in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA, PRIOR_SCHEMA, RHEA_SCHEMA, ENTRY_SCHEMA),
+        in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA, PRIOR_SCHEMA, RHEA_SCHEMA, ENTRY_SCHEMA, GTDB_SCHEMA),
         "Unknown manifest format",
     )
     out = local(root, spec["output_directory"])
@@ -490,6 +500,8 @@ def run(args):
     ]
     if spec["schema"] == PRIOR_SCHEMA:
         enrollment_inputs.extend(["public_runtime", "enrollment_contract", "public_addendum"])
+    elif spec["schema"] == GTDB_SCHEMA:
+        enrollment_inputs.append("public_runtime")
     for key in enrollment_inputs:
         relative = local(root, files[key]["path"]).relative_to(physical_dir)
         require(members.get(str(relative)) == files[key]["sha256"], "Physical manifest differs")
@@ -559,7 +571,7 @@ def run(args):
         )
     else:
         require(not pilot["citation_roles"]["direct_article_dois"], "Unexpected direct binding")
-        if spec["schema"] in (LPSN_SCHEMA, RHEA_SCHEMA):
+        if spec["schema"] in (LPSN_SCHEMA, RHEA_SCHEMA, GTDB_SCHEMA):
             direct_outputs["case-to-work.tsv"] = previous["case-to-work.tsv"]
     index = dict(
         originals=rows,
