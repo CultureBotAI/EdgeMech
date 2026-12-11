@@ -36,7 +36,7 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def records(raw):
+def records(raw, *, include_literals=False):
     """Bind direct fields to the PMID of their immediate PubmedArticle."""
     root = ET.fromstring(raw)
     if root.tag != "PubmedArticleSet":
@@ -74,7 +74,10 @@ def records(raw):
             for node in nodes:
                 value = (node.text or "").strip()
                 usable = DOI.fullmatch(value) and node.get("ValidYN", "Y") == "Y"
-                values.append({"doi": value if usable else None, "usable": bool(usable)})
+                entry = {"doi": value if usable else None, "usable": bool(usable)}
+                if include_literals:
+                    entry.update(source_text=node.text, valid_attribute=node.get("ValidYN"))
+                values.append(entry)
             found[label] = values
         result[uid] = {"article_index": index, **found}
     return result
