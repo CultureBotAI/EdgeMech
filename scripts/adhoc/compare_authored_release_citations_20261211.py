@@ -61,7 +61,9 @@ def disposition(raw, work, released, aliases):
 
 
 def other_token(token):
-    if RECORD_URL.fullmatch(token) or PMID.fullmatch(token.removeprefix("https://").rstrip("/")):
+    if RECORD_URL.fullmatch(token) or PMID.fullmatch(
+        re.sub(r"(?i)^https?://", "", token).rstrip("/")
+    ):
         return False
     return not any(
         token[:start].casefold() in DOI_PREFIXES and end == len(token)
@@ -80,6 +82,61 @@ def fraction_groups(rows, grouping, matches):
     )
 
 
+def verified_control_first(physical_groups, number, expected_doi, saved_pilot):
+    """Verify the saved pilot before consuming additional physical rows."""
+    (control,) = next(physical_groups)
+    require(
+        control["ordinal"] == number
+        and control["field_key"] == control["work_key"] == expected_doi
+        and control["release_dois"] == [expected_doi]
+        and control["disposition"] == "same_literal_doi",
+        "Known positive control differs",
+    )
+    pilot = dict(index_seal=SEAL, portable_sha256=PORTABLE_SHA, rows=[control])
+    if saved_pilot is None:
+        return pilot, [control]
+    require(saved_pilot == encoded(pilot), "Persisted pilot differs")
+    rows = [control]
+    for group in physical_groups:
+        rows.extend(group)
+    rows.sort(key=lambda row: (row["ordinal"], row["field_key"], row["work_key"]))
+    return pilot, rows
+
+
+def binding_groups(reader, ordinals, authored, by_ordinal, aliases):
+    for n in ordinals:
+        original = authored[n]
+        fields = verified_release_fields(reader, triple(original))
+        cell = fields["publications"]
+        ids = citations(cell)
+        require(
+            original["primary_knowledge_source"] == fields["primary_knowledge_source"]
+            and ids
+            == [e for e in original["release_literal_identifiers"] if e["field"] == "publications"],
+            f"Archived physical cell or sealed citation projection differs at {n}",
+        )
+        released = sorted({e["key"] for e in ids if e["kind"] == "doi"})
+        tokens = [token.strip() for token in cell.split("|") if token.strip()]
+        urls = sum(bool(RECORD_URL.fullmatch(token)) for token in tokens)
+        other = sum(other_token(t) for t in tokens)
+        yield [
+            dict(
+                ordinal=n,
+                occurrence_id=original["occurrence_id"],
+                row_sha256=original["row_sha256"],
+                publications_sha256=digest(cell.encode()),
+                field_key=raw,
+                work_key=work,
+                release_dois=released,
+                release_pmids=sorted({e["key"] for e in ids if e["kind"] == "pmid"}),
+                record_url_tokens=urls,
+                other_tokens=other,
+                disposition=disposition(raw, work, released, aliases),
+            )
+            for raw, work in sorted(by_ordinal[n])
+        ]
+
+
 def run(args):
     control_rows = read_tsv(checked(args.control_table, args.control_sha256))
     (positive,) = [row for row in control_rows if int(row["ordinal"]) == args.control_ordinal]
@@ -89,18 +146,7 @@ def run(args):
         and [k for _, _, _, k in doi_literals(expected_doi)] == [expected_doi],
         "Earlier source does not record one shared DOI",
     )
-    saved_pilot = None
-    if args.verified_pilot:
-        saved_pilot = args.verified_pilot.read_bytes()
-        prior = json.loads(saved_pilot)
-        (unit,) = prior["rows"]
-        require(
-            prior["index_seal"] == SEAL
-            and prior["portable_sha256"] == PORTABLE_SHA
-            and unit["ordinal"] == args.control_ordinal
-            and unit["field_key"] == expected_doi,
-            "Pilot belongs to another scope",
-        )
+    saved_pilot = args.verified_pilot.read_bytes() if args.verified_pilot else None
     folder = args.root / INDEX
     pins = {
         name: sha
@@ -145,62 +191,22 @@ def run(args):
     )
     by_ordinal = defaultdict(list)
     for n, raw, work in bindings:
-        if not args.pilot or int(n) == args.control_ordinal:
-            by_ordinal[int(n)].append((raw, work))
-    rows = []
+        by_ordinal[int(n)].append((raw, work))
+    require(args.control_ordinal in by_ordinal, "Control has no direct binding")
+    ordinals = [args.control_ordinal, *sorted(by_ordinal.keys() - {args.control_ordinal})]
     with open_lookup(
         args.census,
         args.root / "selected-review-scope-v1",
         args.root / "doi-full.sqlite",
         args.root / "doi-full-readback-v2.json",
     ) as reader:
-        for n in sorted(by_ordinal):
-            original = authored[n]
-            fields = verified_release_fields(reader, triple(original))
-            cell = fields["publications"]
-            ids = citations(cell)
-            require(
-                original["primary_knowledge_source"] == fields["primary_knowledge_source"]
-                and ids
-                == [
-                    e
-                    for e in original["release_literal_identifiers"]
-                    if e["field"] == "publications"
-                ],
-                f"Archived physical cell or sealed citation projection differs at {n}",
-            )
-            released = sorted({e["key"] for e in ids if e["kind"] == "doi"})
-            tokens = [token.strip() for token in cell.split("|") if token.strip()]
-            urls = sum(bool(RECORD_URL.fullmatch(token)) for token in tokens)
-            other = sum(other_token(t) for t in tokens)
-            for raw, work in sorted(by_ordinal[n]):
-                rows.append(
-                    dict(
-                        ordinal=n,
-                        occurrence_id=original["occurrence_id"],
-                        row_sha256=original["row_sha256"],
-                        publications_sha256=digest(cell.encode()),
-                        field_key=raw,
-                        work_key=work,
-                        release_dois=released,
-                        release_pmids=sorted({e["key"] for e in ids if e["kind"] == "pmid"}),
-                        record_url_tokens=urls,
-                        other_tokens=other,
-                        disposition=disposition(raw, work, released, aliases),
-                    )
-                )
-    (control,) = [row for row in rows if row["ordinal"] == args.control_ordinal]
-    require(
-        control["field_key"] == control["work_key"] == expected_doi
-        and control["release_dois"] == [expected_doi]
-        and control["disposition"] == "same_literal_doi",
-        "Known positive control differs",
-    )
-    pilot = dict(index_seal=SEAL, portable_sha256=PORTABLE_SHA, rows=[control])
+        physical_rows = binding_groups(reader, ordinals, authored, by_ordinal, aliases)
+        pilot, rows = verified_control_first(
+            physical_rows, args.control_ordinal, expected_doi, saved_pilot
+        )
     if args.pilot:
         result = pilot
     else:
-        require(saved_pilot == encoded(pilot), "Persisted pilot differs")
         work_matches = {"same_literal_doi", "documented_work_doi_only"}
         result = dict(
             index_seal=SEAL,
