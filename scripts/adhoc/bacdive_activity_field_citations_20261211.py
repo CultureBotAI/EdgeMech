@@ -88,9 +88,18 @@ def historical_selectors(root, kg):
 def scan(root, kg, db, single, *, family=FAMILY, relation="RO:0002215", pilot=PILOT,
          pilot_pin=PILOT_ROW, population=841227):
     relations = {relation} if isinstance(relation, str) else relation
+    scan_families(root, kg, db, {family: relations}, only_ordinal=pilot if single else None)
+    require(db.execute("SELECT pin FROM released WHERE n=?", (pilot,)).fetchone() == (pilot_pin,),
+            "Incorrect canary identity")
+    require(db.execute("SELECT COUNT(*) FROM released").fetchone()[0] == (1 if single else population),
+            "Physical enrollment differs")
+
+
+def scan_families(root, kg, db, expected_relations, *, only_ordinal=None):
+    """Bind physical release and producer rows for all selected routes in one pass."""
     db.executescript("""
         CREATE TABLE released(n INTEGER PRIMARY KEY, bid INTEGER, target TEXT, hash TEXT, pin TEXT,
-                              changed INTEGER, relation TEXT);
+                              changed INTEGER, relation TEXT, predicate TEXT);
         CREATE TABLE produced(hash TEXT, n INTEGER, pin TEXT);
     """)
     scope_dir = root / "selected-review-scope-v1"
@@ -105,7 +114,7 @@ def scan(root, kg, db, single, *, family=FAMILY, relation="RO:0002215", pilot=PI
         return data
 
     pilot_key = None
-    selector = ("\t" + family + "\t").encode()
+    predicates = {p.encode() for p in expected_relations}
     sources = [("release", kg / "data/merged/20260929/merged-kg_edges.tsv", MEMBER),
                ("producer", kg / "data/transformed/bacdive/edges.tsv", PRODUCER)]
     for name, path, expected in sources:
@@ -114,35 +123,36 @@ def scan(root, kg, db, single, *, family=FAMILY, relation="RO:0002215", pilot=PI
             header = stream.readline()
             hasher.update(header)
             cols = header.decode().rstrip().split("\t")
+            ix = cols.index("predicate")
             for n, line in enumerate(stream, 1):
                 hasher.update(line)
-                if selector not in line or (name == "release" and single and n != pilot):
+                if name == "release" and only_ordinal is not None and n != only_ordinal:
+                    continue
+                if line.split(b"\t", ix + 1)[ix] not in predicates:
                     continue
                 r = physical(cols, line)
-                if r["predicate"] != family or r["primary_knowledge_source"] != "infores:bacdive":
+                if r["primary_knowledge_source"] != "infores:bacdive":
                     continue
                 # Compare every populated physical cell, independent of header ordering.
                 key = digest(encode(r))
                 pin = digest(line)
                 if name == "producer":
-                    if not single or key == pilot_key:
+                    if only_ordinal is None or key == pilot_key:
                         db.execute("INSERT INTO produced VALUES (?,?,?)", (key, n, pin))
                     continue
                 i, off = divmod(n - 1, 20000)
                 if not bitmap(i)[off // 8] & (1 << (off % 8)):
                     continue
                 bid = re.fullmatch(r"kgmicrobe\.strain:bacdive_([1-9][0-9]*)", r["subject"])
-                require(bid is not None and r["relation"] in relations, "Unsupported released route")
+                require(bid is not None and r["relation"] in expected_relations[r["predicate"]],
+                        "Unsupported released route")
                 changed = bool(r.keys() & {"original_subject", "original_object", "go_reference_context"})
-                db.execute("INSERT INTO released VALUES (?,?,?,?,?,?,?)",
-                           (n, int(bid[1]), r["object"], key, pin, changed, r["relation"]))
-                if n == pilot:
-                    require(pin == pilot_pin, "Incorrect canary identity")
+                db.execute("INSERT INTO released VALUES (?,?,?,?,?,?,?,?)",
+                           (n, int(bid[1]), r["object"], key, pin, changed, r["relation"], r["predicate"]))
+                if n == only_ordinal:
                     pilot_key = key
         require(hasher.hexdigest() == expected, "Physical file differs")
     db.executescript("CREATE INDEX bid_idx ON released(bid); CREATE INDEX out_idx ON produced(hash);")
-    require(pilot_key and db.execute("SELECT COUNT(*) FROM released").fetchone()[0] == (1 if single else population),
-            "Physical enrollment differs")
 
 
 def record_citations(record, index, cat):
@@ -227,15 +237,18 @@ def source_class(candidates, changed, multiplicity):
     return "multiple_" + candidates[0]["source"]
 
 
-def emit_record(db, cat, record, index, bid, panels, signs, counts, *, field_reader=field_sources, relations=None):
+def emit_record(db, cat, record, index, bid, panels, signs, counts, *, field_reader=field_sources, relations=None,
+                ordered_rows=None, citation_index=None):
     owners = cat.execute("SELECT record_index FROM records WHERE bacdive_id=? ORDER BY record_index", (bid,)).fetchall()
     # This release uses one raw record per selected organism. Refuse ambiguous raw ownership.
     require(owners == [(index,)], "Nonunique raw record for release subject")
-    citations, by_id = record_citations(record, index, cat)
+    citations, by_id = record_citations(record, index, cat) if citation_index is None else citation_index
     fields = field_reader(record, panels, signs)
     originals = []
     query = "SELECT n,target,hash,pin,changed,relation FROM released WHERE bid=? ORDER BY n"
-    for n, target, fingerprint, pin, changed, relation in db.execute(query, (bid,)):
+    if ordered_rows is None:
+        ordered_rows = db.execute(query, (bid,))
+    for n, target, fingerprint, pin, changed, relation in ordered_rows:
         producers = db.execute("SELECT n,pin FROM produced WHERE hash=? ORDER BY n", (fingerprint,)).fetchall()
         source_key = (relation, target) if relations else target
         entries = [candidate(x, by_id, citations) for x in fields.get(source_key, [])] if not changed else []
