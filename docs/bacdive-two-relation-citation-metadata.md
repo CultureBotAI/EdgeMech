@@ -50,3 +50,10 @@ to their physical producer, original and native positions. For cumulative covera
 the comparison adds the preceding predicate's frozen ordinal list and DOI roles
 to the earlier baseline. The resulting lookup supplies citation provenance and
 preserves ambiguity without assigning individual reviews or reading the papers.
+
+For the `METPO:2000038` source cohort, pass `--predicate METPO:2000038` to
+both commands, with its own enrolled control and output directory. The archived
+configuration selects a single panel definition in addition to the individual-entry
+route. The output retains the release ordinal, source positions and bibliographic
+identifiers. It omits organism names, target identifiers and observation values.
+The cumulative comparison authenticates both preceding signed source lookups.
