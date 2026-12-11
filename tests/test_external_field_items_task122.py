@@ -25,7 +25,8 @@ def test_preserve_literal_and_reconciled_work_identity():
     row = compare(ROW, "work-key", census, bindings)
     assert row["census_role"] == "authored" and row["existing_literal_keys"] == ["raw-key"]
     assert row["same_reconciled_field_work"] and not row["same_literal_field_doi"]
-    assert compare(ROW, "raw-key", census, bindings)["same_literal_field_doi"]
+    exact = compare(ROW, "raw-key", census, bindings)
+    assert exact["same_literal_field_doi"] and exact["same_reconciled_field_work"]
 
 
 def test_existing_ordinal_requires_the_complete_physical_hash():

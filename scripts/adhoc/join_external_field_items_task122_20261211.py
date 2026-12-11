@@ -123,7 +123,7 @@ def compare(row, doi, exact, bindings):
         census_role=census[2] if census else "outside",
         existing_literal_keys=sorted({key for key, _ in own}),
         same_literal_field_doi=any(key == doi for key, _ in own),
-        same_reconciled_field_work=any(work == doi for _, work in own),
+        same_reconciled_field_work=any(doi in (key, work) for key, work in own),
     )
 
 
