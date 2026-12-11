@@ -191,13 +191,13 @@ def new_cases(root, census, raw_path, rows):
     return result
 
 
-def read_pilot(path):
+def read_pilot(path, expected_sha=PILOT_SHA):
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
         held = os.fstat(stream.fileno())
         require(stat.S_ISREG(held.st_mode) and stat.S_IMODE(held.st_mode) == 0o600 and held.st_uid == os.getuid(),
                 "Expected an owned private regular pilot")
         data = stream.read()
-        require(digest(data) == PILOT_SHA, "Pilot digest differs")
+        require(digest(data) == expected_sha, "Pilot digest differs")
         final = path.lstat()
         require(os.path.samestat(held, final) and final.st_mode == held.st_mode and final.st_uid == held.st_uid,
                 "Pilot identity changed")
