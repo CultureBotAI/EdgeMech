@@ -2,7 +2,7 @@
 
 First replay the single ordinal 14399241 with the same maintained September
 physical reader/arguments as Task104, writing physical-pilot.json to the dated
-private task106-census-240 directory. Inputs and outputs are local, Dec 11, 2026.
+private task106-census-240-20261211 directory. Inputs and outputs are local, Dec 11, 2026.
 """
 
 import argparse
@@ -53,6 +53,15 @@ def check_public(owner, case):
         "Public receipt index differs",
     )
     status = "ACCEPTED_COMPLETED_ORDINARY_SIX_AXIS_ASSESSMENT_WITH_INDEPENDENT_READBACK"
+    personal = src["actual_source_extent"]
+    require(
+        personal["article_abstracts_read"]
+        == personal["article_bodies_read"]
+        == personal["article_images_tables_or_figures_read"]
+        == 0
+        and runtime["structural_readback"]["terminal_turn_completed_present"] is True,
+        "Public personal article counts or native terminal differ",
+    )
     require(
         owner["task"] == 106
         and owner["visibility"] == "PUBLIC_STATUS_ONLY"
