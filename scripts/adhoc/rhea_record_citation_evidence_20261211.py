@@ -21,6 +21,10 @@ def case_identity(final, task):
     exit_code = case["outer"]["exit_code"]
     require(
         final["visibility"] == "PUBLIC"
+        and all(
+            type(value) is int
+            for value in (final["task"], source["task"], task, source["original"])
+        )
         and final["task"] == source["task"] == task
         and type(case["ordinal"]) is int
         and str(case["ordinal"]) == identity["row_number"]
@@ -65,6 +69,11 @@ def rhea_evidence(final, report, read):
     case = final["case"]
     attestation = case["source_owner_public_readback"]
     inputs = {row["file"]: row for row in attestation["positive_inputs"]}
+    require(len(inputs) == len(attestation["positive_inputs"]), "Repeated staged filename")
+    require(
+        all(type(row["bytes"]) is int and row["bytes"] >= 0 for row in inputs.values()),
+        "Staged byte count must be a nonnegative integer",
+    )
 
     def staged(key, name):
         data = read(key)

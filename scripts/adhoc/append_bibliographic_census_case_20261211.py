@@ -329,7 +329,7 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc["schema"] == RHEA_SCHEMA:
+    if doc.get("schema") == RHEA_SCHEMA:
         ident = rhea_identity(case, doc["task"])
     elif prior:
         ident = prior_case_identity(case, doc, root)
