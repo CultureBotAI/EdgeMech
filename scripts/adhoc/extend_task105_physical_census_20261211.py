@@ -97,6 +97,16 @@ def check_case(case, physical):
     )
 
 
+def save_packet(out, files):
+    for name, data in files.items():
+        save_once(out / name, data)
+        private_readback(out / name, data)
+    manifest = "".join(f"{sha(data)}  {name}\n" for name, data in sorted(files.items())).encode()
+    save_once(out / "HANDOFF.sha256", manifest)
+    private_readback(out / "HANDOFF.sha256", manifest)
+    print(sha(manifest))
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "owner-return"):
@@ -176,13 +186,7 @@ def main():
         "handoff/public-source-runtime.tsv": ("\n".join(runtime_table) + "\n").encode(),
         "handoff/READBACK.md": Path(__file__).with_suffix(".md").read_bytes(),
     }
-    for name, data in files.items():
-        save_once(out / name, data)
-        private_readback(out / name, data)
-    manifest = "".join(f"{sha(data)}  {name}\n" for name, data in sorted(files.items())).encode()
-    save_once(out / "HANDOFF.sha256", manifest)
-    private_readback(out / "HANDOFF.sha256", manifest)
-    print(sha(manifest))
+    save_packet(out, files)
 
 
 if __name__ == "__main__":
