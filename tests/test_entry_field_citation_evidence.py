@@ -6,7 +6,30 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from entry_field_citation_evidence_20261211 import digest, entry_owner
+from entry_field_citation_evidence_20261211 import check_metadata_only_reading, digest, entry_owner
+
+
+@pytest.mark.parametrize("key", ["abstract_characters", "article_pages", "images_viewed", "tables"])
+@pytest.mark.parametrize("changed", [1, False, 0.0])
+def test_metadata_only_personal_counts_match_typed_source_counts(key, changed):
+    personal = dict(
+        publication_content_access=False,
+        abstract_characters=0,
+        article_pages=0,
+        images_viewed=0,
+        tables=0,
+    )
+    source = dict(
+        abstract_characters_read=0,
+        article_pages_read=0,
+        image_payloads=0,
+        tables_read=0,
+        source_acquisitions=0,
+    )
+    check_metadata_only_reading(personal, source)
+    personal[key] = changed
+    with pytest.raises(ValueError, match="Public assessor reading extent"):
+        check_metadata_only_reading(personal, source)
 
 
 def test_entry_binds_to_a_unique_numbered_item_and_its_own_field():

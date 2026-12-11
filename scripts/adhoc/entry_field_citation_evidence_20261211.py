@@ -117,6 +117,24 @@ def entry_owner(native, mapping, report, ident, producer):
     )
 
 
+def check_metadata_only_reading(personal, independent):
+    fields = {
+        "abstract_characters": "abstract_characters_read",
+        "article_pages": "article_pages_read",
+        "tables": "tables_read",
+        "images_viewed": "image_payloads",
+    }
+    require(
+        personal["publication_content_access"] is False
+        and encoded(independent["source_acquisitions"]) == encoded(0)
+        and all(
+            encoded(personal[key]) == encoded(independent[source]) == encoded(0)
+            for key, source in fields.items()
+        ),
+        "Public assessor reading extent differs",
+    )
+
+
 def entry_evidence(final, report, ident, read):
     case = final["case"]
     source = case["source_owner_public_readback"]
@@ -167,20 +185,7 @@ def entry_evidence(final, report, ident, read):
         "Retained abstract identity or extent differs",
     )
     extent = source["actual_source_access"]
-    require(
-        all(
-            encoded(extent[key]) == encoded(0)
-            for key in (
-                "abstract_characters_read",
-                "article_pages_read",
-                "tables_read",
-                "image_payloads",
-                "source_acquisitions",
-            )
-        )
-        and case["actual_reader_extent"]["publication_content_access"] is False,
-        "Public assessor reading extent differs",
-    )
+    check_metadata_only_reading(case["actual_reader_extent"], extent)
     registration = final["source321_registration"]
     supplements = {
         key: value["receipt"]
