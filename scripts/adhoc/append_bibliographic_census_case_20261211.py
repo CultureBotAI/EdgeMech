@@ -3,7 +3,8 @@
 2026-12-11. Supply a private JSON manifest plus its independently recorded SHA-256.
 Run --pilot, reopen the case report and pilot, then --verified-pilot with that file.
 The numbered-reference route accepts an authenticated native field and reference
-excerpt. A nonempty direct field requires a separately reconciled binding ledger.
+excerpt. The direct-observation route additionally requires a unique field-owned DOI,
+a predecessor case/work map, and the authenticated literal DOI ledger.
 """
 
 import argparse
@@ -27,6 +28,9 @@ from join_task103_citation_reports_727_20261211 import (
     role_summary,
     triple,
 )
+from numbered_observation_citation_update_20261211 import direct_successor, observation_evidence
+
+DIRECT_SCHEMA = "direct-observation-census-append/v1"
 
 
 def local(root, name):
@@ -144,9 +148,11 @@ def produce_pilot(root, census, doc, out):
         ),
         "Public and physical identities or scope differ",
     )
+    outer_exit = select(case, doc.get("outer_exit_path", ["outer_exit_code"]))
     require(
         case["completed_ordinary_originals_this_intake"] == 1
-        and case["outer_exit_code"] == 0
+        and type(outer_exit) is int
+        and outer_exit == 0
         and case["disposition"].startswith("ACCEPTED_COMPLETED_")
         and all(
             case[k].startswith("PASS_")
@@ -188,13 +194,29 @@ def produce_pilot(root, census, doc, out):
         release_literal_identifiers=release_citations,
         **role_summary(list(raw_mentions(report))),
     )
+    if doc["schema"] == DIRECT_SCHEMA:
+        evidence = observation_evidence(
+            report,
+            ident,
+            *(
+                pinned(root, files[name])
+                for name in (
+                    "native_field",
+                    "selected_values",
+                    "citation_role_table",
+                    "producer_line",
+                )
+            ),
+        )
+    else:
+        evidence = field_evidence(doc, root, report, ident)
     return dict(
         entry=entry,
-        citation_roles=field_evidence(doc, root, report, ident),
+        citation_roles=evidence,
         public_source_roles=case["source_roles"],
         source_extent_by_reader=case["source_extent_by_reader"],
         public_final_sha256=files["public_final"]["sha256"],
-        new_field_bindings=0,
+        new_field_bindings=len(evidence["direct_article_dois"]),
         scientific_reviews_added_by_index=0,
     )
 
@@ -202,7 +224,10 @@ def produce_pilot(root, census, doc, out):
 def run(args):
     root = args.root.resolve()
     spec = json.loads(checked(args.manifest, args.manifest_sha256))
-    require(spec["schema"] == "numbered-reference-census-append/v1", "Unknown manifest format")
+    require(
+        spec["schema"] in ("numbered-reference-census-append/v1", DIRECT_SCHEMA),
+        "Unknown manifest format",
+    )
     out = local(root, spec["output_directory"])
     files = spec["files"]
     prior_dir = local(root, files["previous_seal"]["path"]).parent
@@ -273,15 +298,24 @@ def run(args):
     whole = indexed(root, rows, reports, "report_path", "report_sha256")
     authored = indexed(out, auth_rows, auth_pins, None, "sha256")
     counts = previous["direct-counts.tsv"]
-    require(
-        read_tsv(counts) == [old["direct_field_counts"]]
-        and not pilot["citation_roles"]["direct_article_dois"],
-        "Direct accounting boundary differs",
-    )
+    stats = old["direct_field_counts"]
+    require(read_tsv(counts) == [stats], "Direct accounting boundary differs")
+    direct_outputs = {"direct-counts.tsv": counts}
+    if spec["schema"] == DIRECT_SCHEMA:
+        stats, direct_outputs = direct_successor(
+            pilot,
+            stats,
+            lambda name: pinned(root, files[name]),
+            spec["literal_overlay_order"],
+            size,
+            authority,
+        )
+    else:
+        require(not pilot["citation_roles"]["direct_article_dois"], "Unexpected direct binding")
     index = dict(
         originals=rows,
         additions=[pilot],
-        direct_field_counts=old["direct_field_counts"],
+        direct_field_counts=stats,
         input_manifest_sha256=args.manifest_sha256,
         scientific_reviews_added=0,
         **{f"all_{size}": whole, f"authored_{authored_size}": authored},
@@ -292,7 +326,7 @@ def run(args):
         f"reports-{size}.sha256": reports,
         f"case-index-{authored_size}.tsv": auth_table,
         f"resolved-{authored_size}-relative.sha256": auth_pins,
-        "direct-counts.tsv": counts,
+        **direct_outputs,
         f"sources-{size}.tsv": source_table(
             previous[f"sources-{n}.tsv"], rows, added_source=entry["primary_knowledge_source"]
         ),

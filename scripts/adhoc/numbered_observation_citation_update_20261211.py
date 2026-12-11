@@ -1,0 +1,245 @@
+"""Verify one uniquely owned BacDive observation DOI and append its literal-work ledger row.
+
+2026-12-11. Companion to the manifest-driven bibliographic census appender.
+Consumes only frozen private inputs. The output carries administrative identifiers,
+citation positions and previously disclosed reader extent.
+"""
+
+import gzip
+import hashlib
+import json
+from collections import Counter
+
+from append_task104_citation_indexes_20261211 import read_tsv, require
+from append_task107_citation_indexes_20261211 import line
+from join_task103_citation_reports_727_20261211 import digest, encoded, raw_mentions, triple
+
+
+def pointer(parts):
+    return "/" + "/".join(str(part).replace("~", "~0").replace("/", "~1") for part in parts)
+
+
+def observation_evidence(report, ident, native_bytes, selected_bytes, roles_bytes, producer_bytes):
+    native = json.loads(native_bytes)
+    (observation,) = native["matching_field_observations"]
+    (link,) = observation["reference_links"]
+    (item,) = link["entries"]
+    (mention,) = item["doi_occurrences"]
+    (strain,) = report["strains"]
+    (record,) = strain["records"]
+    item_path, item_id = item["reference_pointer"], item["reference_id"]
+    (raw_index,) = native["raw_record_indices"]
+    (producer,) = native["producer_rows"]
+    require(
+        (native["row_number"], native["occurrence_id"], native["row_sha256"]) == ident
+        and native["bacdive_id"] == strain["bacdive_id"]
+        and record["record_pointer"] == f"/{raw_index}"
+        and producer["sha256"] == digest(producer_bytes),
+        "Native field or producer identity differs",
+    )
+    field, owner = observation["field_pointer"], observation["owner_pointer"]
+    require(
+        field.rsplit("/", 1)[0] == owner
+        and item_path.startswith(record["record_pointer"] + "/Reference/")
+        and link["ref_pointer"] == owner + "/@ref"
+        and link["resolution"] == "unique"
+        and link["reference_id"] == item_id
+        and item["raw_reference_id"] == link["raw_reference_id"]
+        and str(item["raw_reference_id"]) == item_id
+        and mention["pointer"] == item_path + "/doi~1url"
+        and mention["role"] == "reference_doi",
+        "Expected an immediate, unique numbered-reference DOI",
+    )
+    selected = [json.loads(row) for row in selected_bytes.splitlines()]
+    values = {pointer(row["path"]): row["value"] for row in selected}
+    require(
+        len(values) == len(selected)
+        and field in values
+        and values[owner + "/@ref"] == values[item_path + "/@id"] == item["raw_reference_id"]
+        and values[mention["pointer"]] == mention["raw_token"],
+        "Selected native scalar or numbered item differs",
+    )
+    owners = record["record_internal_field_reference_links"]
+    require(
+        [k for k in owners if k["ref_pointer"] == link["ref_pointer"]]
+        == [dict(owner_pointer=owner, ref_pointer=link["ref_pointer"], reference_id=item_id)]
+        and [
+            k["pointer"]
+            for k in record["doi_related_reference_entries"]
+            if k["reference_id"] == item_id
+        ]
+        == [item_path],
+        "Ordinary lookup does not confirm a unique native reference",
+    )
+    mentions = list(raw_mentions(report))
+    require(
+        sorted(
+            (
+                m["role"],
+                m["raw_doi"],
+                m.get("normalized_doi") or "",
+                m["pointer"],
+                m.get("reference_id") or "",
+                m.get("reference_pointer") or "",
+            )
+            for m in mentions
+        )
+        == sorted(
+            (
+                r["role"],
+                r["raw_token"],
+                r["normalized_doi"],
+                r["pointer"],
+                r["reference_id"],
+                r["reference_pointer"],
+            )
+            for r in read_tsv(roles_bytes)
+        ),
+        "Ordinary DOI roles disagree with the sealed source ledger",
+    )
+    item_mentions = [
+        m
+        for m in mentions
+        if m["role"] == "reference_doi"
+        and (m["reference_pointer"] == item_path or m["reference_id"] == item_id)
+    ]
+    require(len(item_mentions) == 1, "Expected one ordinary DOI on the immediate item")
+    observed = item_mentions[0]
+    require(
+        observed["pointer"] == mention["pointer"]
+        and observed["reference_pointer"] == item_path
+        and observed["raw_doi"] == mention["raw_token"]
+        and observed["normalized_doi"] == mention["normalized_doi"]
+        and observed["reference_id"] == item_id,
+        "Field DOI differs from the ordinary lookup",
+    )
+    return dict(
+        field_pointer=field,
+        owner_reference_pointer=link["ref_pointer"],
+        immediate_reference_item=item_path,
+        immediate_reference_id=item_id,
+        raw_item_doi=mention["raw_token"],
+        direct_article_dois=[mention["normalized_doi"]],
+        shared_parent_ref_positions=sum(k["reference_id"] == item_id for k in owners),
+        retained_producer_position=producer,
+    )
+
+
+def projected_counts(bindings):
+    return dict(
+        direct_originals=str(len({r[0] for r in bindings})),
+        field_bindings=str(len(bindings)),
+        literal_doi_keys=str(len({r[1] for r in bindings})),
+        acquisition_works=str(len({r[2] for r in bindings})),
+    )
+
+
+def direct_successor(pilot, prior_counts, input_bytes, overlay_names, size, authority):
+    entry = pilot["entry"]
+    role = pilot["citation_roles"]
+    (key,) = role["direct_article_dois"]
+    source_map = input_bytes("prior_work_map")
+    require(source_map.endswith(b"\n"), "Previous binding stream lacks its line terminator")
+    bindings = [tuple(row.split("\t")) for row in source_map.decode().splitlines()]
+    require(
+        all(len(row) == 3 for row in bindings)
+        and {r[0] for r in bindings} <= {ident[0] for ident in authority}
+        and projected_counts(bindings) == prior_counts
+        and str(entry["ordinal"]) not in {r[0] for r in bindings},
+        "Previous case/work map differs",
+    )
+    portable_rows = read_tsv(gzip.decompress(input_bytes("portable")))
+    portable = {r["literal_doi"]: r for r in portable_rows}
+    require(len(portable) == len(portable_rows), "Duplicate portable literal key")
+    require(
+        all(
+            raw in portable and work and portable[raw]["evidence_work_doi"] == work
+            for _, raw, work in bindings
+        ),
+        "Historical work identity differs from the portable evidence",
+    )
+    base = json.loads(gzip.decompress(input_bytes("literal_base")))
+    ledger = {r["doi"]: r for r in base["rows"]}
+    require(len(base["rows"]) == len(ledger), "Duplicate literal ledger key")
+    previous = None
+    for name in overlay_names:
+        previous = json.loads(input_bytes(name))
+        require(previous["replacement_rows"].keys() <= ledger.keys(), "Unknown overlay key")
+        ledger.update(previous["replacement_rows"])
+    require(
+        previous
+        and key in ledger
+        and ledger.keys() == portable.keys()
+        and len(ledger) == previous["literal_keys"]
+        and previous["direct_bindings"] == {k: int(v) for k, v in prior_counts.items()},
+        "Literal ledger or dated portable table scope differs",
+    )
+    old_row, dated = ledger[key], portable[key]
+    require(
+        old_row["partition"] == dated["source_category"] == "mapped_or_case_linked"
+        and old_row["field_map_status"] == "qualified"
+        and dated["evidence_work_doi"]
+        and key == dated["evidence_work_doi"],
+        "Separate acquisition identity or source-category reconciliation required",
+    )
+    new_binding = (str(entry["ordinal"]), key, dated["evidence_work_doi"])
+    updated = {
+        **old_row,
+        "case_direct_ordinals": sorted([*old_row["case_direct_ordinals"], entry["ordinal"]]),
+    }
+    annotations = Counter()
+    before, after = hashlib.sha256(), hashlib.sha256()
+    for doi, row in ledger.items():
+        before.update(line(row))
+        current = updated if doi == key else row
+        after.update(line(current))
+        annotations.update((str(n), doi) for n in current["case_direct_ordinals"])
+    require(
+        before.hexdigest() == previous["replayed_canonical_jsonl_sha256"]
+        and annotations == Counter((n, raw) for n, raw, _ in [*bindings, new_binding]),
+        "Whole-ledger stream or case bindings differ",
+    )
+    stats = projected_counts([*bindings, new_binding])
+    count_bytes = ("\t".join(stats) + "\n" + "\t".join(stats.values()) + "\n").encode()
+    detailed = [
+        *map(str, triple(entry)),
+        "field_observation",
+        role["field_pointer"],
+        role["immediate_reference_item"],
+        role["immediate_reference_id"],
+        key,
+        new_binding[2],
+    ]
+    overlay = dict(
+        format=previous["format"],
+        physical_census=size,
+        authored_originals=len(authority),
+        literal_keys=len(ledger),
+        unchanged_rows=len(ledger) - 1,
+        unchanged_binding_triples=len(bindings),
+        previous_overlay_sha256=digest(input_bytes(overlay_names[-1])),
+        scientific_assessments_added=0,
+        previous_canonical_jsonl_sha256=before.hexdigest(),
+        replayed_canonical_jsonl_sha256=after.hexdigest(),
+        new_binding=detailed,
+        direct_bindings={k: int(v) for k, v in stats.items()},
+        replacement_rows={key: updated},
+        dated_portable_row=dated,
+        verified_pilot_sha256=digest(encoded(pilot)),
+        **{
+            k: previous[k]
+            for k in (
+                "partition",
+                "typed_mentions",
+                "qualified_keys",
+                "possible_keys",
+                "mapped_typed_mentions",
+            )
+        },
+    )
+    return stats, {
+        "direct-counts.tsv": count_bytes,
+        "case-to-work.tsv": source_map + ("\t".join(new_binding) + "\n").encode(),
+        "direct-additions.tsv": ("\t".join(detailed) + "\n").encode(),
+        "literal-overlay.json": encoded(overlay),
+    }
