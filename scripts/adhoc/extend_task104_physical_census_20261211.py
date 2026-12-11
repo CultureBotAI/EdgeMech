@@ -1,8 +1,30 @@
-"""Join the Task104 public return to the two Task103 physical census tables, 2026-12-11.
+r"""Join the Task104 public return to the two Task103 physical census tables, 2026-12-11.
 
 Reopen the independently produced single-ordinal release check and source pilot.
 Write the one-row successor, predecessors, public provenance and relative digests
 to the private dated census directory. This is ordinary review accounting.
+
+Replay from this checkout with the project interpreter and its locked dependencies.
+Use absolute paths: EVIDENCE for the dated private evidence root, RELEASE for
+the September release directory, RETURN_FILE for the original Task104 owner JSON,
+and READER for a separate EdgeMech checkout at db889e01609b1dcccbe3cc324b30895d415eec50.
+That revision supplies check_pending_native_original_ids_20261210.py and its imports.
+The reader requires a private output directory and a new output filename.
+
+    umask 077
+    out="$EVIDENCE/task104-census-237-20261211"
+    mkdir -p -m 700 "$out"
+    "$PYTHON" -B "$READER/scripts/adhoc/check_pending_native_original_ids_20261210.py" \
+        --root "$EVIDENCE" --release "$RELEASE" \
+        --comparison "$EVIDENCE/native-local-task52-check-20261210/compare-task52-three-706.json" \
+        --comparison-sha256 0866717e31c954b95cade1b53c56ff9c3784d3c3204ee67ca9b73715f7bcbcb4 \
+        --ordinal 3422831 --out "$out/physical-pilot.json"
+    "$PYTHON" -B scripts/adhoc/extend_task104_physical_census_20261211.py \
+        --root "$EVIDENCE" --owner-return "$RETURN_FILE"
+
+PYTHON denotes the environment prepared by the repository's frozen uv sync.
+For an existing result, write the physical replay to a fresh private directory
+and compare it to physical-pilot.json before rerunning the idempotent join.
 """
 
 import argparse
