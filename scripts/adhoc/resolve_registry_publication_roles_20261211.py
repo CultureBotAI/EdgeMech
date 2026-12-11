@@ -30,9 +30,13 @@ def native_summary(archive, pages, uid):
 
 
 def literal_coordinates(doi, med):
-    """Read numeric volume, issue and pages only in an explicit separated DOI suffix."""
+    """Read volume, issue and pages in the documented PJPS registration format."""
     parts = doi.split("/")
-    if len(parts) < 6:
+    if len(parts) != 7 or parts[:2] != ["10.36721", "pjps"]:
+        return False
+    if not re.fullmatch(r"(?:[0-9]{2}\.[0-9]{2}\.)?[0-9]{4}", parts[4]):
+        return False
+    if not re.fullmatch(r"[0-9]+(?:-[0-9]+)?", parts[5]):
         return False
     last = re.fullmatch(r"(\d+)-(\d+)", parts[-1])
     first_page, last_page = page_range(med["pages"])
@@ -102,6 +106,8 @@ def main():
         p.add_argument("--"+k)
     p.add_argument("--exceptions",type=Path)
     args = p.parse_args()
+    if (args.exceptions is None) != (args.exception_sha is None):
+        p.error("--exceptions and --exception-sha must be supplied together")
     raw_archive = checked_file(args.archive,args.archive_sha)
     first = json.loads(checked_file(args.strict_dir/"pilot.json",args.strict_pilot_sha))["by_pmid"]
     with ZipFile(io.BytesIO(raw_archive)) as archive:
