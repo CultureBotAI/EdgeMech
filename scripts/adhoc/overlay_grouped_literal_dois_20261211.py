@@ -37,6 +37,7 @@ ADDENDUM = (
     "78a8eacc19b31be3c2cdade5e60fa7bf18340188ecd8b4ae0669d8a4fe7d02ce",
 )
 PILOT = "10.1038/nbt1354"
+PILOT_SHA256 = "b9090799cc6b84513e658eb30ae45d3977e66579aa9d2fead337f119585608b6"
 
 
 def family_additions(root, grouped, original_rows, keys):
@@ -147,6 +148,10 @@ def main():
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
+    saved_pilot = None
+    if args.verified_pilot:
+        saved_pilot = protected(args.verified_pilot)
+        require(digest(saved_pilot) == PILOT_SHA256, "Unrecognized saved control before full scan")
     old = json.loads(gzip.decompress(read(args.root, PREVIOUS)))
     grouped = json.loads(read(args.root, GROUPED))
     roster = gzip.decompress(read(args.root, ROSTER)).decode().splitlines()
@@ -173,7 +178,7 @@ def main():
     if args.pilot:
         publish(args.out, encode(pilot), allow_identical=True)
         return
-    require(protected(args.verified_pilot) == encode(pilot), "One-key control failed full replay")
+    require(saved_pilot == encode(pilot), "One-key control failed full replay")
     # Apply exactly one complete replacement by literal key, preserving prior physical row order.
     rows = [replacements.get(key, by_key[key]) for key in roster]
     qualified = {r["doi"] for r in rows if r["strongest_field_status"] == "qualified"}
