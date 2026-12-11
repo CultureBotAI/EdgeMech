@@ -1,0 +1,210 @@
+"""Join one pinned, independently accepted public ordinary return to its physical census.
+
+2026-12-11. Inputs are a verified single-row physical pilot, the September row and
+header, a previously sealed census, the public final, and a private operator note.
+The output is a private additive census packet. Receipt references in a public
+final are checked as an index; their underlying remote files are not opened.
+"""
+
+import argparse
+import json
+import re
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from extend_task104_physical_census_20261211 import check_authored_projection, insert_original
+from extend_task105_physical_census_20261211 import save_packet
+from extend_task110_physical_census_20261211 import HEADER
+from nonblind_six_axis_coverage_20261209 import pinned, require
+from review_coverage_by_source_20261211 import IDENTITY
+
+
+def valid_digest(value):
+    return isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value) is not None
+
+
+def utc(value):
+    stamp = datetime.fromisoformat(value)
+    require(stamp.utcoffset() == timedelta(0), "Expected a UTC timestamp")
+    return stamp
+
+
+def check_final(owner, task, ordinal, registration_key):
+    case = owner["case"]
+    section = registration_key.removesuffix("_registration").upper()
+    count_keys = (
+        "completed_ordinary_originals_this_intake",
+        "six_saved_categories_verified",
+        "required_nonempty_details_verified",
+        "input_count",
+        "control_count",
+    )
+    require(
+        owner["visibility"] == case["visibility"] == "PUBLIC_STATUS_ONLY"
+        and case.get("private_ratings_prose_native_ids_and_raw_sources_included") is False
+        and owner["task"] == case["task"] == task
+        and owner["state"]
+        == f"ONE_ORDINARY_CASE_COMPLETED_WITH_INDEPENDENT_READBACK_AND_SEPARATE_{section}_REGISTRATION"
+        and case["disposition"]
+        == "ACCEPTED_COMPLETED_ORDINARY_SIX_AXIS_ASSESSMENT_WITH_BOUNDED_INDEPENDENT_READBACK"
+        and case["independent_source_disposition"] == "PASS_BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE"
+        and case["independent_runtime_disposition"]
+        == "PASS_ACTUAL_NATIVE_TERMINAL_AND_SAVED_ARTIFACT_INTEGRITY"
+        and case["identity"]["ordinal"]
+        == case["screen"]["only_scientific_ordinal_allocated"]
+        == ordinal
+        and all(type(case[k]) is int for k in count_keys)
+        and case["completed_ordinary_originals_this_intake"] == 1
+        and case["six_saved_categories_verified"] == 6
+        and case["required_nonempty_details_verified"] == 19
+        and case["input_count"] > 0
+        and case["control_count"] > 0
+        and utc(case["milestones"]["native_started_utc"])
+        < utc(case["milestones"]["native_task_complete_utc"])
+        <= utc(case["outer_result"]["root_receipt_recorded_utc"])
+        <= utc(case["accepted_utc"])
+        and isinstance(case["source_extent_by_reader"]["M5_assessor"], str)
+        and case["source_extent_by_reader"]["M5_assessor"].strip()
+        and type(case["outer_result"]["exit_code"]) is int
+        and case["outer_result"]["exit_code"] == 0
+        and type(case["outer_result"]["invocation_count_as_attributed"]) is int
+        and case["outer_result"]["invocation_count_as_attributed"] == 1
+        and case["credits_added"]
+        == dict.fromkeys(("scientific", "formal", "calibration", "production", "quoted_words"), 0)
+        and all(type(n) is int for n in case["credits_added"].values())
+        and owner["preservation"]["one_original_counted_once"] is True
+        and owner["preservation"]["no_cumulative_census_increment_claimed"] is True,
+        "Incomplete ordinary acceptance",
+    )
+    registration = owner[registration_key]
+    boundary = registration["boundaries"]
+    require(
+        all(
+            type(boundary[k]) is int and boundary[k] == 0
+            for k in (
+                "new_case_allocations",
+                "new_assessments",
+                "new_scientific_calibration_production_credit",
+                "scheduling_mutations",
+            )
+        ),
+        "Nonzero separate registration",
+    )
+    reviews = case["public_reviews"]
+    require(
+        set(reviews)
+        == {
+            "admission",
+            "prep_startup",
+            "prep_terminal",
+            "source",
+            "startup",
+            "terminal",
+        },
+        "Public review roles differ",
+    )
+    receipts = [*reviews.values(), owner["root_acceptance_receipt"]]
+    receipts.extend(
+        registration[k]
+        for k in ("registration_receipt", "same_owner_readback_receipt", "root_acceptance_receipt")
+    )
+    index = owner["source_receipts"]
+    require(
+        all(
+            isinstance(r["path"], str)
+            and r["path"]
+            and valid_digest(r["sha256"])
+            and type(r["bytes"]) is int
+            and r["bytes"] > 0
+            for r in (*receipts, *index)
+        )
+        and len({r["path"] for r in receipts}) == len(receipts) == len(index)
+        and sorted(receipts, key=lambda r: r["path"]) == sorted(index, key=lambda r: r["path"]),
+        "Public receipt index differs",
+    )
+    return case
+
+
+def enroll(args):
+    contract = pinned(args.contract, args.contract_sha256)
+    control = json.loads(contract)
+    task, ordinal = control["task"], control["ordinal"]
+    require(
+        type(task) is int and task > 0 and type(ordinal) is int and ordinal > 0,
+        "Invalid enrolled task or ordinal",
+    )
+    final_bytes = pinned(args.owner_return, control["public_final_sha256"])
+    owner = json.loads(final_bytes)
+    case = check_final(owner, task, ordinal, control["registration_key"])
+    pilot = pinned(args.out / "physical-pilot.json", control["physical_pilot_sha256"])
+    (row,) = json.loads(pilot)["rows"]
+    require(
+        {k: row[k] for k in IDENTITY} == case["identity"]
+        and row["eligible"] is True
+        and all(
+            row[k] is False for k in ("already_observed", "frozen_overlap", "historical_overlap")
+        ),
+        "Public identity or physical eligibility differs",
+    )
+    raw = pinned(args.release_row, row["row_sha256"])
+    header = pinned(args.release_header, HEADER)
+    fields = dict(
+        zip(header.rstrip(b"\n").split(b"\t"), raw.rstrip(b"\n").split(b"\t"), strict=True)
+    )
+    source = fields[b"primary_knowledge_source"].decode()
+    require(
+        len(fields) == 30 and source == control["primary_knowledge_source"] and source,
+        "Different physical producer",
+    )
+
+    seal = pinned(args.prior / "HANDOFF.sha256", control["predecessor_seal_sha256"])
+    members = [line.split("  ", 1) for line in seal.decode().splitlines()]
+    require(all(valid_digest(token) for token, _ in members), "Invalid predecessor member digest")
+    pins = {name: token for token, name in members}
+    require(len(pins) == len(members), "Repeated predecessor member")
+    n, m = control["previous_exact"], control["previous_authored"]
+    require(type(n) is int and type(m) is int and n >= m >= 0, "Invalid predecessor counts")
+    exact_name, authored_name = f"exact-{n}.tsv", f"authored-{m}.tsv"
+    old_exact, old_authored = (
+        pinned(args.prior / "handoff" / name, pins["handoff/" + name])
+        for name in (exact_name, authored_name)
+    )
+    check_authored_projection(old_exact, old_authored)
+    exact = insert_original(old_exact, row, n, b"authored")
+    authored = insert_original(old_authored, row, m)
+    check_authored_projection(exact, authored)
+    added = "\t".join([str(row[k]) for k in IDENTITY] + [source]) + "\n"
+    detail = dict(case, root_acceptance_receipt=owner["root_acceptance_receipt"])
+    save_packet(
+        args.out,
+        {
+            "physical-pilot.json": pilot,
+            f"release-{ordinal}.tsv": raw,
+            "predecessor/HANDOFF.sha256": seal,
+            "predecessor/" + exact_name: old_exact,
+            "predecessor/" + authored_name: old_authored,
+            "handoff/enrollment-contract.json": contract,
+            f"handoff/PUBLIC-TASK{task}-RETURN.json": final_bytes,
+            "handoff/added-one.tsv": added.encode(),
+            f"handoff/exact-{n + 1}.tsv": exact,
+            f"handoff/authored-{m + 1}.tsv": authored,
+            "handoff/public-source-runtime.json": (json.dumps(detail, indent=2) + "\n").encode(),
+            "handoff/READBACK.md": pinned(args.note, control["private_note_sha256"]),
+        },
+    )
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    for name in (
+        "contract",
+        "owner-return",
+        "release-header",
+        "release-row",
+        "prior",
+        "note",
+        "out",
+    ):
+        cli.add_argument("--" + name, type=Path, required=True)
+    cli.add_argument("--contract-sha256", required=True)
+    enroll(cli.parse_args())
