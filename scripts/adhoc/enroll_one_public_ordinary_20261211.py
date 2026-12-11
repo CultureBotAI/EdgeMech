@@ -216,6 +216,16 @@ def enroll(args):
         ),
         "Public identity or physical eligibility differs",
     )
+    raw = pinned(args.release_row, row["row_sha256"])
+    header = pinned(args.release_header, HEADER)
+    fields = dict(
+        zip(header.rstrip(b"\n").split(b"\t"), raw.rstrip(b"\n").split(b"\t"), strict=True)
+    )
+    source = fields[b"primary_knowledge_source"].decode()
+    require(
+        len(fields) == 30 and source == control["primary_knowledge_source"] and source,
+        "Different physical producer",
+    )
     extra_files = {}
     if profile in {"indexed_terminal", "revised_indexed_terminal", "separate_registrations_terminal"}:
         require(args.public_addendum is None, "Unexpected public addendum")
@@ -226,7 +236,7 @@ def enroll(args):
                                                separate=profile == "separate_registrations_terminal")
     elif profile == "literal_empty_source_label":
         require(args.public_addendum is None, "Unexpected public addendum")
-        details = literal_detail_completion(owner, task, row, control)
+        details = literal_detail_completion(owner, task, row, control, fields[b"object"].decode())
     elif profile in {"source_owner", "source_owner_indexed"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = source_owner_completion(
@@ -248,18 +258,8 @@ def enroll(args):
             "Public identity or physical eligibility differs",
         )
         details = dict(case, root_acceptance_receipt=owner["root_acceptance_receipt"])
-    raw = pinned(args.release_row, row["row_sha256"])
     if profile == "source_owner":
         require(owner["case"]["identity"]["bytes"] == str(len(raw)), "Physical length differs")
-    header = pinned(args.release_header, HEADER)
-    fields = dict(
-        zip(header.rstrip(b"\n").split(b"\t"), raw.rstrip(b"\n").split(b"\t"), strict=True)
-    )
-    source = fields[b"primary_knowledge_source"].decode()
-    require(
-        len(fields) == 30 and source == control["primary_knowledge_source"] and source,
-        "Different physical producer",
-    )
 
     seal = pinned(args.prior / "HANDOFF.sha256", control["predecessor_seal_sha256"])
     members = [line.split("  ", 1) for line in seal.decode().splitlines()]
@@ -837,7 +837,7 @@ INDEXED_CASE_FIELDS = {
 }
 
 
-def literal_detail_completion(owner, task, row, control):
+def literal_detail_completion(owner, task, row, control, released_object):
     """Check a retained literal empty label, scoped source deviation and separate metadata registration."""
     case = owner["case"]
     ordinal = row["ordinal"]
@@ -864,6 +864,12 @@ def literal_detail_completion(owner, task, row, control):
                    scientific_approval=False, canonical_save=False, formal_calibration_production_credit=0)
     require_fields(case["source_contract"], axes=6, required_detail_keys=19, nonempty_detail_values=18,
                    literal_empty_label_preserved=True, required_keys_complete=True, categories_allowed=True)
+    prefix, separator, local_id = released_object.partition(":")
+    require(separator and local_id and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", prefix),
+            "Released object lacks a namespace for the literal label")
+    require_fields(case, literal_empty_detail=(
+        f"{prefix.upper()} endpoint label is preserved empty with explanatory uncertainty;19 keys,18 nonempty values."
+    ))
     inputs, controls = case["input_sha256"], case["control_sha256"]
     require(isinstance(inputs, dict) and inputs and isinstance(controls, dict) and controls
             and all(valid_digest(v) for pins in (inputs, controls) for v in pins.values()),
