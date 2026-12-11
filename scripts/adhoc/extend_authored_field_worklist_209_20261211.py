@@ -71,7 +71,7 @@ def bacdive(row, lookup, fields, field_dois, release, source_pins, other_links=(
         for m in found:
             key = m["identity"]["acquisition_doi"]
             bindings[key].append(dict(ordinal=row["ordinal"], occurrence_id=row["occurrence_id"],
-                source_row_sha256=row["row_sha256"], family=f["family"], field=f.get("field", f["raw_ref_pointer"]),
+                source_row_sha256=row["row_sha256"], family=f["family"], field=f["field"],
                 field_owner=f["raw_observation_owner"], reference_id=f["reference_id"], raw_item=f["reference_pointer"],
                 literal=m["raw_doi"], mention_pointer=m["pointer"], identity_basis=m["identity"]["basis"]))
     require(set(bindings) == set(field_dois), "Field key set differs from frozen attachment")
@@ -111,6 +111,14 @@ def halo(root, row):
                         manifest=HALO_MANIFEST))
 
 
+def utilization_field(row, source_row, source_reference):
+    index = source_reference["record_index"]
+    field = f"/{index}/Physiology and metabolism/metabolite utilization/{source_row['raw_field']['field_index']}"
+    require(row["raw_observation_owner"] == field and row["raw_ref_pointer"] == f"{field}/@ref",
+            "Observation field position differs from the retained raw index")
+    return field
+
+
 def six(root, cohort):
     files = members(root / TASK91, "SHA256SUMS", SIX_MANIFEST)
     fields = defaultdict(list)
@@ -142,6 +150,7 @@ def six(root, cohort):
             require(f["reference_pointer"] == f"/{lewin_ref['record_index']}/Reference/{ri}"
                     and str(r["@id"]) == f["reference_id"] == str(lrow["raw_field"]["value"]["@ref"])
                     and f["typed_field_doi"] == r["doi/url"], "Source reference differs")
+            f["field"] = utilization_field(f, lrow, lewin_ref)
             f["same_item_pmid"] = str(r["pubmed"])
         cases[n] = bacdive(cohort[n], json.loads(data), group, direct, sorted(released),
                            dict(manifest=SIX_MANIFEST, occurrence=digest(data),

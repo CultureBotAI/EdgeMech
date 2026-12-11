@@ -11,7 +11,7 @@ import extend_authored_field_worklist_209_20261211 as lookup  # noqa: E402
 def test_numbered_reference_requires_the_same_field_and_item():
     row = dict(ordinal=7, occurrence_id="u", row_sha256="r", primary_knowledge_source="infores:bacdive",
                public_evidence={"source_extent": "metadata"})
-    field = dict(raw_observation_owner="/field/0", raw_ref_pointer="/field/0/@ref",
+    field = dict(field="/field/0/value", raw_observation_owner="/field/0", raw_ref_pointer="/field/0/@ref",
                  reference_pointer="/reference/1", reference_id="12", typed_field_doi="key", family="f")
     link = dict(owner_pointer=field["raw_observation_owner"], ref_pointer=field["raw_ref_pointer"], reference_id="12")
     mention = dict(reference_pointer="/reference/1", reference_id="12", normalized_doi="key", raw_doi="key",
@@ -40,3 +40,12 @@ def test_full_reads_checked_pilot_before_any_population_input(tmp_path, monkeypa
     monkeypatch.setattr(sys, "argv", ["lookup", "--root", "absent", "--library", "absent", "--out", str(tmp_path), "--full"])
     with pytest.raises(ValueError, match="Pilot digest"):
         lookup.main()
+
+
+def test_utilization_field_targets_the_raw_observation_object():
+    field = "/100/Physiology and metabolism/metabolite utilization/5"
+    f = dict(raw_observation_owner=field, raw_ref_pointer=field + "/@ref")
+    source = {"raw_field": {"field_index": 5}}
+    assert lookup.utilization_field(f, source, {"record_index": 100}) == field
+    with pytest.raises(ValueError, match="retained raw index"):
+        lookup.utilization_field(f, {"raw_field": {"field_index": 4}}, {"record_index": 100})
