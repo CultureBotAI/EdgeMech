@@ -110,7 +110,7 @@ def insert_original(previous, identity, count, role=None):
         column = {row[i] for row in fields}
         require(len(column) == count and value not in column, "Repeated physical identity")
     added = b"\t".join(parts + ([role] if role else [])) + b"\n"
-    pos = sum(ordinal < ORDINAL for ordinal in numbers)
+    pos = sum(ordinal < identity["ordinal"] for ordinal in numbers)
     return b"".join(lines[:pos] + [added] + lines[pos:])
 
 
