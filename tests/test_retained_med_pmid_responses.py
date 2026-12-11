@@ -20,6 +20,11 @@ def test_same_result_and_namespace(monkeypatch):
     assert helper.matches(response(), {"12"}) == [{"index": 2, "pmid": "12", "doi": "10.1000/own"}]
     items[2].pop("doi")
     assert helper.matches(response(), {"12"}) == [{"index": 2, "pmid": "12", "doi": None}]
+    for malformed in (False, 0, [], {}):
+        items[2]["doi"] = malformed
+        with pytest.raises(ValueError, match="Unexpected DOI"):
+            helper.matches(response(), {"12"})
+    items[2].pop("doi")
     items[2]["pmid"] = "13"
     with pytest.raises(ValueError, match="explicit PMID"):
         helper.matches(response(), {"12"})

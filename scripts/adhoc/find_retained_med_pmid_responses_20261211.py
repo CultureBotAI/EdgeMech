@@ -47,9 +47,10 @@ def matches(data, selected):
             continue
         pmid = item["id"]
         require(item.get("pmid", pmid) == pmid, "MED id and explicit PMID disagree")
-        doi = item.get("doi") or ""
-        require(not doi or DOI.fullmatch(doi), "Unexpected DOI on a matching MED item")
-        rows.append({"index": index, "pmid": pmid, "doi": doi.lower() or None})
+        doi = item.get("doi")
+        require(doi is None or isinstance(doi, str) and (not doi or DOI.fullmatch(doi)),
+                "Unexpected DOI on a matching MED item")
+        rows.append({"index": index, "pmid": pmid, "doi": doi.lower() if doi else None})
     return rows
 
 
