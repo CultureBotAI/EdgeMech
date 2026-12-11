@@ -57,6 +57,18 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def read_release_row(path, ordinal, row_sha256):
+    with path.open("rb") as handle:
+        header = handle.readline()
+        require(
+            digest(header) == "38e530c8a3e72dfbc088628b1270528467df55f010bac09dce9c854155b6b844",
+            "September release header differs",
+        )
+        row = next(islice(handle, ordinal - 1, ordinal))
+    require(digest(row) == row_sha256, "Physical release line differs")
+    return header, row
+
+
 def stage(root, data, returns):
     folder = root / CASE
     fixed = {name: checked(root / name, pin) for name, pin in PINS.items()}
@@ -123,10 +135,9 @@ def stage(root, data, returns):
         and article["fields"]["category"] == "biolink:Publication",
         "Node identities differ",
     )
-    with (data / "merged/20260929/merged-kg_edges.tsv").open("rb") as handle:
-        release_header = handle.readline()
-        released = next(islice(handle, ORD - 1, ORD))
-    require(digest(released) == ROW, "Physical release line differs")
+    release_header, released = read_release_row(
+        data / "merged/20260929/merged-kg_edges.tsv", ORD, ROW
+    )
     producer = checked(
         data / "transformed/lpsn_api/edges.tsv",
         "a632b41cd360b31e2104496d249ba872426e27b406c79e528823a620f85ad339",
