@@ -11,19 +11,20 @@ import enumerate_held_field_originals_20261211 as reader  # noqa: E402
 
 def test_physical_census_and_skip_are_separate(monkeypatch):
     row = {"ordinal": 45, "occurrence_id": "a", "row_sha256": "b"}
-    held = {reader.PILOT: {"direct_or_single_by_family": {"motility": 1}}}
-    source = [(reader.PILOT, "motility", row, [{"reference_item": "/1/Reference/2"}])]
+    key = "10.example/control"
+    held = {key: {"direct_or_single_by_family": {"motility": 1}}}
+    source = [(key, "motility", row, [{"reference_item": "/1/Reference/2"}])]
     monkeypatch.setattr(reader, "four_rows", lambda *_: iter(source))
-    (result,) = reader.result(None, held, ({45: ("a", "b", "historical_only")}, set(), {"a"}), True)
+    (result,) = reader.result(None, held, ({45: ("a", "b", "historical_only")}, set(), {"a"}), key)
     assert result["ledger_role"] == "historical_only" and not result["on_pr410_skip"]
     assert result["in_frozen_ten"] and result["field_witnesses"] == source[0][3]
     with pytest.raises(ValueError, match="Ledger identity differs"):
-        reader.result(None, held, ({45: ("a", "different", "authored")}, set(), set()), True)
+        reader.result(None, held, ({45: ("a", "different", "authored")}, set(), set()), key)
     with pytest.raises(ValueError, match="Ledger identity differs"):
-        reader.result(None, held, ({50: ("a", "b", "authored")}, set(), set()), True)
+        reader.result(None, held, ({50: ("a", "b", "authored")}, set(), set()), key)
     source.append(source[0])
     with pytest.raises(ValueError, match="Repeated DOI-original incidence"):
-        reader.result(None, held, ({}, set(), set()), True)
+        reader.result(None, held, ({}, set(), set()), key)
 
 
 def test_single_candidate_needs_literal_doi_on_its_source_item(monkeypatch):

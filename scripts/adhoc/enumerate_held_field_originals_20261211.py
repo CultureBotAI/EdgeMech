@@ -8,7 +8,6 @@ from pathlib import Path
 import bacdive_nine_family_source_union_20261211 as nine
 from authored_publication_worklist_20261210 import encoded
 from bacdive_private_report_20261210 import publish
-from compare_nine_family_held_sources_20261211 import PILOT
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 HELD = (
@@ -32,6 +31,7 @@ FROZEN = (
     "874fe809111c44fa6cb69b696b0c699bceba1f9b259571f235a4d5cfb9fc74d2",
 )
 ID = ("ordinal", "occurrence_id", "row_sha256")
+PILOT_IDENTITY_SHA256 = "7fb71a65fd2593dd00373d6f07e33e3b434c0185cf659a16e432a5e37031a8ee"
 
 
 def scheduling(root):
@@ -129,8 +129,8 @@ def taxid_rows(root, keys):
             yield doi, "taxid", row, matches
 
 
-def result(root, held, controls, pilot_only):
-    keys = {PILOT} if pilot_only else set(held)
+def result(root, held, controls, pilot_key=None):
+    keys = {pilot_key} if pilot_key is not None else set(held)
     ledger, skip, frozen = controls
     census_urns = {row[0] for row in ledger.values()}
     census_hashes = {row[1] for row in ledger.values()}
@@ -142,7 +142,7 @@ def result(root, held, controls, pilot_only):
         }
     )
     streams = [four_rows(root, keys)]
-    if not pilot_only:
+    if pilot_key is None:
         streams.extend([activity_rows(root, keys), taxid_rows(root, keys)])
     incidence = []
     seen = set()
@@ -182,18 +182,28 @@ def main():
         cli.add_argument("--" + name, required=True, type=Path)
     cli.add_argument("--verified-pilot", type=Path)
     args = cli.parse_args()
-    held = json.loads(checked_file(args.root / HELD[0], HELD[1]))["sources"]
+    held_path = args.root / HELD[0]
+    report = json.loads(checked_file(held_path, HELD[1]))
+    held = report["sources"]
+    control = json.loads(
+        checked_file(held_path.with_name("pilot.json"), report["verified_pilot_sha256"])
+    )
+    (pilot_key,) = control["sources"]
+    require(held.get(pilot_key) == control["sources"][pilot_key], "Private source control differs")
     controls = scheduling(args.root)
-    rows = result(args.root, held, controls, True)
-    require(len(rows) == 1 and rows[0]["ordinal"] == 3221198, "Changed MOB10 control")
+    rows = result(args.root, held, controls, pilot_key)
+    require(
+        len(rows) == 1 and digest(encoded([rows[0][key] for key in ID])) == PILOT_IDENTITY_SHA256,
+        "Control physical identity differs",
+    )
     pins = dict([HELD, LEDGER, BASE, EXTRA, FROZEN, nine.seven.FOUR])
     one = encoded({"inputs": pins, "rows": rows, "scientific_assessments_added": 0})
     if args.verified_pilot is None:
         raw = one
     else:
         require(nine.protected(args.verified_pilot) == one, "Persisted pilot differs")
-        all_rows = result(args.root, held, controls, False)
-        require([r for r in all_rows if r["doi"] == PILOT] == rows, "Expanded control differs")
+        all_rows = result(args.root, held, controls)
+        require([r for r in all_rows if r["doi"] == pilot_key] == rows, "Expanded control differs")
         raw = encoded(
             {
                 "inputs": dict([*pins.items(), nine.seven.ACTIVITY, nine.TAXID]),
