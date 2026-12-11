@@ -8,6 +8,8 @@ with physical predicates, evidence classes and previously verified DOI bindings.
 import argparse
 import hashlib
 import json
+import os
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -147,8 +149,11 @@ def main():
         result = measure(args.root, args.census, True)
         if [r for r in result["residuals"] if r["ordinal"] == PILOT] != pilot["residuals"]:
             raise ValueError("Full result differs from pilot")
-    with args.out.open("x", encoding="utf-8") as stream:
+    with tempfile.NamedTemporaryFile(dir=args.out.parent, mode="w", encoding="utf-8") as stream:
         stream.write(json.dumps(result, indent=2, sort_keys=True) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+        os.link(stream.name, args.out)
 
 
 if __name__ == "__main__":
