@@ -57,3 +57,8 @@ def test_data_and_handle_roles_are_distinct():
     item["id"] = "10.9999/different"
     with pytest.raises(ValueError, match="Conflicting"):
         list(records({"data": item}))
+
+
+@pytest.mark.parametrize("status", [True, 1.0])
+def test_handle_success_requires_an_integer(status):
+    assert list(records({"handle": "10.9999/example", "responseCode": status, "values": []})) == []

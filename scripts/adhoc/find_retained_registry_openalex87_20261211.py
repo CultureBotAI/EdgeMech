@@ -134,7 +134,8 @@ def records(obj):
                     attrs.get("version"),
                 ),
             )
-    if obj.get("responseCode") == 1 and isinstance(obj.get("values"), list):
+    status = obj.get("responseCode")
+    if type(status) is int and status == 1 and isinstance(obj.get("values"), list):
         handle = obj.get("handle", "")
         if handle.lower().startswith("10."):
             locations = [v["data"]["value"] for v in obj["values"] if v["type"] == "URL"]
