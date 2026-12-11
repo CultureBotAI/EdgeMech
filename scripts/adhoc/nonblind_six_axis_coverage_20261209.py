@@ -449,14 +449,16 @@ def census(root, release, ledger, source_types, canary):
     }
 
 
-def private_readback(path, expected):
+def private_readback(path, expected, *, owner_uid=None):
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as handle:
         st = os.fstat(handle.fileno())
         require(
             stat.S_ISREG(st.st_mode) and stat.S_IMODE(st.st_mode) == 0o600, "Output must be private"
         )
+        require(owner_uid is None or st.st_uid == owner_uid, "Unexpected output owner")
         require(handle.read() == expected, "Output bytes differ")
         after = path.lstat()
+        require(owner_uid is None or after.st_uid == owner_uid, "Output owner changed during readback")
         require(
             (st.st_dev, st.st_ino, st.st_mode) == (after.st_dev, after.st_ino, after.st_mode),
             "Output changed during readback",
