@@ -1,6 +1,8 @@
 """Exercise the separately attributed public completion format with synthetic returns."""
 
 import sys
+from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -80,7 +82,7 @@ def bundle():
         "source_owner_public_readback": report,
         "output_pins": pins,
     }
-    return {
+    owner = {
         "visibility": "PUBLIC",
         "task": 9,
         "recorded_utc": observed,
@@ -91,7 +93,79 @@ def bundle():
             "additional_cases_or_comparators_assigned": 0,
             "global_accounting_rerun": False,
         },
-    }, row
+    }
+    install_registrations(owner, 2, "TWO")
+    return owner, row
+
+
+def install_registrations(owner, count, label):
+    def receipt(name):
+        return {"path": "/test/" + name, "bytes": 8, "sha256": sha256(name.encode()).hexdigest()}
+
+    section = {
+        "status": f"{label}_REGISTRATIONS_AND_SAME_OWNER_READBACKS_COMPLETE",
+        "coordinator_readback": receipt("joined-ROOT-ACCEPTANCE-01.json"),
+    }
+    receipts = [section["coordinator_readback"]]
+    for index in range(count):
+        pair = {
+            "registration": receipt(f"item-{index}-UPTAKE-01.json"),
+            "owner_readback": receipt(f"item-{index}-OWNER-READBACK-01.json"),
+        }
+        section[f"item{index}"] = pair
+        receipts.extend(pair.values())
+    owner["inventory_registration"] = section
+    owner["public_receipts"] = {Path(r["path"]).name: deepcopy(r) for r in receipts}
+    owner["state"] = f"ORDINARY_CASE_COMPLETED_AND_{label}_OPERATOR_REGISTRATIONS_RECEIVED"
+
+
+def test_three_administrative_receipts_still_enroll_one_original(bundle):
+    owner, row = bundle
+    install_registrations(owner, 3, "THREE")
+    assert source_owner_completion(owner, 9, row)["ordinary_evidence"]["ordinal"] == 5
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        "count",
+        "indexed_size",
+        "role",
+        "swapped",
+        "unlisted",
+        "activity",
+        "scheduler",
+        "missing_pair_member",
+        "other_case",
+    ],
+)
+def test_admin_receipt_closure(bundle, changed):
+    owner, row = bundle
+    install_registrations(owner, 3, "THREE")
+    section = owner["inventory_registration"]
+    if changed == "count":
+        del section["item2"]
+    elif changed == "indexed_size":
+        owner["public_receipts"]["item-2-UPTAKE-01.json"]["bytes"] = 8.0
+    elif changed == "role":
+        section["item2"]["owner_readback"] = section["item2"]["registration"]
+    elif changed == "missing_pair_member":
+        del section["item2"]["registration"]
+    elif changed == "swapped":
+        a, b = section["item2"], section["item1"]
+        a["owner_readback"], b["owner_readback"] = b["owner_readback"], a["owner_readback"]
+    elif changed == "unlisted":
+        owner["public_receipts"]["omitted-UPTAKE-01.json"] = section["item2"]["registration"]
+    elif changed == "activity":
+        section["new_reviews_from_inventories"] = 1
+    elif changed == "scheduler":
+        section["scheduler_mutation"] = 0
+    else:
+        r = owner["case"]["source_independent"]
+        section["item2"]["registration"] = r
+        owner["public_receipts"][Path(r["path"]).name] = r
+    with pytest.raises(ValueError):
+        source_owner_completion(owner, 9, row)
 
 
 def test_public_four_pin_record_and_separate_extent(bundle):
