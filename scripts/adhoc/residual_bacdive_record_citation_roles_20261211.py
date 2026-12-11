@@ -150,10 +150,12 @@ def records(db, malformed, selected):
     return states
 
 
-def physical_rows(inventory, root, target):
+def physical_rows(inventory, root, target, *, only_predicate=None):
     manifest = json.loads(checked(inventory / "manifest.json", PIN))
     scope, ends, bits = scope_bits(root / "selected-review-scope-v1")
     counts = residual_scope(root)
+    if only_predicate is not None:
+        counts = {only_predicate: counts[only_predicate]}
     excluded = prior_identities(root)
     observed, skipped = Counter(), Counter()
     columns = [*IDENTITY, "predicate", "primary_knowledge_source", "publications"]
@@ -195,7 +197,9 @@ def physical_rows(inventory, root, target):
             yield (n, urn, sha), next(iter(ids), None)
     if target is None:
         require(
-            observed == counts and skipped == {"biolink:has_phenotype": 45732},
+            observed == counts
+            and skipped
+            == ({"biolink:has_phenotype": 45732} if "biolink:has_phenotype" in counts else {}),
             "Physical residual or excluded membership differs",
         )
 
