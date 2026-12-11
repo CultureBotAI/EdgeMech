@@ -27,6 +27,9 @@ from bacdive_occurrence_doi_identities_20261210 import (
     load_identities,
     load_source_index,
 )
+from compiled_row_citation_evidence_20261211 import SCHEMA as COMPILED_ROW_SCHEMA
+from compiled_row_citation_evidence_20261211 import evidence as compiled_row_evidence
+from compiled_row_citation_evidence_20261211 import identity as compiled_row_identity
 from collection_excerpt_citation_evidence_20261211 import SCHEMA as COLLECTION_EXCERPT_SCHEMA
 from collection_excerpt_citation_evidence_20261211 import evidence as collection_excerpt_evidence
 from collection_excerpt_citation_evidence_20261211 import (
@@ -71,7 +74,7 @@ DIRECT_SCHEMA = "direct-observation-census-append/v1"
 LPSN_SCHEMA = "lpsn-accession-census-append/v1"
 PRIOR_SCHEMA = "prior-observation-census-append/v1"
 ASSAY_SCHEMA = "assay-catalogue-census-append/v1"
-CATALOGUE_READERS = {COLLECTION_EXCERPT_SCHEMA: collection_excerpt_evidence,
+CATALOGUE_READERS = {COMPILED_ROW_SCHEMA: compiled_row_evidence, COLLECTION_EXCERPT_SCHEMA: collection_excerpt_evidence,
                      METATRAITS_TAXON_SCHEMA: metatraits_taxon_evidence,
                      GTDB_SCHEMA: gtdb_evidence, ASSAY_SCHEMA: assay_evidence, DEPOSIT_SCHEMA: deposit_evidence,
                      LPSN_PUBLICATION_SCHEMA: publication_evidence}
@@ -353,7 +356,9 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") in (COLLECTION_EXCERPT_SCHEMA, METATRAITS_TAXON_SCHEMA):
+    if doc.get("schema") == COMPILED_ROW_SCHEMA:
+        ident = compiled_row_identity(case, doc["task"])
+    elif doc.get("schema") in (COLLECTION_EXCERPT_SCHEMA, METATRAITS_TAXON_SCHEMA):
         ident = collection_excerpt_identity(case, doc["task"])
     elif doc.get("schema") == LPSN_PUBLICATION_SCHEMA:
         ident = gtdb_identity(case, doc["task"], status=LPSN_PUBLICATION_STATUS)
