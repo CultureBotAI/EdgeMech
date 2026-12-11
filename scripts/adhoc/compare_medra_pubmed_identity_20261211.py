@@ -63,6 +63,31 @@ def byline_evidence(native, supplied):
             "matching_positions": [i for i, (a, b) in enumerate(zip(ncbi, csl), 1) if a == b]}
 
 
+def original_targets(csl, uid):
+    relations = csl.get("relation")
+    targets = []
+    if not isinstance(relations, dict):
+        return targets
+    for direction in sorted(RELATIONS_TO_ORIGINAL):
+        entries = relations.get(direction)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
+                continue
+            value = entry["id"].strip()
+            kind = entry.get("id-type")
+            med = re.fullmatch(r"(?:pmid:|https?://pubmed\.ncbi\.nlm\.nih\.gov/)([1-9]\d*)/?", value, re.I)
+            doi = re.fullmatch(r"(?:https?://(?:dx\.)?doi\.org/|doi:)?(10\.\d{4,9}/\S+)", value, re.I)
+            if (kind in (None, "pmid", "uri", "url") and med) or (kind == "pmid" and re.fullmatch(r"[1-9]\d*", value)):
+                pmid = med[1] if med else value
+                targets.append({"direction": direction, "id": value, "kind": "pmid", "same_pubmed_uid": uid == pmid})
+            elif kind in (None, "doi", "uri", "url") and doi and doi[1].casefold() != csl.get("DOI", "").casefold():
+                # None of the selected NCBI records supplies a DOI for the target.
+                targets.append({"direction": direction, "id": value, "kind": "doi", "same_pubmed_uid": None})
+    return targets
+
+
 def comparison(native, csl):
     registry = dict(csl, type=csl.get("type"))
     for key in ("title", "original-title", "container-title", "ISSN"):
@@ -84,6 +109,7 @@ def comparison(native, csl):
     evid["registered_issued"] = csl.get("issued")
     evid["registered_published"] = csl.get("published")
     evid["version_fields"] = {k: csl[k] for k in ("edition", "version", "relation") if k in csl}
+    evid["registered_targets_to_original"] = original_targets(csl, native["uid"])
     return evid
 
 
@@ -94,10 +120,9 @@ def decide(evidence):
             "agree" in (fields["venue"], fields["abbreviated_venue"]))
     title = "agree" in (fields["title"], fields["vernacular_title"])
     source = evidence["version_fields"]
-    relations = source.get("relation")
-    if (isinstance(relations, dict) and any(relations.get(k) for k in RELATIONS_TO_ORIGINAL)
+    if (any(t["same_pubmed_uid"] is True for t in evidence["registered_targets_to_original"])
             and title and venue and fields["year"] == "agree" and byline == "ordered_names_agree"):
-        return "alternate_version_or_deposit", ["explicit_registered_relation_to_original"]
+        return "alternate_version_or_deposit", ["explicit_registered_relation_to_this_pmid"]
     reasons = []
     if evidence["registered_type"] != "article-journal":
         reasons.append("registered_type_is_not_journal_article")
@@ -125,18 +150,26 @@ def compare_row(row, raw, ncbi):
             "Different response body, locator or PubMed item")
     result = {"doi": doi, "pmid": uid, "source_member": row["source_member"], "source_sha256": row["sha256"],
               "pubmed_response_sha256": ncbi["pubmed_response_sha256"], "pubmed_pointer": ncbi["pubmed_response_pointer"]}
-    if row["state"] not in {"article_metadata", "other_registered_type"}:
-        fields = row["source_fields"]
-        if fields:
-            observed = json.loads(raw)
-            require(all(key in observed and encoded(observed[key]) == encoded(value) for key, value in fields.items()),
-                    "Incomplete source projection differs from response")
+    http_code = row["http_code"]
+    require(type(http_code) is int and http_code in {200, 204, 400, 404, 406, 410}, "Unexpected provider status")
+    csl = json.loads(raw) if http_code == 200 else {}
+    require(isinstance(csl, dict), "Expected a single registration object")
+    fields = row["source_fields"]
+    require(all(key in csl and encoded(csl[key]) == encoded(value) for key, value in fields.items()),
+            "Source fields differ from response")
+    key = csl.get("DOI")
+    if http_code != 200:
+        state = "metadata_not_supplied_in_response"
+    elif isinstance(key, str) and key.strip() and key.casefold() != doi:
+        state = "different_doi"
+    elif not all(isinstance(csl.get(k), str) and csl[k].strip() for k in ("DOI", "type", "title")):
+        state = "incomplete_registration_metadata"
+    else:
+        state = "article_metadata" if csl["type"] == "article-journal" else "other_registered_type"
+    require(row["state"] == state, "Reported state disagrees with raw registration")
+    if state not in {"article_metadata", "other_registered_type"}:
         return {**result, "disposition": "unresolved", "reasons": [row["state"]],
                 "http_status": row["http_code"], "reported_fields": fields}
-    csl = json.loads(raw)
-    require(isinstance(csl.get("DOI"), str) and csl["DOI"].casefold() == doi
-            and all(key in csl and encoded(csl[key]) == encoded(value) for key, value in row["source_fields"].items()),
-            "Different CSL registration or source fields")
     evidence = comparison(ncbi["pubmed"], csl)
     disposition, reasons = decide(evidence)
     return {**result, "disposition": disposition, "reasons": reasons, "comparison": evidence}
@@ -149,6 +182,11 @@ def run(args):
     require(row["number"] == 0 and row["source_member"] == "responses/0.json", "Different source control")
     raw = checked_file(args.source / row["source_member"], row["sha256"])
     pilot_result = compare_row(row, raw, ncbi[0])
+    control_evidence = pilot_result.get("comparison", {})
+    require(control_evidence.get("registered_type") == "article-journal"
+            and control_evidence["ordered_byline"]["registered_author_count"] > 0
+            and control_evidence["fields"]["year"] != "missing"
+            and control_evidence["registered_venues"], "Expected an article comparison with byline, journal and year")
     control = encoded({"pubmed_sha256": NCBI, "source_pilot_sha256": args.pilot_sha, "row": pilot_result})
     args.out.mkdir(mode=0o700, exist_ok=True, parents=True)
     if args.phase == "pilot":
