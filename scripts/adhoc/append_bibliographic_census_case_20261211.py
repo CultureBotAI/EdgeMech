@@ -27,6 +27,8 @@ from bacdive_occurrence_doi_identities_20261210 import (
     load_identities,
     load_source_index,
 )
+from deposit_field_citation_evidence_20261211 import SCHEMA as DEPOSIT_SCHEMA
+from deposit_field_citation_evidence_20261211 import evidence as deposit_evidence
 from entry_field_citation_evidence_20261211 import SCHEMA as ENTRY_SCHEMA
 from entry_field_citation_evidence_20261211 import entry_evidence
 from gtdb_catalogue_citation_evidence_20261211 import SCHEMA as GTDB_SCHEMA
@@ -59,7 +61,8 @@ DIRECT_SCHEMA = "direct-observation-census-append/v1"
 LPSN_SCHEMA = "lpsn-accession-census-append/v1"
 PRIOR_SCHEMA = "prior-observation-census-append/v1"
 ASSAY_SCHEMA = "assay-catalogue-census-append/v1"
-CATALOGUE_SCHEMAS = (GTDB_SCHEMA, ASSAY_SCHEMA)
+CATALOGUE_READERS = {GTDB_SCHEMA: gtdb_evidence, ASSAY_SCHEMA: assay_evidence, DEPOSIT_SCHEMA: deposit_evidence}
+CATALOGUE_SCHEMAS = tuple(CATALOGUE_READERS)
 
 
 def local(root, name):
@@ -337,7 +340,7 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") == ASSAY_SCHEMA:
+    if doc.get("schema") in (ASSAY_SCHEMA, DEPOSIT_SCHEMA):
         ident = gtdb_identity(case, doc["task"], status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_LIMITS")
     elif doc.get("schema") == GTDB_SCHEMA:
         ident = gtdb_identity(case, doc["task"])
@@ -405,8 +408,7 @@ def produce_pilot(root, census, doc, out):
     )
     if doc["schema"] in CATALOGUE_SCHEMAS:
         require(not release_citations, "Catalogue release contains a literal publication identifier")
-        catalogue_evidence = assay_evidence if doc["schema"] == ASSAY_SCHEMA else gtdb_evidence
-        evidence, public_roles, reading = catalogue_evidence(
+        evidence, public_roles, reading = CATALOGUE_READERS[doc["schema"]](
             case, report, ident, lambda key: pinned(root, files[key])
         )
     elif doc["schema"] == ENTRY_SCHEMA:
