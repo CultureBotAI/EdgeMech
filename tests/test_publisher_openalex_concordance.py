@@ -9,15 +9,16 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts/adhoc"))
 import compare_publisher_openalex_abstract_20261211 as cc  # noqa: E402
 
-DOI = "10.0000/example"
+DOI = "10.1099/example"
 TITLE = "Synthetic work"
+URL = f"https://www.microbiologyresearch.org/content/journal/ijsem/{DOI}"
 
 
 def files(directory, monkeypatch, *, transcription="ＯＮＥ\u2003two.\n", index=None):
     abstract = directory / "capture.txt"
     abstract.write_bytes(transcription.encode())
     source = {"doi": DOI, "title": TITLE, "source_file": abstract.name, "sha256": cc.digest(abstract.read_bytes()),
-              "size_bytes": abstract.stat().st_size, "publisher_url": f"https://journal.example/{DOI}",
+              "size_bytes": abstract.stat().st_size, "publisher_url": URL, "capture_kind": cc.COMPLETE_ABSTRACT,
               "access": "Rendered article", "extent": "Entire displayed abstract",
               "observed_no_later_than_utc": "2026-12-11 00:00:00 UTC"}
     provenance = directory / "source.json"
@@ -64,7 +65,10 @@ def test_complete_strings_and_private_replay(tmp_path, monkeypatch, transcriptio
 @pytest.mark.parametrize(("field", "value"), [
     ("doi", "10.0000/other"), ("title", "Unrelated"), ("source_file", "other.txt"),
     ("sha256", "0" * 64), ("size_bytes", 0), ("extent", ""),
-    ("publisher_url", "https://journal.example/10.0000/other"),
+    ("publisher_url", URL.replace(DOI, "10.1099/other")),
+    ("publisher_url", "https://openalex.org/W42"),
+    ("publisher_url", "https://www.microbiologyresearch.org/terms-conditions"),
+    ("capture_kind", "partial_rendered_abstract"),
 ])
 def test_reject_unbound_primary_evidence(tmp_path, monkeypatch, field, value):
     abstract, source = files(tmp_path, monkeypatch)
@@ -81,6 +85,7 @@ def test_missing_or_gapped_positions_are_distinct(tmp_path, monkeypatch):
         if name == "missing":
             result = cc.compare(directory, DOI, abstract, source)
             assert result["concordant"] is None and result["status"] == "no_indexed_abstract"
+            assert result["comparison_scope"] == "no indexed text available for comparison"
         else:
             with pytest.raises(ValueError, match="Gapped"):
                 cc.compare(directory, DOI, abstract, source)
@@ -90,4 +95,23 @@ def test_reject_substituted_raw_receipt(tmp_path, monkeypatch):
     abstract, source = files(tmp_path, monkeypatch)
     next((tmp_path / "responses").glob("*.json")).write_bytes(b"{}")
     with pytest.raises(ValueError, match="digest"):
+        cc.compare(tmp_path, DOI, abstract, source)
+
+
+def test_keep_primary_query_and_text_fragment_in_private_metadata(tmp_path, monkeypatch):
+    abstract, source = files(tmp_path, monkeypatch)
+    annotated = URL + "?view=private-value#:~:text=private-passage"
+    source.write_bytes(cc.encoded({**json.loads(source.read_bytes()), "publisher_url": annotated}))
+    result = cc.compare(tmp_path, DOI, abstract, source)
+    assert result["publisher"]["publisher_url"] == URL
+    assert result["publisher"]["source_metadata_sha256"] == cc.digest(source.read_bytes())
+    assert b"private-value" not in cc.encoded(result) and b"private-passage" not in cc.encoded(result)
+
+
+def test_a_partial_capture_cannot_supply_the_complete_abstract_declaration(tmp_path, monkeypatch):
+    abstract, source = files(tmp_path, monkeypatch, transcription="One")
+    metadata = json.loads(source.read_bytes())
+    del metadata["capture_kind"]
+    source.write_bytes(cc.encoded({**metadata, "extent": "First word only", "access": "Search snippet"}))
+    with pytest.raises(ValueError, match="attestation"):
         cc.compare(tmp_path, DOI, abstract, source)
