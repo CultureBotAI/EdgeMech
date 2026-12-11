@@ -191,3 +191,67 @@ def test_matching_malformed_packet_identifiers_are_rejected(packet, bad):
     packet[0]["case"]["case_handoff_sha256"] = packet[3]["source_packet_sha256"] = bad
     with pytest.raises(ValueError, match="Invalid source packet digest"):
         combined_case_terminal(*packet)
+
+
+@pytest.fixture
+def conditional(packet):
+    owner, _, _, control = packet
+    case = owner["case"]
+    owner["disposition"] = "ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_OPERATOR_REGISTRATIONS_COMPLETE_SAME_SLOT_AWAITING_M1_NEUTRALS"
+    owner["boundaries"].update(additional_comparator_or_case_allocation=False, new_conditional_slot=False)
+    owner["operator_registration"] = {
+        "task": 7, "classification": "PUBLIC_TASK7_OPERATOR_REGISTRATION_CONSOLIDATED",
+        "disposition": "DATED_OPERATOR_REGISTRATIONS_COMPLETE_SAME_CONDITIONAL_SLOT_SELECTED_FOR_M1_HANDOFF_ONLY",
+        "increments_from_operator_registration": dict(scientific_assessments=0, formal=0, census=0,
+                                                     new_source_GET=0, new_slot=0, scheduling_mutation=0),
+    }
+    control["public_return_profile"] = "combined_conditional_slot_terminal"
+    control["source_roles"] = {"selected_subject": "A", "canonical_subject": "B", "target": "C", "assembly": "D",
+                               "meta_configured_taxonomy": "E", "separately_hashed_native_numeric_release": "unknown",
+                               "literal_release_and_producer_publications": ""}
+    control["neutral_groups"][0]["source_bytes"] = 5
+    case["source_roles"] = dict(control["source_roles"])
+    case["traits_evaluated"] = False
+    del case["new_direct_field_paper_binding"], case["immediate_field_source"]
+    case["self_readback_limit"] = dict(stock_tools_reopened_parsed_compared_saved_artifacts=True,
+                                       independent_saved_schema_and_hash_verification=True,
+                                       later_whole_store_redisplay_observed=False,
+                                       whole_six_axes_and_19_detail_values_model_redisplay_established=False,
+                                       whole_report_model_redisplay_established=False,
+                                       whole_assessment_model_redisplay_established=False)
+    delivery = case["actual_source_delivery"]
+    del delivery["paper_bytes_independently_verified"]
+    delivery.update(input_bytes=[5], trait_or_genome_analysis=False, source_review_repeated_extraction=False)
+    audit = case["operational_boundaries"]["command_audit"]
+    del audit["all_exit_codes_zero"], audit["source_acquisition_requests"]
+    audit.update(all_decoded_exit_codes_zero=True, scientific_source_acquisition_requests=0,
+                 original_source_truncation_observed=False, public_calls=1, public_results=1, decoded_results=2,
+                 additional_explicit_exit0_summaries=0, additional_selected_projections_without_exit_metadata=1)
+    case["independent_runtime_readback"] = receipt("PUBLIC-TASK7-ACTUAL-TERMINAL-3-INDEPENDENT-01.json")
+    return packet
+
+
+def test_preserves_source_and_command_scope_on_conditional_registration(conditional):
+    result = combined_case_terminal(*conditional)
+    assert result["command_audit"]["additional_selected_projections_without_exit_metadata"] == 1
+    assert result["source_roles"] == conditional[3]["source_roles"]
+    assert "new_direct_field_paper_binding" not in result
+    assert "operator_registration" not in result
+
+
+@pytest.mark.parametrize(("path", "replacement"), [
+    (("boundaries", "new_conditional_slot"), True),
+    (("operator_registration", "increments_from_operator_registration", "scientific_assessments"), False),
+    (("case", "actual_source_delivery", "input_bytes"), [5.0]),
+    (("case", "operational_boundaries", "command_audit", "decoded_results"), True),
+    (("case", "self_readback_limit", "whole_report_model_redisplay_established"), True),
+    (("case", "source_roles", "assembly"), "other"),
+    (("case", "actual_source_delivery", "publication_body_read"), True),
+])
+def test_rejects_conflicting_conditional_metadata(conditional, path, replacement):
+    value = conditional[0]
+    for key in path[:-1]:
+        value = value[key]
+    value[path[-1]] = replacement
+    with pytest.raises(ValueError):
+        combined_case_terminal(*conditional)
