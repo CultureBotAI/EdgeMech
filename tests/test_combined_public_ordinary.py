@@ -7,7 +7,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from enroll_one_public_ordinary_20261211 import combined_case_terminal  # noqa: E402
+from enroll_one_public_ordinary_20261211 import (  # noqa: E402
+    combined_case_terminal,
+    combined_source_notes,
+)
 
 
 def receipt(name):
@@ -255,3 +258,83 @@ def test_rejects_conflicting_conditional_metadata(conditional, path, replacement
     value[path[-1]] = replacement
     with pytest.raises(ValueError):
         combined_case_terminal(*conditional)
+
+
+@pytest.fixture
+def source_notes(packet):
+    owner, task, row, control = packet
+    case = owner["case"]
+    case["independent_result"] = "SOURCE_ARTIFACT_AND_RUNTIME_CHECKS_PASS_WITH_RECORDED_LIMITS"
+    control["neutral_manifest_sha256"] = case["neutral_manifest_sha256"] = "f" * 64
+    case["neutral_release_file_sha256"] = control["neutral_groups"][0]["sha256"]
+    fields = {b"subject": b"one", b"object": b"two", b"publications": b"", b"primary_knowledge_source": b"source"}
+    case["source_roles"] = dict(primary_source="source", selected_taxon="one", retained_property="two",
+                                release_and_producer_publications="", M1_notes_in_assessor_positive_inputs=False)
+    control["source_roles"] = dict(case["source_roles"])
+    owner.update(disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_TWO_OPERATOR_SOURCE_NOTES_REGISTERED",
+                 saved_utc=case["root_accepted_utc"])
+    owner["boundaries"].update(new_ordinary_completions=1, other_case_or_comparator_allocation=False, blind_input_or_contact=False)
+    clocks = case["native_clocks"]
+    for new, old in (("acceptance_write_result_utc", "exclusive_acceptance_write_result_utc"),
+                     ("acceptance_reopen_result_utc", "acceptance_parse_hash_reopen_result_utc"),
+                     ("first_source_call_utc", "first_scientific_source_call_utc"),
+                     ("seven_source_results_utc", "first_scientific_source_result_utc"),
+                     ("whole_assessment_report_self_readback_result_utc", "saved_completion_measured_utc"),
+                     ("root_outer_exit_observed_utc", "root_outer_completion_receipt_recorded_utc")):
+        clocks[new] = clocks[old]
+    case["self_readback_limit"] = dict(whole_assessment_json_equal=True, whole_report_numbered_text_equal=True,
+                                     whole_readback_json_equal=True, whole_completion_json_equal=True,
+                                     full_axes_and_19_detail_values_delivered=True, original_truncation_observed=False,
+                                     model_visible_whole_readback_result_utc=clocks["whole_assessment_report_self_readback_result_utc"])
+    case["actual_source_delivery"].update(source_bytes=17, assembly_analysis=False, source_review_repeated_extraction=False)
+    case["operational_boundaries"]["terminal"].update(native_final_links_saved_completion=True, native_final_quotes_completion_hash=False)
+    case["operational_boundaries"]["command_audit"].update(stock_commands_and_literal_writes_only=True,
+                    all_decoded_exit_codes_zero=True, scientific_source_acquisition_requests=0,
+                    original_source_or_self_readback_truncation_observed=False, public_calls=2, public_results=2, decoded_results=4)
+    case["independent_runtime_readback"] = receipt("PUBLIC-TASK7-ACTUAL-TERMINAL-3-INDEPENDENT-01.json")
+    control["operator_notes"], owner["operator_source_uptakes"] = [], []
+    for original in (row["ordinal"], row["ordinal"] + 1):
+        pin = receipt(f"PUBLIC-TASK{task}-NOTE-{original}.json")
+        record = dict(original=original, task=task, visibility="PUBLIC_OPERATOR_METADATA_ONLY",
+                      disposition="ADDITIVE_M1_SOURCE_NOTE_REGISTERED_TO_EXISTING_SOURCE_OWNER",
+                      owner=dict(new_case_allocation=False), credits_added=dict(scientific=0, formal=0, calibration=0, production=0),
+                      preservation=dict(existing_science_unchanged=True, operator_note_in_assessor_inputs=False,
+                                        new_positive_sources_added=0, new_assessments_from_this_uptake=0))
+        owner["operator_source_uptakes"].append(dict(owner_record=record, receipt=pin))
+        control["operator_notes"].append(dict(original=original, filename=pin["path"], sha256=pin["sha256"]))
+    return *packet, fields
+
+
+def test_two_notes_count_as_a_single_ordinary_terminal(source_notes):
+    result = combined_source_notes(*source_notes)
+    assert result["ordinary_completion_delta"] == 1
+    assert len(result["operator_note_receipts"]) == 2
+    assert result["terminal"]["native_final_quotes_completion_hash"] is False
+    assert result["exact_outer_exit_utc"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize(("path", "replacement"), [
+    (("operator_source_uptakes", 1, "owner_record", "credits_added", "scientific"), 1),
+    (("operator_source_uptakes", 1, "owner_record", "original"), 3),
+    (("operator_source_uptakes", 0, "owner_record", "preservation", "operator_note_in_assessor_inputs"), True),
+    (("case", "actual_source_delivery", "source_bytes"), 17.0),
+    (("case", "actual_source_delivery", "assembly_analysis"), True),
+    (("case", "operational_boundaries", "command_audit", "stock_commands_and_literal_writes_only"), False),
+    (("case", "operational_boundaries", "terminal", "native_final_quotes_completion_hash"), True),
+    (("case", "independent_runtime_readback", "sha256"), "short"),
+    (("case", "source_roles", "retained_property"), "different"),
+    (("boundaries", "new_ordinary_completions"), 2),
+])
+def test_rejects_inconsistent_source_note_return(source_notes, path, replacement):
+    value = source_notes[0]
+    for key in path[:-1]:
+        value = value[key]
+    value[path[-1]] = replacement
+    with pytest.raises(ValueError):
+        combined_source_notes(*source_notes)
+
+
+def test_requires_explicit_stock_command_attestation(source_notes):
+    del source_notes[0]["case"]["operational_boundaries"]["command_audit"]["stock_commands_and_literal_writes_only"]
+    with pytest.raises(ValueError, match="stock_commands"):
+        combined_source_notes(*source_notes)
