@@ -36,7 +36,7 @@ def open_seal(root, spec):
     return parent, files
 
 
-def case_sources(reader, root, spec, physical, status):
+def case_sources(reader, root, spec, physical, status, raw_path):
     ident = triple(physical)
     n = ident[0]
     require(
@@ -56,7 +56,7 @@ def case_sources(reader, root, spec, physical, status):
         "Saved ordinary report differs",
     )
     role, subsequent = citation_roles(
-        spec["route"], native, ident, release, lambda k: pinned(root, spec["inputs"][k])
+        spec["route"], native, ident, release, lambda k: pinned(root, spec["inputs"][k]), raw_path
     )
     task = status["task"]
     require(task is None or type(task) is int, "Historical task identifier is malformed")
@@ -240,7 +240,9 @@ def run(a):
     ) as reader:
 
         def project(n):
-            return case_sources(reader, root, cases[str(n)], by_id[n], eligible_statuses[n])
+            return case_sources(
+                reader, root, cases[str(n)], by_id[n], eligible_statuses[n], a.raw_bacdive
+            )
 
         pilot = project(first)
         filename = out / "pilot.json"
@@ -266,4 +268,9 @@ if __name__ == "__main__":
         parser.add_argument("--" + key, type=Path, required=key != "enrollment")
     parser.add_argument("--manifest-sha256", required=True)
     parser.add_argument("--enrollment-sha256")
+    parser.add_argument(
+        "--raw-bacdive",
+        type=Path,
+        help="Frozen native JSON array for DOI-free catalogue references",
+    )
     run(parser.parse_args())

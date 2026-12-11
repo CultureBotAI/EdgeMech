@@ -4,6 +4,7 @@
 ordinary release lookup. Return citation metadata without native scientific values.
 """
 
+import hashlib
 import json
 import re
 
@@ -11,6 +12,7 @@ from append_task104_citation_indexes_20261211 import require
 from join_task103_citation_reports_727_20261211 import triple
 from retrospective_compiler_citation_evidence_20261211 import evidence as compiler_evidence
 from retrospective_compiler_citation_evidence_20261211 import numbered_item
+from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 
 
 def same_original(row, ident):
@@ -51,7 +53,24 @@ def field_reference(record, field, owner, item, known_doi):
     )
 
 
-def deposit(report, mapping, raw, ident):
+def verify_catalogue_position(rows, record_index, item, ref, parent):
+    verified = False
+    for index, row in rows:
+        if index == record_index:
+            selected = row["Reference"][int(item.rsplit("/", 1)[-1])]
+            require(
+                type(row["External links"]["@ref"]) is int
+                and row["External links"]["@ref"] == ref
+                and type(selected["@id"]) is int
+                and selected["@id"] == ref
+                and selected["doi/url"] == parent["doi/url"],
+                "Native collection reference position differs",
+            )
+            verified = True
+    require(verified, "Native record is missing")
+
+
+def deposit(report, mapping, raw, ident, raw_path):
     same_original(mapping, ident)
     record = single_record(report)
     ((field, item, doi),) = mapping["field_to_reference_item_and_doi"]
@@ -82,6 +101,11 @@ def deposit(report, mapping, raw, ident):
         "Catalogue item has a DOI or wrong owner",
     )
     sibling = raw["same_item_bibliography"]
+    require(
+        raw_path and report["raw_bacdive_sha256"] == RAW_SHA,
+        "Frozen native reference authority is required",
+    )
+    verify_catalogue_position(iter_records(raw_path), raw["raw_index"], item, ref, parent)
     (mention,) = [
         r
         for r in record["doi_occurrences"]
@@ -199,6 +223,31 @@ def prego(report, lineage, med, ident):
     )
 
 
+def endpoint_pmids(mapping, nodes):
+    producer = mapping["producer_fields"]
+    target = "NCBITaxon:" + mapping["normalized_ncbi_taxid"]
+    require(
+        target == producer["object"]
+        and nodes["matches_by_id"].keys() == {producer["subject"], target},
+        "Endpoint identifiers differ from the producer",
+    )
+    (node,) = nodes["matches_by_id"][target]
+    raw = node["row_text"].encode()
+    cells = raw.decode().rstrip("\r\n").split("\t")
+    require(
+        type(node["byte_length"]) is int
+        and node["byte_length"] == len(raw)
+        and hashlib.sha256(raw).hexdigest() == node["row_sha256"]
+        and len(cells) == 13
+        and cells[0] == target == node["fields"]["id"]
+        and cells[4] == node["fields"]["xref"],
+        "Endpoint's original node fields or bytes differ",
+    )
+    return sorted(
+        v.split(":", 1)[1] for v in cells[4].split("|") if re.fullmatch(r"PMID:[1-9][0-9]*", v)
+    )
+
+
 def gtdb(report, mapping, mentions, nodes, ident):
     same_original(mapping["release"], ident)
     require(
@@ -209,15 +258,7 @@ def gtdb(report, mapping, mentions, nodes, ident):
     mentions = [
         {k: r[k] for k in ("pointer", "reference_id", "role", "normalized_doi")} for r in mentions
     ]
-    pmids = sorted(
-        {
-            v.split(":", 1)[1]
-            for group in nodes["matches_by_id"].values()
-            for node in group
-            for v in node["fields"]["xref"].split("|")
-            if re.fullmatch(r"PMID:[1-9][0-9]*", v)
-        }
-    )
+    pmids = endpoint_pmids(mapping, nodes)
     require(
         len(pmids) == 1 and any(r["role"] == "bibliography_doi" for r in mentions),
         "Expected endpoint PMID and separate context record",
@@ -230,14 +271,14 @@ def gtdb(report, mapping, mentions, nodes, ident):
     )
 
 
-def citation_roles(route, report, ident, release_citations, read):
+def citation_roles(route, report, ident, release_citations, read, raw_path):
     def obj(name):
         return json.loads(read(name))
 
     if route == "compiler":
         return compiler_evidence(report, ident, read)
     if route == "deposit":
-        role = deposit(report, obj("field_map"), obj("raw"), ident)
+        role = deposit(report, obj("field_map"), obj("raw"), ident, raw_path)
     elif route == "panel":
         role = numbered_panel(report, obj("trace"), release_citations, ident)
     elif route == "category":
