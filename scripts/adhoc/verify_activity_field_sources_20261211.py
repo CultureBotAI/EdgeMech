@@ -31,7 +31,7 @@ def saved_controls(root):
     return expected
 
 
-def verify(path, expected_sha, expected):
+def verify(path, expected_sha, expected, *, single_record_envelope=False):
     seen = set()
     counts = Counter()
     by_class = defaultdict(Counter)
@@ -41,6 +41,8 @@ def verify(path, expected_sha, expected):
         with gzip.GzipFile(fileobj=raw, mode="rb") as inp:
             for line in inp:
                 record = json.loads(line)
+                if single_record_envelope:
+                    record, = record["records"]
                 counts["records"] += 1
                 items = record["citation_items"]
                 for row in record["originals"]:
