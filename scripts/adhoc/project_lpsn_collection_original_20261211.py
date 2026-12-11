@@ -78,7 +78,10 @@ def check_deposit(row, archive, ids, label, patterns):
               and ids[1] == "kgmicrobe.strain:" + token.replace(" ", "-").replace(":", "-")]
     require(len(target) == 1, "Absent or repeated literal deposit for released endpoint")
     index, token = target[0]
-    positions = [i for i, item in enumerate(archive["type_strain_names"]) if item == token]
+    deposits = archive["type_strain_names"]
+    require(isinstance(deposits, list) and all(isinstance(item, str) for item in deposits),
+            "Expected a list of literal deposit names")
+    positions = [i for i, item in enumerate(deposits) if item == token]
     require(len(positions) == 1 and isinstance(archive["publication_doi"], str)
             and re.fullmatch(r"10\.[0-9]{4,9}/\S+", archive["publication_doi"])
             and type(archive["publication_pmid"]) is int and archive["publication_pmid"] > 0,

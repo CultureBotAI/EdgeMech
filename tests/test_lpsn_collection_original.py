@@ -49,3 +49,10 @@ def test_discordant_archive(key, value):
     row, archive, *rest = example()
     with pytest.raises(ValueError):
         check_deposit(row, archive | {key: value}, *rest)
+
+
+@pytest.mark.parametrize("deposits", [{"CVT 55": "something"}, ["CVT 55", False], "CVT 55"])
+def test_deposit_source_is_a_json_list_of_strings(deposits):
+    row, archive, *rest = example()
+    with pytest.raises(ValueError, match="list of literal deposit names"):
+        check_deposit(row, archive | {"type_strain_names": deposits}, *rest)
