@@ -1,0 +1,214 @@
+"""Join the portable DOI lookup to documented September originals for #321, 2026-12-11.
+
+Inputs are pinned M1 DOI, physical census and case-citation tables. The private
+output counts distinct originals by source role. It makes no reading-depth claim.
+"""
+
+import argparse
+import csv
+import gzip
+import io
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from append_pubmed_doi_spellings_20261211 import as_tsv, checked
+from bacdive_private_report_20261210 import publish
+from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
+from verify_bacdive_med_completeness_20261210 import require
+
+INPUTS = {
+    "lookup": ("portable-medra-doi-20261211/doi-lookup-v5.tsv.gz",
+               "ed44d0f24ba4c2f8f75034a57bee73bbdc693a1a84f00c13a229ee97527e7864"),
+    "physical": ("task135-census-262-20261211/handoff/exact-753.tsv",
+                 "6bfd89a8f94a80cba50d3ad6a601e8bfe33d97f339bcfadc9b08d6924bddc109"),
+    "cases": ("task135-citation-attachment-262-20261211/index-753.json",
+              "ef7b672c96d9b95fd8027958dda3f9e654734b17ddf98b0589dd5aa1ff4c104d"),
+    "bindings": ("task135-citation-attachment-262-20261211/case-to-work.tsv",
+                 "e6470e27f27798f40933f85006f657d99d8e8100e06e5076a8a1ea74e9fc6ac2"),
+    "native_items": ("pmid-only-item-source-crosswalk-20261211/full.json.gz",
+                     "a6855051a09cce48cf0a259f408fdb3c71bae99f1b50647120433cd28e7817d7"),
+    "later_items": ("portable-medra-doi-20261211/item-attributions-v5.tsv.gz",
+                    "8fc0e23982831f4f3ade13186aa68c2ce54f33e9cb6093b8440dbe86e41bacfb"),
+}
+CONTROL = "10.1099/ijs.0.031864-0"
+EXTERNAL_CONTROL = "10.22037/ijpr.2016.1836"
+COHORT = {"authored": "authored", "authored_and_historical": "authored",
+          "historical_only": "historical_only", "reported_only": "reported_only"}
+ROUTES = ("any_saved_link", "numbered", "bibliography", "release_publications",
+          "record_pmid_only_reference", "record_pmid_only_bibliography", "record_numbered_title",
+          "release_publications_attributed_pmid")
+DIRECT = ("direct_field_literal", "direct_field_work")
+COLUMNS = tuple(f"{cohort}_{route}" for cohort in dict.fromkeys(COHORT.values()) for route in ROUTES) + DIRECT
+
+
+def tsv_rows(blob):
+    return csv.DictReader(io.StringIO(gzip.decompress(blob).decode()), delimiter="\t")
+
+
+def external_identifiers(lookup, native_rows, later_rows):
+    """Resolve native items by exact pointer and PMID, retaining only the v5 confirmed DOI."""
+    by_pmid = {}
+    titles = []
+    expected_early = Counter()
+    for row in lookup:
+        key = row["doi"]
+        if pmid := row["external_pmid"]:
+            require(pmid not in by_pmid and pmid.isdecimal(), "Conflicting prior PMID assignment")
+            by_pmid[pmid] = key
+            expected_early[key, "reference"] = int(row["pmid_only_numbered_reference_items"])
+            expected_early[key, "bibliography"] = int(row["pmid_only_bibliography_items"])
+        if int(row["numbered_title_items"] or 0):
+            ptr = row["numbered_title_pointer"]
+            require(int(row["numbered_title_items"]) == 1 and re.fullmatch(r"/\d+/Reference/\d+", ptr),
+                    "Unexpected numbered-title attribution")
+            titles.append((key, row["numbered_title_attributed_pmid"], ptr))
+    later = {row["item_pointer"]: row for row in later_rows}
+    require(len(later) == len(later_rows) == 1321, "Residual item pointer population differs")
+    by_record = defaultdict(set)
+    assigned_pmids = defaultdict(set)
+    seen = set()
+    prior_counts = Counter()
+    role_counts = Counter()
+    for row in native_rows:
+        ptr, record, role, pmid = (row[k] for k in ("item_pointer", "raw_record_pointer", "source_role", "pmid"))
+        suffix = {"reference": r"/Reference/\d+", "bibliography": r"/External links/literature(?:/\d+)?"}[role]
+        require(ptr not in seen and re.fullmatch(r"/\d+", record) and re.fullmatch(record + suffix, ptr),
+                "Duplicate or mismatched native pointer")
+        seen.add(ptr)
+        if ptr in later:
+            item = later[ptr]
+            require((record, role, pmid) == (item["record_pointer"], item["native_role"], item["pmid"])
+                    and pmid not in by_pmid, "Conflicting residual item identity")
+            key = item["v5_confirmed_doi"]
+        else:
+            key = by_pmid[pmid]
+            prior_counts[key, role] += 1
+        if key:
+            role_counts[role] += 1
+            by_record[record].add((key, f"record_pmid_only_{role}"))
+            assigned_pmids[pmid].add(key)
+    require(len(seen) == 1827 and later.keys() <= seen and prior_counts == expected_early
+            and role_counts == {"reference": 1, "bibliography": 586}, "External DOI item census differs")
+    require(len(titles) == len({ptr for _, _, ptr in titles}) == 3, "Title attribution population differs")
+    for key, pmid, ptr in titles:
+        require(ptr not in seen and pmid.isdecimal(), "Title pointer overlaps native PMID-only items")
+        by_record[ptr.rsplit("/", 2)[0]].add((key, "record_numbered_title"))
+        assigned_pmids[pmid].add(key)
+    require(all(len(keys) == 1 for keys in assigned_pmids.values()), "Ambiguous confirmed work for PMID")
+    return by_record, assigned_pmids
+
+
+def case_records(report):
+    """Use frozen record locators available in each authenticated case report."""
+    if "strains" in report:
+        return {rec["record_pointer"] for strain in report["strains"] for rec in strain["records"]}
+    require("raw_mentions" in report and "field_bindings" in report, "Unrecognized compact lookup")
+    return {m[0] for row in report["raw_mentions"] if (m := re.match(r"^/\d+(?=/|$)", row["pointer"]))}
+
+
+def data_inputs(root):
+    blobs = {name: checked(root, pin) for name, pin in INPUTS.items()}
+    keys = [row["doi"] for row in tsv_rows(blobs["lookup"])]
+    require(len(keys) == 85122 and keys == sorted(set(keys)), "Portable DOI order or count differs")
+    entries = json.loads(blobs["cases"])["originals"]
+    exact = [line.split("\t") for line in blobs["physical"].decode().splitlines()]
+    case_ids = [(r["ordinal"], r["occurrence_id"], r["row_sha256"], r["census_role"]) for r in entries]
+    require(all(type(n) is int for n, *_ in case_ids), "Invalid ordinal type")
+    require(len(case_ids) == len(set(case_ids)) == len({r[0] for r in case_ids}) == len(exact) == 753
+            and set(case_ids) == {(int(n), urn, sha, role) for n, urn, sha, role in exact},
+            "Physical identities or census roles differ")
+    require(Counter(r[-1] for r in case_ids) == {"authored": 261, "authored_and_historical": 1,
+                                                 "historical_only": 487, "reported_only": 4}, "Cohort differs")
+    bindings = [(int(n), literal, work) for n, literal, work in csv.reader(
+        io.StringIO(blobs["bindings"].decode()), delimiter="\t")]
+    require(len(bindings) == len(set(bindings)) == 146 and len({n for n, _, _ in bindings}) == 144
+            and len({literal for _, literal, _ in bindings}) == 44 and len({work for _, _, work in bindings}) == 43,
+            "Authored binding table differs")
+    external, pmids = external_identifiers(tsv_rows(blobs["lookup"]),
+                                           json.loads(gzip.decompress(blobs["native_items"]))["rows"],
+                                           list(tsv_rows(blobs["later_items"])))
+    extra_routes = {}
+    for entry in entries:
+        identity = ("ordinal", "occurrence_id", "row_sha256")
+        report = json.loads(checked(root, (entry["report_path"], entry["report_sha256"])))
+        require(all(report[k] == entry[k] for k in identity), "Pinned lookup refers to a different original")
+        routes = {pair for record in case_records(report) for pair in external.get(record, ())}
+        for identifier in entry["release_literal_identifiers"]:
+            if identifier["kind"] == "pmid" and identifier["field"] == "publications":
+                routes.update((key, "release_publications_attributed_pmid") for key in pmids.get(identifier["key"], ()))
+        extra_routes[entry["ordinal"]] = routes
+    return keys, entries, bindings, extra_routes
+
+
+def case_links(cases, bindings, selected=None, extra_routes=None):
+    """Count each original once per DOI and route, including the shared historical original."""
+    by_case = defaultdict(list)
+    authored = {r["ordinal"] for r in cases if COHORT[r["census_role"]] == "authored"}
+    for ordinal, literal, work in bindings:
+        require(ordinal in authored, "Direct binding outside the authored census")
+        by_case[ordinal].extend(((literal, DIRECT[0]), (work, DIRECT[1])))
+    counts = defaultdict(Counter)
+    for case in cases:
+        ordinal = case["ordinal"]
+        cohort = COHORT[case["census_role"]]
+        by_key = defaultdict(set)
+        for key, route in (extra_routes or {}).get(ordinal, ()):
+            by_key[key].add(f"{cohort}_{route}")
+        roles = case["distinct_normalized_keys_by_role"]
+        for role, route in (("reference_doi", "numbered"), ("bibliography_doi", "bibliography")):
+            for key in roles.get(role, []):
+                by_key[key].add(f"{cohort}_{route}")
+        for ident in case["release_literal_identifiers"]:
+            if ident["kind"] == "doi" and ident["field"] == "publications":
+                by_key[ident["key"]].add(f"{cohort}_release_publications")
+        for key, route in by_case[ordinal]:
+            by_key[key].add(route)
+        for key, routes in by_key.items():
+            if selected is None or key == selected:
+                counts[key].update(routes | {f"{cohort}_any_saved_link"})
+    return counts
+
+
+def encode_table(keys, counts):
+    return as_tsv(("doi", *COLUMNS), ([key, *(counts.get(key, {}).get(col, 0) for col in COLUMNS)] for key in keys))
+
+
+def run(root, out, mode):
+    keys, cases, bindings, extra_routes = data_inputs(root)
+    control, = (r for r in cases if r["ordinal"] == 6606297)
+    require(CONTROL in keys and all(CONTROL in control["distinct_normalized_keys_by_role"][k]
+            for k in ("reference_doi", "bibliography_doi")) and not any(n == 6606297 for n, _, _ in bindings),
+            "Granulicella catalogue and sibling-article control differs")
+    require((EXTERNAL_CONTROL, "record_pmid_only_bibliography") in extra_routes[3274299],
+            "Historical PMID bibliography witness lost")
+    control_row = encode_table([EXTERNAL_CONTROL], case_links(cases, bindings, EXTERNAL_CONTROL, extra_routes))
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if mode == "pilot":
+        publish(out / "pilot.tsv", control_row, allow_identical=True)
+        return
+    require((out / "pilot.tsv").read_bytes() == control_row, "Persisted DOI pilot differs")
+    counts = case_links(cases, bindings, extra_routes=extra_routes)
+    require(encode_table([EXTERNAL_CONTROL], counts) == control_row, "Complete join differs from the control")
+    on_roster = set(keys)
+    outside = {key: dict(sorted(counts[key].items())) for key in sorted(counts.keys() - on_roster)}
+    totals = {route: sum(counts[key][route] > 0 for key in counts.keys() & on_roster) for route in COLUMNS}
+    both_case_routes = sum(bool(counts[key]["authored_numbered"] or counts[key]["authored_bibliography"])
+                           for key in counts.keys() & on_roster)
+    summary = {"lookup_keys": len(keys), "documented_originals": len(cases), "authored_originals": 262,
+               "keys_with_any_case_link": len(counts.keys() & on_roster),
+               "keys_with_authored_raw_reference_or_bibliography": both_case_routes,
+               "lookup_keys_by_route": totals, "case_keys_outside_portable_lookup": outside,
+               "source_sha256": {k: v[1] for k, v in INPUTS.items()}, "scientific_reviews_added": 0}
+    publish(out / "doi-case-coverage.tsv.gz", gzip_bytes(encode_table(keys, counts)), allow_identical=True)
+    publish(out / "summary.json", (json.dumps(summary, indent=2) + "\n").encode(), allow_identical=True)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("mode", choices=("pilot", "full"))
+    cli.add_argument("root", type=Path)
+    cli.add_argument("out", type=Path)
+    args = cli.parse_args()
+    run(args.root, args.out, args.mode)
