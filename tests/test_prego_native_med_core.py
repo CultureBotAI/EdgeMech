@@ -14,6 +14,10 @@ import prego_native_med_core_20261210 as audit  # noqa: E402
     ({}, "FIELD_ABSENT"),
     ({"abstractText": None}, "FIELD_NULL"),
     ({"abstractText": "<p> </p>"}, "EMPTY_TEXT"),
+    ({"abstractText": "<p>Abstract</p>"}, "PLACEHOLDER"),
+    ({"abstractText": "<jats:title>Summary</jats:title>"}, "PLACEHOLDER"),
+    ({"abstractText": "<b>Abstract:</b> No abstract available."}, "PLACEHOLDER"),
+    ({"abstractText": "N/A"}, "PLACEHOLDER"),
 ])
 def test_nulls_are_disjoint(item, status):
     row = audit.observation(item, "a")
@@ -22,7 +26,7 @@ def test_nulls_are_disjoint(item, status):
 
 
 def test_exact_field_hash_and_access_flags():
-    value = " <p>Abstract</p> "
+    value = " <b>Summary</b><p>A short account.</p> "
     row = audit.observation({"abstractText": value, "isOpenAccess": "N"}, "a")
     assert row["status"] == "TEXT" and row["format"] == "europe_pmc_med_core"
     assert row["abstract_characters"] == len(value.strip())

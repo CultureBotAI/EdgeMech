@@ -8,6 +8,7 @@ import argparse
 import fcntl
 import gzip
 import time
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from authored_publication_worklist_20261210 import encoded
 from bacdive_private_report_20261210 import publish
 from field_med_abstract_access_20261210 import PAGE_SIZE, read_json, read_page, records
 from index_bacdive_citation_sources_20261210 import confirm_saved_pilot
-from measure_bacdive_residual_med_abstracts_20261210 import has_text
+from measure_bacdive_residual_med_abstracts_20261210 import ArticleText
 from prego_native_pmid_metadata_20261210 import PINS
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
@@ -28,21 +29,36 @@ PILOT = "18830279"
 PILOT_ROW = (17603767, "34f0d2bf39d7ea31564e0616709075da748d119a76411c0035f9cd5ebf3c4ee6")
 
 
+def field_status(item, value):
+    if value is None:
+        return "FIELD_NULL" if "abstractText" in item else "FIELD_ABSENT"
+    require(isinstance(value, str), "Expected an abstract string or null")
+    parser = ArticleText()
+    parser.feed(value)
+    parser.close()
+    plain = " ".join(parser.parts).strip()
+    if not plain:
+        return "EMPTY_TEXT"
+    key = "".join(c for c in unicodedata.normalize("NFKC", plain).casefold() if c.isalnum())
+    placeholders = {"", "abstract", "summary", "noabstractavailable", "noabstract",
+                    "noabstractisavailable", "abstractnotavailable", "notavailable", "na", "none"}
+    for heading in ("abstract", "summary"):
+        if key.removeprefix(heading) in placeholders:
+            return "PLACEHOLDER"
+    return "TEXT"
+
+
 def observation(item, page_sha):
     record = {"format": "europe_pmc_med_core", "source_sha256": page_sha,
               "abstract_sha256": None, "abstract_characters": None}
     if item is None:
         return {**record, "status": "MED_NOT_RETURNED"}
     value = item.get("abstractText")
-    require(value is None or isinstance(value, str), "Expected an abstract string or null")
-    present = value is not None and has_text(value)
-    if present:
+    state = field_status(item, value)
+    if state == "TEXT":
         record.update(abstract_sha256=digest(value.encode()), abstract_characters=len(value.strip()))
-        state = "TEXT"
     else:
         record["abstract_characters"] = 0
-        state = ("FIELD_ABSENT" if "abstractText" not in item else
-                 "FIELD_NULL" if value is None else "EMPTY_TEXT")
     return {**record, "status": state, "doi": item.get("doi"), "pmcid": item.get("pmcid"),
             "license": item.get("license"), "open_access_flag": item.get("isOpenAccess")}
 
