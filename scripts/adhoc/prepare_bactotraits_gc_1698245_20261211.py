@@ -1,8 +1,11 @@
 """Prepare one local BactoTraits compendium/identifier case, December 11, 2026.
 
 Start with the maintained one-occurrence citation lookup (including --bactotraits-root)
-for 1698245. Save it as operator/ONE-MAINTAINED-LOOKUP.json. Run --pilot and reopen
-the physical identity before running this helper without --pilot. No network access.
+for 1698245. In --output/operator, stage ONE-MAINTAINED-LOOKUP.json and the
+original packet's RECEIVED-INTAKES.sha256 (its digest is pinned as INTAKES).
+Pass the local directory containing the 105 listed public intake files as
+--returns. Run --pilot and reopen operator/physical-pilot.json before running
+this helper with the same arguments and without --pilot. No network access.
 """
 
 import argparse
