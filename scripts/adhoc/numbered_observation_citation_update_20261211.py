@@ -95,7 +95,7 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
     (producer,) = native["producer_rows"]
     require(
         (native["row_number"], native["occurrence_id"], native["row_sha256"]) == ident
-        and native["bacdive_id"] == strain["bacdive_id"]
+        and same_json(native["bacdive_id"], strain["bacdive_id"])
         and record["record_pointer"] == f"/{raw_index}"
         and producer["sha256"] == digest(producer_bytes),
         "Native field or producer identity differs",

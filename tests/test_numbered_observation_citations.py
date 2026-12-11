@@ -72,6 +72,9 @@ def test_single_direct_observation_and_duplicate_owner():
         producer,
     )
     assert observation_evidence(*arguments)["direct_article_dois"] == [doi]
+    changed = dict(native, bacdive_id=float(native["bacdive_id"]))
+    with pytest.raises(ValueError, match="Native field or producer identity"):
+        observation_evidence(*arguments[:2], json.dumps(changed).encode(), *arguments[3:])
     owners.append(dict(owners[0], reference_id="19"))
     with pytest.raises(ValueError, match="unique native reference"):
         observation_evidence(*arguments)
