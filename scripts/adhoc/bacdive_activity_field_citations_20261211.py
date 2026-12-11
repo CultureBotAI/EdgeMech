@@ -48,7 +48,7 @@ PINS = dict(release_manifest=RELEASE, release_member=MEMBER, selected_scope=SCOP
             transform=CODE, loader=LOADER, panel_source=KIT, property_source=METPO)
 
 
-def historical_selectors(root, kg):
+def historical_selectors(root, kg, *, family=FAMILY):
     chain = json.loads(checked_file(root / "historical-bacdive-build-input/whole-file.json", CHAIN))
     archived = kg / "data/issue1224-quarantine-20260929.xjuS9H/production-rebuild/attempt-5cenu5jq"
     require(chain["raw_file"]["sha256"] == RAW_SHA
@@ -82,7 +82,7 @@ def historical_selectors(root, kg):
         if (term and outcome and r["label"].strip() and
                 "'Physiology and metabolism.enzymes.[].activity'" in r["synonym property and value TUPLES"]):
             signs[outcome] = term
-    return panels, {v for v, term in signs.items() if term == FAMILY}
+    return panels, {v for v, term in signs.items() if term == family}
 
 
 def scan(root, kg, db, single, *, family=FAMILY, relation="RO:0002215", pilot=PILOT,
