@@ -25,16 +25,18 @@ def title_key(value):
 
 
 def crossref_works(obj):
+    prefix = ""
     if isinstance(obj, dict) and type(obj.get("status")) is int and obj["status"] == 200:
         obj = obj.get("body")
+        prefix = "/body"
     if not isinstance(obj, dict) or obj.get("status") != "ok":
         return
     kind = obj.get("message-type")
     if kind == "work":
-        yield "/message", obj["message"]
+        yield f"{prefix}/message", obj["message"]
     if kind == "work-list":
         for i, work in enumerate(obj["message"]["items"]):
-            yield f"/message/items/{i}", work
+            yield f"{prefix}/message/items/{i}", work
 
 
 def work_matches(work, titles, identifiers):

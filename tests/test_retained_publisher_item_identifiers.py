@@ -18,3 +18,15 @@ def test_original_work_identifier_and_title_stay_separate_from_citations():
     matches = work_matches(item, {"a title": {"1"}, "another article": {"2"}}, {"AB-345": {"3"}})
     assert matches == {"1": {"same_title"}, "3": {"same_alternative_id"}}
     assert not work_matches({**item, "DOI": ""}, {"a title": {"1"}}, {})
+
+
+def test_wrapped_single_and_list_pointers_resolve_in_the_source_document():
+    work = {"DOI": "10.9999/resolved"}
+    for kind, message in [("work", work), ("work-list", {"items": [work]})]:
+        body = {"status": "ok", "message-type": kind, "message": message}
+        source = {"status": 200, "body": body}
+        (pointer, observed), = crossref_works(source)
+        target = source
+        for part in pointer.removeprefix("/").split("/"):
+            target = target[int(part)] if isinstance(target, list) else target[part]
+        assert target is observed is work
