@@ -28,6 +28,14 @@ def test_exact_species_and_summary_position():
     assert result["source_item"] == ITEM
 
 
+def test_equivalent_json_name_escapes_do_not_hide_a_duplicate():
+    plain = record("Target", [ITEM])
+    escaped = plain.replace(b"Target", br"\u0054arget")
+    assert compiled_item(gzip.compress(escaped), "Target", "Example")["tax_name"] == "Target"
+    with pytest.raises(ValueError, match="Ambiguous"):
+        compiled_item(gzip.compress(plain + escaped), "Target", "Example")
+
+
 @pytest.mark.parametrize("lines", [
     [record("Target other", [ITEM])],
     [record("Target", [ITEM]), record("Target", [ITEM])],

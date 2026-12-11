@@ -27,8 +27,6 @@ def compiled_item(data, taxon, synonym):
     records = []
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as archive:
         for line, raw in enumerate(archive, 1):
-            if taxon.encode() not in raw:
-                continue
             parsed = json.loads(raw)
             if parsed["tax_name"] == taxon:
                 records.append((line, digest(raw), parsed))
