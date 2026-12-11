@@ -3,6 +3,7 @@
 For the release concordance audit. Read a pinned physical roster and existing field
 lookup maps. Return aggregate bibliographic counts and one bibliographic control.
 Run --pilot, reopen its private output, then pass it to --verified-pilot.
+Use --by-doi in both phases to include per-work counts of physical originals.
 """
 
 import argparse
@@ -100,7 +101,16 @@ def classify(record, row, doi):
     return "different_field_doi_only" if possible else "no_field_doi"
 
 
-def compare(root, roster_pin, pilot):
+def counts_by_doi(rows, statuses):
+    """Count each classified physical ordinal once for its own released DOI."""
+    require(rows.keys() == statuses.keys(), "Classified ordinals differ from the released roster")
+    counts = defaultdict(Counter)
+    for ordinal, row in rows.items():
+        counts[row["doi"]][statuses[ordinal]] += 1
+    return dict(counts)
+
+
+def compare(root, roster_pin, pilot, *, by_doi=False):
     rows, counts, keys = physical_roster(root, roster_pin, pilot)
     statuses = {}
     map_pins = {}
@@ -138,7 +148,7 @@ def compare(root, roster_pin, pilot):
     for n, row in sorted(rows.items()):
         roster_hash.update(encode([n, row["row_sha256"], row["doi"], statuses[n]]))
         work_sets[statuses[n]].add(row["doi"])
-    return dict(control=control, dispositions=Counter(statuses.values()), roster_manifest_sha256=roster_pin,
+    result = dict(control=control, dispositions=Counter(statuses.values()), roster_manifest_sha256=roster_pin,
                 row_disposition_sha256=roster_hash.hexdigest(), release_originals=len(rows),
                 distinct_released_dois=len(keys), compared_map_pins=map_pins,
                 distinct_dois_within_disposition={status: len(values) for status, values in work_sets.items()},
@@ -146,6 +156,9 @@ def compare(root, roster_pin, pilot):
                                                          | work_sets.get("matched_all_alternative_positions", set())),
                 field_map_index_sha256=GROUP_SUMMARY, unmapped_selection_sha256=RESIDUAL[1],
                 scientific_assessments_added=0)
+    if by_doi:
+        result["dispositions_by_released_doi"] = counts_by_doi(rows, statuses)
+    return result
 
 
 def main():
@@ -156,13 +169,14 @@ def main():
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
     cli.add_argument("--full-manifest-sha256")
+    cli.add_argument("--by-doi", action="store_true", help="Include occurrence counts for each released DOI")
     args = cli.parse_args()
-    pilot = compare(args.root, PILOT, True)
+    pilot = compare(args.root, PILOT, True, by_doi=args.by_doi)
     result = pilot
     if args.verified_pilot:
         require(protected(args.verified_pilot) == encode(pilot), "Saved single-original control differs")
         require(args.full_manifest_sha256, "Full input manifest pin required")
-        result = compare(args.root, args.full_manifest_sha256, False)
+        result = compare(args.root, args.full_manifest_sha256, False, by_doi=args.by_doi)
         require(result["control"] == pilot["control"], "Population failed to reproduce the pilot")
     publish(args.out, encode(result))
     require(protected(args.out) == encode(result), "Saved result differs")
