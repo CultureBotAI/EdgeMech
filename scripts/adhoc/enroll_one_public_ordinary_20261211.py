@@ -217,10 +217,13 @@ def enroll(args):
         "Public identity or physical eligibility differs",
     )
     extra_files = {}
-    if profile in {"indexed_terminal", "revised_indexed_terminal"}:
+    if profile in {"indexed_terminal", "revised_indexed_terminal", "separate_registrations_terminal"}:
         require(args.public_addendum is None, "Unexpected public addendum")
-        details = (indexed_terminal_completion if profile == "indexed_terminal"
-                   else revised_indexed_terminal)(owner, task, row)
+        if profile == "indexed_terminal":
+            details = indexed_terminal_completion(owner, task, row)
+        else:
+            details = revised_indexed_terminal(owner, task, row,
+                                               separate=profile == "separate_registrations_terminal")
     elif profile in {"source_owner", "source_owner_indexed"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = source_owner_completion(
@@ -701,16 +704,46 @@ def indexed_terminal_completion(owner, task, row):
     return indexed_ordinary_details(owner, task, row)
 
 
-def revised_indexed_terminal(owner, task, row):
-    """Enroll one corrected public return with split administrative and source receipts."""
+def check_separate_registrations(owner, task):
+    require(not {"revision", "public_receipt_correction", "census224_registration"}.intersection(owner),
+            "Mixed corrected and original return")
+    require_fields(owner["preservation"], census_original_increment_from_source_inventories=0)
+    sections = owner["source321_registrations"]
+    require(isinstance(sections, dict) and sections, "Missing separate registrations")
+    checked = set()
+    for section in sections.values():
+        pair = section["receipts"]
+        require(isinstance(pair, list) and len(pair) == 2, "Missing registration receipt pair")
+        prefix = f"PUBLIC-TASK{task}-"
+        base = None
+        for descriptor, role in zip(pair, ("UPTAKE", "OWNER-READBACK"), strict=True):
+            name = Path(descriptor["path"]).name
+            suffix = f"-321-{role}-01.json"
+            require(name.startswith(prefix) and name.endswith(suffix)
+                    and type(descriptor["bytes"]) is int and descriptor["bytes"] > 0
+                    and valid_digest(descriptor["sha256"]) and descriptor["sha256"] not in checked,
+                    "Invalid separate registration descriptor")
+            checked.add(descriptor["sha256"])
+            section_name = name.removeprefix(prefix).removesuffix(suffix)
+            require(section_name and (base is None or base == section_name), "Unpaired registration receipts")
+            base = section_name
+
+
+def revised_indexed_terminal(owner, task, row, *, separate=False):
+    """Enroll an indexed public return with either revised or standalone administrative receipts."""
     case = owner["case"]
     n = row["ordinal"]
-    require_fields(owner, visibility="PUBLIC", task=task, revision=2,
+    require_fields(owner, visibility="PUBLIC", task=task,
                    state="ONE_ORDINARY_CASE_COMPLETE_AND_SEPARATE_OPERATOR_REGISTRATIONS_COMPLETE")
-    correction = owner["public_receipt_correction"]
-    require_fields(correction, scientific_artifacts_results_and_pins_changed=False,
-                   prior_return_and_delivery_receipts_preserved=True)
-    require(valid_digest(correction["supersedes_sha256"]), "Missing superseded return pin")
+    if separate:
+        check_separate_registrations(owner, task)
+    else:
+        require_fields(owner, revision=2)
+        correction = owner["public_receipt_correction"]
+        require_fields(correction, scientific_artifacts_results_and_pins_changed=False,
+                       prior_return_and_delivery_receipts_preserved=True)
+        require(valid_digest(correction["supersedes_sha256"]), "Missing superseded return pin")
+        require_fields(owner["census224_registration"], new_originals=0, new_reviews=0)
     require_fields(case, ordinal=n, physical_release_line=n + 1,
                    identity={k: row[k] for k in ("occurrence_id", "row_sha256")},
                    ordinary_assessments_completed_this_intake=1, six_axis_count=6,
@@ -738,21 +771,36 @@ def revised_indexed_terminal(owner, task, row):
                    nine_expected_output_files_only=True,
                    **{f"all{inputs}_positive_inputs_and{controls}_controls_unchanged": True})
     require_fields(source["preparation"], whole_supplied_files=inputs, article_pages=0,
-                   abstract_characters=0, images=0, source_enrichment=False,
-                   original_truncation_observed=False)
+                   abstract_characters=0, images=0, source_enrichment=False)
     assessor = source["assessor"]
     groups = assessor["group_token_counts"]
     require(isinstance(groups, list) and groups and all(type(v) is int and v > 0 for v in groups),
             "Invalid source group counts")
     require_fields(assessor, whole_files_compared=inputs, source_groups=len(groups),
-                   numbered_source_text_matches_frozen_files=True, original_truncation_observed=False,
-                   recovery_required=False, supplied_fragments_do_not_establish_full_upstream_reading=True)
+                   original_truncation_observed=False, recovery_required=False)
+    if separate:
+        require_fields(source["preparation"], original_scientific_source_truncation_observed=False)
+        require("original_truncation_observed" not in source["preparation"]
+                and "numbered_source_text_matches_frozen_files" not in assessor
+                and "supplied_fragments_do_not_establish_full_upstream_reading" not in assessor,
+                "Mixed source extent forms")
+        require_fields(assessor, original_group_bytes_match_frozen_files=True,
+                       supplied_files_do_not_establish_full_upstream_reading=True)
+        sizes = assessor["group_bytes"]
+        require(isinstance(sizes, list) and len(sizes) == len(groups)
+                and all(type(v) is int and v > 0 for v in sizes), "Invalid source group bytes")
+        reading_limit = ("No publisher page, abstract transcription, index, paper body, image or linked "
+                         "catalogue was inspected by the assessor.")
+    else:
+        require_fields(source["preparation"], original_truncation_observed=False)
+        require_fields(assessor, numbered_source_text_matches_frozen_files=True,
+                       supplied_fragments_do_not_establish_full_upstream_reading=True)
+        reading_limit = "No article, abstract, publisher image, strain record or independent experiment was inspected."
     require(utc(case["actual_start_utc"]) <= utc(assessor["first_source_call_utc"])
             <= utc(assessor["first_source_result_utc"]) <= utc(case["saved_completion_utc"])
             and isinstance(source["assessor_limits"], list) and source["assessor_limits"],
             "Missing or inconsistent source observation")
-    require("No article, abstract, publisher image, strain record or independent experiment was inspected."
-            in source["assessor_limits"], "Missing documented personal reading limit")
+    require(reading_limit in source["assessor_limits"], "Missing documented personal reading limit")
     allowed_case_fields = {
         "ordinal", "physical_release_line", "identity", "owners", "preflight", "preflight_scope",
         "reservation_utc", "reservation_sha256", "clearance_sha256", "ready_utc", "ready_sha256",
@@ -765,7 +813,6 @@ def revised_indexed_terminal(owner, task, row):
         "scientific_approval", "formal_calibration_production_credit",
     }
     require(set(case) <= allowed_case_fields, "Unexpected public case fields on corrected return")
-    require_fields(owner["census224_registration"], new_originals=0, new_reviews=0)
     indexed = owner["public_receipts"]
     metadata = owner["metadata_root_readback"]
     require(isinstance(metadata, dict) and type(metadata.get("bytes")) is int

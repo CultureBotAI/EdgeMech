@@ -234,6 +234,55 @@ def test_revised_terminal(revision):
     assert revised_indexed_terminal(owner, 9, row)["ordinary_evidence"]["ordinal"] == 3
 
 
+@pytest.fixture
+def separate(revision):
+    owner, row = revision
+    for name in ("revision", "public_receipt_correction", "census224_registration"):
+        del owner[name]
+    owner["source321_registrations"] = {
+        key: {"receipts": [receipt(f"PUBLIC-TASK9-{key}-321-{role}-01.json")
+                           for role in ("UPTAKE", "OWNER-READBACK")]}
+        for key in ("FIRST", "SECOND")
+    }
+    owner["preservation"]["census_original_increment_from_source_inventories"] = 0
+    extent = owner["case"]["actual_reader_extent"]
+    prep, assessor = extent["preparation"], extent["assessor"]
+    prep["original_scientific_source_truncation_observed"] = prep.pop("original_truncation_observed")
+    assessor["original_group_bytes_match_frozen_files"] = assessor.pop("numbered_source_text_matches_frozen_files")
+    assessor["supplied_files_do_not_establish_full_upstream_reading"] = assessor.pop(
+        "supplied_fragments_do_not_establish_full_upstream_reading")
+    assessor["group_bytes"] = [12]
+    extent["assessor_limits"] = ["No publisher page, abstract transcription, index, paper body, image or linked "
+                                 "catalogue was inspected by the assessor."]
+    return owner, row
+
+
+def test_separate_registrations(separate):
+    owner, row = separate
+    result = revised_indexed_terminal(owner, 9, row, separate=True)
+    assert result["actual_reader_extent"] == owner["case"]["actual_reader_extent"]
+    assert result["ordinary_evidence"]["ordinal"] == 3
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("revision",), 2),
+    (("preservation", "census_original_increment_from_source_inventories"), False),
+    (("case", "actual_reader_extent", "assessor", "group_bytes"), [True]),
+    (("case", "actual_reader_extent", "assessor_limits"), ["Unspecified"]),
+    (("case", "actual_reader_extent", "preparation", "original_scientific_source_truncation_observed"), True),
+    (("source321_registrations", "FIRST", "receipts", 0, "bytes"), 1.0),
+    (("source321_registrations", "FIRST", "receipts", 1, "path"), "PUBLIC-TASK9-OTHER-321-OWNER-READBACK-01.json"),
+])
+def test_separate_reading_and_receipts(separate, path, value):
+    owner, row = separate
+    obj = owner
+    for field in path[:-1]:
+        obj = obj[field]
+    obj[path[-1]] = value
+    with pytest.raises(ValueError):
+        revised_indexed_terminal(owner, 9, row, separate=True)
+
+
 @pytest.mark.parametrize("replacement", [None, {}, {"bytes": False}, {"bytes": 0}, {"sha256": "bad"}, {"path": "wrong"}])
 def test_both_admin_metadata_receipts_must_identify_an_artifact(revision, replacement):
     owner, row = revision
