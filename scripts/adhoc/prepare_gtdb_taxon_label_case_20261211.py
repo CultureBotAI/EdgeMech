@@ -8,6 +8,7 @@ taxonomy tables. Output is one exclusive case JSON with identifier evidence.
 import argparse
 import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -57,14 +58,13 @@ def selected_tsv(path, pin, prefix):
 
 def source_name(path, pin, name):
     hits = []
-    with path.open("rb") as raw:
-        require(hashlib.file_digest(raw, "sha256").hexdigest() == pin, "Species summary digest changed")
-        raw.seek(0)
-        with gzip.GzipFile(fileobj=raw) as stream:
-            for number, line in enumerate(stream, 1):
-                if name.encode() in line and json.loads(line).get("tax_name") == name:
-                    hits.append({"physical_line": number, "field": "tax_name", "value": name,
-                                 "complete_line_sha256": digest(line)})
+    compressed = path.read_bytes()
+    require(digest(compressed) == pin, "Species summary digest changed")
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
+        for number, line in enumerate(stream, 1):
+            if name.encode() in line and json.loads(line).get("tax_name") == name:
+                hits.append({"physical_line": number, "field": "tax_name", "value": name,
+                             "complete_line_sha256": digest(line)})
     require(len(hits) == 1, "Expected one source summary name")
     return hits[0]
 
