@@ -867,7 +867,8 @@ def check_scope_registrations(owner, task, n, expected):
                            M1_reading_inherited_by_preparer_or_assessor=False, scientific_categories_prescribed=False,
                            reservation_or_dispatch_performed=False)
         else:
-            require_fields(record, status="REGISTERED_SAVED_METADATA_WITH_STATED_LIMITS", external_delivery_performed=False)
+            require_fields(record, classification="EXPLICITLY_PUBLIC_OPERATOR_SOURCE_ACCOUNTING_REGISTRATION",
+                           status="REGISTERED_SAVED_METADATA_WITH_STATED_LIMITS", external_delivery_performed=False)
             require_fields(record["increments"], source_acquisitions=0, source_field_mappings=0, scientific_reviews=0, formal=0,
                            calibration=0, production=0, census=0, scheduler_mutations=0)
         for key in ("receipt", "owner_readback"):

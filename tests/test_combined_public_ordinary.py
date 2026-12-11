@@ -380,12 +380,13 @@ def grouped(source_notes):
     boundary = dict(neutral_files=6, all_neutral_bytes_preserved=True, operator_supplement_added_to_assessor_inputs=False,
             extra_PDF_or_model_added=False, M1_reading_inherited_by_preparer_or_assessor=False, scientific_categories_prescribed=False,
             reservation_or_dispatch_performed=False)
-    administrative = dict(task=task, status="REGISTERED_SAVED_METADATA_WITH_STATED_LIMITS", external_delivery_performed=False,
+    administrative = dict(task=task, classification="EXPLICITLY_PUBLIC_OPERATOR_SOURCE_ACCOUNTING_REGISTRATION",
+            status="REGISTERED_SAVED_METADATA_WITH_STATED_LIMITS", external_delivery_performed=False,
             increments=dict(source_acquisitions=0, source_field_mappings=0, scientific_reviews=0, census=0, formal=0,
                             calibration=0, production=0, scheduler_mutations=0))
     records = [dict(task=task, original=row["ordinal"], status="ADDITIVE_M1_OPERATOR_NOTE_REGISTERED",
                     visibility="PUBLIC_OPERATOR_SOURCE_UPTAKE_ONLY", credits_added=dict(scientific=0, formal=0, calibration=0, production=0),
-                    frozen_scientific_boundary=boundary), administrative, administrative]
+                    frozen_scientific_boundary=boundary), dict(administrative), dict(administrative)]
     owner["operator_source_uptakes"], control["operator_notes"] = [], []
     for i, record in enumerate(records):
         pins = {key: receipt(f"{i}-{key}.json") for key in ("receipt", "owner_readback")}
@@ -399,6 +400,18 @@ def test_grouped_delivery_preserves_attribution_and_three_registrations(grouped)
     assert result["ordinary_completion_delta"] == 1
     assert len(result["operator_note_receipts"]) == 3
     assert result["self_readback_limit"]["assessment_19_detail_values_full_redisplay_established"] is False
+
+
+@pytest.mark.parametrize("index", [1, 2])
+@pytest.mark.parametrize("classification", [None, "PRIVATE"])
+def test_both_administrative_records_must_be_expressly_public(grouped, index, classification):
+    record = grouped[0]["operator_source_uptakes"][index]["owner_record"]
+    if classification is None:
+        del record["classification"]
+    else:
+        record["classification"] = classification
+    with pytest.raises(ValueError, match="classification"):
+        combined_source_notes(*grouped)
 
 
 @pytest.mark.parametrize(("path", "value"), [
