@@ -99,7 +99,7 @@ def taxonomy_source(index, ref_id, entry, version):
             f"/{index}/Name and taxonomic classification/@ref",
         ],
         catalogue_reference=dict(
-            pointer=f"/{index}/Reference/0", local_reference_id=ref_id, url=url
+            pointer=f"/{index}/Reference/0", local_reference_id=entry["@id"], url=url
         ),
         record_version_doi=version,
         release_publication_role="bacdive_record_url",

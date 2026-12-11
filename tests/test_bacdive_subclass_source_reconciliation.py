@@ -11,9 +11,10 @@ from reconcile_bacdive_subclass_sources_514_20261211 import report, taxonomy_sou
 
 def test_reference_roles_and_pointers():
     entry = {"@id": 5, "doi/url": "https://www.dsmz.de/example"}
-    roles = taxonomy_source(7, 5, entry, "10.13145/bacdive.synthetic")
+    roles = taxonomy_source(7, "5", entry, "10.13145/bacdive.synthetic")
     assert roles["field_publication_identifiers"] == []
     assert roles["catalogue_reference"]["pointer"] == "/7/Reference/0"
+    assert roles["catalogue_reference"]["local_reference_id"] == 5
     assert roles["record_version_doi"] == "10.13145/bacdive.synthetic"
     with pytest.raises(ValueError):
         taxonomy_source(7, 6, entry, "10.13145/bacdive.synthetic")
