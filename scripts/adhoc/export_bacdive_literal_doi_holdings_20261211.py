@@ -104,6 +104,9 @@ def tsv(rows):
 
 
 def run(root, out, pilot_sha):
+    saved_control = None
+    if pilot_sha is not None:
+        saved_control = gzip.decompress(checked_file(out / "barberan.tsv.gz", pilot_sha))
     roster = read(root, "roster").decode().splitlines()
     keys = set(roster)
     source = json.loads(read(root, "evidence"))["rows"]
@@ -122,11 +125,19 @@ def run(root, out, pilot_sha):
     require(len(groups) == 16 and len(directs) == 1 and set(groups) | set(directs) <= keys,
             "Unexpected replacement key set")
     m1, m5 = (host_holdings(root, host, keys) for host in ("m1", "m5"))
+    original_control = base[roster.index(BARBERAN)]
+    current_control = directs.get(BARBERAN, groups.get(BARBERAN, original_control))
+    control = project(current_control, source[BARBERAN], m1, m5)
+    require(control[0] == BARBERAN and control[1:5] == (4095, 0, 4095, 0)
+            and control[5] == "mapped_or_case_linked" and control[10:] == (1, 0, 1, 1, 0, 1),
+            "Barberán canary content differs")
+    if saved_control is not None:
+        require(saved_control == tsv([control]), "Persisted pilot differs before population projection")
     old_hash, new_hash = hashlib.sha256(), hashlib.sha256()
     rows = []
     for original in base:
         key = original["doi"]
-        if not pilot_sha and key != BARBERAN:
+        if saved_control is None and key != BARBERAN:
             continue
         before = groups.get(key, original)
         current = directs.get(key, before)
@@ -134,12 +145,8 @@ def run(root, out, pilot_sha):
         old_hash.update(encode(before))
         new_hash.update(encode(current))
         rows.append(project(current, source[key], m1, m5))
-    control = [r for r in rows if r[0] == BARBERAN]
-    require(len(control) == 1 and control[0][1:5] == (4095, 0, 4095, 0)
-            and control[0][5] == "mapped_or_case_linked" and control[0][10:] == (1, 0, 1, 1, 0, 1),
-            "Barberán canary content differs")
-    if pilot_sha:
-        require(gzip.decompress(checked_file(out / "barberan.tsv.gz", pilot_sha)) == tsv(control),
+    if saved_control is not None:
+        require(saved_control == tsv([r for r in rows if r[0] == BARBERAN]),
                 "Full export disagrees with persisted pilot")
         require(old_hash.hexdigest() == direct["previous_canonical_jsonl_sha256"]
                 and new_hash.hexdigest() == ROW_HASH, "Canonical ordered private row stream differs")
@@ -156,7 +163,7 @@ def run(root, out, pilot_sha):
                 and sum(r[13] for r in rows) == 51 and sum(r[15] for r in rows) == 35
                 and sum(r[1] + r[2] for r in rows if r[10] or r[13]) == held["raw_mentions"],
                 "Population totals do not reproduce prior evidence")
-    name = "literal-doi-holdings.tsv.gz" if pilot_sha else "barberan.tsv.gz"
+    name = "barberan.tsv.gz" if saved_control is None else "literal-doi-holdings.tsv.gz"
     data = tsv(rows)
     out.mkdir(exist_ok=True, parents=True, mode=0o700)
     publish(out / name, gzip.compress(data, mtime=0), allow_identical=True)
