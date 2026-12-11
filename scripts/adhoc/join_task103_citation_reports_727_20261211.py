@@ -113,7 +113,7 @@ def enrolled(root):
     return roles, prior
 
 
-def release_evidence(reader, t):
+def verified_release_fields(reader, t):
     n, urn, sha = t
     i = bisect_left(reader.ends, n)
     table, bits = reader.shard(i)
@@ -126,9 +126,13 @@ def release_evidence(reader, t):
         or not bits[offset // 8] & (1 << offset % 8)
     ):
         raise ValueError("Census physical tuple/eligibility mismatch")
-    fields = dict(
+    return dict(
         zip(reader.census["source"]["header"], raw.decode().rstrip("\r\n").split("\t"), strict=True)
     )
+
+
+def release_evidence(reader, t):
+    fields = verified_release_fields(reader, t)
     citations = []
     for field in FIELDS:
         for literal, start, end, key in doi_literals(fields[field]):
