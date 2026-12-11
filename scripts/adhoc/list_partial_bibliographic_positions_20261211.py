@@ -72,7 +72,9 @@ def collect(root, roster, pinned_maps, pilot_ordinal=None):
 
 def check_population(roster, projected, statuses, outside_rows, expected):
     """Rebuild the entire frozen status fingerprint and the independent DOI marginals."""
-    require(len(outside_rows) == expected["dispositions"][OUTSIDE], "Outside cohort size differs")
+    outside_count = expected["dispositions"][OUTSIDE]
+    partial_count = expected["dispositions"][PARTIAL]
+    require(type(outside_count) is int and len(outside_rows) == outside_count, "Outside cohort size differs")
     for row in outside_rows:
         n = row["ordinal"]
         require(type(n) is int and n in roster and n not in statuses
@@ -85,10 +87,10 @@ def check_population(roster, projected, statuses, outside_rows, expected):
     for n, row in sorted(roster.items()):
         fingerprint.update(encode([n, row["row_sha256"], row["doi"], statuses[n]]))
     require(fingerprint.hexdigest() == expected["row_disposition_sha256"], "Frozen ordinal statuses differ")
-    require(counts_by_doi(roster, statuses) == expected["dispositions_by_released_doi"],
+    require(encode(counts_by_doi(roster, statuses)) == encode(expected["dispositions_by_released_doi"]),
             "Per-DOI counts differ from frozen comparison")
     require(projected.keys() == {n for n, status in statuses.items() if status == PARTIAL}
-            and len(projected) == expected["dispositions"][PARTIAL], "Incomplete partial projection")
+            and type(partial_count) is int and len(projected) == partial_count, "Incomplete partial projection")
 
 
 def run(args):
