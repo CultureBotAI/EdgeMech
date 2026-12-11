@@ -9,7 +9,7 @@ The eleven source families attribute at least one candidate reference to 3,336 o
 | Non-dataset DOI with an unambiguous raw-field reference outside the eleven mapped families | 63 |
 | Reference-item DOI without a matching record-local field link | 2 |
 
-The raw-field inventory counts references within records. The family lookup separately ties those references to physical release occurrences. Every one of the 46,260 dataset keys has a raw-field link. Of the 42 keys in the dated local primary-text gap audit, 37 have some mapped-family field attribution. The remaining five are among the 63 unassigned raw-field DOI keys. Membership of that dated audit says nothing about subsequent source acquisition.
+A raw field link qualifies when its reference ID resolves to exactly one reference item in that record. Several fields can point to the same item, and the same DOI can occur in several records. The family lookup separately ties those references to physical release occurrences. Every one of the 46,260 dataset keys has a raw-field link. Of the 42 keys in the dated local primary-text gap audit, 37 have some mapped-family field attribution. The remaining five are among the 63 unassigned raw-field DOI keys. Membership of that dated audit says nothing about subsequent source acquisition.
 
 The eleven families cover 2,719,804 distinct eligible release originals. Of the 712 identities in the dated review ledger, 160 authored and nine historical-only entries match an enrolled original by ordinal, occurrence identifier and row hash. This roster partition adds zero scientific reviews.
 
