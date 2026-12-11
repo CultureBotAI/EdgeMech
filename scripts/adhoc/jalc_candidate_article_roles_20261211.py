@@ -17,6 +17,7 @@ FULL = "2ed11a6bfeb65ce6f7a6a0a6927eac84448cf7682b2df92f0b5314aebf5ce22c"
 ARCHIVE = "007a17e3446e83941813b94b76304e1e6833772a77bc3ebf353989e4800a1d78"
 NOTES = "d845403147c365695a5b9d2622f76c8533fec25f03af541a000a1032015035af"
 BOOK_GUIDE = "https://www.japanlinkcenter.org/manual/book_report/book_classification.html?page=book_report"
+SOURCE_RECORD = "de11c7f0feb1767076277fca238a80d95a1273d8888584107ead02bb9ff8e86b"
 
 
 def object_role(data):
@@ -28,11 +29,22 @@ def object_role(data):
     raise ValueError("Source resource type differs from the individually compared cohort")
 
 
+def verify_registration(raw, exit_bytes, archive):
+    receipt = json.loads(raw)
+    require(exit_bytes == b"2\n" and receipt.get("status") == "pending" and receipt.get("reason") == "deferred"
+            and receipt.get("record_sha256") == SOURCE_RECORD and receipt.get("object_sha256") == digest(archive)
+            and type(receipt.get("size_bytes")) is int and receipt["size_bytes"] == len(archive),
+            "Receipt or exit differs from the deferred JaLC source registration")
+
+
 def run(root, directory):
     works = json.loads(checked_file(root / "nonmedra-15-census-coverage-20261211/full.json", MAP))["works"]
     rows = json.loads(checked_file(directory / "full.json", FULL))["rows"]
     notes = csv.DictReader(io.StringIO(checked_file(directory / "individual-work-readbacks.tsv", NOTES).decode()), delimiter="\t")
     archive = checked_file(directory / "jalc-five-registrations.zip", ARCHIVE)
+    registration = {"local-registration.json": (directory / "local-registration.json").read_bytes(),
+                    "registration-exit.txt": (directory / "registration-exit.txt").read_bytes()}
+    verify_registration(registration["local-registration.json"], registration["registration-exit.txt"], archive)
     final = []
     with ZipFile(io.BytesIO(archive)) as bundle:
         for record, note in zip(rows, notes, strict=True):
@@ -69,7 +81,10 @@ def run(root, directory):
     members = ("plan.json", "pilot.json", "pilot-source.zip", "full.json", "manifest.json", "jalc-five-registrations.zip",
                "SOURCE-PROVENANCE.json", "local-registration.json", "registration-exit.txt", "roles.json", "work-roles.tsv",
                "individual-work-readbacks.tsv")
-    lines = [f"{digest((directory / name).read_bytes())}  {name}\n" for name in members]
+    lines = []
+    for name in members:
+        data = registration[name] if name in registration else (directory / name).read_bytes()
+        lines.append(f"{digest(data)}  {name}\n")
     publish(directory / "HANDOFF.sha256", "".join(lines).encode(), allow_identical=True)
 
 

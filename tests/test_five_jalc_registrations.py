@@ -1,5 +1,6 @@
 """Check JaLC metadata identity, source type and strict positive-control fields (#321, 2026-12-11)."""
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -7,7 +8,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from jalc_candidate_article_roles_20261211 import object_role  # noqa: E402
+from jalc_candidate_article_roles_20261211 import (  # noqa: E402
+    SOURCE_RECORD,
+    object_role,
+    verify_registration,
+)
 from plan_five_jalc_identities_20261211 import CONTROL, canonical_url  # noqa: E402
 from replay_five_jalc_registrations_20261211 import read  # noqa: E402
 
@@ -43,4 +48,18 @@ def test_positive_and_distinct_native_types(tmp_path):
     assert object_role({"content_type": "JA", "article_type": "pub", "edition": {"variation": "VoR"}}) == "indexed_article_version_of_record"
     with pytest.raises(ValueError):
         object_role({"content_type": "BK", "book_classification": 3})
+
+
+@pytest.mark.parametrize(("updates", "exit_bytes"), [
+    ({"object_sha256": "0" * 64}, b"2\n"), ({"record_sha256": "0" * 64}, b"2\n"),
+    ({"status": "failed"}, b"2\n"), ({"size_bytes": 4.0}, b"2\n"), ({}, b"1\n"),
+])
+def test_registration_for_a_different_outcome_rejects(updates, exit_bytes):
+    data = b"test"
+    receipt = {"size_bytes": len(data), "object_sha256": hashlib.sha256(data).hexdigest(),
+               "record_sha256": SOURCE_RECORD, "reason": "deferred", "status": "pending"}
+    verify_registration(json.dumps(receipt).encode(), b"2\n", data)
+    receipt.update(updates)
+    with pytest.raises(ValueError, match="deferred JaLC"):
+        verify_registration(json.dumps(receipt).encode(), exit_bytes, data)
 
