@@ -43,6 +43,10 @@ def selectors(root, kg):
     kits = json.loads(checked_file(raw / "assay_kits_simple.json", KIT))["api_kits"]
     require(not any(p.get("id") == PREDICATE for kit in kits
                     for p in kit.get("metpo_predicates", {}).values()), "Additional panel route")
+    return entry_selectors(raw, PREDICATE), None
+
+
+def entry_selectors(raw, predicate):
     lines = checked_file(raw / "metpo-properties.tsv", METPO).decode().splitlines()
     mapped = {}
     for row in csv.DictReader(lines[2:], fieldnames=lines[0].split("\t"), delimiter="\t"):
@@ -53,9 +57,9 @@ def selectors(root, kg):
                 match = re.search(r"'([^']+)'", token)
                 if match:
                     mapped[match[1], outcome] = identifier
-    selected = {pair for pair, value in mapped.items() if value == PREDICATE}
+    selected = {pair for pair, value in mapped.items() if value == predicate}
     require(bool(selected), "No archived utilization selector")
-    return selected, None
+    return selected
 
 
 def field_sources(record, selected, _):
