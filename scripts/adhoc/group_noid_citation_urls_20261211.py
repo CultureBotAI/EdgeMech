@@ -21,6 +21,7 @@ from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, req
 INDEX = "c127e18f40c76646a70528b757d8373a3d8f8623ef72f20777f09eb4f41b0745"
 CONTROLS = {"/17293/Reference/4": "PMC167611", "/22736/Reference/2": "JB", "/2439/Reference/4": "AEM"}
 PILOT = "/17293/Reference/4"
+PILOT_SHA = "19077fbbacac109f22bda1f3fea6e0e779794271b52d4a1990a5aee451826a09"
 GENERIC = {"api", "article", "articles", "abstract", "archive", "catalog", "catalogue", "collection",
            "collections", "content", "database", "databases", "detail", "doi", "genome", "genomes",
            "html", "index", "journals", "literature", "pdf", "pmc", "project", "progress", "pubmed",
@@ -109,16 +110,13 @@ def group_sources(raw, selected, phase):
 
 
 def run(args):
+    if args.phase == "full":
+        saved = json.loads(checked(args.out / "pilot.json", PILOT_SHA))
     data = json.loads(gzip.decompress(checked(args.index, INDEX)))
     selected = {r["item"]: r for r in data if r["explicit_url_on_item"]}
     require(len(selected) == 159531 and CONTROLS.keys() <= selected.keys(), "Unexpected URL inventory")
     if args.phase == "pilot":
         selected = {PILOT: selected[PILOT]}
-    else:
-        saved = json.loads((args.out / "pilot.json").read_bytes())
-        require(saved["title_index_sha256"] == INDEX and saved["raw_sha256"] == RAW_SHA
-                and saved["grouped_item_counts"] == {"known_article_title": 1}
-                and list(saved["controls"]) == [PILOT], "Missing real pilot")
     report = group_sources(args.raw, selected, args.phase)
     require(report["controls"][PILOT] == [{"field": "doi/url", "host": "www.ncbi.nlm.nih.gov",
             "path": "/pmc/articles/PMC167611/"}], "Prior PMC control differs")
