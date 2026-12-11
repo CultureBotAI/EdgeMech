@@ -6,12 +6,14 @@ preserves the selected category's immediate reference separately. 2026-12-11.
 
 import argparse
 import hashlib
+import io
+import os
 import sqlite3
 from contextlib import closing
 from itertools import islice
 from pathlib import Path
 
-from edge_recanary_20261113.source_extract import array_records
+from edge_recanary_20261113.source_extract import array_stream_records
 from prepare_bacdive_citation_20261208 import RAW_SHA, digest, encoded, save_once
 
 CATALOG = "06c23fde6361dfb83cb9223b1f9db2ae0c3bfa8e9e95b049471630813663c8f8"
@@ -20,12 +22,14 @@ GROUP = "isolation source categories"
 
 
 def raw_record(path, index):
-    before = path.stat()
     with path.open("rb") as f:
+        before = os.fstat(f.fileno())
         if hashlib.file_digest(f, "sha256").hexdigest() != RAW_SHA:
             raise ValueError("Unexpected BacDive source")
-    record = next(islice(array_records(path), index, index + 1))
-    after = path.stat()
+        f.seek(0)
+        with io.TextIOWrapper(f, encoding="utf-8") as stream:
+            record = next(islice(array_stream_records(stream), index, index + 1))
+            after = os.fstat(stream.fileno())
     attributes = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
     if any(getattr(before, name) != getattr(after, name) for name in attributes):
         raise ValueError("BacDive file changed during projection")
