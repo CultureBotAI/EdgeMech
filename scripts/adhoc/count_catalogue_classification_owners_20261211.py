@@ -22,7 +22,7 @@ from prepare_bacdive_citation_20261208 import digest, encoded, save_once
 from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, require
 
 CONTROL = 3059063
-PILOT_SHA = "ab0a9a8dfce564dd0c192bcd119cb3db5f726062fd9b021c18a6a5fa94d28dce"
+PILOT_SHA = "1e95e4e9850aac323cb7024421f2d811c81589fee2f98a5dd8bb5965b8edf22b"
 SIZE = 24229
 COHORT = (b"biolink:has_attribute", b"METPO:1001102", b"RO:0002200", b"infores:bacdive")
 PREFIX = b"kgmicrobe.strain:bacdive_"
@@ -37,6 +37,7 @@ GIT_PINS = {
     "kg_microbe/transform_utils/custom_curies.yaml": "5000e55712898d21a4a4c12cec8b1d98a087cf69569827d3135dd9f7c5811696",
 }
 CENSUS = "8a7d442f8afcf1bde548157117c8a506fc6fc030f7cadf4075b00990cf204031"
+PORTABLE = "b3aaec9e2cc1eaace5fb0aa16726308f7d6f0ea5b4de495e716a3d00ea408832"
 CONTROL_LOOKUP = "e5e0233c7a802852d50cd65abe1b69be6bec98c60a5d68dc8643a2a988584a15"
 CONTROL_OWNER = "d99a766d80075079a298b1de28ea751728b635e0d6be18e195f24f148052f2c4"
 DOI = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)", re.I)
@@ -123,11 +124,10 @@ def elements(value, parent):
 def owner_evidence(record, index):
     """Examine only the fixed administrative scalar and its immediate numbered source."""
     keywords = record["General"].get("keywords", [])
-    keywords = [keywords] if isinstance(keywords, str) else keywords
     # The frozen base sheet supplies '1', the override adds BSL-1, and the
     # parent-qualified mapping can supply 'biosafety level.1'. Hold any
     # keyword spelling that could independently emit the same class.
-    if not isinstance(keywords, list) or any(
+    if not isinstance(keywords, (list, str)) or any(
         not isinstance(k, str)
         or re.sub(r"[\s_.-]", "", k).casefold() in {"1", "bsl1", "biosafetylevel1"}
         for k in keywords
@@ -152,16 +152,31 @@ def owner_evidence(record, index):
                 "biosafetylevel1",
             }:
                 return "possible_alternate_field_spelling", [], []
-    if len(matches) != 1:
-        return ("multiple_field_positions" if matches else "no_exact_field"), [], []
-    path, item = matches[0]
+    if not matches:
+        return "no_exact_field", [], []
+    refs = elements(record.get("Reference"), f"/{index}/Reference")
+    if refs is None:
+        return "unresolved_reference_collection", [], []
+    evidence = [numbered_owner(path, item, refs) for path, item in matches]
+    if len(evidence) == 1:
+        return evidence[0]
+    if any(state != "unique_source_field" for state, _, _ in evidence):
+        return "unresolved_alternative_reference", [p for p, _ in matches], []
+    positions = [p for _, p, _ in evidence]
+    owners = {tuple(sorted((path, ident) for path, ident in p[2:])) for p in positions}
+    state = (
+        "alternative_fields_same_numbered_source"
+        if len(owners) == 1
+        else "alternative_fields_different_numbered_sources"
+    )
+    return state, positions, sorted({r for _, _, roles in evidence for r in roles})
+
+
+def numbered_owner(path, item, refs):
     ids = item.get("@ref")
     ids = ids if isinstance(ids, list) else [ids]
     if not ids or any(type(i) is not int or i <= 0 for i in ids) or len(ids) != len(set(ids)):
         return "missing_or_unresolved_immediate_reference", [], []
-    refs = elements(record.get("Reference"), f"/{index}/Reference")
-    if refs is None:
-        return "unresolved_reference_collection", [], []
     positions = [path + "/biosafety level", path + "/@ref"]
     keys, roles = set(), set()
     for item_id in ids:
@@ -211,8 +226,8 @@ def run(root, repo, pilot):
     baseline = root / "bacdive-level-one-source-pilot-20261211"
     control = json.loads(pinned(baseline / "one-original-lookup.json", CONTROL_LOOKUP))
     old = json.loads(pinned(baseline / "field-and-reference.json", CONTROL_OWNER))
-    counts, role_counts, census_counts = Counter(), Counter(), Counter()
-    group_hashes, DOI_keys = {}, set()
+    counts, role_counts, census_counts = Counter(), defaultdict(Counter), Counter()
+    group_hashes, keys_by_status = {}, defaultdict(set)
     witness = None
     for n, (urn, sha, rid, key) in wanted.items():
         sources = signatures[key]
@@ -227,8 +242,8 @@ def run(root, repo, pilot):
             census_counts[state] += 1
         doi_keys = [x for x in roles if x.startswith("10.")]
         roles = [x for x in roles if not x.startswith("10.")]
-        role_counts.update(roles)
-        DOI_keys.update(doi_keys)
+        role_counts[state].update(roles)
+        keys_by_status[state].update(doi_keys)
         group_hashes.setdefault(state, hashlib.sha256()).update(
             encoded([n, urn, sha, sources, positions, roles, doi_keys])
         )
@@ -257,7 +272,18 @@ def run(root, repo, pilot):
                 positions=positions,
                 source_roles=roles,
             )
-    mapped = counts["unique_source_field"]
+    settled = {"unique_source_field", "alternative_fields_same_numbered_source"}
+    mapped = sum(counts[state] for state in settled)
+    doi_keys = set().union(*(keys_by_status[state] for state in settled))
+    all_keys = set().union(*keys_by_status.values())
+    table = root / "portable-bacdive-doi-731-1100-20261211/literal-doi-holdings.tsv.gz"
+    portable = csv.DictReader(
+        io.StringIO(gzip.decompress(pinned(table, PORTABLE)).decode()), delimiter="\t"
+    )
+    prior_keys = {
+        r["literal_doi"] for r in portable if r["source_category"] == "mapped_or_case_linked"
+    }
+    require(len(prior_keys) == 3390, "Previous DOI union differs")
     return dict(
         input_sha256=dict(
             release=EDGES,
@@ -266,14 +292,19 @@ def run(root, repo, pilot):
             residual=RESIDUAL,
             census=CENSUS,
             template=SHEET,
+            portable=PORTABLE,
             mapping_files=GIT_PINS,
         ),
         control=witness,
         original_count=len(wanted),
         status=counts,
         roles=role_counts,
-        distinct_doi_keys=len(DOI_keys),
-        doi_set_sha256=digest(encoded(sorted(DOI_keys))),
+        distinct_settled_doi_keys=len(doi_keys),
+        distinct_candidate_doi_keys=len(all_keys),
+        settled_doi_overlap_with_prior=len(doi_keys & prior_keys),
+        candidate_doi_overlap_with_prior=len(all_keys & prior_keys),
+        settled_doi_set_sha256=digest(encoded(sorted(doi_keys))),
+        candidate_doi_set_sha256=digest(encoded(sorted(all_keys))),
         membership_sha256={s: h.hexdigest() for s, h in group_hashes.items()},
         census740_by_status=census_counts,
         newly_mapped_in_predecessor_residual=mapped,
