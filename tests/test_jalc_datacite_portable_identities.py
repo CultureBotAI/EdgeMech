@@ -11,8 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"
 from append_jalc_datacite_attributions_20261211 import (  # noqa: E402
     BASE,
     PRIMARY,
+    REVIEWED_ROLE_TABLES,
     THESIS,
     registration,
+    reviewed_roles,
     work_row,
 )
 
@@ -69,3 +71,14 @@ def test_new_key_distinguishes_measured_catalogue_absence_and_unknown_remote():
     assert row[BASE.index("m1_held")] == "0" and row[BASE.index("m5_held")] == "NA"
     with pytest.raises(ValueError):
         work_row("10.1000/new", None, "12", 1, {"pmid:12"})
+
+
+def test_swapped_repository_roles_require_a_new_review(monkeypatch):
+    decisions = [{"doi": "10.1000/a", "registered_object_role": "dortmund_repository_journal_article"},
+                 {"doi": "10.1000/b", "registered_object_role": "figshare_repository_journal_contribution"}]
+    original = json.dumps(decisions).encode()
+    monkeypatch.setitem(REVIEWED_ROLE_TABLES, "datacite", hashlib.sha256(original).hexdigest())
+    assert reviewed_roles("datacite", original) == decisions
+    decisions[1]["registered_object_role"] = decisions[0]["registered_object_role"]
+    with pytest.raises(ValueError, match="reviewed registry role table"):
+        reviewed_roles("datacite", json.dumps(decisions).encode())

@@ -28,6 +28,16 @@ ICOLS = ("registry_agency", "registration_doi_as_reported", "registered_object_r
          "pmid_source_pointer", "native_bacdive_id", "registry_comparison_reason", "v6_confirmed_doi")
 PRIMARY = "indexed_article_version_of_record"
 THESIS = "distinct_degree_thesis_with_matching_title"
+REVIEWED_ROLE_TABLES = {
+    "datacite": "142d5ca4ac5a7e251114b93f0ce6278ba698b6f08f520cc0dc7022e071de1b25",
+    "jalc": "a2d478432681f609da52659d34f991d0f844f48e97d4eb71461479312c6a3768",
+}
+
+
+def reviewed_roles(agency, payload):
+    # These work/edition decisions came from independent bibliographic comparisons.
+    require(digest(payload) == REVIEWED_ROLE_TABLES[agency], "Different reviewed registry role table")
+    return json.loads(payload)
 
 
 def registration(agency, role, source, payload):
@@ -152,7 +162,7 @@ def project(root, manifest, expected, out, phase):
     by_agency = {}
     for agency in ("jalc", "datacite"):
         sources = json.loads(blob(agency + "_full"))["rows"]
-        roles = json.loads(blob(agency + "_roles"))
+        roles = reviewed_roles(agency, blob(agency + "_roles"))
         smap = {r["pmid"]: r for r in sources}
         rmap = {r["pmid"]: r for r in roles["rows"]}
         require(roles["source_full_sha256"] == inputs[agency + "_full"][1] and smap.keys() == rmap.keys()
