@@ -207,11 +207,12 @@ def source_entry(root, ordinal):
     return {"entry": entry, "citation_roles": roles, "public_reading_extent": depth}
 
 
-def physical_roles(data):
+def physical_roles(data, size=730):
     items = [line.split("\t") for line in data.decode().splitlines()]
     rows = {(int(n), u, sha): role for n, u, sha, role in items}
     require(
-        len(rows) == len(items) == 730 and all(len({t[i] for t in rows}) == 730 for i in range(3)),
+        len(rows) == len(items) == size
+        and all(len({t[i] for t in rows}) == size for i in range(3)),
         "Physical census uniqueness differs",
     )
     return rows
