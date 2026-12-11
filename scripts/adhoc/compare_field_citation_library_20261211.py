@@ -89,6 +89,7 @@ def measure(blob, control, full, maps, census, prior, prior_sources):
     seen, roster, multiple_keys = set(), [], set()
     body_overlap = {"census": set(), "prior": set()}
     inclusive = Counter()
+    held_positions = defaultdict(set)
     with gzip.GzipFile(fileobj=io.BytesIO(blob)) as stream:
         for line in stream:
             envelope = json.loads(line)
@@ -116,6 +117,10 @@ def measure(blob, control, full, maps, census, prior, prior_sources):
                     stats[scope, host, tier] += 1
                     for kind in observations:
                         inclusive[scope, host, kind] += 1
+                        if unique and kind in {"abstract", "body"}:
+                            candidate, = row["candidates"]
+                            held_positions[host, kind].add((envelope["record_index"], candidate["source"],
+                                                            tuple(candidate["position"])))
                     if not unique:
                         stats["common_to_all_alternatives", host, best(levels(common, lookup))] += 1
                 for doi in possible:
@@ -152,6 +157,7 @@ def measure(blob, control, full, maps, census, prior, prior_sources):
     body_keys = {r[3] for r in rows}
     output = {"originals": len(seen), "rows_by_best_availability": totals, "overlaps": overlaps,
               "rows_by_inclusive_availability": {" ".join(k): v for k, v in sorted(inclusive.items())},
+              "distinct_held_single_source_positions": {" ".join(k): len(v) for k, v in sorted(held_positions.items())},
               "distinct_keys_by_position_count": {k: len(v) for k, v in works.items()},
               "distinct_keys_on_some_alternatives": len(multiple_keys), "listed_originals": len({r[0] for r in rows}),
               "listed_doi_keys": len(body_keys), "listed_keys_from_prior_worklist": len(body_keys & prior_sources)}
