@@ -53,3 +53,26 @@ def test_canonical_key_and_unrecognized_doi_text_can_coexist(verifier):
     )
     assert dois == {"10.1234/foo"}
     assert other == 1
+
+
+def test_portable_join_requires_original_uniqueness_and_recounts_hosts(monkeypatch):
+    import hashlib
+    import json
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    join = importlib.import_module("check_release_doi_portable_holdings_20261211")
+    key = "10.1234/a"
+    by_work = {key: {"reference_doi": 3}}
+    expected = json.dumps({key: {"numbered_only": 3}}, separators=(",", ":"))
+    independent = {"per_doi_role_counts_sha256": hashlib.sha256(expected.encode()).hexdigest(),
+                   "rows_by_doi_count": {"1": 3}}
+    row = {"literal_doi": key, "m1_body": "0", "m5_body": "1",
+           "m1_held": "1", "m5_held": "1"}
+    counts = join.summarize(by_work, independent, [row])
+    assert counts["M1"] == {"other_bytes": {"doi_keys": 1, "originals": 3}}
+    assert counts["M5"] == counts["union"] == {"body": {"doi_keys": 1, "originals": 3}}
+    with pytest.raises(ValueError, match="lacks"):
+        join.summarize(by_work, independent, [])
+    independent["rows_by_doi_count"] = {"1": 1, "2": 1}
+    with pytest.raises(ValueError, match="distinct physical"):
+        join.summarize(by_work, independent, [row])
