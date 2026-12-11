@@ -26,6 +26,8 @@ from bacdive_occurrence_doi_identities_20261210 import (
     load_identities,
     load_source_index,
 )
+from entry_field_citation_evidence_20261211 import SCHEMA as ENTRY_SCHEMA
+from entry_field_citation_evidence_20261211 import entry_evidence
 from join_task103_citation_reports_727_20261211 import (
     checked,
     compact_tsv,
@@ -329,8 +331,8 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") == RHEA_SCHEMA:
-        ident = rhea_identity(case, doc["task"])
+    if doc.get("schema") in (RHEA_SCHEMA, ENTRY_SCHEMA):
+        ident = rhea_identity(case, doc["task"], compact=doc["schema"] == ENTRY_SCHEMA)
     elif prior:
         ident = prior_case_identity(case, doc, root)
     else:
@@ -391,7 +393,11 @@ def produce_pilot(root, census, doc, out):
         release_literal_identifiers=release_citations,
         **role_summary(list(raw_mentions(report))),
     )
-    if doc["schema"] == RHEA_SCHEMA:
+    if doc["schema"] == ENTRY_SCHEMA:
+        evidence, public_roles, reading = entry_evidence(
+            case, report, ident, lambda key: pinned(root, files[key])
+        )
+    elif doc["schema"] == RHEA_SCHEMA:
         evidence, public_roles, reading = rhea_evidence(
             case, report, lambda key: pinned(root, files[key]),
             product_bibliography="same_item_bibliography" in files,
@@ -445,7 +451,7 @@ def produce_pilot(root, census, doc, out):
     else:
         evidence = field_evidence(doc, root, report, ident)
         public_roles = case["source_roles"]
-    if doc["schema"] != RHEA_SCHEMA:
+    if doc["schema"] not in (RHEA_SCHEMA, ENTRY_SCHEMA):
         reading = case["source_access_and_limits"] if prior else case["source_extent_by_reader"]
     return dict(
         entry=entry,
@@ -463,7 +469,7 @@ def run(args):
     spec = json.loads(checked(args.manifest, args.manifest_sha256))
     require(
         spec["schema"]
-        in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA, PRIOR_SCHEMA, RHEA_SCHEMA),
+        in ("numbered-reference-census-append/v1", DIRECT_SCHEMA, LPSN_SCHEMA, PRIOR_SCHEMA, RHEA_SCHEMA, ENTRY_SCHEMA),
         "Unknown manifest format",
     )
     out = local(root, spec["output_directory"])
@@ -542,7 +548,7 @@ def run(args):
     stats = old["direct_field_counts"]
     require(read_tsv(counts) == [stats], "Direct accounting boundary differs")
     direct_outputs = {"direct-counts.tsv": counts}
-    if spec["schema"] in (DIRECT_SCHEMA, PRIOR_SCHEMA):
+    if spec["schema"] in (DIRECT_SCHEMA, PRIOR_SCHEMA, ENTRY_SCHEMA):
         stats, direct_outputs = direct_successor(
             pilot,
             stats,
