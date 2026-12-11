@@ -334,7 +334,7 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc["schema"] == GTDB_SCHEMA:
+    if doc.get("schema") == GTDB_SCHEMA:
         ident = gtdb_identity(case, doc["task"])
     elif doc.get("schema") in (RHEA_SCHEMA, ENTRY_SCHEMA):
         ident = rhea_identity(case, doc["task"], compact=doc["schema"] == ENTRY_SCHEMA)
