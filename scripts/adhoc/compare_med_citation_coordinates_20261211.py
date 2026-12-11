@@ -26,7 +26,7 @@ def coordinates(serials, date, volume, pages):
     """Keep exact ISSN, leading year, first page/e-locator and the reported volume."""
     year = re.match(r"^(\d{4})(?:\b|$)", date or "")
     volume = (volume or "").strip().casefold()
-    first = re.split(r"[-–—]", (pages or "").strip(), maxsplit=1)[0].strip().casefold()
+    first = re.split(r"[-–—,]", (pages or "").strip(), maxsplit=1)[0].strip().casefold()
     if not year or not re.fullmatch(r"[a-z]*\d+[a-z]*", first):
         return set()
     return {
