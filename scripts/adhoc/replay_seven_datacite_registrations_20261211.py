@@ -55,6 +55,16 @@ def plan(root, out):
             "catalog_sha256": CATALOG, "works": entries}
 
 
+def nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def named_entries(entries, fields):
+    return isinstance(entries, list) and any(
+        isinstance(entry, dict) and any(nonblank(entry.get(key)) for key in fields) for entry in entries
+    )
+
+
 def read(out, work):
     index, doi = work["number"], work["doi"]
     receipt, raw, transfer = direct_transfer(out, index, f"responses/{index}.json", work["url"], {200, 404, 410})
@@ -68,9 +78,13 @@ def read(out, work):
         require(data["type"] == "dois" and data["id"].lower() == attributes["doi"].lower() == doi,
                 "Registered DOI differs")
     if index == 0:
-        require(doi == CONTROL and status == 200 and attributes.get("titles") and attributes.get("creators")
-                and attributes.get("types", {}).get("resourceTypeGeneral") and attributes.get("publicationYear")
-                and attributes.get("publisher"), "Expected full positive DataCite metadata control")
+        types = attributes.get("types")
+        year = attributes.get("publicationYear")
+        require(doi == CONTROL and status == 200 and named_entries(attributes.get("titles"), ("title",))
+                and named_entries(attributes.get("creators"), ("name", "familyName", "givenName"))
+                and isinstance(types, dict) and nonblank(types.get("resourceTypeGeneral"))
+                and type(year) is int and 1000 <= year <= 9999 and nonblank(attributes.get("publisher")),
+                "Expected full positive DataCite metadata control")
     return {**work, **receipt, "http_status": status, "attributes": {k: attributes[k] for k in FIELDS if k in attributes}}, raw
 
 

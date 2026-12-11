@@ -10,11 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 from replay_seven_datacite_registrations_20261211 import CONTROL, read  # noqa: E402
 
 
-def fixture(directory, *, number=0, returned=CONTROL, status=200, creators=True):
+def fixture(directory, *, number=0, returned=CONTROL, status=200, creators=True, replace=None):
     url = "https://api.datacite.org/dois/" + CONTROL
     attributes = {"doi": returned, "titles": [{"title": "Control"}], "creators": [{"name": "A"}] if creators else [],
                   "publicationYear": 2001, "publisher": "Journal", "types": {"resourceTypeGeneral": "JournalArticle"},
                   "descriptions": [{"description": "not part of projection"}]}
+    attributes.update(replace or {})
     raw = json.dumps({"data": {"id": returned, "type": "dois", "attributes": attributes}}).encode()
     (directory / "responses").mkdir()
     (directory / f"responses/{number}.json").write_bytes(raw)
@@ -39,4 +40,15 @@ def test_valid_registration_preserves_selected_bibliography(tmp_path):
     assert row["attributes"]["types"]["resourceTypeGeneral"] == "JournalArticle"
     assert "descriptions" not in row["attributes"]
     assert row["bytes"] == len(original)
+
+
+@pytest.mark.parametrize("replacement", [
+    {"titles": [{}], "creators": [{}], "publicationYear": True},
+    {"titles": [{"title": "   "}]}, {"creators": [{"name": 5}]}, {"publicationYear": True},
+    {"publisher": " "}, {"types": {"resourceTypeGeneral": []}},
+])
+def test_control_requires_substantive_fields(tmp_path, replacement):
+    work = fixture(tmp_path, replace=replacement)
+    with pytest.raises(ValueError, match="full positive"):
+        read(tmp_path, work)
 
