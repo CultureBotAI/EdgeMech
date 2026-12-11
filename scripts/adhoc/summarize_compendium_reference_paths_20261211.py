@@ -20,6 +20,7 @@ from lookup_release_bacdive_citations_20261209 import checked
 from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, nested_entries, require
 
 PILOT = "/1623/Reference/1"
+PILOT_SHA = "0b31892bf9d6362df18b7f5c98ad9373dfcdafb82f5605d17098fb62ee6e7284"
 TITLES = {"Compendium of Actinobacteria" + sep + "HZI-Helmholtz-Centre for Infection Research, Braunschweig"
           for sep in (". ", " . ")}
 BIB_FIELDS = {"title", "author", "authors", "editor", "editors", "publisher", "journal", "year", "volume",
@@ -93,7 +94,8 @@ def summarize(observations):
 def run(args):
     full = args.phase == "full"
     if full:
-        saved = checked(args.out / "pilot.json", args.pilot_sha)
+        require(args.pilot_sha == PILOT_SHA, "Unexpected saved pilot digest")
+        saved = checked(args.out / "pilot.json", PILOT_SHA)
     index = json.loads(gzip.decompress(checked(args.index, INDEX)))
     selected = {row["item"]: row for row in index if row["title"] in TITLES}
     require(len(selected) == 1593 and PILOT in selected, "Unexpected compendium title cohort")
