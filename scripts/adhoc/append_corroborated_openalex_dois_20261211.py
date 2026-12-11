@@ -117,7 +117,7 @@ def disposition(candidate, reviewed, registry):
     if coarse == "primary_article":
         source = registry.get(doi)
         require(source is not None and source["type"] == "journal-article"
-                and source["doi"] == doi and source["sha256"] == reviewed["evidence_sha256"]
+                and source["doi"] == doi and reviewed["evidence_sha256"] in source["page_hashes"]
                 and reviewed["evidence_source"].strip(),
                 "Primary disposition lacks an exact registered journal article and source page")
     return coarse
@@ -146,10 +146,21 @@ def read_registry(inputs, selected):
                 record = records[position]
                 require(record["DOI"].lower() == doi and record == obj["record"],
                         "Registry work differs from archived result")
-                item = {"doi": doi, "type": record["type"], "sha256": receipt["sha256"]}
-                require(doi not in registry or registry[doi] == item, "Conflicting registry page")
-                registry[doi] = item
+                record_hash = digest(json.dumps(record, sort_keys=True, separators=(",", ":")).encode())
+                item = registry.setdefault(doi, {"doi": doi, "type": record["type"],
+                                                  "record_hash": record_hash, "page_hashes": set()})
+                require(item["record_hash"] == record_hash, "Conflicting registered work")
+                item["page_hashes"].add(receipt["sha256"])
     return registry
+
+
+def control_receipt(uid, control, disposition_hash, inputs):
+    payload = dict(control_pmid=uid, control_table_sha256=digest(control), dispositions_sha256=disposition_hash,
+                   registry_inputs=[{"report_sha256": sha, "archive_sha256": zip_sha}
+                                    for _, sha, _, zip_sha in inputs],
+                   v3_sha256=PREVIOUS[1], candidate_comparison_sha256=CANDIDATES[1],
+                   native_item_table_sha256=ITEMS[1], dated_catalogue_sha256=CATALOG[1])
+    return (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode()
 
 
 def run(args):
@@ -173,11 +184,15 @@ def run(args):
     require(sum(r["openalex_doi"] == doi for r in classifications) == 1, "Pick a single-PMID DOI control")
     pilot = portable_row(doi, previous.get(doi), [uid], control_items, catalog_ids)
     control = gzip_bytes(as_tsv(HEADER, [pilot]))
+    receipt = control_receipt(uid, control, args.dispositions_sha256, args.registry)
     pilot_path = args.out / "pilot-v4.tsv.gz"
+    receipt_path = args.out / "pilot-v4-receipt.json"
     if args.phase == "pilot":
         publish(pilot_path, control, allow_identical=True)
+        publish(receipt_path, receipt, allow_identical=True)
         return
-    require(pilot_path.read_bytes() == control, "Wrong persisted primary-work control")
+    require(pilot_path.read_bytes() == control and receipt_path.read_bytes() == receipt,
+            "Wrong persisted primary-work control or source bundle")
     candidates, found = checked_candidates(candidate_bytes, items)
     require(set(reviewed) == set(candidates), "Classification cohort differs")
     registry = read_registry(args.registry, {r["openalex_doi"] for r in candidates.values()})
