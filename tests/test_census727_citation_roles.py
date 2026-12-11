@@ -48,11 +48,12 @@ def test_report_pmid_paths_preserve_roles_and_original_types():
     row = {
         "native_pmid": 123,
         "source_extent": {"pmid": "123"},
-        "same_item_pmids": [{"raw": "456"}],
+        "same_item_pmids": [{"raw": "456", "other_metadata": {"raw": "222"}}],
         "identity": {"indexed_pmid": 789},
         "raw": "111",
         "record_id": "112",
         "pmid_checked": True,
+        "pmid_count": 3,
     }
     assert list(reported_pmids(row)) == [
         {"path": ["native_pmid"], "raw": 123},

@@ -164,10 +164,23 @@ def reported_pmids(value, path=()):
             yield from reported_pmids(v, (*path, i))
     elif isinstance(value, (str, int)) and not isinstance(value, bool):
         key = str(next((k for k in reversed(path) if isinstance(k, str)), ""))
-        pair = key == "raw" and "same_item_pmids" in path
-        if (pair or re.search(r"pmid|pubmed.?id", key, re.I)) and re.fullmatch(
-            r"[1-9][0-9]*", str(value)
-        ):
+        pair = (
+            len(path) >= 3
+            and path[-3] == "same_item_pmids"
+            and isinstance(path[-2], int)
+            and path[-1] == "raw"
+        )
+        named = key.casefold() in {
+            "pmid",
+            "indexed_pmid",
+            "native_pmid",
+            "same_item_pmid",
+            "pubmed-id",
+            "pubmed_id",
+            "pmids",
+            "same_item_pmids",
+        }
+        if (pair or named) and re.fullmatch(r"[1-9][0-9]*", str(value)):
             yield {"path": list(path), "raw": value}
 
 
