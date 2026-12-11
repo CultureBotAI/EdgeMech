@@ -217,9 +217,10 @@ def enroll(args):
         "Public identity or physical eligibility differs",
     )
     extra_files = {}
-    if profile == "indexed_terminal":
+    if profile in {"indexed_terminal", "revised_indexed_terminal"}:
         require(args.public_addendum is None, "Unexpected public addendum")
-        details = indexed_terminal_completion(owner, task, row)
+        details = (indexed_terminal_completion if profile == "indexed_terminal"
+                   else revised_indexed_terminal)(owner, task, row)
     elif profile in {"source_owner", "source_owner_indexed"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = source_owner_completion(
@@ -630,31 +631,6 @@ def indexed_terminal_completion(owner, task, row):
         nine_expected_output_files_only=True,
         literal_saved_artifacts_match_original_write_calls=True,
     )
-    require_fields(
-        case["runtime_checks"],
-        fresh_single_native_session_independently_bound=True,
-        native_task_complete_count=1,
-        turn_completed_count=1,
-        turn_failed_count=0,
-        root_outer_exit_code=0,
-        exact_outer_exit_utc="UNKNOWN",
-        original_truncation_observed=False,
-        native_final_equals_runner_file=True,
-        stderr_bytes=0,
-    )
-    commands = case["runtime_checks"]["actual_command_results"]
-    require(type(commands) is int and commands > 0, "Missing command observations")
-    require_fields(case["runtime_checks"], command_exit_counts={"0": commands})
-    require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
-    require(valid_digest(case["outer"]["receipt_sha256"]), "Missing outer observation pin")
-    require(
-        utc(case["actual_start_utc"])
-        < utc(case["saved_completion_utc"])
-        <= utc(case["native_completion_utc"])
-        <= utc(case["outer"]["recorded_utc"])
-        <= utc(owner["recorded_utc"]),
-        "Contradictory terminal observations",
-    )
     extent = case["actual_reader_extent"]["assessor"]
     require_fields(
         extent,
@@ -721,6 +697,106 @@ def indexed_terminal_completion(owner, task, row):
             ),
         ),
         indexed=True,
+    )
+    return indexed_ordinary_details(owner, task, row)
+
+
+def revised_indexed_terminal(owner, task, row):
+    """Enroll one corrected public return with split administrative and source receipts."""
+    case = owner["case"]
+    n = row["ordinal"]
+    require_fields(owner, visibility="PUBLIC", task=task, revision=2,
+                   state="ONE_ORDINARY_CASE_COMPLETE_AND_SEPARATE_OPERATOR_REGISTRATIONS_COMPLETE")
+    correction = owner["public_receipt_correction"]
+    require_fields(correction, scientific_artifacts_results_and_pins_changed=False,
+                   prior_return_and_delivery_receipts_preserved=True)
+    require(valid_digest(correction["supersedes_sha256"]), "Missing superseded return pin")
+    require_fields(case, ordinal=n, physical_release_line=n + 1,
+                   identity={k: row[k] for k in ("occurrence_id", "row_sha256")},
+                   ordinary_assessments_completed_this_intake=1, six_axis_count=6,
+                   required_detail_count=19, scientific_approval=False,
+                   scientific_categories_and_reasoning=(
+                       "Retained in unchanged private case artifacts; not exported in this public return."
+                   ), cumulative_totals="NOT_RECOMPUTED", formal_calibration_production_credit=0,
+                   status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_LIMITS")
+    require_fields(owner["preservation"], prior_cases_frozen_inputs_and_assessor_depth_unchanged=True,
+                   extra_cases_or_comparators=0, global_accounting_rerun=False,
+                   formal_calibration_production_credit=0, new_quote_words=0,
+                   new_acquisitions=0, source_maps_add_no_reviews=True, canonical_save=False)
+    require_fields(case["source_contract"], axes=6, required_nonempty_details=19,
+                   release_fields=30, categories_allowed=True)
+    source = case["actual_reader_extent"]
+    input_pins, control_pins = case["input_sha256"], case["control_sha256"]
+    inputs, controls = len(input_pins), len(control_pins)
+    require(inputs > 0 and controls > 0 and all(
+        valid_digest(v) for pins in (input_pins, control_pins) for v in pins.values()
+    ), "Missing input or control pins")
+    require_fields(case["saved_schema_and_preservation"],
+                   six_allowed_axis_categories_and19_nonempty_named_details=True,
+                   actual_axis_details_are_direct_named_fields=True,
+                   category_values_exported=False, seven_saved_artifact_hash_entries_match=True,
+                   nine_expected_output_files_only=True,
+                   **{f"all{inputs}_positive_inputs_and{controls}_controls_unchanged": True})
+    require_fields(source["preparation"], whole_supplied_files=inputs, article_pages=0,
+                   abstract_characters=0, images=0, source_enrichment=False,
+                   original_truncation_observed=False)
+    assessor = source["assessor"]
+    groups = assessor["group_token_counts"]
+    require(isinstance(groups, list) and groups and all(type(v) is int and v > 0 for v in groups),
+            "Invalid source group counts")
+    require_fields(assessor, whole_files_compared=inputs, source_groups=len(groups),
+                   numbered_source_text_matches_frozen_files=True, original_truncation_observed=False,
+                   recovery_required=False, supplied_fragments_do_not_establish_full_upstream_reading=True)
+    require(utc(case["actual_start_utc"]) <= utc(assessor["first_source_call_utc"])
+            <= utc(assessor["first_source_result_utc"]) <= utc(case["saved_completion_utc"])
+            and isinstance(source["assessor_limits"], list) and source["assessor_limits"],
+            "Missing or inconsistent source observation")
+    require("No article, abstract, publisher image, strain record or independent experiment was inspected."
+            in source["assessor_limits"], "Missing documented personal reading limit")
+    allowed_case_fields = {
+        "ordinal", "physical_release_line", "identity", "owners", "preflight", "preflight_scope",
+        "reservation_utc", "reservation_sha256", "clearance_sha256", "ready_utc", "ready_sha256",
+        "scientific_native_thread", "scientific_outer_session", "actual_start_utc",
+        "native_completion_utc", "saved_completion_utc", "outer", "model_controls", "status",
+        "six_axis_count", "required_detail_count", "ordinary_assessments_completed_this_intake",
+        "cumulative_totals", "output_pins", "actual_reader_extent", "input_sha256", "control_sha256",
+        "runtime_independent", "source_independent", "runtime_checks", "saved_schema_and_preservation",
+        "source_contract", "retained_advisories_and_limits", "scientific_categories_and_reasoning",
+        "scientific_approval", "formal_calibration_production_credit",
+    }
+    require(set(case) <= allowed_case_fields, "Unexpected public case fields on corrected return")
+    require_fields(owner["census224_registration"], new_originals=0, new_reviews=0)
+    indexed = owner["public_receipts"]
+    metadata = owner["metadata_root_readback"]
+    require(isinstance(metadata, dict) and type(metadata.get("bytes")) is int
+            and metadata["bytes"] > 0 and valid_digest(metadata.get("sha256"))
+            and isinstance(metadata.get("path"), str)
+            and Path(metadata["path"]).name == f"PUBLIC-TASK{task}-SOURCE-REGISTRATION-CONSOLIDATION-01.json",
+            "Invalid administrative readback receipt")
+    for key, descriptor in (("runtime", case["runtime_independent"]),
+                            ("source", case["source_independent"]), ("metadata", metadata)):
+        require_fields(indexed, **{key: descriptor})
+    return indexed_ordinary_details(owner, task, row)
+
+
+def indexed_ordinary_details(owner, task, row):
+    case, ordinal = owner["case"], row["ordinal"]
+    require_fields(
+        case["runtime_checks"],
+        fresh_single_native_session_independently_bound=True,
+        native_task_complete_count=1, turn_completed_count=1, turn_failed_count=0,
+        root_outer_exit_code=0, exact_outer_exit_utc="UNKNOWN", original_truncation_observed=False,
+        native_final_equals_runner_file=True, stderr_bytes=0,
+    )
+    commands = case["runtime_checks"]["actual_command_results"]
+    require(type(commands) is int and commands > 0, "Missing command observations")
+    require_fields(case["runtime_checks"], command_exit_counts={"0": commands})
+    require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
+    require(valid_digest(case["outer"]["receipt_sha256"]), "Missing outer observation pin")
+    require(
+        utc(case["actual_start_utc"]) < utc(case["saved_completion_utc"])
+        <= utc(case["native_completion_utc"]) <= utc(case["outer"]["recorded_utc"])
+        <= utc(owner["recorded_utc"]), "Contradictory terminal observations",
     )
     receipts = (
         owner["root_acceptance_receipt"],
