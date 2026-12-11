@@ -2,6 +2,8 @@
 
 Read the frozen physical census, public return, dated source indexes and DOI ledger.
 Save a single-case pilot before the independently reconciled 732/241 private indexes.
+For a fresh output directory use --root CAMPAIGN --census PHYSICAL_CENSUS --pilot.
+After reopening the saved pilot, use the same paths with --verified-pilot PILOT_JSON.
 """
 
 import argparse
@@ -22,6 +24,7 @@ from join_task103_citation_reports_727_20261211 import (
     digest,
     doi_literals,
     encoded,
+    open_lookup,
     publish,
     raw_mentions,
     role_summary,
@@ -70,6 +73,24 @@ def pinned(root, name):
 
 def line(row):
     return (json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
+def replay_report(root, census):
+    """Recreate the maintained ordinary report directly from the frozen census and catalogue."""
+    (case,) = json.loads(pinned(root, PUBLIC))["cases"]
+    identity = case["identity"]
+    require(identity["ordinal"] == ID, "Unexpected public case")
+    with open_lookup(
+        census,
+        root / "selected-review-scope-v1",
+        root / "doi-full.sqlite",
+        root / "doi-full-readback-v2.json",
+    ) as reader:
+        report = reader.lookup(ID, identity["occurrence_id"])
+    data = (json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
+    require(digest(data) == PINS[REPORT], "Replayed ordinary report differs")
+    (root / OUT).mkdir(mode=0o700, exist_ok=True)
+    publish(root / REPORT, data, allow_identical=True)
 
 
 def source_pilot(root):
@@ -390,8 +411,15 @@ def run(root, verified):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument(
+        "--census",
+        type=Path,
+        help="Replay the ordinary lookup from the physical census into the output directory first",
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
+    if args.census is not None:
+        replay_report(args.root, args.census)
     run(args.root, args.verified_pilot)
