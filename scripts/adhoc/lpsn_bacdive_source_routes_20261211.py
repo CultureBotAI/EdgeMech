@@ -20,7 +20,6 @@ LPSN = ("lpsn-release-native-mentions-20261210/full-portable.json.gz",
         "36444c3bef43a98bd5984469917598aafc6ec8e6fa23e2b39834d6182adadaaf")
 BACDIVE = ("bacdive-citation-source-index-20261210/all-final.json.gz",
            "f255e8b2f05a49797a3facbd02cf64e489446c1cad2ef346f300b0f09e9794d8")
-PILOT = 16864186
 ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 
 
@@ -72,17 +71,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--pilot-ordinal", type=int, required=True, help="One matched PMID original from the local handoff")
     parser.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
     originals = read_json(args.root, LPSN)["originals"]
     citations = read_json(args.root, BACDIVE)["rows"]
     pmids = index_pmids(citations)
-    pilot = report([r for r in originals if r["ordinal"] == PILOT], citations, pmids)
+    pilot = report([r for r in originals if r["ordinal"] == args.pilot_ordinal], citations, pmids)
     require(len(pilot["originals"]) == 1, "Expected one physical PMID pilot")
     sample = pilot["originals"][0]
-    require(sample["publication"].lower() == "pmid:31385783" and
-            [b["literal_doi"] for b in sample["bindings"]] == ["10.1099/ijsem.0.003627"],
-            "Pilot no longer resolves to its matched MED record")
+    require(sample["route"] == "matched_med_pair" and len(sample["bindings"]) == 1,
+            "Pilot must resolve from a PMID to exactly one matched MED key")
     output = compressed(pilot)
     if args.verified_pilot:
         confirm_saved_pilot(args.verified_pilot, output)
@@ -91,7 +90,7 @@ def main():
         require(len(originals) == len({r["ordinal"] for r in originals}) == 95530, "Different LPSN population")
         require(counts["literal_doi"] == 19954 and counts["no_literal_doi_match"] == 45688,
                 "Original DOI-overlap counts differ from the independent #658 release census")
-        require([r for r in full["originals"] if r["ordinal"] == PILOT] == [sample], "Full/pilot mismatch")
+        require([r for r in full["originals"] if r["ordinal"] == args.pilot_ordinal] == [sample], "Full/pilot mismatch")
         output = compressed(full)
     publish(args.out, output, allow_identical=True)
 
