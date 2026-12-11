@@ -8,15 +8,78 @@ citation positions and previously disclosed reader extent.
 import gzip
 import hashlib
 import json
+import re
 from collections import Counter
 
 from append_task104_citation_indexes_20261211 import read_tsv, require
 from append_task107_citation_indexes_20261211 import line
 from join_task103_citation_reports_727_20261211 import digest, encoded, raw_mentions, triple
+from verify_bacdive_citation_sidecars_20261208 import same_json
 
 
 def pointer(parts):
     return "/" + "/".join(str(part).replace("~", "~0").replace("/", "~1") for part in parts)
+
+
+def panel_evidence(
+    report, ident, native, selected, roles_bytes, producer_bytes, panel, article, release
+):
+    """Check retained panel-wide ownership without exporting the selected scalar or value."""
+    original = native["original"]
+    (candidate,) = original["candidates"]
+    (binding,) = candidate["reference_bindings"]
+    (item_path,) = binding["candidate_items"]
+    ((doi_pointer, raw_doi, doi),) = native["immediate_reference"]["dois"]
+    ((number, sha),) = original["producer"]
+    (strain,) = report["strains"]
+    (record,) = strain["records"]
+    base = record["record_pointer"]
+    require(
+        triple(original) == ident
+        and original["source_class"] == "unique_panel"
+        and candidate["source"] == "panel"
+        and release["object"]
+        == ("kgmicrobe.assay:" + panel["panel"] + "_" + panel["raw_key"]).replace(" ", "_")
+        and release["primary_knowledge_source"] == "infores:bacdive"
+        and base == f"/{native['record_index']}"
+        and digest(producer_bytes) == sha
+        and native["immediate_reference"]["role"] == "reference_doi"
+        and candidate["doi"] == [doi] == [article["doi"]]
+        and article["source"] == "MED"
+        and re.fullmatch(r"[1-9][0-9]*", article["id"])
+        and candidate["pmid"] == []
+        and native["immediate_reference"]["pmids"] == {},
+        "Panel provenance or separate indexed article differs",
+    )
+    parent = [native["record_index"], "Physiology and metabolism", panel["panel"]]
+    values = {pointer(row["path"]): row["value"] for row in selected}
+    require(
+        len(values) == len(selected)
+        and same_json(values[base + "/General/BacDive-ID"], strain["bacdive_id"])
+        and item_path.startswith(base + "/Reference/")
+        and doi_pointer == item_path + "/doi~1url",
+        "Selected panel record or DOI source differs",
+    )
+    owner = pointer(parent)
+    evidence = numbered_evidence(
+        report,
+        record,
+        pointer([*parent, panel["raw_key"]]),
+        owner,
+        item_path,
+        binding["reference_id"],
+        values[item_path + "/@id"],
+        dict(pointer=doi_pointer, raw_token=raw_doi, normalized_doi=doi),
+        values,
+        roles_bytes,
+        dict(row_number=number, sha256=sha),
+    )
+    return {
+        **evidence,
+        "binding_scope": "panel",
+        "immediate_item_pmids": [],
+        "indexed_article_pmid": article["id"],
+    }
 
 
 def observation_evidence(report, ident, native_bytes, selected_bytes, roles_bytes, producer_bytes):
@@ -32,7 +95,7 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
     (producer,) = native["producer_rows"]
     require(
         (native["row_number"], native["occurrence_id"], native["row_sha256"]) == ident
-        and native["bacdive_id"] == strain["bacdive_id"]
+        and same_json(native["bacdive_id"], strain["bacdive_id"])
         and record["record_pointer"] == f"/{raw_index}"
         and producer["sha256"] == digest(producer_bytes),
         "Native field or producer identity differs",
@@ -44,7 +107,7 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
         and link["ref_pointer"] == owner + "/@ref"
         and link["resolution"] == "unique"
         and link["reference_id"] == item_id
-        and item["raw_reference_id"] == link["raw_reference_id"]
+        and same_json(item["raw_reference_id"], link["raw_reference_id"])
         and str(item["raw_reference_id"]) == item_id
         and mention["pointer"] == item_path + "/doi~1url"
         and mention["role"] == "reference_doi",
@@ -52,17 +115,38 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
     )
     selected = [json.loads(row) for row in selected_bytes.splitlines()]
     values = {pointer(row["path"]): row["value"] for row in selected}
+    require(len(values) == len(selected), "Duplicate selected native pointer")
+    return numbered_evidence(
+        report,
+        record,
+        field,
+        owner,
+        item_path,
+        item_id,
+        item["raw_reference_id"],
+        mention,
+        values,
+        roles_bytes,
+        producer,
+    )
+
+
+def numbered_evidence(
+    report, record, field, owner, item_path, item_id, raw_id, mention, values, roles_bytes, producer
+):
+    ref_pointer = owner + "/@ref"
     require(
-        len(values) == len(selected)
-        and field in values
-        and values[owner + "/@ref"] == values[item_path + "/@id"] == item["raw_reference_id"]
+        field in values
+        and same_json(values[ref_pointer], raw_id)
+        and same_json(values[item_path + "/@id"], raw_id)
+        and str(raw_id) == item_id
         and values[mention["pointer"]] == mention["raw_token"],
         "Selected native scalar or numbered item differs",
     )
     owners = record["record_internal_field_reference_links"]
     require(
-        [k for k in owners if k["ref_pointer"] == link["ref_pointer"]]
-        == [dict(owner_pointer=owner, ref_pointer=link["ref_pointer"], reference_id=item_id)]
+        [k for k in owners if k["ref_pointer"] == ref_pointer]
+        == [dict(owner_pointer=owner, ref_pointer=ref_pointer, reference_id=item_id)]
         and [
             k["pointer"]
             for k in record["doi_related_reference_entries"]
@@ -115,7 +199,7 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
     )
     return dict(
         field_pointer=field,
-        owner_reference_pointer=link["ref_pointer"],
+        owner_reference_pointer=ref_pointer,
         immediate_reference_item=item_path,
         immediate_reference_id=item_id,
         raw_item_doi=mention["raw_token"],
@@ -203,7 +287,7 @@ def direct_successor(pilot, prior_counts, input_bytes, overlay_names, size, auth
     count_bytes = ("\t".join(stats) + "\n" + "\t".join(stats.values()) + "\n").encode()
     detailed = [
         *map(str, triple(entry)),
-        "field_observation",
+        role.get("binding_scope", "field_observation"),
         role["field_pointer"],
         role["immediate_reference_item"],
         role["immediate_reference_id"],

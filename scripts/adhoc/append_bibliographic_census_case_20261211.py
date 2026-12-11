@@ -28,7 +28,11 @@ from join_task103_citation_reports_727_20261211 import (
     role_summary,
     triple,
 )
-from numbered_observation_citation_update_20261211 import direct_successor, observation_evidence
+from numbered_observation_citation_update_20261211 import (
+    direct_successor,
+    observation_evidence,
+    panel_evidence,
+)
 
 DIRECT_SCHEMA = "direct-observation-census-append/v1"
 
@@ -195,25 +199,52 @@ def produce_pilot(root, census, doc, out):
         **role_summary(list(raw_mentions(report))),
     )
     if doc["schema"] == DIRECT_SCHEMA:
-        evidence = observation_evidence(
-            report,
-            ident,
-            *(
-                pinned(root, files[name])
-                for name in (
-                    "native_field",
-                    "selected_values",
-                    "citation_role_table",
-                    "producer_line",
-                )
-            ),
+        native, selected, roles, producer = (
+            pinned(root, files[name])
+            for name in ("native_field", "selected_values", "citation_role_table", "producer_line")
         )
+        if "panel_key" in files:
+            (release,) = read_tsv(
+                pinned(root, files["release_header"]) + pinned(root, files["release_line"])
+            )
+            evidence = panel_evidence(
+                report,
+                ident,
+                json.loads(native),
+                [json.loads(line) for line in selected.splitlines()],
+                roles,
+                producer,
+                json.loads(pinned(root, files["panel_key"])),
+                json.loads(pinned(root, files["indexed_article"])),
+                release,
+            )
+            public_roles = {
+                k: case["source_roles"][k]
+                for k in (
+                    "immediate_panel_reference",
+                    "field_owned_paper_doi",
+                    "record_bibliography_and_version",
+                    "historical_generating_execution",
+                )
+            }
+            require(
+                public_roles["field_owned_paper_doi"].casefold()
+                == evidence["direct_article_dois"][0]
+                and public_roles["immediate_panel_reference"]
+                == f"{evidence['immediate_reference_id']} at {evidence['immediate_reference_item']}"
+                and case["source_roles"]["PMID"] == evidence["indexed_article_pmid"],
+                "Public and reconstructed panel article differ",
+            )
+        else:
+            evidence = observation_evidence(report, ident, native, selected, roles, producer)
+            public_roles = case["source_roles"]
     else:
         evidence = field_evidence(doc, root, report, ident)
+        public_roles = case["source_roles"]
     return dict(
         entry=entry,
         citation_roles=evidence,
-        public_source_roles=case["source_roles"],
+        public_source_roles=public_roles,
         source_extent_by_reader=case["source_extent_by_reader"],
         public_final_sha256=files["public_final"]["sha256"],
         new_field_bindings=len(evidence["direct_article_dois"]),
