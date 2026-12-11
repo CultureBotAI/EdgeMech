@@ -48,9 +48,11 @@ CODE = {
     "kg_microbe/transform_utils/bacdive/bacdive.py": "a29ccaf97fad660b51299d53a11b76e0f867ee9b91b8a7cdf5f45c616e7aaa4e",
     "kg_microbe/utils/mapping_file_utils.py": "c96298af2f9edf7f74be5f50a142039e5b9ac98cf54946d1280930feefe2f122",
     "mappings/bacdive_phenotype_routing.tsv": "5bdca4c7c3fb3022ab69bea2ad003c2ce05cfc2bba72d7b7e0067dc5ca331442",
+    "mappings/canonical/metpo_alias_mappings.tsv": "15c4aa67644fd0aac233dbc909cda0b8bbfcbc50bb998fc8bf3e06a7b19ace06",
+    "kg_microbe/transform_utils/custom_curies.yaml": "5000e55712898d21a4a4c12cec8b1d98a087cf69569827d3135dd9f7c5811696",
 }
 CONTROL = "d1592e5304c4f8be44f70cbf434de65ba67d5df65a50cf2a332e4640f67b3300"
-PILOT = "060a100803cef4a72f24fab2297e17b56de83eadeb176b7a61992c5b3352bd89"
+PILOT = "84eba3addc7b495dfd74281e25a129976e0839fb2cda11a3a42bb306e0869455"
 UNION = "86473df72fe3f81ff2aeabc66db03d6aaada4940ff5c0b3915d5dab2510221dc"
 TYPED = "82fadd10ca92289a5253388bc1f272c553f79f285f2bef344f79115d513237f0"
 OBJECT = "METPO:1000700"
@@ -90,6 +92,11 @@ def metadata(kg):
         require(sha(data) == pin, "Archived producer code differs")
     data = checked(kg / "data/raw/metpo_sheet.tsv", SHEET)
     rows = list(csv.DictReader(io.StringIO(data.decode()), delimiter="\t"))
+    (keyword_parent,) = (row for row in rows if row["ID"] == "METPO:1000870")
+    require(
+        "General.keywords" in keyword_parent["bacdive keyword synonym"].split("|"),
+        "Shared phenotype keyword path differs",
+    )
     (child,) = (row for row in rows if row["ID"] == OBJECT)
     (parent,) = (
         row for row in rows if row["label"] == child["parent classes (one strongly preferred)"]
@@ -171,6 +178,34 @@ def confirm_mask(rows, args, census, scope):
             row["shard_sha256"] = p["sha256"]
 
 
+def keyword_owners(general, alias):
+    """Replay the bare-keyword loop and the shared General.keywords METPO path for this alias."""
+    values = general.get("keywords", "")
+    scalar = isinstance(values, str)
+    require(scalar or isinstance(values, list), "Unmeasured keyword representation")
+    matches = []
+    for index, value in enumerate([values] if scalar else values):
+        require(isinstance(value, str), "Nonstring keyword in producer's direct iteration")
+        routes = []
+        # The direct loop iterates its operand. On a scalar it iterates individual
+        # characters, which cannot match this multi-character frozen alias.
+        if not scalar and value.lower().replace(" ", "_").replace("-", "_") == alias:
+            routes.append("direct_keyword_map")
+        # The routed sporulation parent also reads General.keywords. Its extraction
+        # strips each leaf and its bare alias lookup is case-sensitive.
+        if value.strip() == alias:
+            routes.append("shared_metpo_keyword_path")
+        if routes:
+            matches.append(("" if scalar else f"/{index}", value, routes))
+    extent = "missing" if "keywords" not in general else "scalar" if scalar else "list"
+    return matches, dict(
+        layout=extent,
+        source_value_sha256=sha(canonical(values)) if "keywords" in general else None,
+        directly_mapped_fields=sum("direct_keyword_map" in r for _, _, r in matches),
+        shared_path_fields=sum("shared_metpo_keyword_path" in r for _, _, r in matches),
+    )
+
+
 def traced_record(record, index, mentions, alias):
     def normalize(value):
         return value.strip() if isinstance(value, str) else None
@@ -178,13 +213,8 @@ def traced_record(record, index, mentions, alias):
     groups, other = morphology_fields(record, index, mentions, "gram stain", [alias], normalize)
     fields = groups[alias]
     general = record["General"]
-    values = general.get("keywords", [])
-    scalar = isinstance(values, str)
-    values = [values] if scalar else values
-    require(isinstance(values, list), "Unmeasured keyword representation")
-    for i, value in enumerate(values):
-        if normalize(value) != alias:
-            continue
+    keyword_matches, keyword_audit = keyword_owners(general, alias)
+    for suffix, value, routes in keyword_matches:
         # Reuse the record-local resolver while retaining General as the native owner.
         proxy = {
             "Reference": record.get("Reference"),
@@ -192,9 +222,10 @@ def traced_record(record, index, mentions, alias):
         }
         if "@ref" in general:
             proxy["Morphology"]["cell morphology"]["@ref"] = general["@ref"]
-        matched, _ = morphology_fields(proxy, index, mentions, "keyword", [alias], normalize)
+        matched, _ = morphology_fields(proxy, index, mentions, "keyword", [alias], lambda _: alias)
         (item,) = matched[alias]
-        item["field_pointer"] = f"/{index}/General/keywords" + ("" if scalar else f"/{i}")
+        item["field_pointer"] = f"/{index}/General/keywords" + suffix
+        item["generator_routes"] = routes
         item["reference_field"] = f"/{index}/General/@ref" if "@ref" in general else None
         fields.append(item)
     collections = record.get("External links", {})
@@ -203,6 +234,7 @@ def traced_record(record, index, mentions, alias):
         raw_index=index,
         bacdive_id=general["BacDive-ID"],
         candidate_fields=fields,
+        general_keyword_audit=keyword_audit,
         other_gram_field_count=len(other),
         record_doi_mentions=mentions,
         catalogue_accession=accession,

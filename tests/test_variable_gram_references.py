@@ -99,3 +99,39 @@ def test_corrupt_control_refuses_before_source_traversal(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="fingerprint"):
         trace.main()
+
+
+def test_keyword_case_layout_and_shared_metpo_path_are_distinct():
+    from trace_variable_gram_references_20261211 import keyword_owners
+
+    hits, audit = keyword_owners(
+        {"keywords": ["Variable", " variable ", "variable", "var-iable"]}, "variable"
+    )
+    assert hits == [
+        ("/0", "Variable", ["direct_keyword_map"]),
+        ("/1", " variable ", ["shared_metpo_keyword_path"]),
+        ("/2", "variable", ["direct_keyword_map", "shared_metpo_keyword_path"]),
+    ]
+    assert (audit["directly_mapped_fields"], audit["shared_path_fields"]) == (2, 2)
+    assert keyword_owners({"keywords": "variable"}, "variable")[0] == [
+        ("", "variable", ["shared_metpo_keyword_path"])
+    ]
+    assert keyword_owners({"keywords": "Variable"}, "variable")[0] == []
+    assert keyword_owners({}, "variable")[1]["layout"] == "missing"
+    assert keyword_owners({"keywords": []}, "variable")[1]["layout"] == "list"
+
+
+def test_capitalized_keyword_keeps_its_literal_and_actual_general_owner():
+    raw = {
+        "General": {"BacDive-ID": 42, "keywords": ["Variable"], "@ref": 8},
+        "Reference": {"@id": 8, "pubmed": 23},
+    }
+    record = traced_record(raw, 3, [], "variable")
+    (item,) = record["candidate_fields"]
+    assert (item["raw_value"], item["field_pointer"], item["reference_field"]) == (
+        "Variable",
+        "/3/General/keywords/0",
+        "/3/General/@ref",
+    )
+    assert item["generator_routes"] == ["direct_keyword_map"]
+    assert field_identifiers([record])["pmid_common"] == ["23"]
