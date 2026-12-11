@@ -30,6 +30,7 @@ PINS = {
     "bacdive-direct-field-population-20261211/verified/ordinal-field-citations.jsonl.gz":
         "928041d9083f19142e3281375f46ff012af5dadb793751f1874c86118b6f900e",
 }
+PILOT = "89996c529a5d15e8c33c3dd2f9e9a8ce11b0e91a8d4ebda3a2a7a901f918f505"
 
 
 def works(agency, candidates, native, dois):
@@ -137,7 +138,7 @@ def main():
     first = "10.11501/3055203"
     pilot_path = args.out / "pilot.json"
     if args.phase == "full":
-        saved = pilot_path.read_bytes()
+        saved = checked_file(pilot_path, PILOT)
         pilot = json.loads(saved)
         require(pilot["inputs"] == PINS and set(pilot["works"]) == {first}, "Different source control")
     selected = [first] if args.phase == "pilot" else sorted(agency)
