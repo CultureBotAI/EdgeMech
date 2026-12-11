@@ -87,8 +87,10 @@ def historical_selectors(root, kg):
 
 def scan(root, kg, db, single, *, family=FAMILY, relation="RO:0002215", pilot=PILOT,
          pilot_pin=PILOT_ROW, population=841227):
+    relations = {relation} if isinstance(relation, str) else relation
     db.executescript("""
-        CREATE TABLE released(n INTEGER PRIMARY KEY, bid INTEGER, target TEXT, hash TEXT, pin TEXT, changed INTEGER);
+        CREATE TABLE released(n INTEGER PRIMARY KEY, bid INTEGER, target TEXT, hash TEXT, pin TEXT,
+                              changed INTEGER, relation TEXT);
         CREATE TABLE produced(hash TEXT, n INTEGER, pin TEXT);
     """)
     scope_dir = root / "selected-review-scope-v1"
@@ -130,9 +132,10 @@ def scan(root, kg, db, single, *, family=FAMILY, relation="RO:0002215", pilot=PI
                 if not bitmap(i)[off // 8] & (1 << (off % 8)):
                     continue
                 bid = re.fullmatch(r"kgmicrobe\.strain:bacdive_([1-9][0-9]*)", r["subject"])
-                require(bid is not None and r["relation"] == relation, "Unsupported released route")
+                require(bid is not None and r["relation"] in relations, "Unsupported released route")
                 changed = bool(r.keys() & {"original_subject", "original_object", "go_reference_context"})
-                db.execute("INSERT INTO released VALUES (?,?,?,?,?,?)", (n, int(bid[1]), r["object"], key, pin, changed))
+                db.execute("INSERT INTO released VALUES (?,?,?,?,?,?,?)",
+                           (n, int(bid[1]), r["object"], key, pin, changed, r["relation"]))
                 if n == pilot:
                     require(pin == pilot_pin, "Incorrect canary identity")
                     pilot_key = key
@@ -224,17 +227,18 @@ def source_class(candidates, changed, multiplicity):
     return "multiple_" + candidates[0]["source"]
 
 
-def emit_record(db, cat, record, index, bid, panels, signs, counts, *, field_reader=field_sources):
+def emit_record(db, cat, record, index, bid, panels, signs, counts, *, field_reader=field_sources, relations=None):
     owners = cat.execute("SELECT record_index FROM records WHERE bacdive_id=? ORDER BY record_index", (bid,)).fetchall()
     # This release uses one raw record per selected organism. Refuse ambiguous raw ownership.
     require(owners == [(index,)], "Nonunique raw record for release subject")
     citations, by_id = record_citations(record, index, cat)
     fields = field_reader(record, panels, signs)
     originals = []
-    query = "SELECT n,target,hash,pin,changed FROM released WHERE bid=? ORDER BY n"
-    for n, target, fingerprint, pin, changed in db.execute(query, (bid,)):
+    query = "SELECT n,target,hash,pin,changed,relation FROM released WHERE bid=? ORDER BY n"
+    for n, target, fingerprint, pin, changed, relation in db.execute(query, (bid,)):
         producers = db.execute("SELECT n,pin FROM produced WHERE hash=? ORDER BY n", (fingerprint,)).fetchall()
-        entries = [candidate(x, by_id, citations) for x in fields.get(target, [])] if not changed else []
+        source_key = (relation, target) if relations else target
+        entries = [candidate(x, by_id, citations) for x in fields.get(source_key, [])] if not changed else []
         cls = source_class(entries, changed, len(producers))
         counts[cls] += 1
         counts["originals"] += 1
@@ -246,6 +250,11 @@ def emit_record(db, cat, record, index, bid, panels, signs, counts, *, field_rea
                             row_number=n, row_sha256=pin)
         originals.append(dict(ordinal=n, occurrence_id=uid, row_sha256=pin, producer=producers,
                               source_class=cls, candidates=entries))
+        if relations:
+            originals[-1]["producer_relation"] = relation
+            if not changed:
+                counts["also_has_other_relation_position"] += any(
+                    fields.get((other, target)) for other in relations if other != relation)
     for role in ("reference_doi", "bibliography_doi", "record_doi"):
         counts["originals_with_record_" + role] += len(originals) * any(
             v["role"] == role and v["dois"] for v in citations.values())
@@ -269,7 +278,8 @@ def compute(root, kg, folder, single, *, selectors=historical_selectors, field_r
                 if bid not in wanted:
                     continue
                 wanted.remove(bid)
-                result = emit_record(db, cat, record, index, bid, panels, signs, counts, field_reader=field_reader)
+                result = emit_record(db, cat, record, index, bid, panels, signs, counts, field_reader=field_reader,
+                                     relations=None if isinstance(relation, str) else relation)
                 counts["records"] += 1
                 if any(r["ordinal"] == pilot for r in result["originals"]):
                     sample = dict(result, originals=[r for r in result["originals"] if r["ordinal"] == pilot])
