@@ -1,6 +1,7 @@
 """Verify review populations, citation routes and the direct-work alias independently."""
 
 import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -127,3 +128,37 @@ def test_pinned_input_and_case_report_must_resolve_inside_root(tmp_path):
     resident = root / "copy.json"
     resident.write_bytes(payload)
     assert coverage.checked_source(root, (resident.name, sha)) == payload
+
+
+def test_separate_serial_decision_binds_each_item_and_the_new_work():
+    role = "externally_attributed_journal_article_doi"
+    decision = {"source_role": role, "native_source_role": "bibliography", "native_field": "Pubmed-ID",
+                "pmid": "8", "confirmed_doi": "registered", "native_items": [{"pointer": "/a"}, {"pointer": "/b"}],
+                "evidence": [{"source": "NCBI PubMed ESummary", "nlm_journal_id": "001"},
+                             {"source": "Europe PMC CORE, same-journal control", "nlm_journal_id": "001"},
+                             {"source": "Crossref", "doi": "Registered", "type": "journal-article"},
+                             {"source": "OpenAlex", "pmid": "8", "doi": "registered"}]}
+    blob = json.dumps(decision).encode()
+    sha = hashlib.sha256(blob).hexdigest()
+    item = dict(v7_confirmed_doi="", v8_confirmed_doi="registered", pmid="8", native_role="bibliography",
+                openalex_status="same_work_doi", openalex_candidate_doi="registered", registered_doi_spelling="Registered",
+                serial_corroborated_role=role, journal_nlm_id="001", serial_source_receipt_sha256=sha)
+    lookup = [dict(doi="registered", serial_corroborated_pmid="8", serial_corroborated_bibliography_items="2")]
+    later = {"/a": dict(item), "/b": dict(item), "/c": dict(v7_confirmed_doi="old", v8_confirmed_doi="old")}
+    assert coverage.serial_assignments(blob, later, lookup, sha) == {"/a": "registered", "/b": "registered"}
+    for delta in ({"v7_confirmed_doi": "old"}, {"pmid": "9"}, {"native_role": "reference"},
+                  {"serial_source_receipt_sha256": "0" * 64}, {"journal_nlm_id": "other"},
+                  {"registered_doi_spelling": "other"}):
+        with pytest.raises(ValueError):
+            coverage.serial_assignments(blob, later | {"/a": item | delta}, lookup, sha)
+    with pytest.raises(ValueError, match="population"):
+        coverage.serial_assignments(blob, later | {"/c": item}, lookup, sha)
+    with pytest.raises(ValueError, match="portable serial work"):
+        coverage.serial_assignments(blob, later, [lookup[0] | {"serial_corroborated_bibliography_items": "1"}], sha)
+    for replacement in ({"type": "posted-content"}, {}):
+        decision["evidence"][2] = {"source": "Crossref", "doi": "Registered", **replacement}
+        altered = json.dumps(decision).encode()
+        altered_sha = hashlib.sha256(altered).hexdigest()
+        same_source = {p: r | {"serial_source_receipt_sha256": altered_sha} for p, r in later.items()}
+        with pytest.raises(ValueError, match="journal article"):
+            coverage.serial_assignments(altered, same_source, lookup, altered_sha)

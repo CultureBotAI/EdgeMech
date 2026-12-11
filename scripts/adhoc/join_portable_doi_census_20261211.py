@@ -88,14 +88,17 @@ def checked_source(root, pin):
 def read_snapshot(path, expected):
     """Read the version and private input locators from an authenticated local contract."""
     contract = CensusSnapshot(**json.loads(checked_file(path, expected)))
-    require(contract.inputs.keys() == INPUTS.keys(), "Incomplete snapshot source list")
+    wanted = set(INPUTS)
+    if contract.item_doi_column == "v8_confirmed_doi":
+        wanted.add("serial_decision")
+    require(contract.inputs.keys() == wanted, "Incomplete snapshot source list")
     for relative, sha in contract.inputs.values():
         source = Path(relative)
         require(relative and not source.is_absolute() and ".." not in source.parts and re.fullmatch("[0-9a-f]{64}", sha),
                 "Invalid snapshot source locator or digest")
     require(all(type(n) is int and n > 0 for n in (contract.originals, contract.authored, contract.doi_keys,
                                                      contract.assigned_bibliography))
-            and contract.item_doi_column in {"v5_confirmed_doi", "v6_confirmed_doi", "v7_confirmed_doi"},
+            and contract.item_doi_column in {"v5_confirmed_doi", "v6_confirmed_doi", "v7_confirmed_doi", "v8_confirmed_doi"},
             "Invalid snapshot count or DOI version")
     return contract
 
@@ -120,11 +123,45 @@ def confirmed_work(item, column):
     return key
 
 
-def external_identifiers(lookup, native_rows, later_rows, snapshot):
+def serial_assignments(blob, later, lookup, digest):
+    """Bind the new bibliography items to the separately adjudicated journal article."""
+    decision = json.loads(blob)
+    role = "externally_attributed_journal_article_doi"
+    key, pmid = decision["confirmed_doi"], decision["pmid"]
+    require(decision["source_role"] == role and decision["native_source_role"] == "bibliography"
+            and decision["native_field"] == "Pubmed-ID" and pmid.isascii() and pmid.isdecimal(),
+            "Invalid source decision for bibliography items")
+    native = [item["pointer"] for item in decision["native_items"]]
+    changed = {ptr for ptr, item in later.items() if item["v8_confirmed_doi"] != item["v7_confirmed_doi"]}
+    require(changed == set(native) and len(changed) == len(native) > 0, "Different serial assignment population")
+    by_source = {row["source"]: row for row in decision["evidence"]}
+    require(len(by_source) == len(decision["evidence"]), "Repeated serial evidence source")
+    nlm = by_source["NCBI PubMed ESummary"]["nlm_journal_id"]
+    registered = by_source["Crossref"]["doi"]
+    require(by_source["Crossref"].get("type") == "journal-article", "Registry work is not a journal article")
+    require(nlm and nlm == by_source["Europe PMC CORE, same-journal control"]["nlm_journal_id"]
+            and registered.lower() == key and by_source["OpenAlex"]["pmid"] == pmid
+            and by_source["OpenAlex"]["doi"].lower() == key, "Different journal or registered work")
+    work_rows = [work for work in lookup if work["serial_corroborated_pmid"]]
+    require(len(work_rows) == 1 and work_rows[0]["doi"] == key and work_rows[0]["serial_corroborated_pmid"] == pmid
+            and work_rows[0]["serial_corroborated_bibliography_items"] == str(len(native)),
+            "Different portable serial work")
+    for ptr in changed:
+        item = later[ptr]
+        require(not item["v7_confirmed_doi"] and item["v8_confirmed_doi"] == key and item["pmid"] == pmid
+                and item["native_role"] == "bibliography" and item["openalex_status"] == "same_work_doi"
+                and item["openalex_candidate_doi"] == key and item["registered_doi_spelling"] == registered
+                and item["serial_corroborated_role"] == role and item["journal_nlm_id"] == nlm
+                and item["serial_source_receipt_sha256"] == digest, "Different serial-attributed item identity or source")
+    return {ptr: key for ptr in changed}
+
+
+def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decision=None):
     """Resolve native items by exact pointer and PMID, retaining only confirmed work DOIs."""
     by_pmid = {}
     titles = []
     expected_early = Counter()
+    lookup = list(lookup)
     for row in lookup:
         key = row["doi"]
         if pmid := row["external_pmid"]:
@@ -139,6 +176,11 @@ def external_identifiers(lookup, native_rows, later_rows, snapshot):
             titles.append((key, row["numbered_title_attributed_pmid"], ptr))
     later = {row["item_pointer"]: row for row in later_rows}
     require(len(later) == len(later_rows) == 1321, "Residual item pointer population differs")
+    column = snapshot.item_doi_column
+    serial = {}
+    if column == "v8_confirmed_doi":
+        serial = serial_assignments(serial_decision, later, lookup, snapshot.inputs["serial_decision"][1])
+        column = "v7_confirmed_doi"
     by_record = defaultdict(set)
     assigned_pmids = defaultdict(set)
     seen = set()
@@ -154,7 +196,8 @@ def external_identifiers(lookup, native_rows, later_rows, snapshot):
             item = later[ptr]
             require((record, role, pmid) == (item["record_pointer"], item["native_role"], item["pmid"])
                     and pmid not in by_pmid, "Conflicting residual item identity")
-            key = confirmed_work(item, snapshot.item_doi_column)
+            previous = confirmed_work(item, column)
+            key = serial.get(ptr, previous)
         else:
             key = by_pmid[pmid]
             prior_counts[key, role] += 1
@@ -202,7 +245,7 @@ def data_inputs(root, snapshot):
             "Authored binding table differs")
     external, pmids = external_identifiers(tsv_rows(blobs["lookup"]),
                                            json.loads(gzip.decompress(blobs["native_items"]))["rows"],
-                                           list(tsv_rows(blobs["later_items"])), snapshot)
+                                           list(tsv_rows(blobs["later_items"])), snapshot, blobs.get("serial_decision"))
     return keys, entries, bindings, external, pmids
 
 
