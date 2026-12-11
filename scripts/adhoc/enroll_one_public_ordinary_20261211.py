@@ -217,9 +217,11 @@ def enroll(args):
         "Public identity or physical eligibility differs",
     )
     extra_files = {}
-    if profile == "source_owner":
+    if profile in {"source_owner", "source_owner_indexed"}:
         require(args.public_addendum is None, "Unexpected public addendum")
-        details = source_owner_completion(owner, task, row)
+        details = source_owner_completion(
+            owner, task, row, indexed=profile == "source_owner_indexed"
+        )
     elif profile == "finite_prior":
         require(args.public_addendum is not None, "Missing public addendum")
         addendum = pinned(args.public_addendum, control["public_addendum_sha256"])
@@ -286,7 +288,7 @@ def enroll(args):
     )
 
 
-def check_registration_count(owner):
+def check_registration_count(owner, indexed=False):
     """Bind the completion label to independently indexed administrative receipt pairs."""
     (section,) = [v for k, v in owner.items() if k.endswith("_registration")]
     pairs = [
@@ -294,6 +296,16 @@ def check_registration_count(owner):
         for v in section.values()
         if isinstance(v, dict) and ("registration" in v or "owner_readback" in v)
     ]
+    if indexed:
+        require(not pairs and isinstance(section["items"], dict), "Mixed registration forms")
+        pairs = list(section["items"].values())
+        require(
+            all(
+                isinstance(pair, dict) and set(pair) == {"registration", "owner_readback"}
+                for pair in pairs
+            ),
+            "Different indexed registration pair",
+        )
     count = len(pairs)
     words = ("ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN")
     label = words[count] if count < len(words) else str(count)
@@ -325,11 +337,28 @@ def check_registration_count(owner):
         )
         receipts.extend((registration, readback))
     index = owner["public_receipts"]
+    indexed_receipts = receipts[1:] if indexed else receipts
     require(
         {k for k in index if k.endswith((registration_suffix, readback_suffix, root_suffix))}
-        == {Path(r["path"]).name for r in receipts},
+        == {Path(r["path"]).name for r in indexed_receipts},
         "Unaccounted registration receipts",
     )
+    if indexed:
+        details = section["actual_registration_details"]
+        require(
+            type(details["task"]) is int
+            and details["task"] == owner["task"]
+            and details["visibility"] == "PUBLIC"
+            and details["owner"] == section["owner"]
+            and details["scheduler_mutation"] is False
+            and all(
+                type(details[k]) is int and details[k] == 0
+                for k in ("formal_credit", "new_acquisitions")
+            )
+            and sorted(json.dumps(r, sort_keys=True) for r in details["artifacts"])
+            == sorted(json.dumps(r, sort_keys=True) for r in indexed_receipts),
+            "Different coordinator registration details",
+        )
     independent = [
         owner["root_acceptance_receipt"],
         owner["case"]["runtime_independent"],
@@ -341,23 +370,25 @@ def check_registration_count(owner):
         path = r["path"]
         require(isinstance(path, str) and bool(path), "Invalid public registration path")
         name = Path(path).name
-        matched = index.get(name)
         require(
             type(r["bytes"]) is int
             and r["bytes"] > 0
             and valid_digest(r["sha256"])
             and name not in names
-            and r["sha256"] not in digests
-            and isinstance(matched, dict)
-            and type(matched.get("bytes")) is int
-            and r == matched,
-            "Missing, repeated or different public registration receipt",
+            and r["sha256"] not in digests,
+            "Invalid or repeated public registration receipt",
         )
         names.add(name)
         digests.add(r["sha256"])
+    for receipt in indexed_receipts:
+        matched = index.get(Path(receipt["path"]).name)
+        require(
+            isinstance(matched, dict) and type(matched.get("bytes")) is int and receipt == matched,
+            "Missing or different public registration receipt",
+        )
 
 
-def source_owner_completion(owner, task, row):
+def source_owner_completion(owner, task, row, *, indexed=False):
     """Verify a public case with a separate source owner's saved artifact inventory."""
     case = owner["case"]
     source = case["source_owner_public_readback"]
@@ -365,7 +396,10 @@ def source_owner_completion(owner, task, row):
     counts = source["contract"]
     boundary = source["public_boundary"]
     zero_keys = {"scientific", "formal", "calibration", "production"}
-    check_registration_count(owner)
+    check_registration_count(owner, indexed)
+    category_key = (
+        "saved_category_readback_matches" if indexed else "saved_category_detail_readback_matches"
+    )
     require(
         owner["visibility"] == "PUBLIC"
         and case["status"] == "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS"
@@ -385,7 +419,7 @@ def source_owner_completion(owner, task, row):
             for v in (*case["credits_added"].values(), *source["credits"].values())
         )
         and counts["allowed_categories_checked"] is True
-        and counts["saved_category_detail_readback_matches"] is True,
+        and counts[category_key] is True,
         "Different public ordinary acceptance or credit",
     )
     for actual, expected in (
@@ -401,15 +435,40 @@ def source_owner_completion(owner, task, row):
     ):
         require(type(actual) is int and actual == expected, "Public case or count differs")
     require(
-        ident["row_number"] == str(row["ordinal"])
-        and ident["occurrence_id"] == row["occurrence_id"]
-        and ident["row_sha256"] == ident["physical_sha"] == row["row_sha256"],
+        ident["occurrence_id"] == row["occurrence_id"]
+        and ident["row_sha256"] == row["row_sha256"]
+        and (
+            set(ident) == {"occurrence_id", "row_sha256"}
+            if indexed
+            else (
+                ident["row_number"] == str(row["ordinal"])
+                and ident["physical_sha"] == row["row_sha256"]
+            )
+        ),
         "Different physical identity",
     )
 
     extent = case["actual_reader_extent"]
     access = source["actual_source_access"]
-    publications = access["article_or_abstract_contents_read"]
+    if indexed:
+        require(
+            "article_or_abstract_contents_read" not in access
+            and "saved_category_detail_readback_matches" not in counts,
+            "Mixed source reporting conventions",
+        )
+        for count_name, extent_name in (
+            ("abstract_characters_read", "abstract_characters"),
+            ("article_pages_read", "article_pages"),
+            ("tables_read", "tables"),
+        ):
+            reported, verified = extent[extent_name], access[count_name]
+            require(
+                type(reported) is int and type(verified) is int and reported == verified >= 0,
+                "Different independent publication extent",
+            )
+        publications = extent["abstract_characters"] + extent["article_pages"] + extent["tables"]
+    else:
+        publications = access["article_or_abstract_contents_read"]
     images = access["image_payloads"]
     require(
         type(publications) is int
@@ -422,6 +481,12 @@ def source_owner_completion(owner, task, row):
         "Public and independent source extents differ",
     )
     outer = case["outer"]
+    measured, alternative = (
+        ("root_receipt_recorded_utc", "pinned_receipt_observed_utc")
+        if indexed
+        else ("pinned_receipt_observed_utc", "root_receipt_recorded_utc")
+    )
+    require(alternative not in outer, "Conflicting outer observation fields")
     clock = source["times"]
     require(
         type(outer["exit_code"]) is int
@@ -437,7 +502,7 @@ def source_owner_completion(owner, task, row):
         and utc(case["actual_start_utc"])
         < utc(case["saved_completion_utc"])
         <= utc(case["native_completion_utc"])
-        <= utc(outer["pinned_receipt_observed_utc"])
+        <= utc(outer[measured])
         <= utc(source["recorded_at_utc"])
         <= utc(owner["recorded_utc"]),
         "Different native or outer observation",

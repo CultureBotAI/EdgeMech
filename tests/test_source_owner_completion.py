@@ -125,6 +125,82 @@ def test_three_administrative_receipts_still_enroll_one_original(bundle):
     assert source_owner_completion(owner, 9, row)["ordinary_evidence"]["ordinal"] == 5
 
 
+@pytest.fixture
+def indexed_return(bundle):
+    owner, row = bundle
+    install_registrations(owner, 4, "FOUR")
+    section = owner["inventory_registration"]
+    pairs = {key: section.pop(key) for key in list(section) if key.startswith("item")}
+    section["items"] = pairs
+    section["owner"] = "registrar"
+    section["actual_registration_details"] = {
+        "artifacts": [deepcopy(r) for pair in pairs.values() for r in pair.values()],
+        "formal_credit": 0,
+        "new_acquisitions": 0,
+        "scheduler_mutation": False,
+        "visibility": "PUBLIC",
+        "owner": "registrar",
+        "task": 9,
+    }
+    del owner["public_receipts"]["joined-ROOT-ACCEPTANCE-01.json"]
+    case = owner["case"]
+    case["identity"] = {k: row[k] for k in ("occurrence_id", "row_sha256")}
+    outer = case["outer"]
+    outer["root_receipt_recorded_utc"] = outer.pop("pinned_receipt_observed_utc")
+    report = case["source_owner_public_readback"]
+    report["contract"]["saved_category_readback_matches"] = report["contract"].pop(
+        "saved_category_detail_readback_matches"
+    )
+    report["actual_source_access"] = {
+        "abstract_characters_read": 0,
+        "article_pages_read": 0,
+        "tables_read": 0,
+        "image_payloads": 0,
+    }
+    case["actual_reader_extent"].update(abstract_characters=0, article_pages=0, tables=0)
+    return owner, row
+
+
+def test_indexed_source_owner(indexed_return):
+    owner, row = indexed_return
+    assert source_owner_completion(owner, 9, row, indexed=True)["physical_identity"] == row
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("case", "identity", "row_number"), "99"),
+        (("case", "actual_reader_extent", "tables"), 1),
+        (("case", "actual_reader_extent", "abstract_characters"), False),
+        (
+            ("case", "source_owner_public_readback", "actual_source_access", "article_pages_read"),
+            1.0,
+        ),
+        (
+            ("case", "source_owner_public_readback", "contract", "saved_category_readback_matches"),
+            False,
+        ),
+        (("case", "outer", "pinned_receipt_observed_utc"), "2000-01-01T00:00:01Z"),
+        (("inventory_registration", "actual_registration_details", "owner"), "other"),
+        (("inventory_registration", "actual_registration_details", "artifacts", 0, "bytes"), 8.0),
+        (
+            ("inventory_registration", "actual_registration_details", "artifacts", 0, "sha256"),
+            "a" * 64,
+        ),
+        (("inventory_registration", "coordinator_readback", "sha256"), "bad"),
+        (("inventory_registration", "items", "extra"), {}),
+    ],
+)
+def test_refuses_conflicting_indexed_values(indexed_return, path, value):
+    owner, row = indexed_return
+    target = owner
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    with pytest.raises(ValueError):
+        source_owner_completion(owner, 9, row, indexed=True)
+
+
 @pytest.mark.parametrize(
     "changed",
     [
