@@ -26,25 +26,32 @@ def utc(path):
     return value
 
 
-def read_page(directory, page):
-    index = page["page"]
-    path = f"responses/{index}.json"
+def direct_transfer(directory, index, path, url, statuses):
+    """Reopen a retained direct curl transfer and its UTC interval."""
     body = (directory / path).read_bytes()
     transfer = json.loads((directory / f"transfer-{index}.json").read_bytes())
-    require(transfer["url"] == transfer["url_effective"] == page["url"] and transfer["method"] == "GET"
+    require(transfer["url"] == transfer["url_effective"] == url and transfer["method"] == "GET"
             and type(transfer["num_redirects"]) is int and transfer["num_redirects"] == 0
-            and type(transfer["http_code"]) is int and transfer["http_code"] == 200
+            and type(transfer["http_code"]) is int and transfer["http_code"] in statuses
             and type(transfer["size_download"]) is int and transfer["size_download"] == len(body)
             and transfer["exitcode"] == 0 and type(transfer["exitcode"]) is int,
             "Transfer receipt does not match the planned URL and saved response")
     started = utc(directory / f"started-{index}.utc")
     ended = utc(directory / f"ended-{index}.utc")
     require(started <= ended, "Response ended before request start")
+    receipt = {"url": url, "path": path, "sha256": digest(body), "bytes": len(body),
+               "started_at": started, "retrieved_at": ended}
+    return receipt, body, transfer
+
+
+def read_page(directory, page):
+    index = page["page"]
+    receipt, body, _ = direct_transfer(directory, index, f"responses/{index}.json",
+                                       page["url"], {200})
     rows = read_rows(body, page["requested"])
     if index == 0:
         require(rows[PILOT]["state"] == "agency_returned", "Positive control lacks an agency")
-    receipt = {"url": page["url"], "path": path, "sha256": digest(body), "bytes": len(body),
-               "started_at": started, "retrieved_at": ended, "requested": page["requested"]}
+    receipt["requested"] = page["requested"]
     return receipt, body, rows
 
 
