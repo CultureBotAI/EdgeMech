@@ -115,3 +115,109 @@ def test_index_member_needs_integer_size_independently(public_return, size):
     public_return["source_receipts"][0] = dict(public_return["source_receipts"][0], bytes=size)
     with pytest.raises(ValueError, match="receipt index"):
         check_final(public_return, 9, 123, "demo_registration")
+
+
+@pytest.fixture
+def structured(public_return):
+    case = public_return["case"]
+    case["independent_source_disposition"] = "BOUNDED_SOURCE_ARTIFACT_CORRESPONDENCE_PASS"
+    case["identity"].update(
+        occurrence_id="example", row_sha256="a" * 64, release="20260929", physical_line=124
+    )
+    case["screen"] = {
+        "only_original_allocated": 123,
+        "completed_original_not_reassessed": 120,
+        "comparator_only_not_allocated": [121, 122],
+    }
+    outer = case["outer_result"]
+    outer["observed_utc"] = outer.pop("root_receipt_recorded_utc")
+    case["source_extent_by_reader"]["M5_assessor"] = {
+        "access": "Archived source fields",
+        "intact_source_groups": 2,
+        "positive_files_whole_bytes_matched": 3,
+        "source_group_tokens": [12, 13],
+        "original_numeric_source_exits": [0, 0],
+        "original_source_truncation_markers": 0,
+        "paper_text_or_visual_reading": False,
+        "new_acquisition": False,
+    }
+    reg = public_return["demo_registration"]
+    del reg["boundaries"]
+    reg["preservation"] = dict(
+        prior_registers_unchanged=True,
+        scheduling_mutation=False,
+        external_delivery_by_this_owner=False,
+        new_scientific_assessments=0,
+        new_production_or_calibration_credit=0,
+        new_GETs=0,
+        new_source_producer_or_census_runs=0,
+    )
+    return public_return
+
+
+def test_structured_return_preserves_qualified_source_and_extra_identity(structured):
+    case = check_final(structured, 9, 123, "demo_registration", "structured")
+    assert case is structured["case"] and case["identity"]["physical_line"] == 124
+    assert case["source_extent_by_reader"]["M5_assessor"]["paper_text_or_visual_reading"] is False
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("positive_files_whole_bytes_matched", True),
+        ("intact_source_groups", 1),
+        ("original_numeric_source_exits", [0, 1]),
+        ("source_group_tokens", [12]),
+        ("paper_text_or_visual_reading", True),
+        ("original_source_truncation_markers", False),
+    ],
+)
+def test_structured_finite_access_boundaries(structured, field, value):
+    structured["case"]["source_extent_by_reader"]["M5_assessor"][field] = value
+    with pytest.raises(ValueError):
+        check_final(structured, 9, 123, "demo_registration", "structured")
+
+
+def test_structured_conflicting_identity_and_report_clock(structured):
+    case = structured["case"]
+    case["identity"]["physical_line"] = 125
+    with pytest.raises(ValueError):
+        check_final(structured, 9, 123, "demo_registration", "structured")
+    case["identity"]["physical_line"] = 124
+    case["outer_result"]["root_receipt_recorded_utc"] = case["accepted_utc"]
+    with pytest.raises(ValueError):
+        check_final(structured, 9, 123, "demo_registration", "structured")
+
+
+def test_structured_separate_source_registration(structured):
+    structured["demo_registration"]["preservation"]["new_scientific_assessments"] = 1
+    with pytest.raises(ValueError, match="Nonzero"):
+        check_final(structured, 9, 123, "demo_registration", "structured")
+
+
+def test_structured_comparator_cannot_be_selected(structured):
+    structured["case"]["screen"]["comparator_only_not_allocated"].append(123)
+    with pytest.raises(ValueError):
+        check_final(structured, 9, 123, "demo_registration", "structured")
+
+
+@pytest.mark.parametrize(
+    "profile,fixture,allocation",
+    [
+        ("text", "public_return", "only_scientific_ordinal_allocated"),
+        ("structured", "structured", "only_original_allocated"),
+    ],
+)
+@pytest.mark.parametrize("field", ["task", "case_task", "ordinal", "allocation"])
+def test_reported_json_identifiers_must_be_integers(request, profile, fixture, allocation, field):
+    owner = request.getfixturevalue(fixture)
+    case = owner["case"]
+    obj, key = {
+        "task": (owner, "task"),
+        "case_task": (case, "task"),
+        "ordinal": (case["identity"], "ordinal"),
+        "allocation": (case["screen"], allocation),
+    }[field]
+    obj[key] = float(obj[key])
+    with pytest.raises(ValueError):
+        check_final(owner, 9, 123, "demo_registration", profile)
