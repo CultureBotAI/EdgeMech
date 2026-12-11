@@ -25,6 +25,16 @@ def test_common_across_all_alternatives_and_empty_parent():
     assert union.seven.candidates(row) == (set(), set(), {"one", "two"})
 
 
+@pytest.mark.parametrize("pointer", ["/42/Reference/wrong/0", "/42/Reference/-1", "/42/Reference/00"])
+def test_raw_reference_locator_has_its_exact_index(pointer):
+    raw = {"Physiology and metabolism": {"panel": {"value": "+", "@ref": 9}},
+           "Reference": [{"@id": 9}]}
+    candidate = dict(position=[0, None, 0], source="panel", doi=[], pmid=[],
+                     reference_bindings=[dict(reference_id="9", candidate_items=[pointer])])
+    with pytest.raises(ValueError, match="Invalid raw reference pointer"):
+        union.check_raw_owner(raw, 42, candidate)
+
+
 def test_historical_panel_pointer_must_belong_to_same_candidate_as_doi():
     row = dict(row_sha256="hash", candidates=[
         dict(source="panel", doi=["a"], reference_bindings=[dict(candidate_items=["other"])]),

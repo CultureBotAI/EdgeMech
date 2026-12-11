@@ -38,10 +38,11 @@ def check_raw_owner(raw, record_index, candidate):
     require(list(owner.values())[field] == "+", "Pilot raw field differs")
     binding, = candidate["reference_bindings"]
     pointer, = binding["candidate_items"]
-    reference = raw["Reference"][int(pointer.rsplit("/", 1)[1])]
+    item = int(pointer.rsplit("/", 1)[1])
+    require(item >= 0 and pointer == f"/{record_index}/Reference/{item}", "Invalid raw reference pointer")
+    reference = raw["Reference"][item]
     raw_id = str(owner["@ref"])
-    require(raw_id == str(reference["@id"]) == binding["reference_id"]
-            and pointer.startswith(f"/{record_index}/Reference/"), "Wrong pilot reference owner")
+    require(raw_id == str(reference["@id"]) == binding["reference_id"], "Wrong pilot reference owner")
     dois = sorted({m[3] for m in doi_literals(reference.get("doi/url", ""))})
     pmids = [str(reference["pubmed"])] if reference.get("pubmed") else []
     require(dois == candidate["doi"] and pmids == candidate["pmid"], "Pilot field identifiers differ")
