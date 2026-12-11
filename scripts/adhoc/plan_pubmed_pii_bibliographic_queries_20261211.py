@@ -87,7 +87,7 @@ def response_index(archive, kind, uids):
     return result
 
 
-def comparison(uid, prior, native, projection, summary_entry, fetch_entry):
+def comparison(uid, prior, native, projection, summary_entry, fetch_entry, *, require_pii=True):
     smember, ssha, _, summary = summary_entry
     fmember, fsha, index, record = fetch_entry
     pointers = sorted(native)
@@ -99,7 +99,7 @@ def comparison(uid, prior, native, projection, summary_entry, fetch_entry):
             "ESummary has a different article-owned PMID")
     summary_pii = sorted({v["value"] for v in summary["articleids"] if v["idtype"] == "pii"})
     require(summary_pii == prior["pii"] and all(isinstance(p, str) and p.strip() for p in summary_pii)
-            and summary_pii, "ESummary PII differs from the held comparison")
+            and (summary_pii or not require_pii), "ESummary PII differs from the held comparison")
     fields = article_fields(record, uid)
     lists = {key: [v["value"] for v in fields[key] if v["type"] == "pii"] for key in ("article_ids", "elocations")}
     observations = set(lists["article_ids"] + lists["elocations"])
@@ -129,7 +129,7 @@ def comparison(uid, prior, native, projection, summary_entry, fetch_entry):
     }
 
 
-def measure(inputs, uids):
+def measure(inputs, uids, *, require_pii=True):
     prior = json.loads(inputs["prior"])["by_pmid"]
     projection = json.loads(inputs["projection"])["by_pmid"]
     positions = {uid: {} for uid in uids}
@@ -144,7 +144,8 @@ def measure(inputs, uids):
             positions[uid][p] = {k: row[k] for k in ("item_pointer", "raw_record_pointer", "source_role", "pmid")}
     with ZipFile(io.BytesIO(inputs["summary"])) as sa, ZipFile(io.BytesIO(inputs["fetch"])) as fa:
         summaries, fetches = response_index(sa, "summary", uids), response_index(fa, "fetch", uids)
-        return [comparison(uid, prior[uid], positions[uid], projection[uid], summaries[uid], fetches[uid])
+        return [comparison(uid, prior[uid], positions[uid], projection[uid], summaries[uid], fetches[uid],
+                           require_pii=require_pii)
                 for uid in sorted(uids, key=int)]
 
 
