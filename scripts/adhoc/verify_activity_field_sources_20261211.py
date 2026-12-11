@@ -14,7 +14,7 @@ from verify_bacdive_med_completeness_20261210 import checked_file, digest, requi
 PREVIOUS = "bee110a5cddcb403d0d5e32d00978807093c4fcaed04a604eb929b9e0b171411"
 
 
-def saved_controls(root):
+def saved_controls(root, *, sign="-"):
     raw = checked_file(root / "opposing-well-source-queue-20261210/full-574.json.gz", PREVIOUS)
     records = json.loads(gzip.decompress(raw))["records"]
     expected = {}
@@ -23,7 +23,7 @@ def saved_controls(root):
         [item] = ref["candidates"]
         doi = sorted({r["record_doi_mentions"][i]["normalized_doi"] for i in item["doi_mentions"]})
         for occ in r["occurrences"]:
-            if occ["sign"] == "-":
+            if occ["sign"] == sign:
                 n = occ["ordinal"]
                 require(n not in expected, "Duplicate previous original")
                 expected[n] = (occ["row_sha256"], item["pointer"], doi)
