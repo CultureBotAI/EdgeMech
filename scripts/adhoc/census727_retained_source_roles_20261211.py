@@ -329,8 +329,8 @@ def project(root, pilot):
         "role_incidences": [
             {"kind": k, "role": r, "count": n} for (k, r), n in sorted(counts.items())
         ],
-        "count_scope": "One entry per case, source and role. Cross-source citations may recur. "
-        "Source key sets count distinct keys in the retained set.",
+        "count_scope": "Count each retained identifier entry. A case, source and role may have "
+        "several entries. Identifiers can recur within or across sources.",
         "scientific_reviews_added": 0,
     }
 
