@@ -47,9 +47,9 @@ def branch(record_index, pointer):
     return 4
 
 
-def record_masks(db, selected):
-    condition = "" if selected is None else " WHERE r.bacdive_id=?"
-    parameters = () if selected is None else (selected,)
+def record_masks(db, control_key, only_control):
+    condition = " WHERE r.bacdive_id=?" if only_control else ""
+    parameters = (control_key,) if only_control else ()
     records = {}
     for identifier, index in db.execute(
         "SELECT bacdive_id,record_index FROM records r" + condition, parameters
@@ -68,7 +68,7 @@ def record_masks(db, selected):
     )
     for identifier, index, owner, ref_pointer, ref_id, doi_pointer, doi in rows:
         records[identifier][1] |= branch(index, owner)
-        if selected is not None:
+        if identifier == control_key:
             pairs.append((owner, ref_pointer, ref_id, doi_pointer, doi))
     return records, sorted(pairs)
 
@@ -121,17 +121,20 @@ def run(args):
     }
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(checked(args.root / "doi-full.sqlite", CATALOG))
-        records, pairs = record_masks(db, control_key if pilot else None)
-    if pilot:
-        require(
-            pairs and pairs == pilot_pairs(control), "Pilot references differ from ordinary lookup"
-        )
-    else:
+        records, pairs = record_masks(db, control_key, only_control=pilot)
+    require(pairs and pairs == pilot_pairs(control), "Pilot references differ from ordinary lookup")
+    if not pilot:
         independent = json.loads(args.independent_pilot.read_bytes())
-        require(
-            independent["pilot_tuples"] == json.loads(encoded(pilot_pairs(control))),
-            "Independent raw pilot has different references",
-        )
+        if args.attribute:
+            require(
+                independent["pilot_tuples_sha256"] == digest(encoded(pairs)),
+                "Raw pilot pointer digest differs",
+            )
+        else:
+            require(
+                independent["pilot_tuples"] == json.loads(encoded(pairs)),
+                "Raw pilot pointers differ",
+            )
 
     counts = Counter()
     source_sets = defaultdict(set)
@@ -163,7 +166,7 @@ def run(args):
             pilot_result = dict(
                 identity=identity,
                 mask=mask,
-                pilot_pairs=pilot_pairs(control),
+                pilot_pairs=pairs,
                 catalog_sha256=CATALOG,
                 ordinary_lookup_sha256=pin,
                 physical_member_digest=digest(row_bytes(identity)),
