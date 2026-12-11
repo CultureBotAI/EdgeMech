@@ -21,10 +21,11 @@ ROSTER = "f969b656e81a060c9c4c026a07b07a84ce8f718a858a6f829d2dc8af89ce928d"
 CLI = "a9ba387d39459b36216843767518714de9c1aefcfb591e7aa405880ed1665fa6"
 
 
-def run(doi, roster, verified, directory, *, omit_repeated_heading=False):
+def run(doi, roster, verified, directory, *, omit_repeated_heading=False, comparator=None):
+    """Replay the original comparator and return whether the capture repeats the heading."""
     require(doi in checked_file(roster, ROSTER).decode().splitlines() and doi.startswith("10.1099/"),
             "DOI outside this IJSEM roster")
-    cli = Path(__file__).with_name("compare_publisher_openalex_abstract_20261211.py")
+    cli = comparator or Path(__file__).with_name("compare_publisher_openalex_abstract_20261211.py")
     checked_file(cli, CLI)
     stem = doi.split("/")[1]
     source = directory / "private" / (stem + "-view.json")
@@ -49,12 +50,13 @@ def run(doi, roster, verified, directory, *, omit_repeated_heading=False):
             "Rendered lines skipped or repeated")
     contents = [value.strip() for _, value in lines[1:-1] if value.strip()]
     omission = re.compile(r"…|\.{3}|\[(?:truncated|omitted)\]|【", re.IGNORECASE)
-    require(contents and all(not omission.search(value) and
+    require(contents and contents != ["Abstract"] and all(not omission.search(value) and
                              not value.startswith(("#", "* Published", "[Input]")) for value in contents),
             "Page truncation, navigation or an empty abstract")
     extent_note = ""
+    has_repeated_heading = len(contents) > 1 and contents[0] == "Abstract"
     if omit_repeated_heading:
-        require(len(contents) > 1 and contents[0] == "Abstract", "Expected a standalone duplicate section heading")
+        require(has_repeated_heading, "Expected a standalone duplicate section heading")
         number = next(n for n, value in lines[1:-1] if value.strip())
         extent_note = f" Excluded the second standalone section heading on line {number}."
         contents = contents[1:]
@@ -81,14 +83,17 @@ def run(doi, roster, verified, directory, *, omit_repeated_heading=False):
             and report["publisher"]["transcription"]["sha256"] == digest(capture.read_bytes()),
             "Persisted comparison or its source binding differs")
     print(doi, report["status"], digest(data))
+    return has_repeated_heading
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--doi", required=True)
+    parser.add_argument("--comparator", type=Path, help="Exact pinned script in the original #899 checkout")
     parser.add_argument("--omit-repeated-heading", action="store_true",
                         help="Produce a distinct body-only receipt when the first nonempty line repeats the heading")
     for key in ("roster", "verified", "directory"):
         parser.add_argument("--" + key, type=Path, required=True)
     args = parser.parse_args()
-    run(args.doi, args.roster, args.verified, args.directory, omit_repeated_heading=args.omit_repeated_heading)
+    run(args.doi, args.roster, args.verified, args.directory, omit_repeated_heading=args.omit_repeated_heading,
+        comparator=args.comparator)
