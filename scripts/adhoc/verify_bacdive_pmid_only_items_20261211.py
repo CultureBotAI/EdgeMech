@@ -21,6 +21,13 @@ from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 OWNER = re.compile(r"^/\d+/(?:Reference(?:/\d+)?|External links(?:/\d+)?/literature(?:/\d+)?)(?=/)")
 EXCEPTIONS = "d03e15ebc444c342fb1cad9d8eed42599fbb51d492d347a4a9d8b9afd358531d"
 PAIRED = "0e13166253b85171738b24e78bb1b0d1ac8dbb1ab924ed102dc24b616830d51b"
+RECORDS = 99392
+
+
+def same_json(first, second):
+    return json.dumps(first, sort_keys=True, allow_nan=False) == json.dumps(
+        second, sort_keys=True, allow_nan=False
+    )
 
 
 def containers(value, pointer):
@@ -63,6 +70,11 @@ def check(args):
     report = json.loads(gzip.decompress(checked(args.report, args.report_sha256)))
     pilot = args.pilot_item
     require(report["phase"] == ("canary" if pilot else "full"), "Wrong report phase")
+    require(
+        (report["raw_sha256"], report["paired_archive_sha256"], report["exception_sha256"])
+        == (RAW_SHA, PAIRED, EXCEPTIONS),
+        "Reported input digests differ",
+    )
     enrollment = {row["item"]: row for row in report["rows"]}
     require(len(enrollment) == len(report["rows"]), "Duplicate reported citation item")
     pilot_record = int(pilot.split("/")[1]) if pilot else None
@@ -98,8 +110,10 @@ def check(args):
             row = enrollment[item]
             require(
                 row["source_role"] == role
+                and type(row["bacdive_id"]) is int
+                and row["bacdive_id"] == record["General"]["BacDive-ID"]
                 and row["pmids"] == sorted(ids)
-                and row["pmid_fields"] == pmid_values,
+                and same_json(row["pmid_fields"], pmid_values),
                 "Reported PMID owner differs",
             )
             require(
@@ -131,7 +145,10 @@ def check(args):
             unpaired.update(ids)
             item_pmids[item] = ids
     require(
-        raw_count == 99392 and item_pmids.keys() == enrollment.keys(), "Item membership differs"
+        raw_count == RECORDS and item_pmids.keys() == enrollment.keys(), "Item membership differs"
+    )
+    require(
+        same_json(report["frozen_records_verified"], raw_count), "Reported record count differs"
     )
     require(not pilot or pilot in item_pmids, "Pilot citation item absent")
     known_pairs = defaultdict(set)
@@ -154,6 +171,25 @@ def check(args):
     counts["also_paired_elsewhere"] = len(unpaired & paired.keys())
     counts["absent_from_all_pairs"] = len(unpaired - paired.keys())
     counts["distinct_paired_pmids"] = len(paired)
+    reported_counts = {
+        "reference_doi_items": counts["reference_items"],
+        "bibliography_doi_items": counts["bibliography_items"],
+        "invalid_pmid_fields": 0,
+        "items_with_pmid_and_typed_doi": counts["paired_items"],
+        "items_without_valid_pmid": (
+            counts["reference_items"]
+            + counts["bibliography_items"]
+            - counts["paired_items"]
+            - len(item_pmids)
+        ),
+        "items_with_pmid_without_typed_doi": len(item_pmids),
+        "distinct_pmids_without_typed_doi_on_at_least_one_item": len(unpaired),
+        "such_pmids_paired_somewhere_else_in_raw": counts["also_paired_elsewhere"],
+        "such_pmids_absent_from_raw_paired_index": counts["absent_from_all_pairs"],
+        "such_items_with_another_literal_doi_on_same_item": counts["items_with_untyped_doi"],
+        "such_items_with_external_attribution": counts["items_with_external_attribution"],
+    }
+    require(same_json(report["summary"], reported_counts), "Reported summary differs")
     return {
         "phase": report["phase"],
         "raw_sha256": RAW_SHA,
