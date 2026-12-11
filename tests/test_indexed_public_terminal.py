@@ -1,0 +1,175 @@
+"""Check an inline public terminal, using synthetic roles and identifiers only."""
+
+import hashlib
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+from enroll_one_public_ordinary_20261211 import indexed_terminal_completion  # noqa: E402
+
+
+def receipt(name):
+    return dict(path=name, bytes=1, sha256=hashlib.sha256(name.encode()).hexdigest())
+
+
+@pytest.fixture
+def submission():
+    t = "2020-01-01T10:00:00Z"
+    row = dict(ordinal=3, row_sha256="1" * 64, occurrence_id="demo-occurrence")
+    credits = dict.fromkeys(["scientific", "formal", "calibration", "production"], 0)
+    item = dict(
+        status="REGISTERED_SAVED_SOURCE_METADATA",
+        uptake=receipt("DEMO-UPTAKE-01.json"),
+        owner_readback=receipt("DEMO-OWNER-READBACK-01.json"),
+    )
+    artifacts = [item["uptake"], item["owner_readback"]]
+    section = dict(
+        owner="owner",
+        status="ONE_REGISTRATIONS_AND_SAME_OWNER_READBACKS_COMPLETE",
+        new_reviews_from_inventories=0,
+        new_acquisitions=0,
+        scheduler_mutation=False,
+        coordinator_readback=receipt("DEMO-ROOT-ACCEPTANCE-01.json"),
+        actual_registration_details=dict(
+            task=9,
+            visibility="PUBLIC",
+            owner="owner",
+            new_assessments=0,
+            acquisitions=0,
+            scheduler_mutation=False,
+            assessor_input_changes=False,
+            credits_added=credits,
+            items={"item": item},
+            artifacts=artifacts,
+        ),
+    )
+    saved = (
+        "ACCEPTANCE.json",
+        "ASSESSMENT.json",
+        "COMPLETION.json",
+        "ISSUANCE.md",
+        "NATIVE-FINAL.md",
+        "READBACK.json",
+        "REPORT.md",
+        "events.jsonl",
+    )
+    case = dict(
+        ordinal=3,
+        physical_release_line=4,
+        identity={k: row[k] for k in ("occurrence_id", "row_sha256")},
+        scope_count=1,
+        six_axis_count=6,
+        required_detail_count=19,
+        cumulative_totals="NOT_RECOMPUTED",
+        status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS",
+        scientific_approval=False,
+        credits_added=dict(credits, quoted_words=0),
+        source_contract=dict(
+            categorical_axes=6,
+            required_nonempty_details=19,
+            allowed_categories_checked=True,
+            saved_category_readback_matches=True,
+            release_fields=30,
+            saved_hash_links_verified=7,
+        ),
+        saved_schema_and_preservation=dict(
+            six_allowed_axis_categories_and19_nonempty_named_details=True,
+            category_values_exported=False,
+            seven_saved_artifact_hash_entries_match=True,
+            nine_expected_output_files_only=True,
+            literal_saved_artifacts_match_original_write_calls=True,
+        ),
+        runtime_checks=dict(
+            fresh_single_native_session_independently_bound=True,
+            native_task_complete_count=1,
+            turn_completed_count=1,
+            turn_failed_count=0,
+            root_outer_exit_code=0,
+            exact_outer_exit_utc="UNKNOWN",
+            original_truncation_observed=False,
+            native_final_equals_runner_file=True,
+            stderr_bytes=0,
+            actual_command_results=2,
+            command_exit_counts={"0": 2},
+        ),
+        outer=dict(
+            exit_code=0, receipt_sha256="2" * 64, exact_process_exit_utc="UNKNOWN", recorded_utc=t
+        ),
+        actual_start_utc="2020-01-01T09:59:00Z",
+        saved_completion_utc=t,
+        native_completion_utc=t,
+        actual_reader_extent=dict(
+            preparation=dict(metadata_only=True, publication_or_genome_analysis=False),
+            assessor=dict(
+                abstract_characters_read=0,
+                article_pages_read=0,
+                tables_read=0,
+                image_payloads=0,
+                source_acquisitions=0,
+                original_source_truncation=False,
+                targeted_recovery_required=False,
+                initial_source_aggregates_complete=True,
+                independent_genome_analysis=False,
+                pool_recomputed=False,
+                staged_files_delivered_whole=2,
+            ),
+        ),
+        source_input_preservation=dict(
+            positive_files=2, all_current_pins_match=True, input_or_control_mutation=False
+        ),
+        runtime_independent=receipt("PUBLIC-TASK9-ACTUAL-TERMINAL-3-INDEPENDENT-01.json"),
+        source_independent=receipt("PUBLIC-TASK9-SOURCE-ARTIFACT-COMPLETION-3-01.json"),
+        output_pins={name: dict(bytes=1, sha256=receipt(name)["sha256"]) for name in saved},
+    )
+    case["output_pins"]["cli.stderr"] = dict(bytes=0, sha256=hashlib.sha256(b"").hexdigest())
+    owner = dict(
+        case=case,
+        visibility="PUBLIC",
+        task=9,
+        recorded_utc=t,
+        source321_registration=section,
+        state="ORDINARY_CASE_COMPLETED_AND_ONE_OPERATOR_REGISTRATIONS_RECEIVED",
+        root_acceptance_receipt=receipt("PUBLIC-TASK9-ROOT-ACCEPTANCE-3-01.json"),
+        public_receipts={r["path"]: r for r in artifacts},
+        preservation=dict(
+            prior_cases_and_frozen_inputs_unchanged=True,
+            additional_cases_or_comparators_assigned=0,
+            global_accounting_rerun=False,
+            formal_calibration_production_credits_added=0,
+            new_quote_words=0,
+            new_acquisitions=0,
+        ),
+    )
+    return owner, row
+
+
+def test_complete_inline_terminal(submission):
+    owner, row = submission
+    assert indexed_terminal_completion(owner, 9, row)["ordinary_evidence"]["ordinal"] == 3
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("case", "physical_release_line"), 4.0),
+        (("case", "runtime_checks", "turn_completed_count"), True),
+        (("case", "actual_reader_extent", "assessor", "article_pages_read"), 1),
+        (
+            ("case", "runtime_independent", "path"),
+            "PUBLIC-TASK9-ACTUAL-TERMINAL-4-INDEPENDENT-01.json",
+        ),
+        (("case", "runtime_checks", "command_exit_counts"), {"1": 2}),
+        (("case", "output_pins", "cli.stderr", "sha256"), "0" * 64),
+        (("source321_registration", "actual_registration_details", "artifacts"), []),
+    ],
+)
+def test_inconsistent_inline_terminal(submission, path, value):
+    owner, row = submission
+    obj = owner
+    for component in path[:-1]:
+        obj = obj[component]
+    obj[path[-1]] = value
+    with pytest.raises(ValueError):
+        indexed_terminal_completion(owner, 9, row)

@@ -217,7 +217,10 @@ def enroll(args):
         "Public identity or physical eligibility differs",
     )
     extra_files = {}
-    if profile in {"source_owner", "source_owner_indexed"}:
+    if profile == "indexed_terminal":
+        require(args.public_addendum is None, "Unexpected public addendum")
+        details = indexed_terminal_completion(owner, task, row)
+    elif profile in {"source_owner", "source_owner_indexed"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = source_owner_completion(
             owner, task, row, indexed=profile == "source_owner_indexed"
@@ -556,6 +559,222 @@ def source_owner_completion(owner, task, row, *, indexed=False):
         },
         "independent_source_artifact_sha256",
         "independent_native_linkage_sha256",
+        case["native_completion_utc"],
+        case["actual_reader_extent"],
+        case["status"],
+    )
+    return dict(
+        case,
+        physical_identity={k: row[k] for k in IDENTITY},
+        ordinary_evidence=ordinary,
+        root_acceptance_receipt=owner["root_acceptance_receipt"],
+    )
+
+
+def require_fields(record, **expected):
+    """Check the value and JSON type of each named public observation."""
+    for key, value in expected.items():
+        require(
+            key in record
+            and json.dumps(record[key], sort_keys=True) == json.dumps(value, sort_keys=True),
+            f"Different public field: {key}",
+        )
+
+
+def indexed_terminal_completion(owner, task, row):
+    """Verify separately indexed runtime and source receipts with inline public observations."""
+    case = owner["case"]
+    ordinal = row["ordinal"]
+    require_fields(owner, visibility="PUBLIC", task=task)
+    require_fields(
+        case,
+        ordinal=ordinal,
+        physical_release_line=ordinal + 1,
+        identity={k: row[k] for k in ("occurrence_id", "row_sha256")},
+        scope_count=1,
+        six_axis_count=6,
+        required_detail_count=19,
+        status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS",
+        scientific_approval=False,
+        cumulative_totals="NOT_RECOMPUTED",
+        credits_added=dict.fromkeys(
+            ("scientific", "formal", "calibration", "production", "quoted_words"), 0
+        ),
+    )
+    require_fields(
+        owner["preservation"],
+        prior_cases_and_frozen_inputs_unchanged=True,
+        additional_cases_or_comparators_assigned=0,
+        global_accounting_rerun=False,
+        formal_calibration_production_credits_added=0,
+        new_quote_words=0,
+        new_acquisitions=0,
+    )
+    require_fields(
+        case["source_contract"],
+        categorical_axes=6,
+        required_nonempty_details=19,
+        allowed_categories_checked=True,
+        saved_category_readback_matches=True,
+        release_fields=30,
+        saved_hash_links_verified=7,
+    )
+    require_fields(
+        case["saved_schema_and_preservation"],
+        six_allowed_axis_categories_and19_nonempty_named_details=True,
+        category_values_exported=False,
+        seven_saved_artifact_hash_entries_match=True,
+        nine_expected_output_files_only=True,
+        literal_saved_artifacts_match_original_write_calls=True,
+    )
+    require_fields(
+        case["runtime_checks"],
+        fresh_single_native_session_independently_bound=True,
+        native_task_complete_count=1,
+        turn_completed_count=1,
+        turn_failed_count=0,
+        root_outer_exit_code=0,
+        exact_outer_exit_utc="UNKNOWN",
+        original_truncation_observed=False,
+        native_final_equals_runner_file=True,
+        stderr_bytes=0,
+    )
+    commands = case["runtime_checks"]["actual_command_results"]
+    require(type(commands) is int and commands > 0, "Missing command observations")
+    require_fields(case["runtime_checks"], command_exit_counts={"0": commands})
+    require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
+    require(valid_digest(case["outer"]["receipt_sha256"]), "Missing outer observation pin")
+    require(
+        utc(case["actual_start_utc"])
+        < utc(case["saved_completion_utc"])
+        <= utc(case["native_completion_utc"])
+        <= utc(case["outer"]["recorded_utc"])
+        <= utc(owner["recorded_utc"]),
+        "Contradictory terminal observations",
+    )
+    extent = case["actual_reader_extent"]["assessor"]
+    require_fields(
+        extent,
+        abstract_characters_read=0,
+        article_pages_read=0,
+        tables_read=0,
+        image_payloads=0,
+        source_acquisitions=0,
+        original_source_truncation=False,
+        targeted_recovery_required=False,
+        initial_source_aggregates_complete=True,
+        independent_genome_analysis=False,
+        pool_recomputed=False,
+    )
+    require_fields(
+        case["actual_reader_extent"]["preparation"],
+        metadata_only=True,
+        publication_or_genome_analysis=False,
+    )
+    delivered = extent["staged_files_delivered_whole"]
+    require(type(delivered) is int and delivered > 0, "Missing staged input extent")
+    require_fields(
+        case["source_input_preservation"],
+        positive_files=delivered,
+        all_current_pins_match=True,
+        input_or_control_mutation=False,
+    )
+    section = owner["source321_registration"]
+    detail = section["actual_registration_details"]
+    require_fields(
+        section, new_reviews_from_inventories=0, new_acquisitions=0, scheduler_mutation=False
+    )
+    require_fields(
+        detail,
+        task=task,
+        visibility="PUBLIC",
+        owner=section["owner"],
+        new_assessments=0,
+        acquisitions=0,
+        scheduler_mutation=False,
+        assessor_input_changes=False,
+        credits_added=dict.fromkeys(("scientific", "formal", "calibration", "production"), 0),
+    )
+    require(
+        "items" not in section
+        and not any(k in detail for k in ("formal_credit", "new_acquisitions")),
+        "Mixed registration formats",
+    )
+    pairs = {}
+    for name, item in detail["items"].items():
+        require_fields(item, status="REGISTERED_SAVED_SOURCE_METADATA")
+        pairs[name] = {"registration": item["uptake"], "owner_readback": item["owner_readback"]}
+    check_registration_count(
+        dict(
+            owner,
+            source321_registration=dict(
+                section,
+                items=pairs,
+                actual_registration_details=dict(
+                    detail,
+                    formal_credit=detail["credits_added"]["formal"],
+                    new_acquisitions=detail["acquisitions"],
+                ),
+            ),
+        ),
+        indexed=True,
+    )
+    receipts = (
+        owner["root_acceptance_receipt"],
+        case["runtime_independent"],
+        case["source_independent"],
+    )
+    expected_names = (
+        f"ROOT-ACCEPTANCE-{ordinal}",
+        f"ACTUAL-TERMINAL-{ordinal}-INDEPENDENT",
+        f"SOURCE-ARTIFACT-COMPLETION-{ordinal}",
+    )
+    require(len({r["sha256"] for r in receipts}) == 3, "Repeated public case receipt")
+    for receipt, name in zip(receipts, expected_names, strict=True):
+        require(
+            type(receipt["bytes"]) is int
+            and receipt["bytes"] > 0
+            and valid_digest(receipt["sha256"])
+            and Path(receipt["path"]).name == f"PUBLIC-TASK{task}-{name}-01.json",
+            "Invalid indexed case receipt",
+        )
+    pins = case["output_pins"]
+    require(
+        set(pins)
+        == {
+            "ACCEPTANCE.json",
+            "ASSESSMENT.json",
+            "COMPLETION.json",
+            "ISSUANCE.md",
+            "NATIVE-FINAL.md",
+            "READBACK.json",
+            "REPORT.md",
+            "cli.stderr",
+            "events.jsonl",
+        },
+        "Different saved artifact inventory",
+    )
+    for name, pin in pins.items():
+        require(
+            type(pin["bytes"]) is int
+            and (pin["bytes"] == 0 if name == "cli.stderr" else pin["bytes"] > 0)
+            and valid_digest(pin["sha256"]),
+            "Invalid saved artifact pin",
+        )
+    require_fields(
+        pins["cli.stderr"],
+        sha256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    )
+    ordinary = evidence(
+        ordinal,
+        {
+            "assessment_sha256": pins["ASSESSMENT.json"]["sha256"],
+            "native_final_sha256": pins["NATIVE-FINAL.md"]["sha256"],
+            "source_receipt": case["source_independent"]["sha256"],
+            "runtime_receipt": case["runtime_independent"]["sha256"],
+        },
+        "source_receipt",
+        "runtime_receipt",
         case["native_completion_utc"],
         case["actual_reader_extent"],
         case["status"],
