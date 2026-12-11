@@ -71,3 +71,23 @@ def test_source_mismatches(mutation):
         selected[4][1] = "10.1234/article"
     with pytest.raises(ValueError):
         evidence.deposit_roles(mapping, selected, strain, record, release, ident)
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        None,
+        {},
+        {"characters": 1, "utf8_bytes": 1, "sha256": "unbound"},
+        {"characters": True, "utf8_bytes": 1, "sha256": "a" * 64},
+        {"characters": 1, "utf8_bytes": 1.0, "sha256": "a" * 64},
+    ],
+)
+def test_jointly_invalid_measurements_are_not_concordant(invalid):
+    assert not evidence.same_normalized_measurement(invalid, invalid)
+
+
+def test_valid_normalized_digests_and_counts_must_agree():
+    first = {"characters": 8, "utf8_bytes": 9, "sha256": "a" * 64}
+    assert evidence.same_normalized_measurement(first, dict(first))
+    assert not evidence.same_normalized_measurement(first, {**first, "sha256": "b" * 64})

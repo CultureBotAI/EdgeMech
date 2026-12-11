@@ -86,6 +86,20 @@ def deposit_roles(mapping, selected, strain, record, release, ident):
     ), nodes
 
 
+def same_normalized_measurement(index, publisher):
+    for value in (index, publisher):
+        if not (
+            isinstance(value, dict)
+            and set(value) == {"characters", "utf8_bytes", "sha256"}
+            and type(value["characters"]) is type(value["utf8_bytes"]) is int
+            and 0 < value["characters"] <= value["utf8_bytes"]
+            and isinstance(value["sha256"], str)
+            and re.fullmatch(r"[a-f0-9]{64}", value["sha256"])
+        ):
+            return False
+    return encoded(index) == encoded(publisher)
+
+
 def evidence(final, report, ident, read):
     case = final["case"]
     runtime = json.loads(read("public_runtime"))
@@ -168,7 +182,9 @@ def evidence(final, report, ident, read):
         )
         and concordance["concordant"] is True
         and concordance["status"] == "match"
-        and concordance["normalized_index"] == concordance["normalized_publisher"],
+        and same_normalized_measurement(
+            concordance["normalized_index"], concordance["normalized_publisher"]
+        ),
         "Sibling paper, bibliography membership or attributed concordance differs",
     )
     (version,) = [r for r in mentions if r["role"] == "record_doi"]
