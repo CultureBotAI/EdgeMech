@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"
 from compendium_bibliography_evidence_20261211 import (  # noqa: E402
     NEUTRAL,
     check_bibliography,
+    check_runtime,
     delivered_files,
     digest,
 )
@@ -71,3 +72,41 @@ def test_delivery_scope(mutation):
         files["PAPER-LOCATOR.md"] += b"additional"
     with pytest.raises(ValueError):
         delivered_files(case, files.__getitem__)
+
+
+def runtime_example():
+    ident = (5, "example", "row")
+    fields = dict(original=5, status="accepted", assessment_scope={}, native_completion_utc="time",
+                  outer_exit_code=0, ordinary_completion_delta=1, independent_result="passed", source_roles={},
+                  source_extent_by_reader={}, actual_source_delivery={}, source_artifact_readback={},
+                  independent_runtime_readback={}, source_limits=[])
+    case = dict(fields, scientific_terminal="COMPLETE", occurrence=ident[1], release_row_sha256=ident[2],
+                physical_release_line=6)
+    runtime = dict(fields, physical_identity=dict(ordinal=5, occurrence_id=ident[1], row_sha256=ident[2]),
+                   terminal=dict(native_task_complete_observed=True, same_native_session_and_turn=True,
+                                 turn_completed_count=1, turn_failed_count=0, outer_exit_code=0))
+    return case, runtime, ident
+
+
+def test_real_projection_shape():
+    check_runtime(*runtime_example())
+
+
+@pytest.mark.parametrize("change", ["case_digest", "enrolled_digest", "failed_turn", "typed_exit"])
+def test_divergent_projection(change):
+    case, runtime, ident = runtime_example()
+    if change == "case_digest":
+        case["release_row_sha256"] = "other"
+    if change == "enrolled_digest":
+        runtime["physical_identity"]["row_sha256"] = "other"
+    if change == "failed_turn":
+        runtime["terminal"]["turn_failed_count"] = 1
+    if change == "typed_exit":
+        runtime["terminal"]["outer_exit_code"] = False
+    with pytest.raises(ValueError):
+        check_runtime(case, runtime, ident)
+
+
+def test_other_bibliography_item_has_legacy_bytes():
+    data = TABLE + b"9,text,\xabexample\xbb\n"
+    check_bibliography(data, bibliography(data))

@@ -68,7 +68,7 @@ def compiled_reference(native, public_roles, provenance, release, locator):
 
 def check_bibliography(data, reference):
     require(digest(data) == reference["file_sha256"], "Reference table digest differs")
-    reader = csv.DictReader(io.StringIO(data.decode(), newline=""))
+    reader = csv.DictReader(io.StringIO(data.decode("utf-8", errors="surrogateescape"), newline=""))
     matching = [(reader.line_num, row) for row in reader if row["ref_id"] == reference["fields"]["ref_id"]]
     ((line, fields),) = matching
     require(encoded(line) == encoded(reference["physical_line"]) and fields == reference["fields"]
@@ -76,16 +76,25 @@ def check_bibliography(data, reference):
             "Reference value, position or row digest differs")
 
 
-def evidence(public, report, ident, read):
-    case = public["case"]
-    runtime = json.loads(read("public_runtime"))
-    require(triple(runtime["physical_identity"]) == ident
+def check_runtime(case, runtime, ident):
+    terminal = runtime["terminal"]
+    require(encoded(triple(runtime["physical_identity"])) == encoded(ident)
+            and encoded((case["original"], case["occurrence"], case["release_row_sha256"])) == encoded(ident)
+            and case["scientific_terminal"] == "COMPLETE" and terminal["native_task_complete_observed"] is True
+            and terminal["same_native_session_and_turn"] is True
+            and encoded([terminal["turn_completed_count"], terminal["turn_failed_count"], terminal["outer_exit_code"]])
+            == encoded([1, 0, 0])
             and all(encoded(runtime[k]) == encoded(case[k]) for k in (
-                "original", "occurrence", "release_row_sha256", "native_completion_utc", "outer_exit_code",
-                "scientific_terminal", "independent_result", "source_roles", "source_extent_by_reader",
+                "original", "status", "assessment_scope", "native_completion_utc", "outer_exit_code",
+                "ordinary_completion_delta", "independent_result", "source_roles", "source_extent_by_reader",
                 "actual_source_delivery", "source_artifact_readback", "independent_runtime_readback", "source_limits"))
             and encoded(case["physical_release_line"]) == encoded(ident[0] + 1),
             "Public runtime, physical enrollment or reading extent differs")
+
+
+def evidence(public, report, ident, read):
+    case = public["case"]
+    check_runtime(case, json.loads(read("public_runtime")), ident)
     files = delivered_files(case, read)
     (release,) = read_tsv(files["RELEASE.tsv"])
     (producer,) = read_tsv(files["PRODUCER.tsv"])
