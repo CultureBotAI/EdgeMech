@@ -12,6 +12,7 @@ import io
 import json
 import re
 from collections import defaultdict
+from copy import copy
 from pathlib import Path
 
 
@@ -36,6 +37,25 @@ def coordinates(serials, date, volume, pages):
     }
 
 
+def check_bibliography_pointer(row):
+    record = row["record_pointer"]
+    base = f"{record}/External links/literature/"
+    index = row["item_pointer"].removeprefix(base)
+    if (row["native_role"] != "bibliography" or not re.fullmatch(r"/[0-9]+", record)
+            or not row["item_pointer"].startswith(base) or not re.fullmatch(r"0|[1-9][0-9]*", index)):
+        raise ValueError(f"Unexpected native bibliography locator: {row['item_pointer']}")
+
+
+def med_id_error(row):
+    doi = row["doi"]
+    if not isinstance(doi, str) or not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi):
+        return "invalid_doi"
+    pmid = row.get("pmid")
+    if not isinstance(pmid, str) or not re.fullmatch(r"[1-9][0-9]*", pmid) or row.get("id") != pmid:
+        return "unverified_pmid"
+    return None
+
+
 def targets(args, items_path, summaries_path):
     rows = csv.DictReader(io.StringIO(gzip.decompress(
         checked(items_path, args.items_sha)).decode()), delimiter="\t")
@@ -49,6 +69,7 @@ def targets(args, items_path, summaries_path):
         uid = row["pmid"]
         if row[args.doi_column] or (args.only_pmid and uid != args.only_pmid):
             continue
+        check_bibliography_pointer(row)
         entry = records.setdefault(uid, {"items": [], "source_sha256": row["pubmed_response_sha256"],
                                          "coordinates": [], "candidates": []})
         if entry["source_sha256"] != row["pubmed_response_sha256"]:
@@ -96,6 +117,7 @@ def compare(args):
     if not control_keys:
         raise ValueError("Invalid positive control coordinates")
     control = []
+    rejected = {"invalid_doi": 0, "unverified_pmid": 0}
     positions = usable = with_volume = 0
     fields = ("pmid", "doi", "title", "journalIssn", "pubYear", "journalVolume", "issue",
               "pageInfo", "journalTitle", "authorString")
@@ -105,6 +127,10 @@ def compare(args):
         response = json.loads(checked(path, sha))
         for index, row in enumerate(response["resultList"]["result"]):
             if row.get("source") != "MED" or not row.get("doi"):
+                continue
+            reason = med_id_error(row)
+            if reason:
+                rejected[reason] += 1
                 continue
             positions += 1
             coords = coordinates((row.get("journalIssn") or "").split(";"), row.get("pubYear"),
@@ -125,6 +151,7 @@ def compare(args):
     return {
         "input_sha256": {"items": args.items_sha, "esummary": args.summaries_sha, "med": args.med_sha},
         "control": {"selectors": args.control, "positions": control},
+        "rejected_med_positions_with_reported_doi": rejected,
         "med_pages": len(med["pages"]), "med_doi_positions": positions, "med_usable_positions": usable,
         "med_positions_with_volume": with_volume,
         "selected_pmids": len(records), "selected_items": sum(len(r["items"]) for r in records.values()),
@@ -136,13 +163,32 @@ def compare(args):
     }
 
 
+def compare_with_pilot(args):
+    if args.only_pmid:
+        return compare(args)
+    pilot = json.loads(args.pilot.read_bytes())
+    if pilot.get("selected_pmids") != 1 or len(pilot["by_pmid"]) != 1:
+        raise ValueError("Expected a saved single-PMID pilot")
+    verify = copy(args)
+    verify.only_pmid = next(iter(pilot["by_pmid"]))
+    if json.loads(json.dumps(compare(verify))) != pilot:
+        raise ValueError("Saved pilot is inconsistent with current inputs")
+    result = compare(args)
+    if (json.loads(json.dumps(result["by_pmid"][verify.only_pmid])) != pilot["by_pmid"][verify.only_pmid]
+            or result["control"] != pilot["control"]):
+        raise ValueError("Single-PMID pilot differs in full comparison")
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("items", "summaries", "med"):
         parser.add_argument(f"--{name}", required=True, type=Path)
         parser.add_argument(f"--{name}-sha", required=True)
     parser.add_argument("--doi-column", required=True)
-    parser.add_argument("--only-pmid")
+    batch = parser.add_mutually_exclusive_group(required=True)
+    batch.add_argument("--only-pmid")
+    batch.add_argument("--pilot", type=Path)
     parser.add_argument("--control", required=True, nargs=6,
                         metavar=("PMID", "DOI", "ISSN", "YEAR", "VOLUME", "PAGE"))
-    print(json.dumps(compare(parser.parse_args()), sort_keys=True))
+    print(json.dumps(compare_with_pilot(parser.parse_args()), sort_keys=True))
