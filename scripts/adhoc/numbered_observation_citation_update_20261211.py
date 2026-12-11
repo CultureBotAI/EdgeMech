@@ -97,16 +97,20 @@ def observation_evidence(report, ident, native_bytes, selected_bytes, roles_byte
         ),
         "Ordinary DOI roles disagree with the sealed source ledger",
     )
+    item_mentions = [
+        m
+        for m in mentions
+        if m["role"] == "reference_doi"
+        and (m["reference_pointer"] == item_path or m["reference_id"] == item_id)
+    ]
+    require(len(item_mentions) == 1, "Expected one ordinary DOI on the immediate item")
+    observed = item_mentions[0]
     require(
-        any(
-            m["role"] == "reference_doi"
-            and m["pointer"] == mention["pointer"]
-            and m["reference_pointer"] == item_path
-            and m["raw_doi"] == mention["raw_token"]
-            and m["normalized_doi"] == mention["normalized_doi"]
-            and m["reference_id"] == item_id
-            for m in mentions
-        ),
+        observed["pointer"] == mention["pointer"]
+        and observed["reference_pointer"] == item_path
+        and observed["raw_doi"] == mention["raw_token"]
+        and observed["normalized_doi"] == mention["normalized_doi"]
+        and observed["reference_id"] == item_id,
         "Field DOI differs from the ordinary lookup",
     )
     return dict(
@@ -147,6 +151,13 @@ def direct_successor(pilot, prior_counts, input_bytes, overlay_names, size, auth
     portable_rows = read_tsv(gzip.decompress(input_bytes("portable")))
     portable = {r["literal_doi"]: r for r in portable_rows}
     require(len(portable) == len(portable_rows), "Duplicate portable literal key")
+    require(
+        all(
+            raw in portable and work and portable[raw]["evidence_work_doi"] == work
+            for _, raw, work in bindings
+        ),
+        "Historical work identity differs from the portable evidence",
+    )
     base = json.loads(gzip.decompress(input_bytes("literal_base")))
     ledger = {r["doi"]: r for r in base["rows"]}
     require(len(base["rows"]) == len(ledger), "Duplicate literal ledger key")

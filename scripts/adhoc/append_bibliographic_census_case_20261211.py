@@ -148,9 +148,11 @@ def produce_pilot(root, census, doc, out):
         ),
         "Public and physical identities or scope differ",
     )
+    outer_exit = select(case, doc.get("outer_exit_path", ["outer_exit_code"]))
     require(
         case["completed_ordinary_originals_this_intake"] == 1
-        and select(case, doc.get("outer_exit_path", ["outer_exit_code"])) == 0
+        and type(outer_exit) is int
+        and outer_exit == 0
         and case["disposition"].startswith("ACCEPTED_COMPLETED_")
         and all(
             case[k].startswith("PASS_")

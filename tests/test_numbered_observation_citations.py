@@ -1,5 +1,6 @@
 """Verify direct field ownership and reject a second owner of the same source pointer."""
 
+import gzip
 import hashlib
 import json
 import sys
@@ -8,7 +9,12 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from numbered_observation_citation_update_20261211 import observation_evidence
+import append_bibliographic_census_case_20261211 as appender
+from numbered_observation_citation_update_20261211 import (
+    direct_successor,
+    observation_evidence,
+    projected_counts,
+)
 
 
 def test_single_direct_observation_and_duplicate_owner():
@@ -68,3 +74,43 @@ def test_single_direct_observation_and_duplicate_owner():
     owners.append(dict(owners[0], reference_id="19"))
     with pytest.raises(ValueError, match="unique native reference"):
         observation_evidence(*arguments)
+    owners.pop()
+    second = "10.1234/second"
+    record["doi_occurrences"].append(
+        dict(record["doi_occurrences"][0], raw_doi=second, normalized_doi=second)
+    )
+    roles += f"reference_doi\t{second}\t{second}\t{item}/doi~1url\t91\t{item}\n"
+    with pytest.raises(ValueError, match="one ordinary DOI"):
+        observation_evidence(*arguments[:4], roles.encode(), producer)
+
+
+def test_rejects_interchanged_historical_work_dois():
+    bindings = [("2", "10.1234/a", "10.1234/b"), ("3", "10.1234/b", "10.1234/a")]
+    source_map = "".join("\t".join(row) + "\n" for row in bindings)
+    portable = b"literal_doi\tevidence_work_doi\n10.1234/a\t10.1234/a\n10.1234/b\t10.1234/b\n"
+    files = {"prior_work_map": source_map.encode(), "portable": gzip.compress(portable)}
+    pilot = {"entry": {"ordinal": 9}, "citation_roles": {"direct_article_dois": ["10.1234/c"]}}
+    authority = {("2", "occ2", "row2"), ("3", "occ3", "row3"), ("9", "occ9", "row9")}
+    with pytest.raises(ValueError, match="Historical work identity"):
+        direct_successor(pilot, projected_counts(bindings), files.__getitem__, [], 3, authority)
+
+
+def test_false_is_not_a_public_exit_code(monkeypatch, tmp_path):
+    identity = {"ordinal": 8, "occurrence_id": "example-occurrence", "row_sha256": "example-row"}
+    case = dict(task=1, identity=identity, completed_ordinary_originals_this_intake=1, exit=False)
+    physical = dict(
+        identity,
+        eligible=True,
+        already_observed=False,
+        historical_overlap=False,
+        frozen_overlap=False,
+    )
+    spec = dict(
+        task=1,
+        public_case_path=["case"],
+        outer_exit_path=["exit"],
+        files=dict(public_final={"case": case}, physical_pilot={"rows": [physical]}),
+    )
+    monkeypatch.setattr(appender, "pinned", lambda root, entry: json.dumps(entry).encode())
+    with pytest.raises(ValueError, match="Public ordinary completion"):
+        appender.produce_pilot(tmp_path, tmp_path, spec, tmp_path)
