@@ -205,7 +205,13 @@ def run(args):
             cases = completions(layout, json.loads(raw))
         require(len(cases) == len({t[0] for t in cases}), "Repeated original within one return")
         for n, urn, sha in cases:
-            sources[n].append((name, urn, sha))
+            if layout == "prior52":
+                basis = "prior_verified_index_triple"
+            elif urn is None:
+                basis = "reported_ordinal_resolved_on_release"
+            else:
+                basis = "reported_triple"
+            sources[n].append((name, urn, sha, basis))
 
     output = []
     appearances = []
@@ -218,17 +224,12 @@ def run(args):
         for n, evidence in sorted(sources.items()):
             physical = reader.lookup(n)
             urn, sha = physical["occurrence_id"], physical["row_sha256"]
-            for name, reported_urn, reported_sha in evidence:
+            for name, reported_urn, reported_sha, basis in evidence:
                 if reported_urn is not None:
                     require(
                         (urn, sha) == (reported_urn, reported_sha),
                         f"Public identity mismatch for {n}",
                     )
-                basis = (
-                    "reported_triple"
-                    if reported_urn is not None
-                    else "reported_ordinal_resolved_on_release"
-                )
                 appearances.append((n, name, basis))
             if n in ledger:
                 census_urn, census_sha, role = ledger[n]
