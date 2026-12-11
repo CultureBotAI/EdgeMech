@@ -23,6 +23,7 @@ def test_native_and_provider_identities(monkeypatch):
     row = {"record_pointer": "/42", "item_pointer": "/42/External links/literature/0",
            "native_role": "bibliography"}
     check_bibliography_pointer(row)
+    check_bibliography_pointer({**row, "item_pointer": "/42/External links/literature"})
     for change in ({"record_pointer": "/43"}, {"native_role": "reference"},
                    {"item_pointer": "0"}, {"item_pointer": "/42/Reference/0"}):
         with pytest.raises(ValueError):

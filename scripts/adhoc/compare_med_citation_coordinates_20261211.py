@@ -39,10 +39,10 @@ def coordinates(serials, date, volume, pages):
 
 def check_bibliography_pointer(row):
     record = row["record_pointer"]
-    base = f"{record}/External links/literature/"
-    index = row["item_pointer"].removeprefix(base)
+    base = f"{record}/External links/literature"
+    location = re.fullmatch(re.escape(base) + r"(?:/(?:0|[1-9][0-9]*))?", row["item_pointer"])
     if (row["native_role"] != "bibliography" or not re.fullmatch(r"/[0-9]+", record)
-            or not row["item_pointer"].startswith(base) or not re.fullmatch(r"0|[1-9][0-9]*", index)):
+            or not location):
         raise ValueError(f"Unexpected native bibliography locator: {row['item_pointer']}")
 
 
