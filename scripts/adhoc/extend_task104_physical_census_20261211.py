@@ -114,6 +114,15 @@ def insert_original(previous, identity, count, role=None):
     return b"".join(lines[:pos] + [added] + lines[pos:])
 
 
+def check_authored_projection(exact, authored):
+    projection = b"".join(
+        line.rsplit(b"\t", 1)[0] + b"\n"
+        for line in exact.splitlines(keepends=True)
+        if line.endswith((b"\tauthored\n", b"\tauthored_and_historical\n"))
+    )
+    require(authored == projection, "Authored ledger differs from full census")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--root", type=Path, required=True, help="Dated private evidence root")
@@ -146,15 +155,7 @@ def main():
     previous_authored = pinned(old / "authored-236.tsv", AUTHORED)
     exact = insert_original(previous_exact, identity, 727, b"authored")
     authored = insert_original(previous_authored, identity, 236)
-    require(
-        authored
-        == b"".join(
-            line.rsplit(b"\t", 1)[0] + b"\n"
-            for line in exact.splitlines(keepends=True)
-            if line.endswith((b"\tauthored\n", b"\tauthored_and_historical\n"))
-        ),
-        "Authored ledger differs from full census",
-    )
+    check_authored_projection(exact, authored)
     case = owner["case"]
     runtime = case["independent_runtime_terminal"]
     clock = runtime["clock"]

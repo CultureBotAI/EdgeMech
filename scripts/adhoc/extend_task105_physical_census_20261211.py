@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-from extend_task104_physical_census_20261211 import insert_original
+from extend_task104_physical_census_20261211 import check_authored_projection, insert_original
 from nonblind_six_axis_coverage_20261209 import pinned, private_readback, require, sha
 from prepare_bacdive_citation_20261208 import save_once
 from review_coverage_by_source_20261211 import IDENTITY
@@ -116,6 +116,16 @@ def main():
     check_receipts(owner)
     one, two = pinned(out / "physical-pilot.json", ONE), pinned(out / "physical-two.json", TWO)
     rows = json.loads(two)["rows"]
+    archived_pilot = json.loads(
+        pinned(
+            args.root / "bacdive-ec-input-16-20261211/operator/physical-7603.json",
+            "bbef0c03c61e195f8eafcc9fad24d87e1480086878b6d2db536ba5a91ae04457",
+        )
+    )
+    require(
+        all(archived_pilot[key] == rows[0][key] for key in IDENTITY),
+        "Earlier physical pilot identity differs",
+    )
     require(
         json.loads(one)["rows"] == [rows[0]] and [r["ordinal"] for r in rows] == [7603, 4442559],
         "Saved single-ordinal pilot differs",
@@ -143,6 +153,7 @@ def main():
         authored = insert_original(authored, row, 237 + i)
         added.append("\t".join([str(row[k]) for k in IDENTITY] + ["infores:bacdive"]))
         clocks.append(clock)
+    check_authored_projection(exact, authored)
     for before, after in ((old_exact, exact), (old_authored, authored)):
         restored = b"".join(
             line
