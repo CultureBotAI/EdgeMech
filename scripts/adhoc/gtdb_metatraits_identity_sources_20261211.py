@@ -185,6 +185,14 @@ def control(args):
         and b"_load_canonical_ncbi_mappings" in archived,
         "Historical mapping code differs",
     )
+    config = subprocess.check_output(["git", "-C", str(kg), "show", BASE + ":download.yaml"])
+    label = b"# Microbial trait data from MetaTraits organized by GTDB taxonomy (R220)\n"
+    require(config.count(label) == 1, "Ambiguous or absent MetaTraits R220 source label")
+    species_entry = config.split(label, 1)[1].split(b"\n-\n", 2)[1]
+    require(
+        b"\n  local_name: gtdb_species_summary.jsonl.gz\n  tag: metatraits_gtdb" in species_entry,
+        "Archived R220 label does not introduce the expected species member",
+    )
     release = kg / "data/merged/20260929"
     manifest = json.loads(pinned(release / "manifest.json", MANIFEST))
     require(manifest["provenance"]["commit"] == "1408e7099-dirty", "Different September run")
@@ -221,7 +229,7 @@ def control(args):
     file_pin(metadata_path, native["gtdb/bac120_metadata.tsv.gz"])
     with gzip.open(metadata_path, "rb") as f:
         header = next(f).rstrip(b"\n").split(b"\t")
-        mnum, mrow = next((i, r) for i, r in enumerate(f, 2) if r.startswith(ACC + b"\t"))
+        ((mnum, mrow),) = ((i, r) for i, r in enumerate(f, 2) if r.startswith(ACC + b"\t"))
     names = (
         "accession",
         "gtdb_taxonomy",
@@ -243,7 +251,7 @@ def control(args):
     file_pin(traits, producer["rank_files"]["species"]["sha256"])
     pattern = re.compile(rb'"tax_name"\s*:\s*"' + re.escape(TAXON) + rb'"')
     with gzip.open(traits, "rb") as f:
-        raw_index, raw_digest = next((i, sha(r)) for i, r in enumerate(f, 1) if pattern.search(r))
+        ((raw_index, raw_digest),) = ((i, sha(r)) for i, r in enumerate(f, 1) if pattern.search(r))
     data = {
         "identity": {k: physical[k] for k in ("ordinal", "occurrence_id", "row_sha256")},
         "meta_species_name": TAXON.decode(),
@@ -318,6 +326,13 @@ def population(args, pilot):
         )
         identities = Counter()
         total = 0
+        observed_control = False
+        control_line = pilot[label]["line"]
+        control_digest = (
+            pilot["identity"]["row_sha256"]
+            if label == "release"
+            else pilot["producer"]["row_sha256"]
+        )
         digest = hashlib.sha256()
         with path.open("rb") as f:
             header = next(f)
@@ -356,6 +371,9 @@ def population(args, pilot):
                 ] += 1
                 cites = fields[pub]
                 refs[cites.decode()] += 1
+                if n + 1 == control_line:
+                    require(sha(line) == control_digest, f"Changed {label} control row")
+                    observed_control = True
                 if label == "release":
                     for col in (
                         "publications",
@@ -368,11 +386,8 @@ def population(args, pilot):
                             source_roles[col] += 1
                     if n in enrolled:
                         seen[enrolled[n] + "/identity"] += 1
-                    if n == ORDINAL:
-                        require(
-                            sha(line) == pilot["identity"]["row_sha256"], "Population pilot differs"
-                        )
                 identities[tuple(fields[:7]) + (cites,)] += 1
+        require(observed_control, f"Population missed {label} taxonomy control")
         require(
             digest.hexdigest() == pin and total == 3417267, "Source population or member differs"
         )
