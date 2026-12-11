@@ -34,7 +34,9 @@ def project(archive, locator, columns):
         header = next(reader, [])
         if len(set(header)) != len(header) or not set(columns).issubset(header):
             raise ValueError("Missing source column or ambiguous CSV header")
-        row = next(islice(reader, position - 1, position), None)
+        # The producer numbers DictReader data records, which skip blank lines.
+        records = (record for record in reader if record)
+        row = next(islice(records, position - 1, position), None)
         if row is None or len(row) != len(header):
             raise ValueError("The selected CSV record is missing or has the wrong width")
         fields = dict(zip(header, row, strict=True))
