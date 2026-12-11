@@ -138,6 +138,7 @@ def serial_assignments(blob, later, lookup, digest):
     require(len(by_source) == len(decision["evidence"]), "Repeated serial evidence source")
     nlm = by_source["NCBI PubMed ESummary"]["nlm_journal_id"]
     registered = by_source["Crossref"]["doi"]
+    require(by_source["Crossref"].get("type") == "journal-article", "Registry work is not a journal article")
     require(nlm and nlm == by_source["Europe PMC CORE, same-journal control"]["nlm_journal_id"]
             and registered.lower() == key and by_source["OpenAlex"]["pmid"] == pmid
             and by_source["OpenAlex"]["doi"].lower() == key, "Different journal or registered work")

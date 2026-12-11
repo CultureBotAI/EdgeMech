@@ -136,7 +136,7 @@ def test_separate_serial_decision_binds_each_item_and_the_new_work():
                 "pmid": "8", "confirmed_doi": "registered", "native_items": [{"pointer": "/a"}, {"pointer": "/b"}],
                 "evidence": [{"source": "NCBI PubMed ESummary", "nlm_journal_id": "001"},
                              {"source": "Europe PMC CORE, same-journal control", "nlm_journal_id": "001"},
-                             {"source": "Crossref", "doi": "Registered"},
+                             {"source": "Crossref", "doi": "Registered", "type": "journal-article"},
                              {"source": "OpenAlex", "pmid": "8", "doi": "registered"}]}
     blob = json.dumps(decision).encode()
     sha = hashlib.sha256(blob).hexdigest()
@@ -155,3 +155,10 @@ def test_separate_serial_decision_binds_each_item_and_the_new_work():
         coverage.serial_assignments(blob, later | {"/c": item}, lookup, sha)
     with pytest.raises(ValueError, match="portable serial work"):
         coverage.serial_assignments(blob, later, [lookup[0] | {"serial_corroborated_bibliography_items": "1"}], sha)
+    for replacement in ({"type": "posted-content"}, {}):
+        decision["evidence"][2] = {"source": "Crossref", "doi": "Registered", **replacement}
+        altered = json.dumps(decision).encode()
+        altered_sha = hashlib.sha256(altered).hexdigest()
+        same_source = {p: r | {"serial_source_receipt_sha256": altered_sha} for p, r in later.items()}
+        with pytest.raises(ValueError, match="journal article"):
+            coverage.serial_assignments(altered, same_source, lookup, altered_sha)
