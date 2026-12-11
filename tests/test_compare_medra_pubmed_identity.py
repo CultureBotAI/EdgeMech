@@ -70,3 +70,11 @@ def test_negative_source_label_must_agree_with_actual_successful_response():
            "state": "incomplete_registration_metadata", "source_fields": {}}
     with pytest.raises(ValueError, match="state disagrees"):
         compare_row(row, raw, ncbi)
+
+
+def test_numeric_labels_preserve_native_spelling_and_prevent_an_issue_mismatch():
+    evidence = example(volume="Volume 4", issue="Number 1")
+    assert evidence["fields"]["volume"] == evidence["fields"]["issue"] == "differ"
+    assert evidence["substantive_fields"]["volume"] == evidence["substantive_fields"]["issue"] == "agree"
+    assert decide(evidence)[0] == "primary_article_verified"
+    assert decide(example(issue="Number 2"))[0] == "unresolved"

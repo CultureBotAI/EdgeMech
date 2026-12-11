@@ -102,6 +102,18 @@ def comparison(native, csl):
     fields = evid["fields"]
     fields["abbreviated_venue"] = compare_values([native["source"]], sequence(csl.get("container-title-short")))
     fields["vernacular_title"] = compare_values([native["vernaculartitle"]], registry["title"])
+    substantive = dict(fields)
+    for key, labels in (("volume", r"(?:volume|vol\.?)"), ("issue", r"(?:issue|number|no\.?)")):
+        value = csl.get(key)
+        if isinstance(value, str):
+            part = re.fullmatch(labels + r"\s+([0-9]+(?:\s*[-–—]\s*[0-9]+)?)", value.strip(), re.I)
+            if part:
+                substantive[key] = compare_values([native[key]], [part[1]])
+    native_venue = native["fulljournalname"].split(":", maxsplit=1)
+    if (len(native_venue) == 2 and compare_values([native_venue[0]], registry["container-title"]) == "agree"
+            and compare_values([native_venue[1]], sequence(csl.get("container-title-short"))) == "agree"):
+        substantive["venue"] = "agree"
+    evid["substantive_fields"] = substantive
     evid["ordered_byline"] = byline_evidence(native["authors"], csl.get("author") or [])
     evid["registered_author_fields"] = csl.get("author")
     evid["pubmed_author_fields"] = native["authors"]
@@ -114,7 +126,7 @@ def comparison(native, csl):
 
 
 def decide(evidence):
-    fields = evidence["fields"]
+    fields = evidence["substantive_fields"]
     byline = evidence["ordered_byline"]["state"]
     venue = fields["issn"] == "agree" or (fields["issn"] == "missing" and
             "agree" in (fields["venue"], fields["abbreviated_venue"]))
