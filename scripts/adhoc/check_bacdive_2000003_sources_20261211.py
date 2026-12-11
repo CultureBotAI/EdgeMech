@@ -8,6 +8,7 @@ December 11, 2026.
 import argparse
 import csv
 import gzip
+import io
 import json
 import os
 import tempfile
@@ -67,10 +68,9 @@ def baseline(root, ordinals):
     require(int(family["eligible_primary_bacdive"]) == POPULATION and family["mapped_through_898"] == "0",
             "Historical family population differs")
     earlier = set()
-    with gzip.open(root / FILES["prior_lookup"][0], "rt") as stream:
+    with gzip.open(io.BytesIO(read(root, "prior_lookup")), "rt") as stream:
         for line in stream:
             earlier.update(row["ordinal"] for row in json.loads(line)["originals"])
-    read(root, "prior_lookup")
     require(len(earlier) == 89290, "Previous family population differs")
     additional = [json.loads(read(root, "subclass"))["rows"],
                   list(csv.DictReader(read(root, "environment").decode().splitlines(), delimiter="\t")),
