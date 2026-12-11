@@ -6,7 +6,27 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from rhea_record_citation_evidence_20261211 import case_identity, reaction_pmids, rhea_evidence
+from rhea_record_citation_evidence_20261211 import (
+    bibliography_pairs,
+    case_identity,
+    reaction_pmids,
+    rhea_evidence,
+)
+
+
+def test_bibliographic_identifiers_must_share_the_exact_native_item():
+    parent = [4, "External links", "literature", 1]
+    doi = {"path": [*parent, "DOI"], "value": "10.5555/example"}
+    pmid = {"path": [*parent, "Pubmed-ID"], "value": "12"}
+    assert bibliography_pairs([doi, pmid]) == [
+        {"item_path": parent, "doi": doi["value"], "pmid": pmid["value"]}
+    ]
+    with pytest.raises(ValueError, match="do not share"):
+        bibliography_pairs(
+            [doi, {**pmid, "path": [4, "External links", "literature", 2, "Pubmed-ID"]}]
+        )
+    with pytest.raises(ValueError, match="Duplicate"):
+        bibliography_pairs([doi, doi, pmid])
 
 
 def test_only_current_reaction_can_own_the_citation():

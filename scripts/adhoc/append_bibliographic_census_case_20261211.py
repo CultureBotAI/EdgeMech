@@ -393,7 +393,8 @@ def produce_pilot(root, census, doc, out):
     )
     if doc["schema"] == RHEA_SCHEMA:
         evidence, public_roles, reading = rhea_evidence(
-            case, report, lambda key: pinned(root, files[key])
+            case, report, lambda key: pinned(root, files[key]),
+            product_bibliography="same_item_bibliography" in files,
         )
     elif doc["schema"] in (DIRECT_SCHEMA, PRIOR_SCHEMA):
         native, selected, roles, producer = (
