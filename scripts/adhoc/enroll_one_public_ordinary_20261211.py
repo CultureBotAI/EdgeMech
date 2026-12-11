@@ -286,6 +286,77 @@ def enroll(args):
     )
 
 
+def check_registration_count(owner):
+    """Bind the completion label to independently indexed administrative receipt pairs."""
+    (section,) = [v for k, v in owner.items() if k.endswith("_registration")]
+    pairs = [
+        v
+        for v in section.values()
+        if isinstance(v, dict) and ("registration" in v or "owner_readback" in v)
+    ]
+    count = len(pairs)
+    words = ("ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN")
+    label = words[count] if count < len(words) else str(count)
+    require(
+        count > 0
+        and owner["state"] == f"ORDINARY_CASE_COMPLETED_AND_{label}_OPERATOR_REGISTRATIONS_RECEIVED"
+        and section["status"] == f"{label}_REGISTRATIONS_AND_SAME_OWNER_READBACKS_COMPLETE",
+        "Different administrative registration count",
+    )
+    for key in ("new_reviews_from_inventories", "new_acquisitions"):
+        if key in section:
+            require(
+                type(section[key]) is int and section[key] == 0, "Unexpected inventory activity"
+            )
+    require(section.get("scheduler_mutation", False) is False, "Unexpected scheduling change")
+    registration_suffix = "-UPTAKE-01.json"
+    readback_suffix = "-OWNER-READBACK-01.json"
+    root_suffix = "-ROOT-ACCEPTANCE-01.json"
+    receipts = [section["coordinator_readback"]]
+    require(receipts[0]["path"].endswith(root_suffix), "Different coordinator receipt")
+    for pair in pairs:
+        require("registration" in pair and "owner_readback" in pair, "Incomplete registration pair")
+        registration, readback = pair["registration"], pair["owner_readback"]
+        path = registration["path"]
+        require(
+            path.endswith(registration_suffix)
+            and readback["path"] == path.removesuffix(registration_suffix) + readback_suffix,
+            "Registration and owner readback roles differ",
+        )
+        receipts.extend((registration, readback))
+    index = owner["public_receipts"]
+    require(
+        {k for k in index if k.endswith((registration_suffix, readback_suffix, root_suffix))}
+        == {Path(r["path"]).name for r in receipts},
+        "Unaccounted registration receipts",
+    )
+    independent = [
+        owner["root_acceptance_receipt"],
+        owner["case"]["runtime_independent"],
+        owner["case"]["source_independent"],
+    ]
+    names = {Path(r["path"]).name for r in independent}
+    digests = {r["sha256"] for r in independent}
+    for r in receipts:
+        path = r["path"]
+        require(isinstance(path, str) and bool(path), "Invalid public registration path")
+        name = Path(path).name
+        matched = index.get(name)
+        require(
+            type(r["bytes"]) is int
+            and r["bytes"] > 0
+            and valid_digest(r["sha256"])
+            and name not in names
+            and r["sha256"] not in digests
+            and isinstance(matched, dict)
+            and type(matched.get("bytes")) is int
+            and r == matched,
+            "Missing, repeated or different public registration receipt",
+        )
+        names.add(name)
+        digests.add(r["sha256"])
+
+
 def source_owner_completion(owner, task, row):
     """Verify a public case with a separate source owner's saved artifact inventory."""
     case = owner["case"]
@@ -294,9 +365,9 @@ def source_owner_completion(owner, task, row):
     counts = source["contract"]
     boundary = source["public_boundary"]
     zero_keys = {"scientific", "formal", "calibration", "production"}
+    check_registration_count(owner)
     require(
         owner["visibility"] == "PUBLIC"
-        and owner["state"] == "ORDINARY_CASE_COMPLETED_AND_TWO_OPERATOR_REGISTRATIONS_RECEIVED"
         and case["status"] == "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS"
         and case["cumulative_totals"] == "NOT_RECOMPUTED"
         and source["classification"] == "PUBLIC_FINITE_SOURCE_ARTIFACT_COMPLETION_NO_RATINGS"
