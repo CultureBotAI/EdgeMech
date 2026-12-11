@@ -99,3 +99,10 @@ def test_distinct_panels_for_one_target_preserve_both_local_reference_owners():
     panels["API second"] = ({"-"}, {"extra": {"type": ["chemical"], "chebi_id": ["CHEBI:7"]}})
     matches = route.source_fields(record, kinds, panels)[route.PANEL_RELATION, "CHEBI:7"]
     assert [(p, parent["@ref"]) for _, p, parent in matches] == [([1, None, 0], 3), ([2, None, 0], 15)]
+
+
+def test_cumulative_source_modes_preserve_the_established_order():
+    assert list(coverage.predecessors(route.PREVIOUS)) == []
+    assert [f.predicate for f, *_ in coverage.predecessors(route.ADDITIONAL)] == [route.PREVIOUS.predicate]
+    assert [f.predicate for f, *_ in coverage.predecessors(route.SOURCE_38)] == [
+        route.PREVIOUS.predicate, route.ADDITIONAL.predicate]

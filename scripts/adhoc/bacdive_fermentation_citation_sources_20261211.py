@@ -58,7 +58,11 @@ ADDITIONAL = Family("METPO:2000027", 163942, 14,
                     "14cb44cef14e39c74cea1f25b47e858bc5fd22aa9001f46650e363fbbab729dc",
                     "72d14452850b3b69f4a4cc7b22d1238d620dc24ce6f37c55101fd76397ef6dee",
                     "422fdfddc73eaef7ecc7f676fc4597991285437dc7fc4227577bd27636a9466c", "entry")
-FAMILIES = {item.predicate: item for item in (PREVIOUS, ADDITIONAL)}
+SOURCE_38 = Family("METPO:2000038", 157890, 1,
+                   "174defa2a9226cea7e7e25525769441ed44f45d0d446731413a200e653d18cd7",
+                   "58479c70eb1d1c91dcde0409610dcde419d4f4313238b535f1953fc2ec9a2deb",
+                   "96f681d2333299ba5e18f0509bfc462715ac78e6b65bbdd106ed23243e6999e8", "entry")
+FAMILIES = {item.predicate: item for item in (PREVIOUS, ADDITIONAL, SOURCE_38)}
 
 
 def selectors(root, kg, *, family=PREVIOUS):

@@ -35,6 +35,23 @@ PREVIOUS_KEYS = ("bacdive-fermentation-citation-sources-20261211/verified/key-un
                  "ac5b799eb8168927f22f9082df255e569941d09978d7afa0118013645f65d7d7")
 PREVIOUS_ORIGINALS = ("bacdive-fermentation-citation-sources-20261211/verified/originals.jsonl.gz",
                       "6d317fcc218dc0ff63fb6f122b60322d54a460a0eaedadc51bb5aa31356ecdb9")
+ADDITIONAL_KEYS = ("bacdive-2000027-source-references-20261211/verified/key-union.json",
+                   "b2f336c9cf0cc86904e44ff28ccc090067164c5ccb18798139f4147a84bde80c")
+ADDITIONAL_ORIGINALS = ("bacdive-2000027-source-references-20261211/verified/originals.jsonl.gz",
+                        "9b357e85250cecf66bd0e0fd1063e2bd32be4b540249b71b550e26f27aca01cb")
+
+# Each earlier signed lookup is checked in the order it entered the cumulative inventory.
+HISTORY = (
+    (PREVIOUS, PREVIOUS_KEYS, PREVIOUS_ORIGINALS, 3340, 3347),
+    (ADDITIONAL, ADDITIONAL_KEYS, ADDITIONAL_ORIGINALS, 3347, 3353),
+)
+
+
+def predecessors(family):
+    for earlier in HISTORY:
+        if earlier[0] == family:
+            break
+        yield earlier
 
 
 def previous_groups(root, family=PREVIOUS):
@@ -47,14 +64,14 @@ def previous_groups(root, family=PREVIOUS):
     possible = prior[seven.ANY] | set(change["any_added"])
     require(len(accepted) == change["qualified_union"] == 3339 and len(possible) == change["any_union"] == 3346,
             "Previous key unions differ")
-    if family == ADDITIONAL:
-        previous = json.loads(seven.read(root, PREVIOUS_KEYS))
-        require(previous["inputs"]["originals.jsonl.gz"] == PREVIOUS_ORIGINALS[1], "Earlier source lookup differs")
+    for _, keys, originals, qualified_total, possible_total in predecessors(family):
+        previous = json.loads(seven.read(root, keys))
+        require(previous["inputs"]["originals.jsonl.gz"] == originals[1], "Earlier source lookup differs")
         earlier = previous["key_incidence"]
         accepted.update(k for k, roles in earlier.items() if roles.get(seven.DIRECT) or roles.get(seven.COMMON))
         possible.update(k for k, roles in earlier.items() if roles.get(seven.ANY))
-        require(len(accepted) == previous["change"]["qualified_union"] == 3340
-                and len(possible) == previous["change"]["any_union"] == 3347, "Cumulative key unions differ")
+        require(len(accepted) == previous["change"]["qualified_union"] == qualified_total
+                and len(possible) == previous["change"]["any_union"] == possible_total, "Cumulative key unions differ")
     return accepted, possible
 
 
@@ -67,8 +84,8 @@ def collision_check(root, current, family=PREVIOUS):
         (ten.COLLECTION, "originals.item.ordinal", 151558), (eleven.POSITIVE, "originals.item.ordinal", 438289),
         (VARIABLE, "rows.item.ordinal", 119), ((str(LOOKUP / "originals.jsonl.gz"), ALL), "originals.item.ordinal", 323282),
     ]
-    if family == ADDITIONAL:
-        populations.append((PREVIOUS_ORIGINALS, "originals.item.ordinal", PREVIOUS.size))
+    for earlier, _, originals, _, _ in predecessors(family):
+        populations.append((originals, "originals.item.ordinal", earlier.size))
     output = {}
     for source, path, expected in populations:
         with gzip.GzipFile(fileobj=io.BytesIO(seven.read(root, source))) as stream:
@@ -126,8 +143,7 @@ def measure(root, folder, summary_pin, full, family=PREVIOUS):
                   key_incidence=counts, eligible=len(current), by_relation=per_relation,
                   unique_qualified=len(own_q), unique_possible=len(own_any),
                   change=key_increments(own_q, own_any, accepted, possible), scientific_reviews_added=0)
-    if family == ADDITIONAL:
-        result["inputs"][PREVIOUS_KEYS[0]] = PREVIOUS_KEYS[1]
+    result["inputs"].update(keys for _, keys, _, _, _ in predecessors(family))
     if full:
         result["physical_disjointness"] = collision_check(root, current, family)
     return result
