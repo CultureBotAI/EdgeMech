@@ -60,6 +60,7 @@ def group_sources(raw, selected, phase):
     groups = defaultdict(Counter)
     literal_urls = defaultdict(set)
     paths = defaultdict(set)
+    titles = defaultdict(Counter)
     control_rows = {}
     total_items = Counter()
     visited = set()
@@ -92,13 +93,16 @@ def group_sources(raw, selected, phase):
             require(seen and pointer not in visited, "Missing URL or repeated item")
             for key in seen:
                 groups[key]["items"] += 1
+                if kind == "text":
+                    titles[key][row["title"]] += 1
             total_items[kind] += 1
             visited.add(pointer)
             if pointer in CONTROLS:
                 control_rows[pointer] = obs
     require(visited == selected.keys(), "Incomplete native URL census")
     summary = [{"cohort": kind, "field": field, "host": host, "path_class": path,
-                "distinct_literal_urls": len(literal_urls[key]), "distinct_paths": len(paths[key]), **c}
+                "distinct_literal_urls": len(literal_urls[key]), "distinct_paths": len(paths[key]),
+                "generic_title_item_counts": dict(titles[key]), **c}
                for key, c in sorted(groups.items()) for kind, field, host, path in [key]]
     return {"raw_sha256": RAW_SHA, "title_index_sha256": INDEX,
             "grouped_item_counts": dict(total_items), "controls": control_rows, "groups": summary}
