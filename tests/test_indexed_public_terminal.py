@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
 from enroll_one_public_ordinary_20261211 import (  # noqa: E402
     indexed_terminal_completion,
+    literal_detail_completion,
     revised_indexed_terminal,
 )
 
@@ -264,6 +265,76 @@ def test_separate_registrations(separate):
     result = revised_indexed_terminal(owner, 9, row, separate=True)
     assert result["actual_reader_extent"] == owner["case"]["actual_reader_extent"]
     assert result["ordinary_evidence"]["ordinal"] == 3
+
+
+@pytest.fixture
+def literal_label(separate):
+    owner, row = separate
+    case = owner["case"]
+    owner["state"] = "ONE_ORDINARY_CASE_COMPLETE_AND_SEPARATE_SOURCE_REGISTRATION_COMPLETE"
+    pair = owner.pop("source321_registrations")["FIRST"]["receipts"]
+    owner["source321_registration"] = {"receipts": pair}
+    owner["public_receipts"].update(metadata=pair[0], metadata_readback=pair[1])
+    owner["preservation"].update(extra_cases=0, source_registration_adds_no_reviews=True, scientific_approval=False)
+    case.update(status="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_AND_PROCESS_LIMITS",
+                source_disposition="BOUNDED_COMPLETED_SOURCE_ARTIFACT_CORRESPONDENCE_WITH_DISCLOSED_PROCESS_DEVIATION",
+                literal_empty_detail="DEMO endpoint label is preserved empty with explanatory uncertainty;19 keys,18 nonempty values.",
+                procedural_deviations=["Disclosed file metadata listing."],
+                source_process_limits={"full_operational_compliance_claimed": False})
+    del case["source_contract"]["required_nonempty_details"]
+    case["source_contract"].update(required_detail_keys=19, nonempty_detail_values=18,
+                                   literal_empty_label_preserved=True, required_keys_complete=True)
+    saved = case["saved_schema_and_preservation"]
+    del saved["six_allowed_axis_categories_and19_nonempty_named_details"]
+    saved.update(six_allowed_axis_categories_and19_required_detail_keys=True,
+                 eighteen_nonempty_details_and_one_literal_empty_source_label=True,
+                 empty_label_has_explicit_surrounding_uncertainty_and_equal_source_field=True)
+    diagnostic = {"bytes": 4, "sha256": hashlib.sha256(b"test").hexdigest()}
+    case["output_pins"]["cli.stderr"] = dict(diagnostic)
+    case["runtime_checks"]["stderr_bytes"] = 4
+    source = case["actual_reader_extent"]
+    control = {"diagnostic_stderr": diagnostic,
+               "reading_attribution": {"M1": source["M1"], "assessor_limit": source["assessor_limits"][0]}}
+    return owner, row, control
+
+
+def test_literal_empty_label_and_diagnostic_are_retained(literal_label):
+    owner, row, control = literal_label
+    result = literal_detail_completion(owner, 9, row, control, "demo:123")
+    assert result["ordinary_evidence"]["ordinal"] == 3
+    assert result["source_contract"]["nonempty_detail_values"] == 18
+    assert result["output_pins"]["cli.stderr"] == control["diagnostic_stderr"]
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("case", "source_contract", "nonempty_detail_values"), 19),
+    (("case", "source_contract", "required_nonempty_details"), 19),
+    (("case", "source_contract", "nonempty_detail_values"), 18.0),
+    (("case", "source_process_limits", "full_operational_compliance_claimed"), True),
+    (("case", "actual_reader_extent", "assessor_limits"), ["Different source extent"]),
+    (("case", "runtime_checks", "stderr_bytes"), 0),
+    (("case", "output_pins", "cli.stderr", "sha256"), "0" * 64),
+    (("case", "private_example_field"), "unexpected"),
+    (("case", "literal_empty_detail"), "The missing label was inferred."),
+    (("source321_registration", "receipts"), []),
+])
+def test_literal_label_qualified_completion(literal_label, path, value):
+    owner, row, control = literal_label
+    target = owner
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    with pytest.raises(ValueError):
+        literal_detail_completion(owner, 9, row, control, "demo:123")
+
+
+def test_literal_label_explanation_pinned_to_released_endpoint(literal_label):
+    owner, row, control = literal_label
+    with pytest.raises(ValueError, match="literal_empty_detail"):
+        literal_detail_completion(owner, 9, row, control, "another:123")
+    del owner["case"]["literal_empty_detail"]
+    with pytest.raises(ValueError, match="literal_empty_detail"):
+        literal_detail_completion(owner, 9, row, control, "demo:123")
 
 
 def test_separate_registrations_cannot_reuse_paths(separate):
