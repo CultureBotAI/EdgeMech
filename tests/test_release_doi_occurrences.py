@@ -1,7 +1,9 @@
 """Check that release citations keep the exact occurrence identity, multiplicity and source."""
 
+import gzip
 import hashlib
 import importlib
+import json
 from pathlib import Path
 
 import pytest
@@ -43,3 +45,42 @@ def test_changed_release_shape_requires_investigation(roster, publication):
     with pytest.raises(ValueError, match="DOI spelling or multiplicity"):
         roster.make_roster([(roster.PILOT, raw, hashlib.sha256(raw).hexdigest())],
                            ["primary_knowledge_source", "predicate", "publications"], {})
+
+
+def test_existing_gzip_reused_only_for_same_physical_bytes(roster, tmp_path):
+    raw = b"a verified row\n"
+    existing = bytearray(gzip.compress(raw, mtime=0))
+    existing[9] = (existing[9] + 1) % 256  # Another valid gzip OS header.
+    path = tmp_path / "roster.gz"
+    path.write_bytes(existing)
+    assert roster.publish_roster(path, raw) == existing
+    with pytest.raises(ValueError, match="Existing roster differs"):
+        roster.publish_roster(path, b"a changed row\n")
+    assert path.read_bytes() == existing
+
+
+def test_full_scan_requires_matching_pilot_metadata_and_row(roster, tmp_path, monkeypatch):
+    stub = b"{}"
+    for name in ("census-manifest.json", "selected-scope-manifest.json", "reference.json"):
+        (tmp_path / name).write_bytes(stub)
+    for name in ("CENSUS", "SCOPE", "REFERENCE_FULL"):
+        monkeypatch.setattr(roster, name, roster.digest(stub))
+    control = b"123\trow-digest\tx:p\t10.1234/abc\n"
+    raw = roster.HEADER + control
+    monkeypatch.setattr(roster, "PILOT_TSV_SHA256", roster.digest(raw))
+    compressed = gzip.compress(raw, mtime=0)
+    (tmp_path / "originals.tsv.gz").write_bytes(compressed)
+    counts = {"eligible_primary_rows": 1, "rows": 1, "distinct_dois": 1, "by_predicate": {"x:p": 1}}
+    manifest = roster.roster_manifest(True, counts, raw, compressed, control)
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest))
+    assert roster.verified_pilot(tmp_path) == control
+    monkeypatch.setattr(roster, "selected_rows", lambda *args: pytest.fail("Full selection started"))
+    path.write_text(json.dumps(dict(manifest, scope_sha256="another selection")))
+    with pytest.raises(ValueError, match="pilot manifest"):
+        roster.export(tmp_path, tmp_path, tmp_path / "reference.json", tmp_path / "out", tmp_path)
+    other = gzip.compress(raw.replace(b"123\t", b"124\t"), mtime=0)
+    (tmp_path / "originals.tsv.gz").write_bytes(other)
+    path.write_text(json.dumps(dict(manifest, roster_sha256=roster.digest(other))))
+    with pytest.raises(ValueError, match="pinned one-occurrence pilot"):
+        roster.export(tmp_path, tmp_path, tmp_path / "reference.json", tmp_path / "out", tmp_path)
