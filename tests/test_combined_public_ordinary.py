@@ -338,3 +338,84 @@ def test_requires_explicit_stock_command_attestation(source_notes):
     del source_notes[0]["case"]["operational_boundaries"]["command_audit"]["stock_commands_and_literal_writes_only"]
     with pytest.raises(ValueError, match="stock_commands"):
         combined_source_notes(*source_notes)
+
+
+@pytest.fixture
+def grouped(source_notes):
+    owner, task, row, control, fields = source_notes
+    case = owner["case"]
+    fields[b"predicate"] = b"relation"
+    control["public_return_profile"] = "grouped_source_scopes_terminal"
+    owner["disposition"] = "ONE_ORDINARY_SIX_AXIS_COMPLETION_ACCEPTED_AND_THREE_OPERATOR_SOURCE_SCOPES_REGISTERED"
+    roles = dict(primary_source="source", released_relation="one relation two", release_and_producer_publications="",
+                 retained_paper_locator_is_personal_reading=False, M1_operator_notes_in_assessor_inputs=False,
+                 extra_PDF_or_model_added=False)
+    control["source_roles"], case["source_roles"] = dict(roles), dict(roles)
+    case["assessment_scope"].update(nonempty_detail_values=19, strict_model_project_convention_and_primary_relation_fields_separate=True)
+    names = list("abcdef")
+    files = {k: receipt(k) for k in names}
+    control.update(neutral_files=files, neutral_release_filename="a")
+    case["neutral_release_file_sha256"] = files["a"]["sha256"]
+    clocks = case["native_clocks"]
+    clocks.update(first_two_source_results_utc=clocks["seven_source_results_utc"],
+                  remaining_four_source_results_utc=clocks["seven_source_results_utc"],
+                  stored_assessment_report_reopen_summary_result_utc=clocks["saved_completion_measured_utc"],
+                  model_visible_access_rights_and_report_suffix_result_utc=clocks["saved_completion_measured_utc"],
+                  separately_measured_root_outer_poll_utc="UNKNOWN")
+    groups = [dict(files=names[:2], source_bytes=34, whole_exact=True, call_utc=clocks["first_source_call_utc"],
+                   result_utc=clocks["first_two_source_results_utc"]),
+              dict(files=names[2:], source_bytes=68, whole_exact=True, call_utc=clocks["first_two_source_results_utc"],
+                   result_utc=clocks["remaining_four_source_results_utc"])]
+    case["actual_source_delivery"] = dict(groups=groups, source_truncations=0, source_recovery_required=False,
+            article_abstract_pdf_image_read=False, upstream_whole_tables_generator_model_authorities_read=False, additional_positive_sources=0)
+    case["self_readback_limit"] = dict(whole_assessment_and_report_successfully_reopened_into_tool_storage=True,
+            whole_assessment_or_report_redisplayed_to_model_by_that_call=False,
+            compact_reopen_summaries_equal_saved_representations=True, later_actual_access_rights_and_report_lines23_to_end_equal_saved=True,
+            later_raw_text_bytes=20, later_raw_text_sha256="7" * 64, later_raw_text_result_utc=clocks["saved_completion_measured_utc"],
+            assessment_19_detail_values_full_redisplay_established=False, whole_completion_reopened_to_model=True,
+            independent_post_terminal_saved_json_parsed_and_checked=True, original_truncation_observed=False)
+    case["operational_boundaries"]["terminal"]["native_final_quotes_completion_hash"] = True
+    case["operational_boundaries"]["command_audit"].update(decoded_full_result_objects=2, all2_numeric_exit_codes_zero=True,
+            additional_compact_exit0_summaries=1, additional_raw_text_result_exit0_branch=1, underlying_command_invocations=4)
+    boundary = dict(neutral_files=6, all_neutral_bytes_preserved=True, operator_supplement_added_to_assessor_inputs=False,
+            extra_PDF_or_model_added=False, M1_reading_inherited_by_preparer_or_assessor=False, scientific_categories_prescribed=False,
+            reservation_or_dispatch_performed=False)
+    administrative = dict(task=task, status="REGISTERED_SAVED_METADATA_WITH_STATED_LIMITS", external_delivery_performed=False,
+            increments=dict(source_acquisitions=0, source_field_mappings=0, scientific_reviews=0, census=0, formal=0,
+                            calibration=0, production=0, scheduler_mutations=0))
+    records = [dict(task=task, original=row["ordinal"], status="ADDITIVE_M1_OPERATOR_NOTE_REGISTERED",
+                    visibility="PUBLIC_OPERATOR_SOURCE_UPTAKE_ONLY", credits_added=dict(scientific=0, formal=0, calibration=0, production=0),
+                    frozen_scientific_boundary=boundary), administrative, administrative]
+    owner["operator_source_uptakes"], control["operator_notes"] = [], []
+    for i, record in enumerate(records):
+        pins = {key: receipt(f"{i}-{key}.json") for key in ("receipt", "owner_readback")}
+        owner["operator_source_uptakes"].append(dict(owner_record=record, **pins))
+        control["operator_notes"].append({k: dict(filename=v["path"], sha256=v["sha256"]) for k, v in pins.items()})
+    return source_notes
+
+
+def test_grouped_delivery_preserves_attribution_and_three_registrations(grouped):
+    result = combined_source_notes(*grouped)
+    assert result["ordinary_completion_delta"] == 1
+    assert len(result["operator_note_receipts"]) == 3
+    assert result["self_readback_limit"]["assessment_19_detail_values_full_redisplay_established"] is False
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("case", "actual_source_delivery", "groups", 1, "files"), list("cdee")),
+    (("case", "actual_source_delivery", "groups", 0, "source_bytes"), 34.0),
+    (("case", "actual_source_delivery", "article_abstract_pdf_image_read"), True),
+    (("case", "self_readback_limit", "assessment_19_detail_values_full_redisplay_established"), True),
+    (("case", "operational_boundaries", "command_audit", "underlying_command_invocations"), 3),
+    (("case", "native_clocks", "separately_measured_root_outer_poll_utc"), "known"),
+    (("operator_source_uptakes", 0, "owner_record", "frozen_scientific_boundary", "M1_reading_inherited_by_preparer_or_assessor"), True),
+    (("operator_source_uptakes", 1, "owner_record", "increments", "scientific_reviews"), 1),
+    (("operator_source_uptakes", 2, "owner_readback", "bytes"), True),
+])
+def test_grouped_delivery_rejects_contradictory_extent(grouped, path, value):
+    data = grouped[0]
+    for key in path[:-1]:
+        data = data[key]
+    data[path[-1]] = value
+    with pytest.raises(ValueError):
+        combined_source_notes(*grouped)
