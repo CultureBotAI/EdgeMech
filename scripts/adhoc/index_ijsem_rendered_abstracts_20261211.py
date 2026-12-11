@@ -21,12 +21,25 @@ from compare_publisher_openalex_abstract_20261211 import INVENTORY, normalized
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 PRIOR_SIX = "6ceddafb774ec330ab543ab9f3c82d121bfca1a391902aaf44ca9763542bff6f"
+SCRIPT_MARKUP = re.compile(r"([_^])\{([^{}]+)\}")
+
+
+def script_positions(text):
+    """Locate each explicit subscript/superscript in the text without its markup."""
+    positions = set()
+    removed = 0
+    for match in SCRIPT_MARKUP.finditer(text):
+        start = match.start() - removed
+        positions.update((pos, match[1]) for pos in range(start, start + len(match[2])))
+        removed += len(match[0]) - len(match[2])
+    return positions
 
 
 def difference_class(rendered, indexed, spans):
-    markup = re.compile(r"[_^]\{([^{}]+)\}")
-    if markup.sub(r"\1", rendered) == markup.sub(r"\1", indexed):
-        if markup.search(rendered) and markup.search(indexed):
+    if SCRIPT_MARKUP.sub(r"\2", rendered) == SCRIPT_MARKUP.sub(r"\2", indexed):
+        primary_tags = script_positions(rendered)
+        indexed_tags = script_positions(indexed)
+        if primary_tags - indexed_tags and indexed_tags - primary_tags:
             return "different_script_notation"
         return "renderer_script_markup_only"
     if all(not c.isalnum() for left, right in spans for c in left + right):

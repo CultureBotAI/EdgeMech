@@ -113,6 +113,10 @@ def test_reject_incomplete_or_misattributed_access_observation(field, replacemen
     ("x_{2}", "x^{2}", [("_", "^")], "different_script_notation"),
     ("x^{2}", "x2", [("^{", ""), ("}", "")], "renderer_script_markup_only"),
     ("x2", "x_{2}", [("", "_{"), ("", "}")], "renderer_script_markup_only"),
+    ("x^{2}+y_{3}", "x^{2}+y3", [("_{", ""), ("}", "")], "renderer_script_markup_only"),
+    ("x^{2}+y3", "x^{2}+y_{3}", [("", "_{"), ("", "}")], "renderer_script_markup_only"),
+    ("x^{2}+y_{34}", "x^{2}+y^{34}", [("_", "^")], "different_script_notation"),
+    ("x^{12}", "x^{1}^{2}", [("", "}^{")], "renderer_script_markup_only"),
 ])
 def test_explicit_script_changes_and_one_sided_renderer_marks(rendered, indexed, spans, kind):
     assert index.difference_class(rendered, indexed, spans) == kind
