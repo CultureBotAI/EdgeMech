@@ -46,3 +46,23 @@ def test_alternate_tiers_count_each_public_or_versioned_record_once():
         "authored_in_selection": 0,
         "by_tier": dict.fromkeys(TIERS, 0),
     }
+
+
+def test_all_review_sources_distinguish_overlap_and_public_only():
+    from review_coverage_by_source_20261211 import source_counts
+
+    rows = [
+        {"primary_knowledge_source": "s", "role": role}
+        for role in ("authored", "historical_only", "authored_and_historical", "reported_only")
+    ]
+    summary = source_counts(rows, {"s": 7, "other": 5})
+    assert summary["s"] == {
+        "eligible": 7,
+        "authored": 2,
+        "historical": 2,
+        "authored_and_historical": 1,
+        "public_report_only": 1,
+        "documented_or_reported": 4,
+        "outside_documented_or_reported": 3,
+    }
+    assert summary["other"]["outside_documented_or_reported"] == 5
