@@ -42,6 +42,17 @@ def native_cells(groups, ids):
     return positions
 
 
+def verify_emitter(proof, selection_sha, count):
+    require(proof["selection_sha256"] == selection_sha, "Emitter selection differs")
+    source = proof["source_files"]
+    require(encoded(source["release_occurrences_by_source_multiplicity"]) ==
+            encoded({"single_file": count}), "Expected one emitter per physical original")
+    stats = source["by_transform_file"]["mediadive/edges.tsv"]
+    totals = [source["release_occurrences_with_equal_key_multiplicity"],
+              stats["source_rows_with_exact_publications"], stats["distinct_matching_keys"]]
+    require(encoded(totals) == encoded([count] * len(totals)), "Earlier source match is incomplete")
+
+
 def source_rows(plan, control):
     residual = list(csv.DictReader(io.StringIO(
         gzip.decompress(load_input(plan, "residual")).decode()), delimiter="\t"))
@@ -54,9 +65,7 @@ def source_rows(plan, control):
     require(len(missing) == sum(expected.values()) == proof["source_files"]["distinct_release_keys"]
             == proof["release_occurrences_with_exact_bacdive_record_url"]
             and len(expected) == proof["selected_strain_ids"], "Missing catalogue cohort differs")
-    stats = proof["source_files"]["by_transform_file"]["mediadive/edges.tsv"]
-    require(stats["source_rows_with_exact_publications"] == stats["distinct_matching_keys"]
-            == len(missing), "Earlier source match is incomplete")
+    verify_emitter(proof, plan["files"]["selection"][1], len(missing))
     if control:
         n = plan["control"]
         missing = {n: missing[n]}
