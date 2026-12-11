@@ -12,7 +12,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from extend_ordinary_census_208_20261211 import ordinary_records
+from extend_ordinary_census_208_20261211 import evidence, ordinary_records
 from extend_task104_physical_census_20261211 import check_authored_projection, insert_original
 from extend_task105_physical_census_20261211 import save_packet
 from extend_task110_physical_census_20261211 import HEADER
@@ -217,7 +217,10 @@ def enroll(args):
         "Public identity or physical eligibility differs",
     )
     extra_files = {}
-    if profile == "finite_prior":
+    if profile == "source_owner":
+        require(args.public_addendum is None, "Unexpected public addendum")
+        details = source_owner_completion(owner, task, row)
+    elif profile == "finite_prior":
         require(args.public_addendum is not None, "Missing public addendum")
         addendum = pinned(args.public_addendum, control["public_addendum_sha256"])
         details = recovered_prior(
@@ -234,6 +237,8 @@ def enroll(args):
         )
         details = dict(case, root_acceptance_receipt=owner["root_acceptance_receipt"])
     raw = pinned(args.release_row, row["row_sha256"])
+    if profile == "source_owner":
+        require(owner["case"]["identity"]["bytes"] == str(len(raw)), "Physical length differs")
     header = pinned(args.release_header, HEADER)
     fields = dict(
         zip(header.rstrip(b"\n").split(b"\t"), raw.rstrip(b"\n").split(b"\t"), strict=True)
@@ -278,6 +283,152 @@ def enroll(args):
             "handoff/READBACK.md": pinned(args.note, control["private_note_sha256"]),
             **extra_files,
         },
+    )
+
+
+def source_owner_completion(owner, task, row):
+    """Verify a public case with a separate source owner's saved artifact inventory."""
+    case = owner["case"]
+    source = case["source_owner_public_readback"]
+    ident = case["identity"]
+    counts = source["contract"]
+    boundary = source["public_boundary"]
+    zero_keys = {"scientific", "formal", "calibration", "production"}
+    require(
+        owner["visibility"] == "PUBLIC"
+        and owner["state"] == "ORDINARY_CASE_COMPLETED_AND_TWO_OPERATOR_REGISTRATIONS_RECEIVED"
+        and case["status"] == "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_LIMITS"
+        and case["cumulative_totals"] == "NOT_RECOMPUTED"
+        and source["classification"] == "PUBLIC_FINITE_SOURCE_ARTIFACT_COMPLETION_NO_RATINGS"
+        and source["disposition"] == "PASS_BOUNDED_COMPLETED_SOURCE_ARTIFACT_CORRESPONDENCE"
+        and owner["preservation"]["additional_cases_or_comparators_assigned"] == 0
+        and type(owner["preservation"]["additional_cases_or_comparators_assigned"]) is int
+        and owner["preservation"]["global_accounting_rerun"] is False
+        and case["scientific_approval"] is False
+        and boundary["ratings_included"] is False
+        and boundary["private_scientific_prose_included"] is False
+        and set(case["credits_added"]) == zero_keys | {"quoted_words"}
+        and set(source["credits"]) == zero_keys
+        and all(
+            type(v) is int and v == 0
+            for v in (*case["credits_added"].values(), *source["credits"].values())
+        )
+        and counts["allowed_categories_checked"] is True
+        and counts["saved_category_detail_readback_matches"] is True,
+        "Different public ordinary acceptance or credit",
+    )
+    for actual, expected in (
+        (owner["task"], task),
+        (source["task"], task),
+        (case["ordinal"], row["ordinal"]),
+        (source["original"], row["ordinal"]),
+        (case["scope_count"], 1),
+        (case["six_axis_count"], 6),
+        (counts["categorical_axes"], 6),
+        (case["required_detail_count"], 19),
+        (counts["required_nonempty_details"], 19),
+    ):
+        require(type(actual) is int and actual == expected, "Public case or count differs")
+    require(
+        ident["row_number"] == str(row["ordinal"])
+        and ident["occurrence_id"] == row["occurrence_id"]
+        and ident["row_sha256"] == ident["physical_sha"] == row["row_sha256"],
+        "Different physical identity",
+    )
+
+    extent = case["actual_reader_extent"]
+    access = source["actual_source_access"]
+    publications = access["article_or_abstract_contents_read"]
+    images = access["image_payloads"]
+    require(
+        type(publications) is int
+        and publications >= 0
+        and extent["publication_content_access"] is (publications > 0)
+        and type(images) is int
+        and images >= 0
+        and type(extent["images_viewed"]) is int
+        and extent["images_viewed"] == images,
+        "Public and independent source extents differ",
+    )
+    outer = case["outer"]
+    clock = source["times"]
+    require(
+        type(outer["exit_code"]) is int
+        and outer["exit_code"] == 0
+        and valid_digest(outer.get("root_receipt_sha256"))
+        and type(outer["invocation_count_as_attributed"]) is int
+        and outer["invocation_count_as_attributed"] == 1
+        and outer["exact_exit_utc"] == "UNKNOWN"
+        and clock["exact_outer_exit_utc"] is None
+        and clock["actual_native_completion_utc_attributed_to_independent_runtime"]
+        == case["native_completion_utc"]
+        and clock["saved_completion_measurement_utc"] == case["saved_completion_utc"]
+        and utc(case["actual_start_utc"])
+        < utc(case["saved_completion_utc"])
+        <= utc(case["native_completion_utc"])
+        <= utc(outer["pinned_receipt_observed_utc"])
+        <= utc(source["recorded_at_utc"])
+        <= utc(owner["recorded_utc"]),
+        "Different native or outer observation",
+    )
+    runtime = case["runtime_independent"]
+    linked = source["independent_runtime_receipt"]
+    receipts = [runtime, case["source_independent"], owner["root_acceptance_receipt"]]
+    require(
+        all(
+            isinstance(r["path"], str)
+            and r["path"]
+            and type(r["bytes"]) is int
+            and r["bytes"] > 0
+            and valid_digest(r["sha256"])
+            for r in receipts
+        )
+        and len({r["path"] for r in receipts}) == len({r["sha256"] for r in receipts}) == 3
+        and linked["file"] == Path(runtime["path"]).name
+        and linked["sha256"] == runtime["sha256"]
+        and type(linked["bytes"]) is int
+        and linked["bytes"] == runtime["bytes"],
+        "Independent receipt link differs",
+    )
+    pins = case["output_pins"]
+    entries = source["artifacts"]
+    names = {a["file"] for a in entries}
+    require(
+        {"ASSESSMENT.json", "COMPLETION.json", "NATIVE-FINAL.md"} <= names
+        and len(names) == len(entries)
+        and names == set(pins),
+        "Saved inventory differs",
+    )
+    for a in entries:
+        r = pins[a["file"]]
+        require(
+            type(a["bytes"]) is int
+            and type(r["bytes"]) is int
+            and a["bytes"] == r["bytes"]
+            and a["bytes"] >= (0 if a["file"] == "cli.stderr" else 1)
+            and valid_digest(a["sha256"])
+            and a["sha256"] == r["sha256"],
+            "Independent artifact pin differs",
+        )
+    ordinary = evidence(
+        row["ordinal"],
+        {
+            "assessment_sha256": pins["ASSESSMENT.json"]["sha256"],
+            "native_final_sha256": pins["NATIVE-FINAL.md"]["sha256"],
+            "independent_source_artifact_sha256": case["source_independent"]["sha256"],
+            "independent_native_linkage_sha256": runtime["sha256"],
+        },
+        "independent_source_artifact_sha256",
+        "independent_native_linkage_sha256",
+        case["native_completion_utc"],
+        case["actual_reader_extent"],
+        case["status"],
+    )
+    return dict(
+        case,
+        physical_identity={k: row[k] for k in IDENTITY},
+        ordinary_evidence=ordinary,
+        root_acceptance_receipt=owner["root_acceptance_receipt"],
     )
 
 
