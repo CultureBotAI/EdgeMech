@@ -1,5 +1,6 @@
 import importlib
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -76,3 +77,36 @@ def test_immutable_request_replay(tmp_path, tool, monkeypatch):
     (tmp_path / receipt["file"]).write_bytes(b"{}")
     with pytest.raises(ValueError, match="digest"):
         tool.page_bytes(tmp_path, group, fetch=False)
+
+
+def test_page_error_is_checkpointed_in_full_path(tmp_path, tool, monkeypatch):
+    targets = ["2", "3", "4"]
+    monkeypatch.setattr(tool, "cohort", lambda root: targets)
+    pilot_member = {"uid": "2", "articleids": [{"idtype": "pubmed", "value": "2"}]}
+    control = {"uid": tool.POSITIVE,
+               "articleids": [{"idtype": "pubmed", "value": tool.POSITIVE},
+                              {"idtype": "doi", "value": tool.EXPECTED_DOI}]}
+    selected = ["2", tool.POSITIVE]
+    good = page(selected, {"2": pilot_member, tool.POSITIVE: control})
+    bad = json.loads(page([], {}))
+    bad["error"] = "backend failure"
+
+    def saved_page(directory, group, fetch):
+        raw = good if group == selected else json.dumps(bad).encode()
+        return {"sha256": tool.digest(raw), "file": "stored.json"}, raw, tool.project_page(raw, group)
+
+    monkeypatch.setattr(tool, "page_bytes", saved_page)
+    args = ["reader", "--root", str(tmp_path), "--out", str(tmp_path), "--phase"]
+    for phase in ("plan", "pilot"):
+        monkeypatch.setattr(sys, "argv", [*args, phase])
+        tool.main()
+    monkeypatch.setattr(sys, "argv", [*args, "full"])
+    with pytest.raises(tool.ProviderPageError):
+        tool.main()
+    checkpoints = list(tmp_path.glob("partial-*.json"))
+    assert len(checkpoints) == 1
+    partial = json.loads(checkpoints[0].read_bytes())
+    assert partial["failed_group"] == ["3", "4"]
+    assert partial["failure"] == "ProviderPageError"
+    assert list(partial["completed_targets"]) == ["2"]
+    assert not (tmp_path / "full.json").exists()

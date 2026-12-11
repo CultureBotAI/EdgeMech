@@ -36,6 +36,10 @@ EXPECTED_DOI = "10.1002/prot.340040406"
 DOI = re.compile(r"10\.[0-9]{4,9}/\S+")
 
 
+class ProviderPageError(ValueError):
+    """The provider marked the page itself as an error."""
+
+
 def identifier_row(item, pmid):
     if not isinstance(item, dict) or item.get("uid") != pmid:
         return {"status": "uid_mismatch"}
@@ -66,6 +70,9 @@ def identifier_row(item, pmid):
 
 def project_page(data, group):
     page = json.loads(data)
+    require(isinstance(page, dict), "Expected a provider response object")
+    if any(key.lower() in {"error", "errorlist"} for key in page):
+        raise ProviderPageError("PubMed ESummary flagged this response as a page-level error")
     require(page["header"]["type"] == "esummary" and page["header"]["version"] == "0.3",
             "Unexpected ESummary response format")
     result = page["result"]
