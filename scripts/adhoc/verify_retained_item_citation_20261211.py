@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from itertools import islice
 from pathlib import Path
 
@@ -86,6 +87,12 @@ def catalogue_match(connection, item, doi):
                 owner_pointer_sha256=digest(path.encode()))
 
 
+def checked_catalogue_match(path, pin, item, doi):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(checked_file(path, pin))
+        return catalogue_match(db, item, doi)
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("release", "producer", "diagnostics", "catalogue", "out"):
@@ -97,10 +104,7 @@ def main():
     require(args.ordinal > 0, "Expected a positive physical ordinal")
     release, line_num, producer_pin = producer_match(args)
     n, diagnostic_pin, item = item_match(release, args.doi, checked_file(args.diagnostics, DIAGNOSTICS))
-    with args.catalogue.open("rb") as stream:
-        verify_stream(stream, CATALOGUE)
-    with sqlite3.connect(args.catalogue.resolve().as_uri() + "?mode=ro&immutable=1", uri=True) as db:
-        result = catalogue_match(db, item, args.doi)
+    result = checked_catalogue_match(args.catalogue, CATALOGUE, item, args.doi)
     result.update(ordinal=args.ordinal, row_sha256=args.row_sha256, doi=args.doi,
                   predicate=release["predicate"], producer_line=line_num, producer_row_sha256=producer_pin,
                   retained_diagnostic_line=n, retained_diagnostic_row_sha256=diagnostic_pin)

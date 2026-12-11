@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+import verify_retained_item_citation_20261211 as verifier
 from verify_retained_item_citation_20261211 import catalogue_match, item_match
 
 
@@ -34,8 +35,8 @@ def test_source_position_preimage_is_required(evidence):
         item_match(row, "10.1234/example", json.dumps(item).encode())
 
 
-def test_reference_at_another_position_cannot_qualify(evidence):
-    _, item = evidence
+@pytest.fixture
+def catalogue():
     with sqlite3.connect(":memory:") as db:
         db.executescript("""
             CREATE TABLE records(record_index, bacdive_id);
@@ -47,11 +48,34 @@ def test_reference_at_another_position_cannot_qualify(evidence):
             INSERT INTO reference_entries VALUES(1,'/1/Reference/0','6');
             INSERT INTO doi_occurrences VALUES(1,'/1/Reference/0','/1/Reference/0/doi','reference_doi','10.1234/example');
         """)
-        assert catalogue_match(db, item, "10.1234/example")["numbered_reference_id"] == 6
-        item["source_path"][1] = 1
-        with pytest.raises(ValueError, match="Native item"):
-            catalogue_match(db, item, "10.1234/example")
-        item["source_path"][1] = 0
-        db.execute("INSERT INTO reference_entries VALUES(1,'/1/Reference/1','6')")
-        with pytest.raises(ValueError, match="Native item"):
-            catalogue_match(db, item, "10.1234/example")
+        yield db
+
+
+def test_reference_at_another_position_cannot_qualify(evidence, catalogue):
+    _, item = evidence
+    assert catalogue_match(catalogue, item, "10.1234/example")["numbered_reference_id"] == 6
+    item["source_path"][1] = 1
+    with pytest.raises(ValueError, match="Native item"):
+        catalogue_match(catalogue, item, "10.1234/example")
+    item["source_path"][1] = 0
+    catalogue.execute("INSERT INTO reference_entries VALUES(1,'/1/Reference/1','6')")
+    with pytest.raises(ValueError, match="Native item"):
+        catalogue_match(catalogue, item, "10.1234/example")
+
+
+def test_query_uses_verified_bytes_after_catalogue_path_replacement(evidence, catalogue, tmp_path, monkeypatch):
+    _, item = evidence
+    path = tmp_path / "catalogue.sqlite"
+    data = catalogue.serialize()
+    path.write_bytes(data)
+    original_check = verifier.checked_file
+
+    def replace_after_verification(path, pin):
+        verified = original_check(path, pin)
+        path.write_bytes(b"replacement")
+        return verified
+
+    monkeypatch.setattr(verifier, "checked_file", replace_after_verification)
+    result = verifier.checked_catalogue_match(path, hashlib.sha256(data).hexdigest(), item, "10.1234/example")
+    assert path.read_bytes() == b"replacement"
+    assert result["numbered_reference_id"] == 6
