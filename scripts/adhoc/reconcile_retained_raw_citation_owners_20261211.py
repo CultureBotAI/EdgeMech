@@ -20,6 +20,7 @@ from audit_residual_bibliographic_locators_20261211 import (
 from bacdive_direct_field_population_20261211 import encode, protected
 from bacdive_private_report_20261210 import publish
 from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, nested_entries
+from verify_bacdive_doi_catalog_20261209 import reference_id
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 from verify_retained_item_citation_20261211 import DIAGNOSTICS, PRODUCER, RELEASE, item_match
 
@@ -91,7 +92,7 @@ def direct_item(index, record, diagnostic, locator):
     if type(ref) is not int or ref != locator["numbered_reference_id"]:
         return "missing_or_different_immediate_reference"
     entries = [(p, e) for p, e in nested_entries(record, "Reference", "/" + str(index))
-               if str(e.get("@id")) == str(ref)]
+               if reference_id(e.get("@id")) == str(ref)]
     if len(entries) != 1:
         return "absent_or_ambiguous_numbered_reference"
     path, entry = entries[0]

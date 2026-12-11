@@ -27,7 +27,8 @@ def test_exact_raw_parent_and_its_own_citation():
     assert direct_item(4, *example()) == "exact_raw_item_and_immediate_numbered_doi"
 
 
-@pytest.mark.parametrize("case", ["typed_content", "sibling", "wrong_record", "different_literal", "duplicate_id", "number_type"])
+@pytest.mark.parametrize("case", ["typed_content", "sibling", "wrong_record", "different_literal",
+                                  "duplicate_id", "padded_duplicate_id", "number_type"])
 def test_other_positions_or_identifiers_are_held(case):
     record, diagnostic, locator = example()
     if case == "typed_content":
@@ -41,6 +42,8 @@ def test_other_positions_or_identifiers_are_held(case):
         record["Reference"][0]["doi/url"] = "10.1234/other"
     elif case == "duplicate_id":
         record["Reference"].append(copy.deepcopy(record["Reference"][0]))
+    elif case == "padded_duplicate_id":
+        record["Reference"].append({"@id": " 017 ", "doi/url": "10.1234/other"})
     else:
         diagnostic["source_record"]["@ref"] = record["metadata"]["fields"][0]["@ref"] = 17.0
     assert direct_item(4, record, diagnostic, locator) != "exact_raw_item_and_immediate_numbered_doi"
