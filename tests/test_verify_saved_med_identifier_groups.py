@@ -35,8 +35,10 @@ def sample(tmp_path, monkeypatch):
     return item, page, check
 
 
-def test_positive_retains_raw_case(sample):
-    _, _, check = sample
+@pytest.mark.parametrize("label", ["lite", "LITE"])
+def test_positive_retains_raw_case(sample, label):
+    _, page, check = sample
+    page["request"]["resultType"] = label
     assert check() == {"11": "10.1234/CASE"}
 
 

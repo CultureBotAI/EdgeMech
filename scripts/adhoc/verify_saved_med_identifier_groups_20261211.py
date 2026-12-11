@@ -70,7 +70,7 @@ def verify_page(stored, group, response_dir):
     request = page["request"]
     require(
         request["queryString"] == query
-        and request["resultType"] == "LITE"
+        and request["resultType"] in {"lite", "LITE"}
         and type(request["pageSize"]) is int
         and request["pageSize"] == len(group),
         "Provider request echo differs",
