@@ -31,3 +31,5 @@ The 151,558 collection originals and the 99,381 direct BacDive originals in the 
 | Nonzero identifiers in the documented native PubMed column | 0 |
 
 The BacDive source has 151,141 single-record, single-token assignments, eight assignments with two or more tokens on one raw record, and 409 assignments with two or three claimant records. The native citation counts above include those ambiguous assignments because they concern the released taxon target. The per-original packet keeps the possible deposit references separate.
+
+The supplementary count of originals with a native citation and no qualified field DOI uses the union of strictly attributed deposit, numeric, species-name and disambiguated rank DOIs. It includes the recorded registry DOI on both name and rank fields. Among originals with no qualified field DOI, a separate count identifies those that still have a possible deposit DOI on a candidate owner. Raw record bibliography, record versions and NCBI taxon bibliography keep their own roles.

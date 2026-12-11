@@ -27,7 +27,7 @@ from trace_bacdive_direct_taxid_citations_20261211 import (
     encode,
 )
 
-PILOT_DIGEST = "7988a9ff0859ed6eb5bb4f027aec9388e68256cba248346e665122e0e15c5d08"
+PILOT_DIGEST = "389f5366c0ca28b9818654953525397c2203934d670754f1b825fb4dc0b0cc37"
 TAXONOMY = (
     "6e12e4363a066be17d87b50450ad46de94d02294d3150bee1a7a6f87686cec2c",
     "d586980eb4c98c318675ca5e4aff14e486b957c378b3736a65158e3afd8fcf76",
@@ -191,13 +191,16 @@ def summarize(rows, raw, taxa, citations, ranks, roster):
         name = set(r["strict_name_doi"])
         num = set(r["strict_numeric_doi"])
         rank = set(ranks.get(str(r["ordinal"]), {}).get("unique_rank_doi", []))
+        rank_registry = set(ranks.get(str(r["ordinal"]), {}).get("unique_rank_registry", []))
+        name_registry = set(r["strict_name_registry_doi"])
         for label, values in (
             ("strict_deposit", own),
             ("possible_deposit", possible),
             ("strict_name", name),
             ("strict_numeric", num),
-            ("strict_name_registry", r["strict_name_registry_doi"]),
+            ("strict_name_registry", name_registry),
             ("rank_fallback", rank),
+            ("rank_fallback_registry", rank_registry),
             ("native_taxon", native_keys),
         ):
             keys[label].update(values)
@@ -206,9 +209,13 @@ def summarize(rows, raw, taxa, citations, ranks, roster):
         counts["strict_owner_token"] += r["qualified_single_owner"]
         for state in {owner["resolution"] for owner in r["deposit_citation_owners"]}:
             counts["any_deposit_owner_" + state] += 1
-        counts["native_and_no_deposit_name_numeric_or_rank_doi"] += bool(
-            original_citations
-        ) and not (own | name | num | rank)
+        qualified_dois = own | name | num | rank | name_registry | rank_registry
+        counts["native_citation_without_qualified_field_doi"] += (
+            bool(original_citations) and not qualified_dois
+        )
+        counts["native_citation_with_only_possible_deposit_doi_among_these_fields"] += (
+            bool(original_citations) and not qualified_dois and bool(possible)
+        )
         counts["native_medline_nonzero"] += any(c["medline_id"] != "0" for c in original_citations)
         counts["native_pubmed_nonzero"] += any(c["pubmed_id"] != "0" for c in original_citations)
         counts["strict_name_pmid"] += bool(r["strict_name_pmid"])

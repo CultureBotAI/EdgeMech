@@ -67,6 +67,27 @@ def test_unresolved_collection_and_native_taxon_identifiers_have_distinct_roles(
     assert result["distinct_keys"]["record_typed_union"]["total"] == 0
     assert result["distinct_keys"]["record_doi"]["outside"] == 1
     assert result["native_status_by_original"] == {"merged": 1}
+    assert counts["native_citation_without_qualified_field_doi"] == 1
+    assert counts["native_citation_with_only_possible_deposit_doi_among_these_fields"] == 1
+    for name_registry, fallback in (
+        (["registry"], {}),
+        ([], {"1": {"unique_rank_registry": ["registry"]}}),
+    ):
+        measured = summarize(
+            [dict(row, strict_name_registry_doi=name_registry)],
+            raw,
+            taxa,
+            citations,
+            fallback,
+            {"registry"},
+        )
+        assert measured["original_counts"]["native_citation_without_qualified_field_doi"] == 0
+        assert (
+            measured["original_counts"][
+                "native_citation_with_only_possible_deposit_doi_among_these_fields"
+            ]
+            == 0
+        )
 
 
 def test_expansion_rejects_changed_bytes_or_permissive_pilot(tmp_path):
