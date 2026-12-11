@@ -31,22 +31,31 @@ def saved_controls(root):
     return expected
 
 
-def verify(path, expected_sha, expected):
+def verify(path, expected_sha, expected, *, single_record_envelope=False, control_record=None):
     seen = set()
     counts = Counter()
     by_class = defaultdict(Counter)
     all_keys = set()
     single_keys = set()
+    control_seen = False
+    if control_record is not None:
+        control_row, = control_record["originals"]
     with io.BytesIO(checked_file(path, expected_sha)) as raw:
         with gzip.GzipFile(fileobj=raw, mode="rb") as inp:
             for line in inp:
                 record = json.loads(line)
+                if single_record_envelope:
+                    record, = record["records"]
                 counts["records"] += 1
                 items = record["citation_items"]
                 for row in record["originals"]:
                     ordinal = row["ordinal"]
                     require(ordinal not in seen, "Duplicate release ordinal")
                     seen.add(ordinal)
+                    if control_record is not None and ordinal == control_row["ordinal"]:
+                        require(row == control_row and record["record_index"] == control_record["record_index"]
+                                and items == control_record["citation_items"], "Bound control differs in stored lookup")
+                        control_seen = True
                     cls = row["source_class"]
                     bucket = by_class[cls]
                     bucket["originals"] += 1
@@ -97,6 +106,7 @@ def verify(path, expected_sha, expected):
                                 and any(b["candidate_items"] == [ptr] for b in s["reference_bindings"])
                                 for s in sources), "Earlier panel source disagrees")
                         counts["earlier_panel_rows_matched"] += 1
+    require(control_record is None or control_seen, "Stored lookup lacks its bound control")
     counts.update(dict(originals=len(seen), distinct_candidate_doi_keys=len(all_keys),
                        distinct_single_candidate_doi_keys=len(single_keys)))
     return dict(counts=dict(counts), by_class=dict(by_class), lookup_sha256=expected_sha)

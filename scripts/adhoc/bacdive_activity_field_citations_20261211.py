@@ -85,7 +85,8 @@ def historical_selectors(root, kg):
     return panels, {v for v, term in signs.items() if term == FAMILY}
 
 
-def scan(root, kg, db, single):
+def scan(root, kg, db, single, *, family=FAMILY, relation="RO:0002215", pilot=PILOT,
+         pilot_pin=PILOT_ROW, population=841227):
     db.executescript("""
         CREATE TABLE released(n INTEGER PRIMARY KEY, bid INTEGER, target TEXT, hash TEXT, pin TEXT, changed INTEGER);
         CREATE TABLE produced(hash TEXT, n INTEGER, pin TEXT);
@@ -102,6 +103,7 @@ def scan(root, kg, db, single):
         return data
 
     pilot_key = None
+    selector = ("\t" + family + "\t").encode()
     sources = [("release", kg / "data/merged/20260929/merged-kg_edges.tsv", MEMBER),
                ("producer", kg / "data/transformed/bacdive/edges.tsv", PRODUCER)]
     for name, path, expected in sources:
@@ -112,10 +114,10 @@ def scan(root, kg, db, single):
             cols = header.decode().rstrip().split("\t")
             for n, line in enumerate(stream, 1):
                 hasher.update(line)
-                if b"\tMETPO:2000303\t" not in line or (name == "release" and single and n != PILOT):
+                if selector not in line or (name == "release" and single and n != pilot):
                     continue
                 r = physical(cols, line)
-                if r["predicate"] != FAMILY or r["primary_knowledge_source"] != "infores:bacdive":
+                if r["predicate"] != family or r["primary_knowledge_source"] != "infores:bacdive":
                     continue
                 # Compare every populated physical cell, independent of header ordering.
                 key = digest(encode(r))
@@ -128,15 +130,15 @@ def scan(root, kg, db, single):
                 if not bitmap(i)[off // 8] & (1 << (off % 8)):
                     continue
                 bid = re.fullmatch(r"kgmicrobe\.strain:bacdive_([1-9][0-9]*)", r["subject"])
-                require(bid is not None and r["relation"] == "RO:0002215", "Unsupported released route")
+                require(bid is not None and r["relation"] == relation, "Unsupported released route")
                 changed = bool(r.keys() & {"original_subject", "original_object", "go_reference_context"})
                 db.execute("INSERT INTO released VALUES (?,?,?,?,?,?)", (n, int(bid[1]), r["object"], key, pin, changed))
-                if n == PILOT:
-                    require(pin == PILOT_ROW, "Incorrect canary identity")
+                if n == pilot:
+                    require(pin == pilot_pin, "Incorrect canary identity")
                     pilot_key = key
         require(hasher.hexdigest() == expected, "Physical file differs")
     db.executescript("CREATE INDEX bid_idx ON released(bid); CREATE INDEX out_idx ON produced(hash);")
-    require(pilot_key and db.execute("SELECT COUNT(*) FROM released").fetchone()[0] == (1 if single else 841227),
+    require(pilot_key and db.execute("SELECT COUNT(*) FROM released").fetchone()[0] == (1 if single else population),
             "Physical enrollment differs")
 
 
@@ -222,12 +224,12 @@ def source_class(candidates, changed, multiplicity):
     return "multiple_" + candidates[0]["source"]
 
 
-def emit_record(db, cat, record, index, bid, panels, signs, counts):
+def emit_record(db, cat, record, index, bid, panels, signs, counts, *, field_reader=field_sources):
     owners = cat.execute("SELECT record_index FROM records WHERE bacdive_id=? ORDER BY record_index", (bid,)).fetchall()
     # This release uses one raw record per selected organism. Refuse ambiguous raw ownership.
     require(owners == [(index,)], "Nonunique raw record for release subject")
     citations, by_id = record_citations(record, index, cat)
-    fields = field_sources(record, panels, signs)
+    fields = field_reader(record, panels, signs)
     originals = []
     query = "SELECT n,target,hash,pin,changed FROM released WHERE bid=? ORDER BY n"
     for n, target, fingerprint, pin, changed in db.execute(query, (bid,)):
@@ -250,13 +252,15 @@ def emit_record(db, cat, record, index, bid, panels, signs, counts):
     return dict(record_index=index, originals=originals, citation_items=citations)
 
 
-def compute(root, kg, folder, single):
-    panels, signs = historical_selectors(root, kg)
+def compute(root, kg, folder, single, *, selectors=historical_selectors, field_reader=field_sources,
+            family=FAMILY, relation="RO:0002215", pilot=PILOT, pilot_pin=PILOT_ROW, population=841227):
+    panels, signs = selectors(root, kg)
     counts = Counter()
     dest = folder / "work.jsonl.gz"
     sample = None
     with sqlite3.connect(folder / "index.sqlite") as db, sqlite3.connect(":memory:") as cat:
-        scan(root, kg, db, single)
+        scan(root, kg, db, single, family=family, relation=relation, pilot=pilot,
+             pilot_pin=pilot_pin, population=population)
         load_catalogue(root, cat)
         wanted = {r[0] for r in db.execute("SELECT DISTINCT bid FROM released")}
         with dest.open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0, compresslevel=6) as compressed:
@@ -265,12 +269,12 @@ def compute(root, kg, folder, single):
                 if bid not in wanted:
                     continue
                 wanted.remove(bid)
-                result = emit_record(db, cat, record, index, bid, panels, signs, counts)
+                result = emit_record(db, cat, record, index, bid, panels, signs, counts, field_reader=field_reader)
                 counts["records"] += 1
-                if any(r["ordinal"] == PILOT for r in result["originals"]):
-                    sample = dict(result, originals=[r for r in result["originals"] if r["ordinal"] == PILOT])
+                if any(r["ordinal"] == pilot for r in result["originals"]):
+                    sample = dict(result, originals=[r for r in result["originals"] if r["ordinal"] == pilot])
                 compressed.write(encode(result))
-        require(not wanted and sample and counts["originals"] == (1 if single else 841227), "Incomplete original set")
+        require(not wanted and sample and counts["originals"] == (1 if single else population), "Incomplete original set")
     return dest, sample, dict(counts)
 
 
