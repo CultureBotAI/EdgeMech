@@ -118,6 +118,31 @@ def test_ordered_full_names_and_initials_are_distinct(audit):
     )
 
 
+def test_each_structured_person_contributes_at_the_available_precision(audit):
+    names = [
+        {"firstName": a.split()[0], "lastName": a.split()[1]} for a in audit.BYLINE.split(", ")
+    ]
+    names[-1] = {"lastName": "Zheng", "initials": "H"}
+    assert (
+        audit.med_agreement({"authors": None, "names": names}) == "ordered_surnames_initials_match"
+    )
+    assert (
+        audit.med_agreement({"authors": audit.BYLINE, "names": names}) == "full_ordered_name_match"
+    )
+    names[-1] = {"lastName": "Zheng"}
+    assert audit.med_agreement({"authors": None, "names": names}) == "incomplete_structured_names"
+    names[0]["lastName"] = "Other"
+    for last in ({"lastName": "Zheng"}, {"lastName": "Zheng", "initials": "H"}):
+        names[-1] = last
+        assert (
+            audit.med_agreement({"authors": None, "names": names}) == "different_structured_names"
+        )
+        assert (
+            audit.med_agreement({"authors": audit.BYLINE, "names": names})
+            == "conflicting_structured_and_displayed_byline"
+        )
+
+
 def test_agreement_is_restricted_to_compatible_identifiers(audit):
     articles = [
         {"pmid": "3", "names": [], "authors": audit.BYLINE},

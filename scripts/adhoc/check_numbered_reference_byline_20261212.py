@@ -21,6 +21,7 @@ from prepare_bacdive_citation_20261208 import RAW_SHA, digest, save_once
 from verify_bacdive_citation_sidecars_20261208 import require
 
 BYLINE = "Jieni Wang, Qinzhi Su, Xue Zhang, Chenyi Li, Shiqi Luo, Xin Zhou, Hao Zheng"
+ORDERED_NAMES = [name.casefold().split() for name in BYLINE.split(", ")]
 QM_DOI = "10.1099/ijsem.0.003723"
 REVERSE_DOI = "10.1099/ijsem.0.003731"
 MATCHES = {"full_ordered_name_match", "ordered_surnames_initials_match"}
@@ -209,9 +210,7 @@ def native_agreement(value):
         return "missing_byline"
     if display(value) == display(BYLINE):
         return "full_ordered_name_match"
-    initials = ", ".join(
-        f"{surname} {given[0]}" for given, surname in (a.split() for a in BYLINE.split(", "))
-    )
+    initials = ", ".join(f"{surname} {given[0]}" for given, surname in ORDERED_NAMES)
     return (
         "ordered_surnames_initials_match"
         if display(value) == display(initials)
@@ -219,23 +218,39 @@ def native_agreement(value):
     )
 
 
+def structured_agreement(people):
+    if not people:
+        return "missing_byline"
+    if len(people) != len(ORDERED_NAMES):
+        return "different_structured_names"
+    incomplete = abbreviated = False
+    for person, (given, surname) in zip(people, ORDERED_NAMES, strict=True):
+        first = display(person.get("firstName"))
+        last = display(person.get("lastName"))
+        initials = display(person.get("initials"))
+        if (
+            person.get("collectiveName")
+            or (last and last != surname)
+            or (first and first not in (given, given[0]))
+            or (initials and initials != given[0])
+        ):
+            return "different_structured_names"
+        if not last or not (first or initials):
+            incomplete = True
+        if first != given:
+            abbreviated = True
+    if incomplete:
+        return "incomplete_structured_names"
+    return "ordered_surnames_initials_match" if abbreviated else "full_ordered_name_match"
+
+
 def med_agreement(article):
     displayed = native_agreement(article["authors"])
-    people = article["names"]
-    if not people:
-        return displayed
-    if all(a.get("firstName") and a.get("lastName") for a in people):
-        structured = native_agreement(
-            ", ".join(a["firstName"] + " " + a["lastName"] for a in people)
-        )
-    elif all(a.get("lastName") and a.get("initials") for a in people):
-        structured = native_agreement(
-            ", ".join(a["lastName"] + " " + a["initials"] for a in people)
-        )
-    else:
-        return displayed
+    structured = structured_agreement(article["names"])
     if displayed == "missing_byline":
-        return structured if structured in MATCHES else "different_structured_names"
+        return structured
+    if structured in {"missing_byline", "incomplete_structured_names"}:
+        return displayed
     if (structured in MATCHES) != (displayed in MATCHES):
         return "conflicting_structured_and_displayed_byline"
     if "full_ordered_name_match" in (structured, displayed):
