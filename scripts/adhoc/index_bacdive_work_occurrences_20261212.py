@@ -1,7 +1,7 @@
-"""Index v10 BacDive citation works by eligible physical originals for M5 review, 2026-12-12.
+"""Index BacDive citation works by eligible physical originals for M5 review, 2026-12-12.
 
-Inputs are the frozen explicit locator bridge, literal DOI mentions and the Task157
-v10 citation contract. Outputs give record-context counts and physical cursors.
+Inputs are the frozen explicit locator bridge, literal DOI mentions and a pinned
+census contract. The default reproduces the Task157 index.
 """
 
 import argparse
@@ -209,19 +209,29 @@ def tabulate(keys, ids, links, population):
 
 def collect(db, mentions, witnesses, bridge, entries, external, selected):
     ids, links = work_records(db, mentions, witnesses, external, selected)
-    require(
-        set(links[CONTROL]) == {5080, 12588, 14416, 60524}
-        and all(v == {"record_pmid_only_bibliography"} for v in links[CONTROL].values()),
-        "Journal control changed",
-    )
-    subset = [ids[i] for i in links[CONTROL]] if selected else None
+    if selected == CONTROL:
+        require(
+            set(links[CONTROL]) == {5080, 12588, 14416, 60524}
+            and all(v == {"record_pmid_only_bibliography"} for v in links[CONTROL].values()),
+            "Journal control changed",
+        )
+    if selected is not None:
+        require(bool(links.get(selected)), "Pilot DOI has no source records")
+    subset = [ids[i] for i in links[selected]] if selected is not None else None
     population = populations(db, bridge, entries, subset)
     return ids, links, population
 
 
-def control_bytes(ids, links, population):
-    works, records, _ = tabulate([CONTROL], ids, links, population)
-    return as_tsv(WORK_COLUMNS, works), as_tsv(RECORD_COLUMNS, records)
+def census_columns(columns, count):
+    return tuple(c.replace("census766", f"census{count}") for c in columns)
+
+
+def control_bytes(ids, links, population, selected, census_size):
+    works, records, _ = tabulate([selected], ids, links, population)
+    return (
+        as_tsv(census_columns(WORK_COLUMNS, census_size), works),
+        as_tsv(census_columns(RECORD_COLUMNS, census_size), records),
+    )
 
 
 def reconciled_counts(ids, links, population, aliases):
@@ -241,6 +251,9 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "out"):
         cli.add_argument("--" + name, required=True, type=Path)
+    cli.add_argument("--snapshot", nargs=2, metavar=("PATH", "SHA256"), default=SNAPSHOT,
+                     help="Census contract (relative paths resolve under --root) and expected SHA-256")
+    cli.add_argument("--pilot-doi", default=CONTROL, help="One normalized work key from the contract")
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
@@ -251,12 +264,15 @@ def main():
 
 
 def generate(args, run_dir):
-    snapshot = read_snapshot(args.root / SNAPSHOT[0], SNAPSHOT[1])
+    contract_path, contract_sha = args.snapshot
+    snapshot = read_snapshot(args.root / contract_path, contract_sha)
     keys, entries, _, external, _ = data_inputs(args.root, snapshot)
+    require(args.pilot_doi in keys, "Pilot DOI absent from the census contract")
     mentions, witnesses, bridge, totals = sources(args.root, run_dir)
     with duckdb.connect(config={"threads": 2, "memory_limit": "768MB"}) as db:
-        pilot = collect(db, mentions, witnesses, bridge, entries, external, CONTROL)
-    control, control_records = control_bytes(*pilot)
+        pilot = collect(db, mentions, witnesses, bridge, entries, external, args.pilot_doi)
+    census_size = len(entries)
+    control, control_records = control_bytes(*pilot, args.pilot_doi, census_size)
     if args.pilot:
         publish(args.out / "pilot-work.tsv", control, allow_identical=True)
         publish(args.out / "pilot-records.tsv", control_records, allow_identical=True)
@@ -269,7 +285,7 @@ def generate(args, run_dir):
     with duckdb.connect(config={"threads": 2, "memory_limit": "768MB"}) as db:
         ids, links, population = collect(db, mentions, witnesses, bridge, entries, external, None)
     require(
-        control_bytes(ids, links, population) == (control, control_records),
+        control_bytes(ids, links, population, args.pilot_doi, census_size) == (control, control_records),
         "Full work or record output differs from the verified pilot",
     )
     require(
@@ -293,16 +309,17 @@ def generate(args, run_dir):
         scope="Distinct eligible originals with explicit BacDive record locators; record-level citation context",
         locator_originals=totals["any_explicit_locator"],
         documented_cutoff=len(entries),
-        input_contract_sha256=SNAPSHOT[1],
+        input_contract_sha256=contract_sha,
         review_increment=0,
         field_binding_increment=0,
     )
     publish(
-        args.out / "works.tsv.gz", gzip_bytes(as_tsv(WORK_COLUMNS, works)), allow_identical=True
+        args.out / "works.tsv.gz", gzip_bytes(as_tsv(census_columns(WORK_COLUMNS, census_size), works)),
+        allow_identical=True,
     )
     publish(
         args.out / "work-records.tsv.gz",
-        gzip_bytes(as_tsv(RECORD_COLUMNS, records)),
+        gzip_bytes(as_tsv(census_columns(RECORD_COLUMNS, census_size), records)),
         allow_identical=True,
     )
     publish(

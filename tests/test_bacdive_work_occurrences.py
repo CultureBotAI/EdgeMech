@@ -80,7 +80,7 @@ def test_damaged_pilot_stops_before_unrestricted_queries(tmp_path, monkeypatch, 
         ],
     )
     monkeypatch.setattr(index, "read_snapshot", lambda *args: None)
-    monkeypatch.setattr(index, "data_inputs", lambda *args: ([], [], [], {}, {}))
+    monkeypatch.setattr(index, "data_inputs", lambda *args: ([index.CONTROL], [], [], {}, {}))
     monkeypatch.setattr(index, "sources", lambda *args: ("mentions", "witnesses", "bridge", {}))
     calls = []
 
@@ -93,6 +93,30 @@ def test_damaged_pilot_stops_before_unrestricted_queries(tmp_path, monkeypatch, 
     with pytest.raises(ValueError, match="Persisted journal pilot differs"):
         index.main()
     assert calls == [index.CONTROL]
+
+
+def test_other_pilot_uses_its_own_records_and_cutoff(monkeypatch):
+    seen = []
+    ids = {5: 17, 7: 23}
+    links = {"example": {7: {"record_pmid_only_bibliography"}}, "second": {5: {"reference_doi"}}}
+    monkeypatch.setattr(index, "work_records", lambda *args: (ids, links))
+
+    def populations(db, bridge, entries, subset):
+        seen.append(subset)
+        return {23: (5, 1, 12, 15)}
+
+    monkeypatch.setattr(index, "populations", populations)
+    pilot = index.collect(None, None, None, None, [], {}, "example")
+    works, records = index.control_bytes(*pilot, "example", 3)
+    assert seen == [[23]]
+    assert b"in_census3\toutside_census3" in works.splitlines()[0]
+    assert b"in_census3" in records.splitlines()[0]
+    assert works.splitlines()[1].split(b"\t")[:5] == [b"example", b"1", b"5", b"1", b"4"]
+    assert records.splitlines()[1].split(b"\t")[:3] == [b"example", b"7", b"23"]
+    assert len(works.splitlines()) == len(records.splitlines()) == 2
+    with pytest.raises(ValueError, match="Pilot DOI has no source records"):
+        index.collect(None, None, None, None, [], {}, "absent")
+    assert seen == [[23]]
 
 
 def test_verified_parquet_reopen_survives_source_replacement(tmp_path):
