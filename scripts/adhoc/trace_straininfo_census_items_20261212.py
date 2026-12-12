@@ -8,13 +8,13 @@ and a case–dataset crosswalk. No queries to providers or live schedulers.
 import argparse
 import csv
 import gzip
-import hashlib
 import io
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
 from bacdive_direct_field_population_20261211 import encode, protected
 from bacdive_private_report_20261210 import publish
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
@@ -70,17 +70,17 @@ def sources(root):
     return cases, direct, native
 
 
-def release_locators(path, cases):
-    with duckdb.connect() as db:
-        rows = db.execute(
-            "SELECT DISTINCT row_number, occurrence_id, bacdive_id, locator_role "
-            "FROM read_parquet(?) WHERE row_number IN (SELECT unnest(?)) ORDER BY ALL",
-            [str(path), [int(c["ordinal"]) for c in cases]],
-        ).fetchall()
-    locators = defaultdict(list)
-    for ordinal, urn, bacdive, role in rows:
-        locators[ordinal, urn, bacdive].append(role)
-    return locators
+def release_locators(snapshot, cases):
+    rows = pq.read_table(
+        pa.BufferReader(snapshot),
+        columns=["row_number", "occurrence_id", "bacdive_id", "locator_role"],
+        filters=[("row_number", "in", [int(c["ordinal"]) for c in cases])],
+    )
+    locators = defaultdict(set)
+    for row in rows.to_pylist():
+        key = row["row_number"], row["occurrence_id"], row["bacdive_id"]
+        locators[key].add(row["locator_role"])
+    return {key: sorted(roles) for key, roles in locators.items()}
 
 
 def report_items(report, projection):
@@ -109,6 +109,7 @@ def trace_item(item, bacdive, record, native):
         "Case report differs from the verified dataset item",
     )
     case_ref = None
+    native_ref = owner["owner"] + "/@ref"
     if record is not None:
         require(
             bacdive == source_id and record["record_pointer"] == f"/{source_index}",
@@ -120,6 +121,7 @@ def trace_item(item, bacdive, record, native):
             if link["owner_pointer"] == owner["owner"]
             and link["reference_id"] == citation["ref_id"]
         ]
+        require(case_ref == native_ref, "Case reference pointer differs from its native owner")
     return {
         "dataset_doi": citation["doi"],
         "bacdive_id": source_id,
@@ -127,7 +129,7 @@ def trace_item(item, bacdive, record, native):
         "numbered_reference_id": citation["ref_id"],
         "straininfo_id": owner["raw_id"],
         "straininfo_id_pointer": owner["field"],
-        "native_owner_reference_pointer": owner["owner"] + "/@ref",
+        "native_owner_reference_pointer": native_ref,
         "case_report_owner_reference_pointer": case_ref,
         "registered_url": citation["registry_url"],
     }
@@ -180,13 +182,9 @@ def run(root, output, verified_pilot):
         saved = protected(output / "pilot.json")
         require(digest(saved) == verified_pilot == CONTROL_SHA, "Saved pilot digest differs")
     cases, direct, native = sources(root)
-    with (root / BRIDGE).open("rb") as stream:
-        require(
-            hashlib.file_digest(stream, "sha256").hexdigest() == PINS[BRIDGE],
-            "Release bridge differs",
-        )
+    snapshot = checked_file(root / BRIDGE, PINS[BRIDGE])
     (case,) = [c for c in cases if int(c["ordinal"]) == CONTROL]
-    (control,) = trace_case(root, case, direct, native, release_locators(root / BRIDGE, [case]))
+    (control,) = trace_case(root, case, direct, native, release_locators(snapshot, [case]))
     require(
         control["dataset_doi"] == "10.60712/si-id354323.1"
         and control["numbered_reference_id"] == "69760"
@@ -198,7 +196,7 @@ def run(root, output, verified_pilot):
         publish(output / "pilot.json", pilot, allow_identical=True)
         return
     require(pilot == saved, "Saved pilot differs from the independently reopened case")
-    bridge = release_locators(root / BRIDGE, cases)
+    bridge = release_locators(snapshot, cases)
     rows = [r for c in cases for r in trace_case(root, c, direct, native, bridge)]
     by_record = defaultdict(set)
     for doi, (bacdive, _, _) in native.items():
