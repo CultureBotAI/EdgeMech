@@ -67,14 +67,21 @@ def compare(native, holdings, physical):
                                      ("indexed_pairs", "sole_or_all_pairs", "already_enrolled_pairs"))
         if not 0 <= enrolled <= strict <= indexed:
             raise ValueError(f"invalid physical counts for {key}")
-        held, body = bool(holding["held_publications"]), bool(holding["body_records"])
-        if body and not held:
-            raise ValueError(f"body without a verified publication for {key}")
+        if bool(strict) != bool(row["witness_ordinal"]):
+            raise ValueError(f"physical witness and qualifying count disagree for {key}")
+        expected_flag = str(int(enrolled > 0)) if strict else ""
+        if row["witness_in_census"] != expected_flag:
+            raise ValueError(f"physical witness census flag disagrees for {key}")
+        held_records = set(filter(None, holding["held_publications"].split("|")))
+        body_records = set(filter(None, holding["body_records"].split("|")))
+        if not body_records <= held_records:
+            raise ValueError(f"body outside verified publication set for {key}")
         status = (STATES[0] if enrolled else STATES[1] if strict
                   else STATES[2] if indexed else STATES[3])
         result.append(dict(zip(COLUMNS, (
             key, holding["membership"], role, int(dataset), field["partition"] if field else "",
-            *(mentions.get(kind, 0) for kind in MENTIONS), int(held), int(body),
+            *(mentions.get(kind, 0) for kind in MENTIONS),
+            int(bool(held_records)), int(bool(body_records)),
             indexed, strict, enrolled, status, row["witness_ordinal"],
         ), strict=True)))
     return result

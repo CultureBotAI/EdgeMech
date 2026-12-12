@@ -11,7 +11,8 @@ helpers = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "
 
 def physical(indexed, strict, enrolled):
     return dict(indexed_pairs=indexed, sole_or_all_pairs=strict, already_enrolled_pairs=enrolled,
-                witness_ordinal="7" if strict else "")
+                witness_ordinal="7" if strict else "",
+                witness_in_census=str(int(enrolled > 0)) if strict else "")
 
 
 def test_role_scope_and_units():
@@ -39,4 +40,18 @@ def test_do_not_count_repeated_scope_or_other_doi():
     assert list(helpers["index"](rows, "x", "all_keys")) == ["x"]
     with pytest.raises(ValueError, match="duplicate DOI"):
         helpers["index"](rows + rows[:1], "x", "all_keys")
+
+
+def test_conflicting_witness_and_holding_values():
+    holding = dict(membership="external_only", held_publications="a|b", body_records="c")
+    witness = physical(2, 1, 0)
+    with pytest.raises(ValueError, match="outside verified publication"):
+        helpers["compare"]({}, {"doi": holding}, {"doi": witness})
+    holding["body_records"] = "b"
+    witness["witness_in_census"] = "1"
+    with pytest.raises(ValueError, match="census flag"):
+        helpers["compare"]({}, {"doi": holding}, {"doi": witness})
+    witness["witness_ordinal"] = ""
+    with pytest.raises(ValueError, match="qualifying count"):
+        helpers["compare"]({}, {"doi": holding}, {"doi": witness})
 
