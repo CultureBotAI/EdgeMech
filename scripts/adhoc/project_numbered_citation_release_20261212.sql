@@ -19,6 +19,8 @@ WITH parameters_checked AS (
            json ->> 'occurrence_id' AS occurrence_id,
            json ->> 'row_sha256' AS row_sha256,
            json ->> 'doi' AS doi,
+           json ->> 'complete_cell_sha256' AS cell_sha256,
+           json -> 'candidates' AS candidates,
            json ->> 'map_status' AS map_status,
            json -> 'matched' AS matched,
            json -> 'producer_lines' AS producer_lines
@@ -26,18 +28,35 @@ WITH parameters_checked AS (
 ), positions AS (
     SELECT o.*, i.primary_knowledge_source, i.subject, i.predicate, i.object,
            i.publications, n.item ->> 'pubmed' AS native_pmid, p.item_pointer,
+           (json_type(n.item, '$.pubmed') IS NULL OR json_type(n.item, '$.pubmed') = 'NULL'
+            OR (json_type(n.item, '$.pubmed') IN ('UBIGINT', 'VARCHAR')
+                AND regexp_full_match(n.item ->> 'pubmed', '[1-9][0-9]*'))) AS valid_pmid,
            list_contains(string_split(i.publications, '|'), 'doi:' || p.doi) AS carries_doi,
-           NOT EXISTS (
-               SELECT 1 FROM unnest(range(json_array_length(o.matched)::BIGINT)) t(k)
-               WHERE (json_extract(o.matched, k) ->> 'item') IS DISTINCT FROM p.item_pointer
-                  OR (json_extract(o.matched, k) ->> 'ref') IS DISTINCT FROM p.reference_id
-           ) AS same_numbered_item,
+           checks.*,
            (o.doi = p.doi AND n.item_pointer = p.item_pointer
-            AND (n.item ->> '$."doi/url"') = p.doi
+            AND regexp_full_match(p.doi, '10\.[0-9]{4,9}/[^\s|\x00-\x1f\x7f]+')
+            AND NOT starts_with(p.doi, '10.13145/bacdive')
+            AND json_type(n.item, '$."doi/url"') = 'VARCHAR'
+            AND lower(regexp_replace(
+                      regexp_replace(n.item ->> '$."doi/url"', '^\s+|\s+$', '', 'g'),
+                      '^(doi:|https?://(dx\.)?doi\.org/)', '', 'i')) = p.doi
             AND (n.item ->> '@id') = p.reference_id) AS same_reference
     FROM owners AS o
     CROSS JOIN (SELECT unnest(p) FROM parameters_checked) AS p
     CROSS JOIN native_checked AS n
+    CROSS JOIN LATERAL (
+        SELECT count(*) AS matched_count,
+               count(DISTINCT try_cast(pos AS BIGINT[3])) AS distinct_positions,
+               bool_and(coalesce((hit ->> 'item') = p.item_pointer
+                   AND (hit ->> 'ref') = p.reference_id
+                   AND json_type(pos) = 'ARRAY' AND json_array_length(pos) = 3
+                   AND json_type(pos, '$[0]') = 'UBIGINT'
+                   -- Singleton native blocks have a null list index.
+                   AND json_type(pos, '$[1]') IN ('UBIGINT', 'NULL')
+                   AND json_type(pos, '$[2]') = 'UBIGINT', false)) AS same_numbered_item
+        FROM (SELECT json_extract(o.matched, k) AS hit, hit -> 'position' AS pos
+              FROM unnest(range(json_array_length(o.matched)::BIGINT)) AS t(k)) AS hits
+    ) AS checks
     LEFT JOIN inventory AS i
       ON i.row_number = o.ordinal AND i.occurrence_id = o.occurrence_id
      AND i.row_sha256 = o.row_sha256
@@ -46,7 +65,14 @@ WITH parameters_checked AS (
                      AND count(*) > 0 AND count(*) = count(DISTINCT ordinal)
                      AND bool_and(coalesce(
                          primary_knowledge_source = 'infores:bacdive' AND carries_doi
-                         AND same_reference AND same_numbered_item
+                         AND sha256(publications) = cell_sha256
+                         AND valid_pmid AND same_reference AND same_numbered_item
+                         AND distinct_positions = matched_count
+                         AND json_type(candidates) = 'UBIGINT'
+                         AND candidates::BIGINT >= matched_count
+                         AND map_status = CASE WHEN candidates::BIGINT = 1 THEN 'matched_unique_position'
+                                 WHEN candidates::BIGINT = matched_count THEN 'matched_all_alternative_positions'
+                                 ELSE 'matched_some_alternative_positions' END
                          AND json_type(matched) = 'ARRAY' AND json_array_length(matched) > 0
                          AND json_type(producer_lines) = 'ARRAY' AND json_array_length(producer_lines) > 0,
                          false))

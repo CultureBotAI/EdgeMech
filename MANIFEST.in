@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/project_numbered_citation_release_20261212.sql
 recursive-include conf *.yaml
