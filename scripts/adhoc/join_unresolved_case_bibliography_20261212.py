@@ -7,6 +7,7 @@ existing private directory. A shared raw record is the only evidential claim.
 
 import argparse
 import csv
+import gzip
 import io
 import json
 import re
@@ -78,7 +79,26 @@ def census(cases, physical):
     return index
 
 
-def join(root, entries, selected):
+def native_records(native, selected):
+    raw_pin = native["inputs"]["raw"]
+    require(re.fullmatch(r"[0-9a-f]{64}", raw_pin), "Invalid raw snapshot digest")
+    wanted = selected[0]
+    matched, record_ids = set(), {}
+    for row in native["rows"]:
+        item = row["item_pointer"]
+        if item not in wanted:
+            continue
+        record, rid = row["raw_record_pointer"], row["bacdive_id"]
+        require(row["source_role"] == "bibliography" and row["pmid"] == wanted[item]
+                and ITEM.fullmatch(item)[1] == record and type(rid) is int and rid > 0
+                and record_ids.setdefault(record, rid) == rid and item not in matched,
+                "Different native source item")
+        matched.add(item)
+    require(matched == wanted.keys(), "Missing native source items")
+    return raw_pin, record_ids
+
+
+def join(root, entries, selected, native, compact_sources):
     rows, by_record, titles, planned, _ = selected
     witnesses = []
     seen_records = set()
@@ -87,6 +107,27 @@ def join(root, entries, selected):
         require(type(report["ordinal"]) is int and all(entry[k] == report[k] for k in IDENTITY),
                 "Case report refers to another original")
         records = case_records(report)
+        ordinary = report
+        if "strains" not in report:
+            source = compact_sources[str(entry["ordinal"])]
+            require(report["receipt_sha256"]["occurrence"] == source[1], "Compact source receipt differs")
+            ordinary = json.loads(checked_source(root, source))
+            if "strains" not in ordinary:
+                release = ordinary["release"]
+                require(type(release["ordinal"]) is int and all(release[k] == entry[k] for k in IDENTITY)
+                        and not records and not report["raw_mentions"] and not report["field_bindings"]
+                        and all(pairs == [] for pairs in release["registered_bacdive_med_pairs"].values()),
+                        "Compact source without a raw snapshot cannot contribute a record")
+                continue
+            require(type(ordinary["ordinal"]) is int and all(ordinary[k] == entry[k] for k in IDENTITY)
+                    and records <= case_records(ordinary), "Compact evidence exceeds its source")
+        require(ordinary["raw_bacdive_sha256"] == native[0], "Different raw BacDive snapshot")
+        for strain in ordinary["strains"]:
+            for rec in strain["records"]:
+                ptr = rec["record_pointer"]
+                if ptr in records and ptr in native[1]:
+                    require(type(strain["bacdive_id"]) is int and strain["bacdive_id"] == native[1][ptr],
+                            "Different BacDive record identity")
         require(all(re.fullmatch(r"/(?:0|[1-9][0-9]*)", key) for key in records), "Invalid raw record pointer")
         seen_records.update(records)
         case = {k: entry[k] for k in (*IDENTITY, "census_role", "report_path", "report_sha256")}
@@ -114,20 +155,24 @@ def run(root, config, pin, out, phase):
     require(type(config["case_count"]) is int and len(entries) == config["case_count"], "Wrong case population")
     control = config["control"]
     require(type(control["ordinal"]) is int, "Invalid control ordinal")
-    pilot_result = join(root, [entries[control["ordinal"]]], selected)
+    native = native_records(json.loads(gzip.decompress(read("native"))), selected)
+    compact_sources = config["compact_sources"]
+    pilot_result = join(root, [entries[control["ordinal"]]], selected, native, compact_sources)
     require(any(r["pmid"] == control["pmid"] and r["item_pointer"] == control["item_pointer"]
                 for r in pilot_result["witnesses"]), "Missing designated native control item")
-    pilot = {"phase": "pilot", "manifest_sha256": pin, "selection": selected[-1], **pilot_result}
+    pilot = {"phase": "pilot", "manifest_sha256": pin, "raw_bacdive_sha256": native[0],
+             "selection": selected[-1], **pilot_result}
     if phase == "pilot":
         return publish(out / "pilot.json", encoded(pilot), allow_identical=True)
     require((out / "pilot.json").read_bytes() == encoded(pilot), "Saved positive pilot differs")
-    result = join(root, list(entries.values()), selected)
+    result = join(root, list(entries.values()), selected, native, compact_sources)
     witnesses = result["witnesses"]
     require([r for r in witnesses if r["ordinal"] == control["ordinal"]] == pilot_result["witnesses"],
             "Control changed during full case read")
     by_group = {role: counts([r for r in witnesses if r["census_role"] == role]) for role in ROLES}
     subsets = {key: counts([r for r in witnesses if r[key]]) for key in ("prior_title_match", "recurrent_plan")}
-    full = {"phase": "full", "manifest_sha256": pin, "selection": selected[-1], **result,
+    full = {"phase": "full", "manifest_sha256": pin, "raw_bacdive_sha256": native[0],
+            "selection": selected[-1], **result,
             "all_matches": counts(witnesses), "by_census_role": by_group, "prior_cohorts": subsets}
     publish(out / "full.json", encoded(full), allow_identical=True)
 
