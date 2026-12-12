@@ -54,8 +54,9 @@ WITH parameters_checked AS (
                    -- Singleton native blocks have a null list index.
                    AND json_type(pos, '$[1]') IN ('UBIGINT', 'NULL')
                    AND json_type(pos, '$[2]') = 'UBIGINT', false)) AS same_numbered_item
-        FROM (SELECT json_extract(o.matched, k) AS hit, hit -> 'position' AS pos
-              FROM unnest(range(json_array_length(o.matched)::BIGINT)) AS t(k)) AS hits
+        FROM (SELECT hit, hit -> 'position' AS pos
+              FROM (SELECT json_extract(o.matched, k) AS hit
+                    FROM unnest(range(json_array_length(o.matched)::BIGINT)) AS t(k)) AS items) AS hits
     ) AS checks
     LEFT JOIN inventory AS i
       ON i.row_number = o.ordinal AND i.occurrence_id = o.occurrence_id
