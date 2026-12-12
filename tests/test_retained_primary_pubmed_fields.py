@@ -7,7 +7,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from inventory_retained_primary_pubmed_fields_20261212 import digest, positive_record, primary_records  # noqa: E402
+from inventory_retained_primary_pubmed_fields_20261212 import (  # noqa: E402
+    digest,
+    positive_record,
+    primary_records,
+)
 
 
 def test_primary_id_owns_the_direct_fields_in_a_single_article():
