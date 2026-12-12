@@ -25,7 +25,11 @@ def check_retrospective_registrations(owner):
     require_fields(snapshot, new_case_included=False)
     publication, first_read, correction, second_read = owner["operator_registrations"]
     published, reread = publication["receipt"], first_read["receipt"]
-    require_fields(published, status="REGISTERED_LATER_SUPPLIED_M1_PUBLICATION_POINTER")
+    require_fields(
+        published,
+        owner="incumbent source-accounting #321",
+        status="REGISTERED_LATER_SUPPLIED_M1_PUBLICATION_POINTER",
+    )
     require_fields(published["counts"], new_DOI_assignments=0, new_scientific_or_census_credit=0)
     require_fields(
         reread,
@@ -38,6 +42,7 @@ def check_retrospective_registrations(owner):
     corrected, checked = correction["receipt"], second_read["receipt"]
     require_fields(
         corrected,
+        owner="Original coordinator acting in incumbent #224 scheduling lane",
         status="REGISTERED_RELAY_LINKAGE_CORRECTION_AT_RETAINED759_CUTOFF",
         census_delta=0,
         scientific_delta=0,
@@ -47,7 +52,10 @@ def check_retrospective_registrations(owner):
         corrected["counts"], dated_census=snapshot["census"], dated_authored=snapshot["authored"]
     )
     require_fields(
-        checked, status="SAVED_PUBLIC_UPTAKE_REOPENED_AND_PARSED", target=correction["pin"]
+        checked,
+        owner="Incumbent #224",
+        status="SAVED_PUBLIC_UPTAKE_REOPENED_AND_PARSED",
+        target=correction["pin"],
     )
     for registered, opened in (
         (published, reread["readback_utc"]),
@@ -91,6 +99,8 @@ def check_full_redisplay(case, source, runtime):
         source["saved_artifact_readback"],
         assessment_top_level_components_covered=18,
         assessment_top_level_components_total=18,
+        assessor_model_visible_single_whole_assessment_JSON_established=True,
+        assessor_model_visible_all_assessment_components_established=True,
         assessor_model_visible_all_nineteen_details_established=True,
         assessor_model_visible_full_report_redisplay_established=True,
         assessor_model_visible_full_readback_redisplay_established=True,
@@ -118,6 +128,7 @@ def check_full_redisplay(case, source, runtime):
         native_task_started_utc=case["native_start_utc"],
         native_task_complete_utc=case["native_terminal_utc"],
         root_observed_outer_exit_utc="UNKNOWN",
+        exact_outer_exit_utc="UNKNOWN",
         root_outer_receipt_utc=outer["receipt_saved_utc"],
     )
     times = [
