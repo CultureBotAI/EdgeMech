@@ -17,7 +17,7 @@ from pathlib import Path
 from append_pubmed_doi_spellings_20261211 import as_tsv
 from bacdive_private_report_20261210 import publish
 from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
-from verify_bacdive_med_completeness_20261210 import checked_file, require
+from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 INPUTS = {
     "lookup": ("portable-medra-doi-20261211/doi-lookup-v5.tsv.gz",
@@ -89,9 +89,11 @@ def read_snapshot(path, expected):
     """Read the version and private input locators from an authenticated local contract."""
     contract = CensusSnapshot(**json.loads(checked_file(path, expected)))
     wanted = set(INPUTS)
-    if contract.item_doi_column in {"v8_confirmed_doi", "v9_confirmed_doi"}:
+    if contract.item_doi_column in {"v8_confirmed_doi", "v9_confirmed_doi", "v10_confirmed_doi"}:
         wanted.add("serial_decision")
-    if contract.item_doi_column == "v9_confirmed_doi":
+    if contract.item_doi_column == "v10_confirmed_doi":
+        wanted.add("journal_issue_decision")
+    if contract.item_doi_column in {"v9_confirmed_doi", "v10_confirmed_doi"}:
         annales = set(contract.inputs) - wanted
         require("annales_6508078" in annales and annales <= {"annales_6508070", "annales_6508078", "annales_6651128"},
                 "Missing control or unexpected Annales decision")
@@ -103,7 +105,7 @@ def read_snapshot(path, expected):
                 "Invalid snapshot source locator or digest")
     require(all(type(n) is int and n > 0 for n in (contract.originals, contract.authored, contract.doi_keys,
                                                      contract.assigned_bibliography))
-            and contract.item_doi_column in {"v5_confirmed_doi", "v6_confirmed_doi", "v7_confirmed_doi", "v8_confirmed_doi", "v9_confirmed_doi"},
+            and contract.item_doi_column in {f"v{i}_confirmed_doi" for i in range(5, 11)},
             "Invalid snapshot count or DOI version")
     return contract
 
@@ -197,7 +199,37 @@ def annales_assignments(decisions, later, lookup):
     return result
 
 
-def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decision=None, annales_decisions=None):
+def journal_issue_assignments(raw, later, lookup, seal):
+    """Bind each new native bibliography item to its source observation and owning work."""
+    note = json.loads(raw)
+    uid, key = note["pmid"], note["doi"]
+    require(digest(raw) == seal and isinstance(uid, str) and re.fullmatch("[1-9][0-9]*", uid)
+            and isinstance(key, str) and re.fullmatch(r"10\.[0-9]{4,9}/[^\s]+", key) and key == key.casefold()
+            and note["schema"] == "edgemech-bibliographic-identity-observation/v1"
+            and note["disposition"] == "confirmed_external_bibliography_work_identity"
+            and uid == note["pubmed"]["pmid"] and key == note["publisher"]["doi"] == note["crossref"]["doi"]
+            and note["native_role"] == "bibliography", "Unconfirmed publisher issue identity")
+    pins = [note["crossref"]["member_sha256"], note["pubmed"]["member_sha256"]]
+    require(all(isinstance(p, str) and re.fullmatch("[a-f0-9]{64}", p) for p in pins), "Invalid article source digest")
+    pointers = set(note["native_item_pointers"])
+    changed = {ptr for ptr, r in later.items() if r["v9_confirmed_doi"] != r["v10_confirmed_doi"]}
+    owners = [w for w in lookup if w["journal_issue_pmid"]]
+    require(len(owners) == 1 and owners[0]["journal_issue_pmid"] == uid and owners[0]["doi"] == key
+            and owners[0]["journal_issue_source_sha256"] == seal and changed == pointers
+            and len(pointers) == len(note["native_item_pointers"]) == 4
+            and owners[0]["journal_issue_bibliography_items"] == str(len(pointers)), "Different article or case item set")
+    for ptr in pointers:
+        r = later[ptr]
+        require(not r["v9_confirmed_doi"] and r["v10_confirmed_doi"] == r["journal_issue_registered_doi"] == key
+                and r["pmid"] == uid and r["native_role"] == "bibliography"
+                and r["journal_issue_role"] == "externally_attributed_journal_article_doi"
+                and r["journal_issue_source_sha256"] == seal
+                and r["journal_issue_crossref_response_sha256"] == pins[0], "Different case citation provenance")
+    return dict.fromkeys(pointers, key)
+
+
+def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decision=None, annales_decisions=None,
+                         journal_decision=None):
     """Resolve native items by exact pointer and PMID, retaining only confirmed work DOIs."""
     by_pmid = {}
     titles = []
@@ -219,10 +251,13 @@ def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decis
     require(len(later) == len(later_rows) == 1321, "Residual item pointer population differs")
     column = snapshot.item_doi_column
     serial = {}
-    if column in {"v8_confirmed_doi", "v9_confirmed_doi"}:
+    if column in {"v8_confirmed_doi", "v9_confirmed_doi", "v10_confirmed_doi"}:
         serial = serial_assignments(serial_decision, later, lookup, snapshot.inputs["serial_decision"][1])
-        if column == "v9_confirmed_doi":
+        if column in {"v9_confirmed_doi", "v10_confirmed_doi"}:
             serial.update(annales_assignments(annales_decisions, later, lookup))
+        if column == "v10_confirmed_doi":
+            serial.update(journal_issue_assignments(journal_decision, later, lookup,
+                                                    snapshot.inputs["journal_issue_decision"][1]))
         column = "v7_confirmed_doi"
     by_record = defaultdict(set)
     assigned_pmids = defaultdict(set)
@@ -290,7 +325,8 @@ def data_inputs(root, snapshot):
                for name, data in blobs.items() if name.startswith("annales_")}
     external, pmids = external_identifiers(tsv_rows(blobs["lookup"]),
                                            json.loads(gzip.decompress(blobs["native_items"]))["rows"],
-                                           list(tsv_rows(blobs["later_items"])), snapshot, blobs.get("serial_decision"), annales)
+                                           list(tsv_rows(blobs["later_items"])), snapshot, blobs.get("serial_decision"),
+                                           annales, blobs.get("journal_issue_decision"))
     return keys, entries, bindings, external, pmids
 
 
