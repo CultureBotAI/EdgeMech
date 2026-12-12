@@ -55,11 +55,15 @@
   let data, facets, filtered = [], state = readState(location.search);
   const controls = {q: "query", transform: "transform", disposition: "disposition", cohort: "cohort", source: "source", science: "science"};
   function syncControls() {
-    const zeroLabels = {unassessed: "Not assessed (0)", inapplicable: "Inapplicable (0)"};
     for (const control of facetControls) {
       const saved = state[control.name];
-      if (Object.hasOwn(zeroLabels, saved) && !Array.from(control.options).some(option => option.value === saved)) {
-        control.add(new Option(zeroLabels[saved], saved));
+      control.querySelectorAll("option[data-empty-bookmark]").forEach(option => {
+        if (option.value !== saved) option.remove();
+      });
+      if (Object.hasOwn(data.content_states, saved) && !Array.from(control.options).some(option => option.value === saved)) {
+        const option = new Option(data.content_states[saved] + " (0)", saved);
+        option.dataset.emptyBookmark = "";
+        control.add(option);
       }
       control.value = saved;
       if (control.selectedIndex < 0) { control.value = ""; state[control.name] = ""; }
@@ -72,10 +76,15 @@
   }
   function updateUrl(replace = false) {
     const url = new URL(location.href);
-    url.search = "";
+    for (const key of stateKeys) url.searchParams.delete(key);
     for (const key of stateKeys) if (state[key] && !(key === "page" && state.page === 1)) url.searchParams.set(key, state[key]);
     url.hash = state.id ? "detail" : "browse";
-    history[replace ? "replaceState" : "pushState"](null, "", url);
+    if (url.href === location.href) return;
+    try {
+      history[replace ? "replaceState" : "pushState"](null, "", url);
+    } catch {
+      // Local filtering remains available when the browser refuses history writes.
+    }
   }
   const sourceUrl = path => `https://github.com/CultureBotAI/EdgeMech/blob/${data.source_commit}/${path}`;
   function field(list, label, value) {
@@ -100,6 +109,7 @@
     const row = data.records.find(item => item.occurrence_id === state.id);
     if (!row) { body.append(node("p", "This occurrence ID is not in the published sample. The full graph is not searched.", "notice")); return; }
     body.append(node("p", row.occurrence_id), claim(row));
+    body.insertAdjacentHTML("afterbegin", facets.strip(row.content));
     if (row.curated_change) {
       body.append(node("h3", "Separately recorded curated change"), claim(row.curated_change, true),
         node("p", row.curated_change.curation_action),
@@ -184,16 +194,25 @@
       const response = await fetch("sample.json");
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.text();
-      data = JSON.parse(payload);
-      if (data.schema !== "edgemech-public-sample-browser/v1" || !Array.isArray(data.records)
-          || data.records.length !== data.counts.published_occurrences) throw new Error("Unexpected public sample schema");
-      facets = globalThis.MechContentFacets.create(data.content_profile);
-      facets.counts(data.records.map(row => row.content));
+      const sample = JSON.parse(payload);
+      if (sample.schema !== "edgemech-public-sample-browser/v1" || !Array.isArray(sample.records)
+          || sample.records.length !== sample.counts.published_occurrences || !sample.content_states) throw new Error("Unexpected public sample schema");
+      const component = globalThis.MechContentFacets.create(sample.content_profile);
+      const counts = component.counts(sample.records.map(row => row.content));
+      const template = document.createElement("template");
+      template.innerHTML = component.controls(counts);
+      const expected = Array.from(template.content.querySelectorAll("[data-content-filter]"));
+      const signature = control => [control.name, control.dataset.contentFilter,
+        control.closest("label").querySelector("span").textContent,
+        ...Array.from(control.options, option => [option.value, option.text])];
+      if (JSON.stringify(facetControls.map(signature)) !== JSON.stringify(expected.map(signature))) {
+        throw new Error("Record content controls do not match the sample");
+      }
+      data = sample;
+      facets = component;
       for (const transform of Object.keys(data.counts.transforms)) byId("transform").append(new Option(transform.replace("/edges.tsv", ""), transform));
       for (const id of ["source", "science"]) for (const [value, label] of Object.entries(verdictLabels)) byId(id).append(new Option(label, value));
-      byId("filters").querySelectorAll("input,select,button").forEach(control => { control.disabled = false; });
       syncControls(); render();
-      byId("content-controls").hidden = false;
       const list = node("dl");
       for (const [key, value] of Object.entries(data.census.counts)) { list.append(node("dt", key.replaceAll("_", " ")), node("dd", value.toLocaleString())); }
       byId("census-counts").append(list);
@@ -202,7 +221,16 @@
       }
       byId("payload-size").textContent = `Public JSON size before HTTP compression: ${new TextEncoder().encode(payload).length.toLocaleString()} bytes. Source files and generated outputs are hashed in the build receipt.`;
       if (state.id) showDetail(false);
+      byId("filters").querySelectorAll("input,select,button[type=reset]").forEach(control => { control.disabled = false; });
+      byId("content-controls").hidden = false;
+      byId("content-legend").hidden = false;
     } catch (error) {
+      data = null; facets = null; filtered = [];
+      byId("filters").querySelectorAll("input,select,button").forEach(control => { control.disabled = true; });
+      for (const id of ["content-controls", "content-legend", "detail", "empty"]) byId(id).hidden = true;
+      for (const id of ["previous", "next"]) byId(id).disabled = true;
+      byId("results").querySelector("tbody").replaceChildren();
+      for (const id of ["detail-body", "census-counts", "provenance", "page-label", "payload-size"]) byId(id).replaceChildren();
       const message = byId("load-error"); message.hidden = false;
       message.textContent = `The public sample could not be loaded (${error.message}). Use the static catalogue or downloads below; no results are being inferred.`;
       byId("result-count").textContent = "Sample unavailable";
@@ -213,7 +241,7 @@
     state[key] = byId(id).value; state.page = 1; updateUrl(key === "q"); render();
   });
   for (const control of facetControls) control.addEventListener("change", () => {
-    state[control.name] = control.value; state.page = 1; updateUrl(); render();
+    state[control.name] = control.value; state.page = 1; syncControls(); updateUrl(); render();
   });
   byId("filters").addEventListener("reset", event => { event.preventDefault(); state = readState(""); syncControls(); updateUrl(); render(); });
   byId("previous").addEventListener("click", () => { state.page--; updateUrl(); render(); });

@@ -118,7 +118,22 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     two = site.build(ROOT, second, inputs[2], canary=True)
     assert one == two
     assert one["record_facets_revision"] == (site.CONTENT_RELEASE / "REVISION").read_text().strip()
+    release = one["record_facets_source"]
+    assert release["revision"] == one["record_facets_revision"]
+    assert release["repository"] == "https://github.com/CultureBotAI/culturebotai-claw"
+    assert release["manifest_sha256"] == site.digest((site.CONTENT_RELEASE / "release.json").read_bytes())
+    for name in ("facets.py", "record-facets.js", "record-facets.css"):
+        assert release["files"][name] == site.digest((site.CONTENT_RELEASE / name).read_bytes())
+        if not name.endswith(".py"):
+            assert release["files"][name] == site.digest((first / name).read_bytes())
     data = json.loads((first / "sample.json").read_bytes())
+    assert data["content_profile"] == site.CONTENT_PROFILE
+    assert data["content_states"] == {name: label for name, _, label in site.STATES.values()}
+    interactive, static = (first / "index.html").read_text(), (first / "catalogue/1.html").read_text()
+    assert "CONTENT_CONTROLS" not in interactive and "CONTENT_LEGEND" not in interactive
+    assert interactive.count("data-content-filter=") == len(site.CONTENT_PROFILE["features"])
+    assert 'id="content-legend" hidden' in interactive and 'class="mech-content-legend"' in static
+    assert "mech-content-strip" in static and "record-facets.css" in static
     assert data["canary"] is True and len(data["records"]) == 1
     assert data["records"][0]["review"]["source_fidelity"]
     assert (first / "catalogue/1.html").stat().st_size > 0

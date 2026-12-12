@@ -15,7 +15,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from edgemech.claw_facets.facets import Facets, verify
+from edgemech.claw_facets.facets import STATES, Facets, verify
 
 REPOSITORY = "https://github.com/CultureBotAI/EdgeMech"
 RAW_REPOSITORY = "https://raw.githubusercontent.com/CultureBotAI/EdgeMech"
@@ -175,6 +175,7 @@ def project(values: dict, provenance: list[dict], source_ref: str, canary: bool 
         "schema": "edgemech-public-sample-browser/v1", "source_commit": source_ref,
         "canary": canary, "sample_date": "2026-11-12", "records": records,
         "content_profile": CONTENT_PROFILE,
+        "content_states": {name: label for name, _, label in STATES.values()},
         "counts": {"public_sample": len(sample), "published_occurrences": len(records),
                    "retained": retained,
                    "omitted": sum(row["disposition"] != "retained" for row in sample.values()),
@@ -245,8 +246,8 @@ def catalogue(data: dict, output: Path) -> None:
             (page, "Previous"), (page + 2, "Next")) if 1 <= number <= pages)
         text = f'''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EdgeMech sample catalogue · {page + 1}</title><link rel="stylesheet" href="../site.css">
-<link rel="stylesheet" href="../record-facets.css">
+<title>EdgeMech sample catalogue · {page + 1}</title><link rel="stylesheet" href="../record-facets.css">
+<link rel="stylesheet" href="../site.css">
 <body><main><a href="../index.html">EdgeMech sample browser</a>
 <h1>Occurrence sample catalogue</h1><p>Page {page + 1} of {pages} ·
 {len(records):,} published sample occurrences. Historical assessment states are separate from
@@ -267,7 +268,8 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
     if output.exists():
         raise ValueError("output already exists; choose an empty destination or archive the old build")
     content_revision = verify(CONTENT_RELEASE)
-    content_manifest = json.loads((CONTENT_RELEASE / "release.json").read_bytes())
+    manifest_bytes = (CONTENT_RELEASE / "release.json").read_bytes()
+    content_manifest = json.loads(manifest_bytes)
     values, provenance = read_inputs(root, source_ref)
     data = project(values, provenance, source_ref, canary)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -294,6 +296,12 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
         receipt = {
             "schema": data["schema"], "source_commit": source_ref, "canary": canary,
             "record_facets_revision": content_revision,
+            "record_facets_source": {
+                "repository": "https://github.com/CultureBotAI/culturebotai-claw",
+                "revision": content_revision,
+                "manifest_sha256": digest(manifest_bytes),
+                "files": content_manifest["files"],
+            },
             "builder": {"path": "src/edgemech/site.py", "sha256": digest(Path(__file__).read_bytes())},
             "counts": data["counts"], "inputs": provenance,
             "outputs": {str(path.relative_to(staging)): {
