@@ -7,6 +7,19 @@ from pathlib import Path
 import pytest
 
 
+def test_direct_ledger_uses_only_distinct_bindings_on_prior_authored_cases(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+    module = importlib.import_module("append_released_bacdive_field_20261212")
+    prior = [
+        {"ordinal": 1, "census_role": "authored_and_historical"},
+        {"ordinal": 2, "census_role": "historical_only"},
+    ]
+    assert module.previous_bindings(b"1\tdoi\twork\n", prior) == [("1", "doi", "work")]
+    for invalid in (b"2\tdoi\twork\n", b"3\tdoi\twork\n", b"1\tdoi\twork\n" * 2):
+        with pytest.raises(ValueError, match="predecessor authored"):
+            module.previous_bindings(invalid, prior)
+
+
 def test_field_citation_requires_its_own_numbered_reference(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
     module = importlib.import_module("append_released_bacdive_field_20261212")
@@ -31,13 +44,21 @@ def test_field_citation_requires_its_own_numbered_reference(monkeypatch):
     field = dict(
         entry_pointer=field_path,
         reference_pointer=ref_path,
-        entry={"@ref": 11},
+        entry={"@ref": 11, "Chebi-ID": 19},
         bacdive_id=9,
         record_index=3,
         reference={"@id": 11, "doi/url": doi, "pubmed": 990},
     )
-    producer = b"producer row\n"
+    producer = b"kgmicrobe.strain:bacdive_9\trelation\tCHEBI:19\tdata\n"
+    release_row = producer.replace(b"data", b"release data")
     owner = dict(
+        citation_items={
+            ref_path: dict(
+                role="reference_doi",
+                dois=[[ref_path + "/doi~1url", doi, doi]],
+                pmids={ref_path + "/pubmed": [990, "990"]},
+            )
+        },
         raw_record_index=3,
         original=dict(
             **ident,
@@ -55,8 +76,19 @@ def test_field_citation_requires_its_own_numbered_reference(monkeypatch):
         ),
     )
     release = [dict(field="publications", kind="doi", key=doi)]
-    assert module.owned_citation(report, field, owner, release, producer)["literal_doi"] == doi
+    assert (
+        module.owned_citation(report, field, owner, release, producer, release_row)["literal_doi"]
+        == doi
+    )
     lost_numbered = copy.deepcopy(report)
     lost_numbered["strains"][0]["records"][0]["doi_occurrences"] = [bib]
     with pytest.raises(ValueError):
-        module.owned_citation(lost_numbered, field, owner, release, producer)
+        module.owned_citation(lost_numbered, field, owner, release, producer, release_row)
+    with pytest.raises(ValueError):
+        module.owned_citation(
+            report, field, owner, release, producer, release_row.replace(b"CHEBI:19", b"CHEBI:99")
+        )
+    different_pmid = copy.deepcopy(owner)
+    different_pmid["citation_items"][ref_path]["pmids"] = {ref_path + "/pubmed": [991, "991"]}
+    with pytest.raises(ValueError):
+        module.owned_citation(report, field, different_pmid, release, producer, release_row)

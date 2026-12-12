@@ -12,12 +12,13 @@ import json
 from pathlib import Path
 
 from enroll_madin_public_projection_20261212 import check_pilot, citation_readers, manifest_members
+from enroll_qualified_catalogue_return_20261212 import require_separate_output
 from extend_task105_physical_census_20261211 import save_packet
 from nonblind_six_axis_coverage_20261209 import pinned, require, sha
 from prepare_bacdive_citation_20261208 import encoded
 
 
-def owned_citation(report, field, owner, release, producer):
+def owned_citation(report, field, owner, release, producer, release_row):
     """Match one unique field candidate to its own numbered item and the released DOI."""
     identity = {k: report[k] for k in ("ordinal", "occurrence_id", "row_sha256")}
     original = owner["original"]
@@ -30,8 +31,16 @@ def owned_citation(report, field, owner, release, producer):
     key = ref["doi/url"].lower()
     rid = str(ref["@id"])
     parent, item = field["entry_pointer"], field["reference_pointer"]
+    selected_item = owner["citation_items"][item]
+    subject, _, chemical, _ = release_row.decode().split("\t", 3)
     require(
         field["bacdive_id"] == strain["bacdive_id"]
+        and subject == f"kgmicrobe.strain:bacdive_{strain['bacdive_id']}"
+        and chemical == f"CHEBI:{field['entry']['Chebi-ID']}"
+        and producer.split(b"\t", 3)[:3] == release_row.split(b"\t", 3)[:3]
+        and selected_item["role"] == "reference_doi"
+        and selected_item["dois"] == [[item + "/doi~1url", ref["doi/url"], key]]
+        and selected_item["pmids"] == {item + "/pubmed": [ref["pubmed"], str(ref["pubmed"])]}
         and record["record_pointer"]
         == f"/{field['record_index']}"
         == f"/{owner['raw_record_index']}"
@@ -80,6 +89,22 @@ def directory(root, name):
     return value
 
 
+def previous_bindings(workmap, prior_rows):
+    bindings = [tuple(line.split("\t")) for line in workmap.decode().splitlines()]
+    authored = {
+        str(r["ordinal"])
+        for r in prior_rows
+        if r["census_role"] in {"authored", "authored_and_historical"}
+    }
+    require(
+        workmap.endswith(b"\n")
+        and len(bindings) == len(set(bindings))
+        and all(len(b) == 3 and b[0] in authored and b[1] and b[2] for b in bindings),
+        "Direct binding outside the predecessor authored ledger or duplicate binding",
+    )
+    return bindings
+
+
 def run(args):
     root = args.root.resolve()
     profile_bytes = pinned(args.profile, args.sha256)
@@ -88,7 +113,14 @@ def run(args):
     before_dir = directory(root, p["previous"])
     source = directory(root, p["source"])
     out = directory(root, p["out"])
-    require(len({physical_dir, before_dir, source, out}) == 4, "Overlapping inputs or outputs")
+    work_table = directory(root, p["work_table"])
+    require_separate_output(root, out, physical_dir, before_dir, source, work_table)
+    for protected in (args.profile, args.census, args.citation_readers):
+        resolved = protected.resolve()
+        require(
+            not resolved.is_relative_to(out) and not out.is_relative_to(resolved),
+            "Output overlaps a profile, physical census or reader checkout",
+        )
     physical = manifest_members(
         physical_dir, pinned(physical_dir / "HANDOFF.sha256", p["physical_sha"])
     )
@@ -124,7 +156,14 @@ def run(args):
             and producer == "infores:bacdive",
             "Ordinary lookup or physical source differs",
         )
-        roles = owned_citation(report, field, owner, literals, neutral["neutral/PRODUCER.tsv"])
+        roles = owned_citation(
+            report,
+            field,
+            owner,
+            literals,
+            neutral["neutral/PRODUCER.tsv"],
+            neutral["neutral/RELEASE.tsv"],
+        )
         entry = dict(
             **identity,
             census_role="authored",
@@ -170,14 +209,13 @@ def run(args):
             authored,
         )
         workmap = before["case-to-work.tsv"]
-        bindings = [tuple(line.split("\t")) for line in workmap.decode().splitlines()]
+        bindings = previous_bindings(workmap, old["originals"])
         require(
-            workmap.endswith(b"\n")
-            and projected_counts(bindings) == old["direct_field_counts"]
+            projected_counts(bindings) == old["direct_field_counts"]
             and str(n) not in {r[0] for r in bindings},
             "Predecessor bindings differ",
         )
-        data = pinned(directory(root, p["work_table"]), p["work_table_sha"])
+        data = pinned(work_table, p["work_table_sha"])
         registry = list(csv.DictReader(io.StringIO(gzip.decompress(data).decode()), delimiter="\t"))
         identities = {row["literal_doi"]: row["evidence_work_doi"] for row in registry}
         require(
