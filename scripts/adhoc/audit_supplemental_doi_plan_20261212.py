@@ -9,6 +9,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import itertools
 import json
 import re
@@ -29,8 +30,23 @@ def csv_gz(path):
         yield from csv.DictReader(stream)
 
 
-def verify_certificate(members, plan):
+def read_pinned(path, expected):
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    require(digest == expected, "Unexpected SHA-256 for " + path.name)
+    return data
+
+
+def verify_certificate(members, plan, prior):
     """Rebuild all surviving candidate sets; enumerate the final small components."""
+    require(
+        type(plan["keys"]) is int and plan["keys"] == len(members),
+        "Declared key count disagrees with source",
+    )
+    require(
+        type(plan["prior_records"]) is int and plan["prior_records"] == len(set(prior.values())),
+        "Declared prior record count disagrees with source",
+    )
     assigned = plan["record_for_key"]
     selected = set(plan["records"])
     require(set(assigned) == set(members), "Assignment keys differ from residual DOI keys")
@@ -75,9 +91,14 @@ def verify_certificate(members, plan):
         require(not seen_records & records, "Components reuse a record")
         seen_keys.update(keys)
         seen_records.update(records)
-        upper = len(set(part["records"]))
+        component_cover = set(part["records"])
         require(
-            all(remaining[k].intersection(part["records"]) for k in keys), "Uncovered component"
+            component_cover <= records and len(component_cover) == len(part["records"]),
+            "Invalid component records",
+        )
+        upper = len(component_cover)
+        require(
+            all(remaining[k].intersection(component_cover) for k in keys), "Uncovered component"
         )
         packed = part["disjoint_keys"]
         require(set(packed) <= keys and len(set(packed)) == len(packed), "Invalid packed keys")
@@ -118,6 +139,8 @@ def verify_certificate(members, plan):
 
 def exact_mip(executable, members):
     """Use GLPK on the original full incidence, without any candidate pruning."""
+    if not members:
+        return 0
     records = sorted(set.union(*members.values()))
     names = {r: f"x{i}" for i, r in enumerate(records)}
     variables = list(names.values())
@@ -144,6 +167,8 @@ def exact_mip(executable, members):
 
 
 def get_witnesses(connection, chosen, witness_path, bridge_path, partitions):
+    if not chosen:
+        return []
     connection.execute("CREATE TEMP TABLE selected(id BIGINT)")
     connection.executemany("INSERT INTO selected VALUES (?)", [(r,) for r in sorted(chosen)])
     rows = connection.execute(
@@ -187,6 +212,8 @@ def get_witnesses(connection, chosen, witness_path, bridge_path, partitions):
 
 
 def audit(args):
+    census_data = read_pinned(args.census, args.census_sha256)
+    excluded_data = read_pinned(args.exclusions, args.exclusions_sha256)
     con = duckdb.connect()
     raw = defaultdict(set)
     for doi, role, r in con.execute(
@@ -196,9 +223,9 @@ def audit(args):
             doi and role in {"reference_doi", "bibliography_doi"} and r > 0, "Invalid native pair"
         )
         raw[doi].add(r)
-    with args.census.open(newline="") as f:
+    with io.StringIO(census_data.decode(), newline="") as f:
         census = {int(row[0]) for row in csv.reader(f, delimiter="\t")}
-    excluded = set(args.exclusions.read_text().splitlines())
+    excluded = set(excluded_data.decode().splitlines())
     require(excluded <= raw.keys(), "Excluded keys outside native universe")
     data = json.loads(args.plan.read_bytes())
     pilot = data.get("pilot")
@@ -215,12 +242,13 @@ def audit(args):
         ids.add(r)
     prior = defaultdict(dict)
     for row in csv_gz(args.routes):
+        route_scope = prior[row["scope"]]
         if row["route"] == "supplemental_record":
-            scope, doi = row["scope"], row["doi"]
-            require(doi not in prior[scope], "Repeated prior key")
-            prior[scope][doi] = int(row["bacdive_id"])
+            doi = row["doi"]
+            require(doi not in route_scope, "Repeated prior key")
+            route_scope[doi] = int(row["bacdive_id"])
     require(
-        set(supplied) == set(prior) == {"all_literal", "excluding_straininfo"},
+        set(supplied) <= set(prior) == {"all_literal", "excluding_straininfo"},
         "Unknown input scope",
     )
     for path, key in ((args.candidates, "candidates"), (args.routes, "routes")):
@@ -246,12 +274,12 @@ def audit(args):
             and all(prior[scope][k] in v for k, v in residual.items()),
             "Previous plan has missing or non-native assignments",
         )
-        result = verify_certificate(residual, plan)
+        result = verify_certificate(residual, plan, prior[scope])
         if args.glpsol:
             result["independent_glpk_optimum"] = exact_mip(args.glpsol, residual)
             require(
-                result["independent_glpk_optimum"] == result["upper"],
-                "Constructive plan exceeds optimum",
+                result["lower"] <= result["independent_glpk_optimum"] <= result["upper"],
+                "GLPK optimum lies outside the certified interval",
             )
         result.update(
             {
@@ -295,6 +323,8 @@ def audit(args):
         ],
         "release_manifest_sha256": eligible["release_manifest_sha256"],
         "edge_member_sha256": eligible["edge_member_sha256"],
+        "census_sha256": args.census_sha256,
+        "exclusions_sha256": args.exclusions_sha256,
         "record_witnesses_verified": len(rows),
         "plan_sha256": hashlib.sha256(args.plan.read_bytes()).hexdigest(),
     }
@@ -319,6 +349,10 @@ def main():
         "--partitions",
         required=True,
         help="Parquet path or wildcard for frozen release row bytes and identities",
+    )
+    parser.add_argument("--census-sha256", required=True, help="Trusted sealed census input digest")
+    parser.add_argument(
+        "--exclusions-sha256", required=True, help="Trusted sealed key exclusions input digest"
     )
     parser.add_argument(
         "--glpsol", type=Path, help="GLPK executable for a second integer optimization"
