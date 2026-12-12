@@ -49,7 +49,7 @@ def table(text):
     return csv.DictReader(io.StringIO(text), delimiter="\t")
 
 
-def reader_evidence(root, census):
+def reader_evidence(root, census, bindings):
     evidence = {}
     for row in table(pinned(root, "reading")):
         original = census[row["ordinal"]]
@@ -64,7 +64,12 @@ def reader_evidence(root, census):
                                  "release_row_sha256": original["row_sha256"]}, "Task166 identity mismatch")
     require(case["actual_reader_extent"]["assessor"]["external_article_abstract_or_full_upstream_reads"] is False,
             "Task166 assessor extent differs")
-    evidence[(ordinal, "10.1099/ijs.0.65385-0")] = ("EXPLICITLY_UNREAD", "EXPLICITLY_UNREAD")
+    owned = [(literal, work) for n, literal, work in bindings if n == ordinal]
+    require(len(owned) == 1 and owned[0][0] == case["source_contract"].get("field_DOI"),
+            "Task166 field DOI differs from its direct binding")
+    key = (ordinal, owned[0][1])
+    require(key not in evidence, "Task166 binding already has a previous reading entry")
+    evidence[key] = ("EXPLICITLY_UNREAD", "EXPLICITLY_UNREAD")
     return evidence
 
 
@@ -89,11 +94,12 @@ def resources(root, aliases):
 def join_rows(root, pilot):
     aliases = json.loads(pinned(root, "aliases"))["documented_aliases"]
     census = {r["ordinal"]: r for r in table(pinned(root, "census"))}
-    evidence = reader_evidence(root, census)
+    bindings = list(csv.reader(io.StringIO(pinned(root, "bindings")), delimiter="\t"))
+    evidence = reader_evidence(root, census, bindings)
     holdings, times = resources(root, aliases)
     rows = []
     binding_keys = set()
-    for original, literal, work in csv.reader(io.StringIO(pinned(root, "bindings")), delimiter="\t"):
+    for original, literal, work in bindings:
         key = (original, work)
         if pilot and key != PILOT:
             continue
