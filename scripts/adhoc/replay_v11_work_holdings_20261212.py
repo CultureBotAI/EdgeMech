@@ -65,6 +65,18 @@ def check_identifiers(works, items):
     return pairs
 
 
+def reported_records(rows, catalog):
+    by_pin = {}
+    for row in rows:
+        pin = row["record_sha256"]
+        require(pin not in by_pin, "Repeated report record")
+        entry = catalog[pin]
+        require(all(row[field] == entry[field] for field in ("size_bytes", "kind", "object_sha256")),
+                f"Reported payload differs from canonical metadata at {pin}")
+        by_pin[pin] = row
+    return by_pin
+
+
 def replay(snapshot, workdir, library, only):
     external = snapshot / "external"
     raw = (external / "catalog.json").read_bytes()
@@ -82,7 +94,8 @@ def replay(snapshot, workdir, library, only):
             index[identifier.casefold()].add(pin)
     native = json.loads((snapshot / "m1-full.json").read_bytes())
     reported_native = defaultdict(set)
-    for item in native["objects"]:
+    for item in reported_records(native["objects"], catalog).values():
+        require(item["matching_dois"], "Native record has no DOI")
         for doi in item["matching_dois"]:
             reported_native[doi].add((item["record_sha256"], item["state"]))
     literal_keys = {r["doi"] for r in works if r["v11_membership"] in {"both", "literal_only"}}
@@ -119,11 +132,17 @@ def replay(snapshot, workdir, library, only):
             require(reported_native.get(doi, set()) == expected, f"Native report differs for {doi}")
         if pmid:
             seen = reported_external[doi, pmid]
+            saved_records = reported_records(seen["records"], catalog)
             flags = [bool(doi_hits), bool(pmid_hits), bool(doi_hits & pmid_hits), bool(held), bool(bodies)]
             require(flags == [seen[k] for k in ("doi_match", "pmid_match", "same_record_both",
                                                 "verified_publication", "verified_body")]
-                    and records == {r["record_sha256"] for r in seen["records"]},
+                    and records == saved_records.keys(),
                     f"External report differs for {doi}")
+            for pin, saved in saved_records.items():
+                matched = sorted(k for k in ("doi:" + doi, "pmid:" + pmid) if pin in index[k])
+                state = "verified_local_bytes" if checked[pin] else "catalog_only"
+                require(saved["matched"] == matched and saved["state"] == state
+                        and saved["publication_kind"] == (pin in pubs), f"Wrong selector match at {pin}")
         writer.writerow([doi, role, pmid, *["|".join(sorted(x)) for x in
                           (doi_hits, pmid_hits, held, bodies, records - pubs)]])
 

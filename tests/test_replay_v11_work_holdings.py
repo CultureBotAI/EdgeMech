@@ -24,3 +24,16 @@ def test_physical_bytes_and_pdf_format_are_independent(monkeypatch, tmp_path):
     (directory / obj).write_bytes(content)
     with pytest.raises(ValueError, match="Invalid payload"):
         replay.check_record(tmp_path, pin, entry)
+
+
+def test_reported_payload_metadata_and_multiplicity(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    replay = importlib.import_module("replay_v11_work_holdings_20261212")
+    entry = {"kind": "artifact", "size_bytes": 4, "object_sha256": "d"}
+    catalog = {"p": entry}
+    row = {**entry, "record_sha256": "p"}
+    assert replay.reported_records([row], catalog) == {"p": row}
+    with pytest.raises(ValueError, match="Reported payload"):
+        replay.reported_records([{**row, "kind": "pdf"}], catalog)
+    with pytest.raises(ValueError, match="Repeated report"):
+        replay.reported_records([row, row], catalog)
