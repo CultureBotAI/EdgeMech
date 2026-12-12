@@ -41,14 +41,17 @@ def members(name, data):
 
 def primary_records(raw):
     """Recognize PubMed article documents and inspect only their own identifier fields."""
-    if b"PubmedArticle" not in raw[:8192]:
+    try:
+        _, node = next(ET.iterparse(io.BytesIO(raw), events=("start",)))
+    except (ET.ParseError, LookupError, StopIteration):
+        if b"<PubmedArticle" in raw.replace(b"\0", b""):
+            raise ValueError("Unparseable possible primary PubMed XML")
         return None
-    node = ET.fromstring(raw)
     if node.tag.rsplit("}", 1)[-1] in {"PubmedArticle", "PubmedArticleSet"} and "}" in node.tag:
         raise ValueError("Unsupported primary PubMed XML namespace")
     if node.tag == "PubmedArticle":
         wrapper = ET.Element("PubmedArticleSet")
-        wrapper.append(node)
+        wrapper.append(ET.fromstring(raw))
         raw = ET.tostring(wrapper)
     elif node.tag != "PubmedArticleSet":
         return None
@@ -79,9 +82,20 @@ def inspect(root, public_root, cfg, targets):
                     continue
                 loc = dict(root=name, file=path, member=member or None, xml_sha256=pin)
                 witnessed.append({**loc, "primary_pmids": sorted(result, key=int)})
-                for uid in targets.keys() & result.keys():
+                for uid in targets & result.keys():
                     found[uid].append({**loc, **result[uid]})
     return found, witnessed, dict(counts)
+
+
+def positive_record(control, doc, found):
+    ident = primary_records(doc)[control["pmid"]]
+    locator = dict(root="work_files", file=control["file"][0], member=None, xml_sha256=digest(doc))
+    if ({**locator, **ident} not in found.get(control["pmid"], [])
+            or ident["normalized_keys"] != [control["doi"]]
+            or not all(ident[k] and all(n["usable"] and n["doi"] == control["doi"] for n in ident[k])
+                       for k in ("article_elocation", "article_id_list"))):
+        raise ValueError("Primary XML field control differs")
+    return ident
 
 
 def measure(root, public_root, cfg, one):
@@ -96,16 +110,12 @@ def measure(root, public_root, cfg, one):
     if one:
         targets = {cfg["first"]: targets[cfg["first"]]}
     known = json.loads(source(root, *cfg["earlier_inventory"]))["pubmed_xml"]
-    found, witnesses, sizes = inspect(root, public_root, cfg, targets)
     control = cfg["positive"]
+    if control["pmid"] in targets:
+        raise ValueError("Independent primary control overlaps the target cohort")
+    found, witnesses, sizes = inspect(root, public_root, cfg, set(targets) | {control["pmid"]})
     doc = source(root, *control["file"])
-    selected = primary_records(doc)
-    ident = selected[control["pmid"]]
-    if (not any(w["xml_sha256"] == digest(doc) for w in witnesses)
-            or ident["normalized_keys"] != [control["doi"]]
-            or not all(ident[k] and all(n["usable"] and n["doi"] == control["doi"] for n in ident[k])
-                       for k in ("article_elocation", "article_id_list"))):
-        raise ValueError("Primary XML field control differs")
+    ident = positive_record(control, doc, found)
     summary = {}
     with zipfile.ZipFile(io.BytesIO(source(root, *cfg["esummary"]))) as archive:
         for receipt in json.loads(archive.read("manifest.json"))["pages"]:
