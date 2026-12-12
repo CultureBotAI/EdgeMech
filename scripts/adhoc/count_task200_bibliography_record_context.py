@@ -107,9 +107,13 @@ def measure(root, pilot):
         for row in csv.DictReader(stream, delimiter="\t"):
             identifier = int(row["bacdive_id"])
             if identifier in ids:
+                if (identifier, int(row["raw_record_index"])) not in mapping:
+                    raise ValueError(f"Earlier DOI table points to a different record: {identifier}")
                 if int(row["eligible_originals"]) != len(originals[identifier]):
                     raise ValueError(f"Earlier population disagrees for record {identifier}")
                 prior_works[identifier].add(row["doi"])
+    if set(prior_works) != ids:
+        raise ValueError("The earlier DOI table does not cover every selected record")
 
     rows = []
     pmid_ordinals = defaultdict(set)
@@ -125,7 +129,7 @@ def measure(root, pilot):
                 "bacdive_id": identifier,
                 "source_role": r["source_role"],
                 "eligible_originals": len(ordinals),
-                "other_doi_keys_in_prior_record_table": len(prior_works[identifier]),
+                "doi_keys_in_prior_record_table": len(prior_works[identifier]),
                 "census792": [
                     {
                         "ordinal": n,
