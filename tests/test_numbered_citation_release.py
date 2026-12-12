@@ -128,3 +128,22 @@ def test_candidate_count_must_explain_mapping_status(db, changes):
     db.execute("UPDATE owner_rows SET json = json_merge_patch(json, ?)", [json.dumps(changes)])
     with pytest.raises(duckdb.Error):
         db.execute(QUERY).fetchall()
+
+
+@pytest.mark.parametrize("ordinal", [7.1, "7", True, 0])
+def test_rejects_implicitly_coerced_ordinals(db, ordinal):
+    db.execute(
+        "UPDATE owner_rows SET json = json_merge_patch(json, ?)", [json.dumps({"ordinal": ordinal})]
+    )
+    with pytest.raises(duckdb.Error):
+        db.execute(QUERY).fetchall()
+
+
+@pytest.mark.parametrize("value", ["true", "1.0", "'1'"])
+def test_rejects_nonnumeric_or_fractional_count_types(db, value):
+    db.execute("ALTER TABLE parameters RENAME TO saved_parameters")
+    db.execute(
+        f"CREATE VIEW parameters AS SELECT * REPLACE ({value} AS expected_originals) FROM saved_parameters"
+    )
+    with pytest.raises(duckdb.Error):
+        db.execute(QUERY).fetchall()

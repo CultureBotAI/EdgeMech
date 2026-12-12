@@ -8,14 +8,18 @@
 -- A pilot supplies one original through these same four views before the full run.
 
 WITH parameters_checked AS (
-    SELECT CASE WHEN count(*) = 1 THEN first(p) ELSE error('Expected one parameter row') END AS p
+    SELECT CASE WHEN count(*) = 1
+                     AND regexp_full_match(typeof(first(p.expected_originals)), 'U?(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)')
+                     AND try_cast(first(p.expected_originals) AS BIGINT) > 0
+                THEN first(p) ELSE error('Expected one positive integer count in one parameter row') END AS p
     FROM parameters p
 ), native_checked AS (
     SELECT CASE WHEN count(*) = 1 THEN first(item) ELSE error('Expected one numbered item') END AS item,
            first(item_pointer) AS item_pointer
     FROM native_item
 ), owners AS (
-    SELECT (json ->> 'ordinal')::BIGINT AS ordinal,
+    SELECT CASE WHEN json_type(json, '$.ordinal') = 'UBIGINT' AND (json ->> 'ordinal')::UBIGINT > 0
+                THEN (json ->> 'ordinal')::BIGINT ELSE error('Expected a positive integer ordinal') END AS ordinal,
            json ->> 'occurrence_id' AS occurrence_id,
            json ->> 'row_sha256' AS row_sha256,
            json ->> 'doi' AS doi,
