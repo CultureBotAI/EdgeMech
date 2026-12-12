@@ -35,3 +35,10 @@ def test_conflicting_pmid_and_duplicate_pair_reject():
         join(witnesses + witnesses, physical, maps)
     with pytest.raises(ValueError, match="Different native record"):
         key("/2",witnesses[0]["item_pointer"],"700")
+
+
+@pytest.mark.parametrize("malformed", [1.0, True])
+def test_case_ordinal_requires_literal_integer(malformed):
+    witnesses, physical, maps = source()
+    with pytest.raises(ValueError, match="Different census identity"):
+        join([{**witnesses[0], "ordinal":malformed}], physical, maps)

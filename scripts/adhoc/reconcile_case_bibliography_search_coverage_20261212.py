@@ -114,7 +114,7 @@ def join(witnesses, physical, maps):
         k = key(w["record_pointer"], w["item_pointer"], w["pmid"])
         require(known.setdefault(k[1], k) == k, "Witness PMID or native record differs from source")
         case = {field:w[field] for field in ("ordinal","occurrence_id","row_sha256","census_role","report_sha256")}
-        require(n in physical and all(physical[n][f] == case[f] for f in ("occurrence_id","row_sha256","census_role"))
+        require(type(n) is int and n in physical and all(physical[n][f] == case[f] for f in ("occurrence_id","row_sha256","census_role"))
                 and w["report_sha256"] == physical[n]["report_sha256"]
                 and (n, k) not in pairs, "Different census identity, case report or repeated case–item pair")
         pairs.add((n, k))
