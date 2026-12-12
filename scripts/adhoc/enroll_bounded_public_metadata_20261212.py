@@ -15,6 +15,7 @@ from enroll_one_public_ordinary_20261211 import public_readback, require_fields,
 from nonblind_six_axis_coverage_20261209 import pinned, require, sha
 
 COMMAND_FORMAT = "bounded-public-command-readback/v1"
+COMBINED_FORMAT = "bounded-public-dated-registration/v1"
 
 
 def check_registration_pairs(administrative):
@@ -45,7 +46,92 @@ def check_registration_pairs(administrative):
         )
 
 
-def checked_receipts(owner, task, ordinal, *, command=False):
+def check_dated_registrations(owner, ordinal, expected_scopes):
+    """Distinguish the earlier census enrollment from this ordinary completion."""
+    scopes = owner["operator_scopes_by_owner"]
+    require_fields(scopes, **{"224": 3, "321": 7})
+    registrations = owner["operator_registrations"]
+    require(len(registrations) == 2 * sum(scopes.values()), "Incorrect dated receipt count")
+    require(len(expected_scopes) == sum(scopes.values()), "Incomplete registered scope profile")
+    require(
+        len({r["pin"]["path"] for r in registrations}) == len(registrations),
+        "Repeated dated registration receipt",
+    )
+    snapshot = owner["dated_operator_snapshot"]
+    require_fields(snapshot, new_case_included=False)
+    census_scopes = (
+        "REGISTERED_TASK142_CENSUS757_SNAPSHOT",
+        "REGISTERED_DATED_SCHEDULING757_COMPARISON",
+        "REGISTERED_DATED_SOURCE_PREDICATE757_SCOPE",
+    )
+    for i, (saved, read) in enumerate(zip(registrations[::2], registrations[1::2], strict=True)):
+        registered, reopened = saved["receipt"], read["receipt"]
+        expected = expected_scopes[i]
+        require_fields(
+            registered, owner=expected["owner"], scope=expected["scope"], status=expected["status"]
+        )
+        visibility = "PUBLIC_STATUS_ONLY" if i < scopes["224"] else "PUBLIC"
+        require_fields(registered, visibility=visibility)
+        require_fields(reopened, visibility=visibility)
+        stamp = reopened["read_utc"] if i < scopes["224"] else reopened["readback_utc"]
+        require(
+            utc(registered["registered_utc"]) <= utc(stamp), "Owner readback predates registration"
+        )
+        if i < scopes["224"]:
+            require_fields(registered, status=census_scopes[i])
+            require_fields(
+                reopened,
+                owner=registered["owner"],
+                status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED",
+                target=saved["pin"],
+            )
+            require_fields(
+                registered["increments"],
+                new_scientific_assessments=0,
+                formal_credit=0,
+                production_credit=0,
+                live_scheduling_changes=0,
+                source_acquisition=0,
+            )
+        else:
+            require_fields(
+                reopened,
+                owner="same " + registered["owner"],
+                status="WHOLE_SAVED_OWNER_READBACK_PASS",
+                counts=registered["counts"],
+                registered_utc=registered["registered_utc"],
+                registration_disposition=registered["status"],
+                manifest_sha256=registered["manifest"]["sha256"],
+            )
+            require_fields(
+                reopened["uptake"], **{**saved["pin"], "path": Path(saved["pin"]["path"]).name}
+            )
+    manifest_hashes = {entry["receipt"]["manifest"]["sha256"] for entry in registrations[::2]}
+    require_fields(owner, operator_packet_count=len(manifest_hashes))
+    citations = registrations[2 * scopes["224"]]["receipt"]["counts"]
+    require_fields(
+        citations,
+        physical=snapshot["census"],
+        authored=snapshot["authored"],
+        direct_originals=snapshot["direct_originals"],
+        direct_bindings=snapshot["direct_bindings"],
+        literal_keys=snapshot["literal_keys"],
+        works=snapshot["indexed_works"],
+    )
+    earlier = registrations[0]["receipt"]
+    require_fields(earlier, status="REGISTERED_TASK142_CENSUS757_SNAPSHOT")
+    require_fields(
+        earlier["counts"], distinct_eligible=snapshot["census"], authored=snapshot["authored"]
+    )
+    previous = earlier["counts"]["newly_enrolled_existing_completion"]
+    require(
+        type(previous) is int and previous > 0 and previous != ordinal,
+        "Dated census enrollment conflates originals",
+    )
+    return previous
+
+
+def checked_receipts(owner, task, ordinal, *, command=False, combined=False, expected_scopes=None):
     case = owner["case"]
     evidence = owner["case_public_evidence"]
     names = ("preparation", "admission", "startup", "source_artifact", "runtime")
@@ -65,7 +151,9 @@ def checked_receipts(owner, task, ordinal, *, command=False):
         public_readback(item["receipt"], item["pin"], ascii_escaped=True)
         field = "original_ordinal" if position == 3 else "original"
         require_fields(item["receipt"], task=task, **{field: ordinal})
-    if command:
+    if combined:
+        check_dated_registrations(owner, ordinal, expected_scopes)
+    elif command:
         check_registration_pairs(administrative)
     else:
         require(len(administrative) == 2, "Expected one registration and readback")
@@ -92,7 +180,7 @@ def checked_receipts(owner, task, ordinal, *, command=False):
     require_fields(
         runtime, disposition=case["runtime_disposition"], self_readback=case["self_readback"]
     )
-    if command:
+    if command and not combined:
         pin = case["source_artifact_public"]
         require_fields(
             runtime["complementary_source_receipt"],
@@ -101,10 +189,19 @@ def checked_receipts(owner, task, ordinal, *, command=False):
             sha256=pin["sha256"],
         )
         require_fields(source, actual_source_extent=case["reading_extent"]["assessor"])
+    if combined:
+        require_fields(source, actual_source_extent=case["reading_extent"]["assessor"])
+        require_fields(
+            runtime,
+            ordinary_completion_observed=True,
+            formal_credit=0,
+            production_credit=0,
+            calibration_credit=0,
+        )
     return source, runtime
 
 
-def check_completion(case, source, runtime, *, command=False):
+def check_completion(case, source, runtime, *, command=False, combined=False):
     require_fields(
         case,
         status=(
@@ -149,7 +246,7 @@ def check_completion(case, source, runtime, *, command=False):
             case["self_readback"],
             whole_assessment_model_visible_json_equals_saved=False,
             whole_readback_model_visible_json_equals_saved=False,
-            whole_completion_model_visible_json_equals_saved=False,
+            whole_completion_model_visible_json_equals_saved=combined,
             command_level_categories_keys_and_source_comparisons_verified=True,
         )
         require_fields(
@@ -158,6 +255,12 @@ def check_completion(case, source, runtime, *, command=False):
             assessor_model_visible_all_nineteen_details_established=False,
         )
         check_outer_receipt(case["outer_exit"], source["actual_terminal"], runtime["chronology"])
+        if combined:
+            require_fields(
+                source["saved_artifact_readback"],
+                assessor_model_visible_full_completion_redisplay_established=True,
+                assessor_model_visible_full_readback_redisplay_established=False,
+            )
     require_fields(
         runtime["chronology"],
         native_task_started_utc=case["native_start_utc"],
@@ -182,7 +285,7 @@ def check_outer_receipt(outer, source, runtime):
     require(utc(observed) <= utc(saved), "Exit receipt predates observed outer exit")
 
 
-def check_runtime_inputs(case, runtime, members):
+def check_runtime_inputs(case, runtime, members, *, combined=False):
     """Bind both public observers' digests and the assessor's dated delivery to the packet."""
     digests = {name.removeprefix("neutral/"): sha(data) for name, data in members.items()}
     require_fields(runtime, input_sha256=digests)
@@ -190,12 +293,56 @@ def check_runtime_inputs(case, runtime, members):
     require(isinstance(results, list) and results, "Missing observed source-result times")
     times = [utc(value) for value in results]
     require(times == sorted(times), "Source-result observations out of order")
+    result_count = len(results)
+    if combined:
+        delivery = runtime["source_delivery"]
+        require_fields(
+            delivery,
+            whole_files=len(members),
+            bytes=sum(map(len, members.values())),
+            exact_original_delivery=True,
+            truncated=False,
+            paper_access=False,
+            abstract_access=False,
+        )
+        require_fields(case["reading_extent"]["assessor"], source_call_count=len(results))
+        result_count = delivery["original_source_returns"]
+        require(
+            type(result_count) is int and result_count >= len(results),
+            "Fewer source returns than calls",
+        )
     require_fields(
         case["reading_extent"]["assessor"],
-        source_command_result_count=len(results),
+        source_command_result_count=result_count,
         first_whole_source_result_utc=results[0],
         last_whole_source_result_utc=results[-1],
         total_original_lines=sum(len(data.splitlines()) for data in members.values()),
+    )
+
+
+def verify_earlier_enrollment(registered, dated_members, prior_authored):
+    task = registered["source_task"]
+    public = dated_members[f"handoff/PUBLIC-TASK{task}-RETURN.json"]
+    physical = dated_members["physical-pilot.json"]
+    for record, descriptor in (
+        (public, registered["existing_PUBLIC_completion"]),
+        (physical, registered["pilot"]),
+    ):
+        require_fields(descriptor, bytes=len(record), sha256=sha(record))
+    earlier = json.loads(public)
+    require_fields(earlier, task=task)
+    case = earlier["case"]
+    ordinal = registered["counts"]["newly_enrolled_existing_completion"]
+    require_fields(case, original=ordinal)
+    identity = dict(
+        ordinal=ordinal, occurrence_id=case["occurrence"], row_sha256=case["release_row_sha256"]
+    )
+    (physical_row,) = json.loads(physical)["rows"]
+    require_fields(physical_row, **identity, eligible=True)
+    line = f"{ordinal}\t{identity['occurrence_id']}\t{identity['row_sha256']}".encode()
+    require(
+        prior_authored.splitlines().count(line) == 1,
+        "Earlier physical identity missing from authored predecessor",
     )
 
 
@@ -205,10 +352,11 @@ def checked_case(root, public_path, profile):
     require(len(public) == profile["public_bytes"], "Wrong public receipt size")
     owner = json.loads(public)
     require_fields(owner, visibility="PUBLIC", task=task)
+    combined = profile["format"] == COMBINED_FORMAT
     require_fields(
         owner["increments"],
         ordinary_scientific_originals_completed=1,
-        census_enrollment=0,
+        census_enrollment=int(combined),
         formal_credit=0,
         production_credit=0,
         new_article_or_library_retrieval=0,
@@ -216,9 +364,16 @@ def checked_case(root, public_path, profile):
     )
     case = owner["case"]
     require_fields(case, original=ordinal, physical_release_line=ordinal + 1)
-    command = profile["format"] == COMMAND_FORMAT
-    source, runtime = checked_receipts(owner, task, ordinal, command=command)
-    check_completion(case, source, runtime, command=command)
+    command = profile["format"] in {COMMAND_FORMAT, COMBINED_FORMAT}
+    source, runtime = checked_receipts(
+        owner,
+        task,
+        ordinal,
+        command=command,
+        combined=combined,
+        expected_scopes=profile.get("operator_scope_profile"),
+    )
+    check_completion(case, source, runtime, command=command, combined=combined)
 
     directory = root / profile["source_directory"]
     manifest = pinned(directory / "NEUTRAL.sha256", profile["neutral_sha256"])
@@ -228,7 +383,7 @@ def checked_case(root, public_path, profile):
         == {"neutral/" + name: digest for name, digest in case["input_sha256"].items()},
         "Neutral packet and public reader inputs differ",
     )
-    check_runtime_inputs(case, runtime, members)
+    check_runtime_inputs(case, runtime, members, combined=combined)
     require(
         sorted(
             (name.removeprefix("neutral/"), len(data), sha(data)) for name, data in members.items()
@@ -301,6 +456,27 @@ def checked_case(root, public_path, profile):
         source_runtime_receipt_pins=[r["pin"] for r in owner["case_public_evidence"][-2:]],
         independent_receipt_owners=[source["owner"], runtime["owner"]],
     )
+    if combined:
+        earlier = owner["operator_registrations"][0]["receipt"]["counts"][
+            "newly_enrolled_existing_completion"
+        ]
+        previous = root / profile["previous_physical_directory"]
+        members = manifest_members(
+            previous, pinned(previous / "HANDOFF.sha256", profile["previous_physical_sha256"])
+        )
+        prior_authored = members[f"handoff/authored-{profile['previous_authored_count']}.tsv"]
+        registration = owner["operator_registrations"][0]["receipt"]
+        dated = root / profile["dated_physical_directory"]
+        earlier_members = manifest_members(
+            dated, pinned(dated / "HANDOFF.sha256", registration["manifest"]["sha256"])
+        )
+        verify_earlier_enrollment(registration, earlier_members, prior_authored)
+        pilot["dated_operator_enrollment"] = {
+            "existing_ordinal": earlier,
+            "snapshot": owner["dated_operator_snapshot"],
+            "reported_packet_count": owner["operator_packet_count"],
+            "scopes_by_owner": owner["operator_scopes_by_owner"],
+        }
     return pilot, {
         "physical-pilot.json": physical,
         f"handoff/PUBLIC-TASK{task}-RETURN.json": public,
@@ -319,7 +495,8 @@ def main():
     args = parser.parse_args()
     profile = json.loads(pinned(args.profile, args.profile_sha256))
     require(
-        profile["format"] in {"bounded-public-metadata-enrollment/v1", COMMAND_FORMAT},
+        profile["format"]
+        in {"bounded-public-metadata-enrollment/v1", COMMAND_FORMAT, COMBINED_FORMAT},
         "Unknown enrollment profile",
     )
     pilot, files = checked_case(args.root, args.public, profile)
