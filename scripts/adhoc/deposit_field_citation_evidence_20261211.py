@@ -19,6 +19,7 @@ from join_task103_citation_reports_727_20261211 import (
 )
 
 SCHEMA = "deposit-field-census-append/v1"
+ORDINARY_SCHEMA = "ordinary-deposit-field-census-append/v1"
 INPUTS = (
     "RELEASE.tsv",
     "PRODUCER.tsv",
@@ -100,12 +101,48 @@ def same_normalized_measurement(index, publisher):
     return encoded(index) == encoded(publisher)
 
 
-def evidence(final, report, ident, read):
+def ordinary_identity(final, task):
+    case = final["case"]
+    ident = case["identity"]
+    require(
+        type(task) is int and type(case["ordinal"]) is int
+        and encoded([final["task"], final["new_scientific_originals_completed"],
+                     case["ordinary_assessments_completed_this_intake"], case["six_axis_count"],
+                     case["required_detail_count"], case["outer"]["exit_code"]]) == encoded([task, 1, 1, 6, 19, 0])
+        and case["status"] == "ORDINARY_SIX_AXIS_COMPLETED_WITH_INDEPENDENT_SOURCE_AND_RUNTIME_READBACKS",
+        "Public ordinary completion differs",
+    )
+    return case["ordinal"], ident["occurrence_id"], ident["release_row_sha256"]
+
+
+def ordinary_reading(case, roles, sizes):
+    extent = case["actual_reader_extent"]
+    prep, assessor = extent["preparation"], extent["assessor"]
+    contract = case["source_contract"]
+    require(
+        encoded(extent) == encoded(case["ordinary_evidence"]["source_extent"])
+        and encoded([contract["allowed_positive_files"], contract["bytes"], contract["collection_reference"],
+                     contract["separate_numbered_paper_reference"], contract["separate_paper_DOI"]])
+        == encoded([len(sizes), sum(sizes), roles["immediate_reference_id"], roles["sibling_reference_id"], roles["sibling_doi"]])
+        and contract["collection_reference_role"] == "Immediate DSMZ catalogue source, no direct paper DOI"
+        and encoded([prep["whole_files"], prep["source_bytes"], assessor["files_read_in_full"],
+                     assessor["total_original_bytes"]]) == encoded([len(sizes), sum(sizes)] * 2)
+        and prep["all_exact"] is True and prep["original_source_truncation"] is False
+        and assessor["all_whole_deliveries_equal_frozen_bytes"] is True
+        and assessor["observed_source_truncation"] is False
+        and assessor["external_article_abstract_or_full_upstream_reads"] is False
+        and assessor["source_GET"] is False,
+        "Ordinary source roles, file delivery or reading extent differ",
+    )
+    return extent
+
+
+def evidence(final, report, ident, read, *, ordinary=False):
     case = final["case"]
     runtime = json.loads(read("public_runtime"))
     require(
         all(encoded(runtime[k]) == encoded(v) for k, v in case.items())
-        and encoded(runtime["root_acceptance_receipt"]) == encoded(final["root_acceptance_receipt"])
+        and (ordinary or encoded(runtime["root_acceptance_receipt"]) == encoded(final["root_acceptance_receipt"]))
         and triple(runtime["physical_identity"]) == ident,
         "Runtime and public source differ",
     )
@@ -206,6 +243,9 @@ def evidence(final, report, ident, read):
         doi_mentions_by_role=dict(Counter(r["role"] for r in mentions)),
     )
     extent = case["actual_reader_extent"]
+    public = {k: case[k] for k in ("source_independent", "runtime_independent")}
+    if ordinary:
+        return roles, public, ordinary_reading(case, roles, [len(data) for data in files.values()])
     prep, assessor = extent["preparation"], extent["assessor"]
     require(
         encoded(
@@ -230,5 +270,4 @@ def evidence(final, report, ident, read):
         and "Complete publisher-rendered abstract reading is M1-attributed." in extent["M1"],
         "Public source reading scope differs",
     )
-    public = {k: case[k] for k in ("source_independent", "runtime_independent")}
     return roles, public, extent
