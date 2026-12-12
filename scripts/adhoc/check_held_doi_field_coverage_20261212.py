@@ -61,7 +61,10 @@ def read_census(path):
         for ordinal, occ, row_hash, role in csv.reader(stream, delimiter="\t"):
             ordinal = int(ordinal)
             require(
-                ordinal > 0 and ordinal not in census and role,
+                ordinal > 0
+                and ordinal not in census
+                and role
+                in {"authored", "authored_and_historical", "historical_only", "reported_only"},
                 "Invalid or duplicated census record",
             )
             census[ordinal] = (occ, row_hash, role)

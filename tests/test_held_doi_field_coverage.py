@@ -18,6 +18,13 @@ audit = module_from_spec(SPEC)
 SPEC.loader.exec_module(audit)
 
 
+def test_census_cannot_label_enrolled_original_outside(tmp_path):
+    path = tmp_path / "census.tsv"
+    path.write_text("1\tocc\trow\toutside\n")
+    with pytest.raises(ValueError, match="census record"):
+        audit.read_census(path)
+
+
 def test_holdings_scope_and_false_payload(tmp_path):
     holdings = tmp_path / "holdings.tsv.gz"
     table = (
