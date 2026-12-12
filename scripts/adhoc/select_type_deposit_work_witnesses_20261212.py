@@ -55,7 +55,7 @@ def pattern(token):
             out.append(re.escape(part))
         prior = part
     # The original text is retained intact, including three common typed forms.
-    marker = r"(?P<marker><sup>\s*T\s*</sup>|\(T\)|T|ᵀ)?"
+    marker = r"(?P<marker>\s*<sup>\s*T\s*</sup>|\(T\)|T|ᵀ)?"
     return re.compile(r"(?<!\w)(?<!\w[-./])(?P<base>" + "".join(out) + ")"
                       + marker + r"(?!\w|[-./]\w)")
 
@@ -71,7 +71,7 @@ def matched_text(token, raw):
         choices.append((base != token, not bool(match["marker"]), match.start(), {
             "match_class": "exact_base" if base == token else "spacing_or_hyphen",
             "raw_spelling": raw[match.start():match.end()],
-            "type_marker": match["marker"] or "", "raw_start": match.start(),
+            "type_marker": (match["marker"] or "").lstrip(), "raw_start": match.start(),
             "raw_end": match.end(),
         }))
     return min(choices, default=(0, 0, 0, {}), key=lambda choice: choice[:3])[3]

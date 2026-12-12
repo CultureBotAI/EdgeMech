@@ -12,6 +12,8 @@ from select_type_deposit_work_witnesses_20261212 import classify, matched_text  
 @pytest.mark.parametrize(("token", "text", "kind", "marker"), [
     ("ABC-M109", "(=ABC-M 109T).", "spacing_or_hyphen", "T"),
     ("DSM 201", "DSM 201<sup>T</sup>.", "exact_base", "<sup>T</sup>"),
+    ("DSM 201", "DSM 201 <sup>T</sup>.", "exact_base", "<sup>T</sup>"),
+    ("DSM 201", "DSM 201 T separately.", "exact_base", ""),
     ("DSM 201", "DSM 201(T).", "exact_base", "(T)"),
     ("ABC-009.2", "=ABC-009.2.", "exact_base", ""),
 ])
