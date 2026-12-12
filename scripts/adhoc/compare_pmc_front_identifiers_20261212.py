@@ -140,14 +140,15 @@ def run(args):
     if args.phase == "pilot":
         deposit(pilot_file, basis)
         return
-    if json.loads(pilot_file.read_bytes()) != basis:
+    pilot_bytes = pilot_file.read_bytes()
+    if pilot_bytes != json_bytes(basis):
         raise ValueError("Saved pilot differs from the complete source replay")
     results = {previous_id: previous_row, pilot: control}
     for pmid in fresh[1:]:
         target = targets[pmid]
         results[pmid] = row(pmid, target, source(args.out, pmid, target["pmcid"], offline=offline), "PMC front matter")
     positive = [r for r in results.values() if r["unique_deposited_doi"] is not None]
-    deposit(args.out / "full.json", {"plan_sha256": args.plan_sha256, "pilot_sha256": digest(pilot_file.read_bytes()),
+    deposit(args.out / "full.json", {"plan_sha256": args.plan_sha256, "pilot_sha256": digest(pilot_bytes),
             "works": len(results), "native_items": len(items),
             "works_with_any_doi_literal": sum(bool(r["article_id_dois"]) for r in results.values()),
             "works_with_unique_deposited_doi": len(positive),

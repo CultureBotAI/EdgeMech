@@ -56,7 +56,8 @@ def test_series_keeps_source_roles_and_requires_its_live_pilot(tmp_path, monkeyp
     (tmp_path / "3").rmdir()
     with pytest.raises(ValueError, match="offline"):
         reader.run(args)
-    (tmp_path / "pilot.json").write_text("{}")
+    pilot = tmp_path / "pilot.json"
+    pilot.write_bytes(b" " + pilot.read_bytes())
     with pytest.raises(ValueError, match="pilot differs"):
         reader.run(args)
 
