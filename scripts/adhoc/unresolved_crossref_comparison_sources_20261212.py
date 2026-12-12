@@ -36,7 +36,7 @@ def loaded(root, name):
     return checked_file(root / filename, sha)
 
 
-def registry(blob):
+def registry(blob, *, expected_dois=349, expected_targets=73, page_lengths=None):
     works, queried = {}, set()
     with ZipFile(io.BytesIO(blob)) as z:
         pages = json.loads(z.read("manifest.json"))["pages"]
@@ -53,7 +53,9 @@ def registry(blob):
                 "Wrong response bytes",
             )
             items = json.loads(raw)["message"]["items"]
-            require(len(items) == 5, "Missing returned work position")
+            length = 5 if page_lengths is None else page_lengths.get(uid)
+            require(type(length) is int and 0 <= length <= 5 and len(items) == length,
+                    "Missing returned work position or page owner")
             for i, item in enumerate(items):
                 doi = item["DOI"].lower()
                 require(
@@ -72,7 +74,8 @@ def registry(blob):
                         "json_pointer": f"/message/items/{i}",
                     }
                 )
-    require(len(works) == 349 and len(queried) == 73, "Different returned registry cohort")
+    require(len(works) == expected_dois and len(queried) == expected_targets
+            and (page_lengths is None or set(page_lengths) == queried), "Different returned registry cohort")
     return works, queried
 
 
