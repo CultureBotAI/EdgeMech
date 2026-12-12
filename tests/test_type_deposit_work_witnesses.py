@@ -27,6 +27,12 @@ def test_false_prefix_or_attribute(text):
     assert not matched_text("DSM 201", text)
 
 
+@pytest.mark.parametrize("token", ["DUMMY 12-34", "DUMMY 12 34"])
+def test_cannot_merge_separate_numeric_components(token):
+    assert not matched_text(token, "DUMMY 1234T")
+    assert matched_text(token, "DUMMY 12 34T")["raw_spelling"] == "DUMMY 12 34T"
+
+
 def test_other_work_pmid_is_excluded():
     record = {"General": {"BacDive-ID": 1}, "External links": {
         "@ref": 77, "culture collection no.": "ABC 30, DSM 9"},

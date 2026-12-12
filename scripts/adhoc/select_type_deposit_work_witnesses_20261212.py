@@ -44,9 +44,10 @@ def pattern(token):
     parts = re.findall(r"[\s-]+|[A-Za-z]+|[0-9]+|.", token)
     out = []
     prior = ""
-    for part in parts:
+    for index, part in enumerate(parts):
         if re.fullmatch(r"[\s-]+", part):
-            out.append(r"[\s-]*")
+            separate_numbers = prior.isdigit() and index + 1 < len(parts) and parts[index + 1].isdigit()
+            out.append(r"[\s-]+" if separate_numbers else r"[\s-]*")
         else:
             if prior and ((prior.isalpha() and part.isdigit())
                           or (prior.isdigit() and part.isalpha())):
