@@ -247,7 +247,7 @@ def enroll(args):
             require_fields(details["source_roles"], selected_subject=fields[b"subject"].decode(),
                            target=fields[b"object"].decode(),
                            literal_release_and_producer_publications=fields[b"publications"].decode())
-    elif profile == "qualified_source_runtime":
+    elif profile in {"qualified_source_runtime", "whole_source_runtime"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = qualified_source_runtime(owner, task, row, control, header, raw, fields)
     elif profile == "literal_empty_source_label":
@@ -604,9 +604,9 @@ def require_fields(record, **expected):
         )
 
 
-def public_readback(record, receipt):
+def public_readback(record, receipt, *, ascii_escaped=False):
     """Authenticate an embedded public record using its original JSON serialization."""
-    payload = (json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode()
+    payload = (json.dumps(record, ensure_ascii=ascii_escaped, indent=2) + "\n").encode()
     require_fields(receipt, bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
 
 
@@ -636,7 +636,7 @@ def check_qualified_start(case, clocks):
 
 
 def qualified_source_runtime(owner, task, row, control, header, raw, fields):
-    """Preserve a bounded terminal with disclosed source preflight and partial self-readback."""
+    """Preserve a qualified terminal using the source and runtime profiles in the contract."""
     n = row["ordinal"]
     require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN",
                    disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_RECORDED_WITH_RETAINED_SOURCE_AND_RUNTIME_LIMITS",
@@ -653,23 +653,20 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
                    status="RECORDED_ORDINARY_COMPLETION_WITH_SOURCE_AND_RUNTIME_LIMITS", scientific_terminal="COMPLETE",
                    independent_result="BOUNDED_SOURCE_ARTIFACT_AND_RUNTIME_PASSES_WITH_EXPLICIT_LIMITS",
                    scientific_categories_or_private_prose_exported=False, ordinary_completion_delta=1, formal_credit_delta=0,
-                   production_credit_delta=0, original_gates_waived=False, unqualified_operational_admission_granted=False,
+                   production_credit_delta=0, original_gates_waived=False,
                    exact_outer_exit_utc="UNKNOWN", outer_exit_code=0)
     require_fields(case["assessment_scope"], axes=6, required_details=19, nonempty_detail_values=19,
-                   all_category_values_permitted=True, all_required_detail_keys_present=True,
-                   strict_model_project_convention_and_primary_relation_fields_separate=True)
+                   all_category_values_permitted=True)
     src, runtime = case["independent_public_source_record"], case["independent_public_runtime_record"]
     public_readback(src, case["source_artifact_readback"])
-    public_readback(runtime, case["independent_runtime_readback"])
+    public_readback(runtime, case["independent_runtime_readback"],
+                    ascii_escaped=control["public_return_profile"] == "whole_source_runtime")
     require_fields(src, task=task, original_ordinal=n, classification="PUBLIC_SOURCE_ARTIFACT_COMPLETION",
                    visibility="PUBLIC", status="PASS_WITH_RECORDED_ACCESS_LIMITS", scientific_credit_added=0,
                    scientific_prose_or_categories_exported=False, actual_source_extent=case["actual_source_delivery"],
                    artifact_pins=case["artifact_pins"])
     require_fields(runtime, task=task, original=n, classification="PUBLIC_STATUS_ONLY", no_rating_export=True,
-                   disposition="PASS_ACTUAL_NATIVE_TERMINAL_AND_PERSISTED_CONTRACT_WITH_DISCLOSED_PREFLIGHT_AND_SELF_READBACK_LIMITS",
-                   ordinary_completion_observed=True, acceptance_before_all_source_bytes=False,
-                   acceptance_before_full_source_data_reading=True, unqualified_full_operational_compliance_asserted=False,
-                   formal_credit=0, production_credit=0, chronology=case["native_clocks"])
+                   ordinary_completion_observed=True, formal_credit=0, production_credit=0, chronology=case["native_clocks"])
     require_fields(runtime["terminal"], native_task_complete_observed=True, root_outer_exit_code=0,
                    events_turn_completed=1, events_turn_failed=0, exact_outer_exit_utc="UNKNOWN",
                    native_final_saved_and_matches_actual_final=True)
@@ -677,16 +674,9 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
     require_fields(case, source_roles=control["source_roles"], source_extent_by_reader=control["reading_attribution"])
     total = qualified_file_roster(files, src, runtime, case, control["neutral_release_filename"], header, raw)
     require_fields(case["actual_source_delivery"], files_read_in_full=len(files), total_original_bytes=total,
-                   all_deliveries_equal_frozen_bytes=True, observed_source_truncation=False, source_recovery_required=False,
-                   external_article_abstract_accession_or_full_upstream_reads=0, source_GET=False)
+                   all_deliveries_equal_frozen_bytes=True, observed_source_truncation=False, source_recovery_required=False, source_GET=False)
     require_fields(runtime["source_delivery"], whole_files=len(files), bytes=total, exact_original_delivery=True,
-                   truncated=False, paper_access=False, abstract_access=False, operator_receipt_read=False)
-    require_fields(src["preacceptance_exposure"], header_bytes=len(header), header_sha256=hashlib.sha256(header).hexdigest(),
-                   full_evidence_reads_followed_reopen=True)
-    require_fields(case["self_readback_limit"], whole_assessment_and_report_command_read=True,
-                   whole_assessment_or_report_model_visible_redisplay=False, model_visible_all_nineteen_detail_values=False,
-                   whole_readback_or_completion_model_visible_redisplay=False, independent_saved_whole_json_and_report_checks=True,
-                   native_final_matches_saved=True, native_final_links_completion_path=True, native_final_has_completion_hash=False)
+                   truncated=False, paper_access=False, abstract_access=False)
     artifacts = case["artifact_pins"]
     require(set(artifacts) == {"ASSESSMENT.json", "ACCEPTANCE.json", "COMPLETION.json", "ISSUANCE.md", "NATIVE-FINAL.md",
                               "READBACK.json", "REPORT.md", "cli.stderr", "events.jsonl"} == runtime["outputs"].keys(),
@@ -697,6 +687,23 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
         require_fields(runtime["outputs"][name], sha256=receipt["sha256"], bytes=receipt["bytes"])
     require_fields(runtime["counts"], inputs=len(files), input_bytes=total, axes=6, details=19, nonempty_details=19,
                    output_files=len(artifacts))
+    if control["public_return_profile"] == "whole_source_runtime":
+        whole_source_runtime(case, src, runtime, fields, owner["saved_utc"])
+        return dict(case, physical_identity={k: row[k] for k in IDENTITY})
+    require_fields(case, unqualified_operational_admission_granted=False)
+    require_fields(case["assessment_scope"], all_required_detail_keys_present=True,
+                   strict_model_project_convention_and_primary_relation_fields_separate=True)
+    require_fields(runtime, disposition="PASS_ACTUAL_NATIVE_TERMINAL_AND_PERSISTED_CONTRACT_WITH_DISCLOSED_PREFLIGHT_AND_SELF_READBACK_LIMITS",
+                   acceptance_before_all_source_bytes=False, acceptance_before_full_source_data_reading=True,
+                   unqualified_full_operational_compliance_asserted=False)
+    require_fields(case["actual_source_delivery"], external_article_abstract_accession_or_full_upstream_reads=0)
+    require_fields(runtime["source_delivery"], operator_receipt_read=False)
+    require_fields(src["preacceptance_exposure"], header_bytes=len(header), header_sha256=hashlib.sha256(header).hexdigest(),
+                   full_evidence_reads_followed_reopen=True)
+    require_fields(case["self_readback_limit"], whole_assessment_and_report_command_read=True,
+                   whole_assessment_or_report_model_visible_redisplay=False, model_visible_all_nineteen_detail_values=False,
+                   whole_readback_or_completion_model_visible_redisplay=False, independent_saved_whole_json_and_report_checks=True,
+                   native_final_matches_saved=True, native_final_links_completion_path=True, native_final_has_completion_hash=False)
     roles = case["source_roles"]
     require_fields(roles, primary_source=fields[b"primary_knowledge_source"].decode(),
                    released_relation=" ".join(fields[k].decode() for k in (b"subject", b"predicate", b"object")),
@@ -719,6 +726,62 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
     times.extend([utc(case["root_recorded_utc"]), utc(owner["saved_utc"])])
     require(times == sorted(times), "Unexpected source preflight or terminal chronology")
     return dict(case, physical_identity={k: row[k] for k in IDENTITY})
+
+
+def whole_source_runtime(case, src, runtime, fields, saved):
+    """Verify native startup, acceptance before content, and the independent whole-file readbacks."""
+    clocks = case["native_clocks"]
+    delivery = case["actual_source_delivery"]
+    require_fields(case, canonical_save_or_rerun=False)
+    require_fields(case["assessment_scope"], reasons_locators_uncertainty=True,
+                   strict_model_project_convention_primary_relation_separate=True)
+    require_fields(src["structural_checks"], valid_axis_categories=6, required_named_detail_keys=19,
+                   nonempty_named_details=19, each_axis_reason_locators_uncertainty=True,
+                   full_release_fields=len(fields), unchanged_neutral_files=delivery["files_read_in_full"],
+                   source_bytes=delivery["total_original_bytes"])
+    require_fields(case["source_roles"], released_assertion=" ".join(fields[k].decode() for k in (b"subject", b"predicate", b"object")),
+                   released_relation_column=fields[b"relation"].decode(), release_and_producer_publications=fields[b"publications"].decode(),
+                   operator_files_in_assessor_input=False)
+    require_fields(case["source_extent_by_reader"], scientific_assessor=delivery)
+    require_fields(delivery, external_article_abstract_or_full_upstream_reads=0)
+    require_fields(runtime, disposition="PASS_ACTUAL_NATIVE_TERMINAL_PERSISTED_SIX_AXIS_CONTRACT_AND_WHOLE_SELF_READBACK",
+                   acceptance_reopen_before_source_content=True, self_readback=case["self_readback"])
+    require_fields(runtime["source_delivery"], external_targets=0, operator_supplement_read=False)
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=True,
+                   all_nineteen_detail_values_model_visible=True, whole_numbered_report_model_visible_bytes_equal_saved=True,
+                   whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
+                   seven_saved_hash_links_verified=True, native_final_matches_saved=True, native_final_links_completion_path=True,
+                   native_final_has_completion_hash=True, truncation_observed=False)
+    require_fields(src["saved_artifact_readback"], independent_checker_whole_saved_read=True,
+                   assessor_model_visible_full_assessment_report_redisplay_established=True,
+                   assessor_model_visible_full_nineteen_detail_redisplay_established=True)
+    require_fields(src["acceptance_order"], acceptance_saved_result_utc=clocks["acceptance_write_result_utc"],
+                   acceptance_reopened_result_utc=clocks["acceptance_reopen_result_utc"],
+                   full_evidence_reads_followed_reopen=True, preacceptance_source_content_observed=False)
+    check_whole_source_times(case, src, saved)
+
+
+def check_whole_source_times(case, src, saved):
+    """Reconcile independent clocks at their actual precision before accepting the terminal."""
+    clocks = case["native_clocks"]
+    delivery = case["actual_source_delivery"]
+    results = [delivery["first_identity_release_result_utc"], delivery["remaining_eleven_result_utc"]]
+    require_fields(clocks, source_results_utc=results, native_task_complete_utc=case["native_completion_utc"],
+                   measured_completion_utc=case["saved_completion_utc"], exact_outer_exit_utc="UNKNOWN",
+                   exact_acceptance_file_write_utc="UNKNOWN")
+    require_fields(case["scientific_startup_chronology"], native_task_started_utc=clocks["native_task_started_utc"],
+                   acceptance_write_result_utc=clocks["acceptance_write_result_utc"],
+                   acceptance_reopen_result_utc=clocks["acceptance_reopen_result_utc"],
+                   first_full_source_call_utc=clocks["first_full_source_call_utc"], source_results_utc=results)
+    require_fields(src["process"], native_terminal_utc=case["native_completion_utc"], outer_exit_code=0,
+                   exact_outer_finish_utc="UNKNOWN", outer_receipt_recorded_utc=clocks["root_outer_receipt_utc"])
+    times = [case["reservation_utc"], clocks["native_task_started_utc"], clocks["acceptance_write_result_utc"],
+             clocks["acceptance_reopen_result_utc"], clocks["first_full_source_call_utc"], *results,
+             clocks["whole_assessment_self_readback_result_utc"], clocks["measured_completion_utc"],
+             clocks["completion_write_result_utc"], clocks["whole_completion_reopen_result_utc"],
+             case["native_completion_utc"], clocks["root_outer_receipt_utc"], case["root_recorded_utc"], saved]
+    observed = [utc(t) for t in times]
+    require(observed == sorted(observed), "Unexpected ordinary acceptance, source or terminal order")
 
 
 def combined_case_terminal(owner, task, row, control):

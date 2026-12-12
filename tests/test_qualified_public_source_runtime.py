@@ -1,6 +1,7 @@
 """Synthetic source-roster and serialized-receipt controls, 2026-12-12."""
 
 import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -9,9 +10,51 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_one_public_ordinary_20261211 import (  # noqa: E402
     check_qualified_start,
+    check_whole_source_times,
     public_readback,
     qualified_file_roster,
 )
+
+
+def test_runtime_receipt_uses_the_original_character_escaping():
+    record = {"word": "é"}
+    raw = (json.dumps(record, ensure_ascii=True, indent=2) + "\n").encode()
+    receipt = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    public_readback(record, receipt, ascii_escaped=True)
+    with pytest.raises(ValueError):
+        public_readback(record, receipt)
+
+
+@pytest.mark.parametrize("change", [None, "swapped", "duplicate_start", "terminal", "early_source"])
+def test_whole_readback_source_and_native_clocks_agree(change):
+    clocks = {key: f"2026-01-01T00:00:{i:02}Z" for i, key in enumerate((
+        "native_task_started_utc", "acceptance_write_result_utc", "acceptance_reopen_result_utc",
+        "first_full_source_call_utc", "first_result", "last_result", "whole_assessment_self_readback_result_utc",
+        "measured_completion_utc", "completion_write_result_utc", "whole_completion_reopen_result_utc",
+        "native_task_complete_utc", "root_outer_receipt_utc"))}
+    times = [clocks["first_result"], clocks["last_result"]]
+    clocks.update(source_results_utc=times, exact_outer_exit_utc="UNKNOWN", exact_acceptance_file_write_utc="UNKNOWN")
+    start = {key: clocks[key] for key in ("native_task_started_utc", "acceptance_write_result_utc",
+            "acceptance_reopen_result_utc", "first_full_source_call_utc", "source_results_utc")}
+    case = {"reservation_utc": "2025-12-31T23:59:59Z", "native_clocks": clocks,
+            "actual_source_delivery": {"first_identity_release_result_utc": times[0], "remaining_eleven_result_utc": times[1]},
+            "scientific_startup_chronology": start, "root_recorded_utc": "2026-01-01T00:00:12Z",
+            "native_completion_utc": clocks["native_task_complete_utc"], "saved_completion_utc": clocks["measured_completion_utc"]}
+    src = {"process": {"native_terminal_utc": case["native_completion_utc"], "outer_exit_code": 0,
+                       "exact_outer_finish_utc": "UNKNOWN", "outer_receipt_recorded_utc": clocks["root_outer_receipt_utc"]}}
+    if change == "swapped":
+        times.reverse()
+    elif change == "duplicate_start":
+        start["native_task_started_utc"] = clocks["acceptance_write_result_utc"]
+    elif change == "terminal":
+        src["process"]["native_terminal_utc"] = clocks["root_outer_receipt_utc"]
+    elif change == "early_source":
+        clocks["first_full_source_call_utc"] = start["first_full_source_call_utc"] = clocks["native_task_started_utc"]
+    if change:
+        with pytest.raises(ValueError):
+            check_whole_source_times(case, src, "2026-01-01T00:00:13Z")
+    else:
+        check_whole_source_times(case, src, "2026-01-01T00:00:13Z")
 
 
 def digest(data):
