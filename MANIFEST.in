@@ -1,4 +1,6 @@
 recursive-include scripts *.py *.sh
 include scripts/adhoc/verify_doi_record_cover_773_20261212.sql
 include scripts/adhoc/verify_bacdive_citation_item_witnesses_774.sql
+include scripts/adhoc/verify_occurrence_v10_items_20261212.sql
+include scripts/adhoc/prepare_occurrence_v10_items_20261212.sql
 recursive-include conf *.yaml
