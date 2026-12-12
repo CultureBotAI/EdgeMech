@@ -9,9 +9,107 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_bounded_public_metadata_20261212 import (  # noqa: E402
+    check_full_redisplay,
+    check_retrospective_registrations,
     check_runtime_inputs,
     checked_receipts,
 )
+
+
+def test_selected_report_readback_cannot_qualify_as_full_redisplay():
+    flags = dict(
+        full_model_visible_assessment_redisplay_asserted=True,
+        all_model_visible_assessment_components_verified=True,
+        unqualified_operational_compliance_asserted=True,
+    )
+    case = dict(
+        **flags,
+        status="ORDINARY_COMPLETION_WITH_RECORDED_SOURCE_AND_RUNTIME_LIMITS",
+        source_disposition="PASS_COMPLETION_PERSISTED_CONTRACT_AND_FULL_SELF_READBACK_WITH_BOUNDED_SOURCE_SCOPE",
+        runtime_disposition="PASS",
+        six_axes=6,
+        required_details=19,
+        formal_credit=0,
+        scientific_approval="NOT_INFERRED_FROM_TRANSPORT_OR_PROTOCOL_VALIDITY",
+        self_readback={"all_nineteen_detail_values_model_visible": False},
+    )
+    with pytest.raises(ValueError, match="all_nineteen_detail_values_model_visible"):
+        check_full_redisplay(case, {}, flags)
+
+
+def retrospective_registration_fixture():
+    stamp = "2026-12-12T01:00:00Z"
+    publication = observe(
+        "first",
+        dict(
+            status="REGISTERED_LATER_SUPPLIED_M1_PUBLICATION_POINTER",
+            owner="first owner",
+            counts={"new_DOI_assignments": 0, "new_scientific_or_census_credit": 0},
+            registered_utc=stamp,
+        ),
+        escaped=False,
+    )
+    correction = observe(
+        "second",
+        dict(
+            status="REGISTERED_RELAY_LINKAGE_CORRECTION_AT_RETAINED759_CUTOFF",
+            census_delta=0,
+            scientific_delta=0,
+            live_scheduling_mutated=False,
+            counts={"dated_census": 759, "dated_authored": 268},
+            registered_utc=stamp,
+        ),
+        escaped=False,
+    )
+    first = {
+        "receipt": dict(
+            status="SAME_OWNER_WHOLE_READBACK_PASS",
+            owner="first owner",
+            whole_bytes_and_parsed_object_reopened=True,
+            uptake=publication["pin"],
+            registered_utc=stamp,
+            readback_utc=stamp,
+        )
+    }
+    second = {
+        "receipt": dict(
+            status="SAVED_PUBLIC_UPTAKE_REOPENED_AND_PARSED",
+            target=correction["pin"],
+            read_utc=stamp,
+        )
+    }
+    return dict(
+        operator_packet_count=2,
+        operator_scopes_by_owner={"224": 1, "321": 1},
+        dated_operator_snapshot={"census": 759, "authored": 268, "new_case_included": False},
+        operator_registrations=[publication, first, correction, second],
+        recorded_utc=stamp,
+    )
+
+
+def test_excluded_ordinary_case_and_retrospective_registrations():
+    owner = retrospective_registration_fixture()
+    check_retrospective_registrations(owner)
+    owner["dated_operator_snapshot"]["new_case_included"] = True
+    with pytest.raises(ValueError, match="new_case_included"):
+        check_retrospective_registrations(owner)
+
+
+@pytest.mark.parametrize(
+    "position,key,value",
+    [
+        (0, "status", "REJECTED"),
+        (1, "whole_bytes_and_parsed_object_reopened", False),
+        (2, "census_delta", 1),
+        (3, "target", {}),
+        (3, "read_utc", "2026-12-11T23:59:59Z"),
+    ],
+)
+def test_dated_registration_contradictions(position, key, value):
+    owner = retrospective_registration_fixture()
+    owner["operator_registrations"][position]["receipt"][key] = value
+    with pytest.raises(ValueError):
+        check_retrospective_registrations(owner)
 
 
 def observe(name, record, *, escaped):
