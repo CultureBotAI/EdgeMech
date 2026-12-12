@@ -6,8 +6,10 @@ v10 citation contract. Outputs give record-context counts and physical cursors.
 
 import argparse
 import json
+import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import duckdb
 import pyarrow as pa
@@ -15,7 +17,7 @@ from append_pubmed_doi_spellings_20261211 import as_tsv
 from bacdive_private_report_20261210 import publish
 from check_release_bacdive_bridge_20261209 import fingerprint
 from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
-from join_portable_doi_census_20261211 import data_inputs, read_snapshot
+from join_portable_doi_census_20261211 import data_inputs, read_snapshot, tsv_rows
 from verify_bacdive_med_completeness_20261210 import checked_file, require
 
 SNAPSHOT = (
@@ -35,6 +37,10 @@ BRIDGE = (
     "fc04ce94cd0c342ca57f42528c62e5d3e5ee4ad4278f766eb217885a998a9fad",
 )
 CONTROL = "10.37527/2005.55.2.009"
+HOLDINGS = (
+    "portable-bacdive-doi-731-1100-20261211/literal-doi-holdings.tsv.gz",
+    "b3aaec9e2cc1eaace5fb0aa16726308f7d6f0ea5b4de495e716a3d00ea408832",
+)
 ROLES = (
     "reference_doi",
     "bibliography_doi",
@@ -65,12 +71,14 @@ RECORD_COLUMNS = (
 )
 
 
-def checked_parquet(path, sha):
-    require(fingerprint(path) == sha, f"Different retained parquet {path.name}")
-    return str(path)
+def checked_parquet(path, sha, run_dir):
+    snapshot = run_dir / path.name
+    shutil.copyfile(path, snapshot)
+    require(fingerprint(snapshot) == sha, f"Different retained parquet {path.name}")
+    return str(snapshot)
 
 
-def sources(root):
+def sources(root, run_dir):
     literal, bridge, scope = [
         json.loads(checked_file(root / path, sha)) for path, sha in (LITERAL, BRIDGE, ELIGIBLE)
     ]
@@ -89,9 +97,9 @@ def sources(root):
     )
     folder = (root / LITERAL[0]).parent
     return (
-        checked_parquet(folder / "mentions.parquet", literal["mentions"]["sha256"]),
-        checked_parquet(folder / "witnesses.parquet", literal["witnesses"]["sha256"]),
-        checked_parquet(root / "bridge-full/locators.parquet", bridge["sha256"]),
+        checked_parquet(folder / "mentions.parquet", literal["mentions"]["sha256"], run_dir),
+        checked_parquet(folder / "witnesses.parquet", literal["witnesses"]["sha256"], run_dir),
+        checked_parquet(root / "bridge-full/locators.parquet", bridge["sha256"], run_dir),
         totals["eligible"],
     )
 
@@ -184,8 +192,8 @@ def tabulate(keys, ids, links, population):
             )
         )
     summary = dict(
-        work_keys=len(keys),
-        work_record_pairs=len(records),
+        doi_keys=len(keys),
+        doi_key_record_pairs=len(records),
         represented_records=len(linked_records),
         eligible_originals_with_any_work=sum(population[i][0] for i in linked_records),
         eligible_originals_with_literal_work=sum(population[i][0] for i in literal_records),
@@ -193,10 +201,40 @@ def tabulate(keys, ids, links, population):
             population[i][0] for i in linked_records - literal_records
         ),
         documented_originals_with_any_work=sum(population[i][1] for i in linked_records),
-        work_original_pairs=sum(w[2] for w in works),
-        works_with_an_outside_original=sum(w[4] > 0 for w in works),
+        doi_key_original_pairs=sum(w[2] for w in works),
+        doi_keys_with_an_outside_original=sum(w[4] > 0 for w in works),
     )
     return works, records, summary
+
+
+def collect(db, mentions, witnesses, bridge, entries, external, selected):
+    ids, links = work_records(db, mentions, witnesses, external, selected)
+    require(
+        set(links[CONTROL]) == {5080, 12588, 14416, 60524}
+        and all(v == {"record_pmid_only_bibliography"} for v in links[CONTROL].values()),
+        "Journal control changed",
+    )
+    subset = [ids[i] for i in links[CONTROL]] if selected else None
+    population = populations(db, bridge, entries, subset)
+    return ids, links, population
+
+
+def control_bytes(ids, links, population):
+    works, records, _ = tabulate([CONTROL], ids, links, population)
+    return as_tsv(WORK_COLUMNS, works), as_tsv(RECORD_COLUMNS, records)
+
+
+def reconciled_counts(ids, links, population, aliases):
+    groups = defaultdict(set)
+    for key, records in links.items():
+        groups[aliases.get(key, key)].update(records)
+    return {
+        "documented_aliases": aliases,
+        "work_groups_after_documented_aliases": len(groups),
+        "work_group_original_pairs_after_documented_aliases": sum(
+            population[ids[record]][0] for group in groups.values() for record in group
+        ),
+    }
 
 
 def main():
@@ -208,23 +246,17 @@ def main():
     mode.add_argument("--verified-pilot", type=Path)
     args = cli.parse_args()
     args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.out) as run_dir:
+        generate(args, Path(run_dir))
+
+
+def generate(args, run_dir):
     snapshot = read_snapshot(args.root / SNAPSHOT[0], SNAPSHOT[1])
     keys, entries, _, external, _ = data_inputs(args.root, snapshot)
-    mentions, witnesses, bridge, totals = sources(args.root)
+    mentions, witnesses, bridge, totals = sources(args.root, run_dir)
     with duckdb.connect(config={"threads": 2, "memory_limit": "768MB"}) as db:
-        ids, links = work_records(
-            db, mentions, witnesses, external, CONTROL if args.pilot else None
-        )
-        require(
-            set(links[CONTROL]) == {5080, 12588, 14416, 60524}
-            and all(v == {"record_pmid_only_bibliography"} for v in links[CONTROL].values()),
-            "Journal control changed",
-        )
-        subset = [ids[i] for i in links[CONTROL]] if args.pilot else None
-        population = populations(db, bridge, entries, subset)
-    controls, detail, _ = tabulate([CONTROL], ids, links, population)
-    control = as_tsv(WORK_COLUMNS, controls)
-    control_records = as_tsv(RECORD_COLUMNS, detail)
+        pilot = collect(db, mentions, witnesses, bridge, entries, external, CONTROL)
+    control, control_records = control_bytes(*pilot)
     if args.pilot:
         publish(args.out / "pilot-work.tsv", control, allow_identical=True)
         publish(args.out / "pilot-records.tsv", control_records, allow_identical=True)
@@ -234,12 +266,25 @@ def main():
         and (args.verified_pilot / "pilot-records.tsv").read_bytes() == control_records,
         "Persisted journal pilot differs",
     )
+    with duckdb.connect(config={"threads": 2, "memory_limit": "768MB"}) as db:
+        ids, links, population = collect(db, mentions, witnesses, bridge, entries, external, None)
+    require(
+        control_bytes(ids, links, population) == (control, control_records),
+        "Full work or record output differs from the verified pilot",
+    )
     require(
         set(keys) == set(links)
         and sum(row[0] for row in population.values()) == totals["any_explicit_locator"],
         "Work or occurrence population differs",
     )
     works, records, result = tabulate(keys, ids, links, population)
+    aliases = {
+        row["literal_doi"]: row["evidence_work_doi"]
+        for row in tsv_rows(checked_file(args.root / HOLDINGS[0], HOLDINGS[1]))
+        if row["work_key_basis"] == "documented_alias"
+    }
+    require(len(aliases) == 4 and aliases.keys() <= links.keys(), "Documented alias roster differs")
+    result.update(reconciled_counts(ids, links, population, aliases))
     require(
         result["eligible_originals_with_literal_work"] == totals["any_bibliographic_locator"],
         "Literal control differs",
