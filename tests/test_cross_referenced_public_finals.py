@@ -10,12 +10,42 @@ from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     CASE_RECEIPT_NAMES,
     REGISTRATION_IDENTITIES,
     check_locator,
+    conditional_slot,
     current_members,
     independent_pair,
     qualified_case_receipts,
     qualified_registration_pairs,
     sha,
 )
+
+
+@pytest.mark.parametrize(("section", "field", "value"), [
+    ("same_slot", "new_slot_created", True),
+    ("self_readback", "whole_readback_model_visible_json_equals_saved", True),
+    ("source_contract", "publisher_abstract_text_supplied", True),
+])
+def test_conditional_slot_retains_original_authority_and_reader_limits(section, field, value):
+    case = dict(ordinal=16814951, nonempty_detail_count=19, literal_blank_detail_count=0,
+                scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY",
+                independent_dispositions=dict(source="PASS_WITH_DISCLOSED_SELF_READBACK_LIMITS",
+                    runtime="BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_SELECTED_SELF_READBACK_ONLY"),
+                self_readback=dict(whole_assessment_model_visible_json_equals_saved=False,
+                    whole_readback_model_visible_json_equals_saved=False, all_nineteen_detail_values_model_visible=True,
+                    selected_readback_fields_model_visible_equal_saved=True, whole_completion_model_visible_json_equals_saved=True,
+                    independent_post_terminal_whole_saved_reopens=True),
+                actual_reader_extent={"assessor": dict(source_call_count=2, source_command_result_count=6,
+                    numeric_exit_metadata_in_source_results=True, observed_source_truncation=False, source_GET=False)},
+                source_contract=dict(publication_pmid=None, release_and_producer_publications="EMPTY",
+                    publisher_abstract_text_supplied=False))
+    owner = dict(task=165, case=case, state="EXISTING_CONDITIONAL_SLOT_SOLE_ORIGINAL_COMPLETE",
+                 operator_registration="NONE_REQUESTED_BY_THIS_DELIVERY", other_case_allocation=False,
+                 new_source_GET=False, same_slot=dict(original=16814951, state="USED_ONCE_FOR_SELECTED_ORIGINAL",
+                 new_slot_created=False))
+    conditional_slot(owner)
+    target = owner["same_slot"] if section == "same_slot" else case[section]
+    target[field] = value
+    with pytest.raises(ValueError, match=field):
+        conditional_slot(owner)
 
 
 @pytest.mark.parametrize("fault", ["swapped", "path_missing", "wrong_ordinal", "duplicate_hash"])
