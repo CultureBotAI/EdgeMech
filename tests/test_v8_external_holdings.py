@@ -17,6 +17,20 @@ def test_numbered_title_uses_its_own_pmid():
     assert audit.external_work({"v8_source_routes": "literal"}) is None
 
 
+def test_v11_uses_effective_article_identity_after_publisher_correction():
+    literal = {"doi": "10.2323/jgam.60.59", "external_pmid": "25008165",
+               "v10_source_routes": "literal+pmid_only_item", "v11_source_routes": "literal"}
+    assert audit.external_work(literal, "v11") is None
+    row = dict(doi="10.2323/jgam.60.101", v11_source_routes="publisher_doi_correction",
+               v11_external_pmid="25008165", external_pmid="", external_doi_evidence="",
+               numbered_title_evidence="", **dict.fromkeys(audit.SPELLING_COLUMNS, ""))
+    work = audit.external_work(row, "v11")
+    assert (work["doi"], work["pmid"], work["literal_overlap"]) == ("10.2323/jgam.60.101", "25008165", False)
+    assert not work["source_spellings"]
+    with pytest.raises(ValueError, match="Effective PMID"):
+        audit.external_work(dict(row, v11_source_routes="pmid_only_item", external_pmid="123"), "v11")
+
+
 def test_wrong_route_or_unclear_identifier_is_refused():
     with pytest.raises(ValueError, match="Unexpected external route"):
         audit.external_work({"v8_source_routes": "unassigned"})
