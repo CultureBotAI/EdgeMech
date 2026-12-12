@@ -57,6 +57,57 @@ COMPONENT_RETURN = "09cf92f9f0ee52e1e434f92ed0e88a9f573512b3fc32b9ccd069177a6f6e
 EDITOR_PROFILE = "editor_qualified_single_169"
 EDITOR_RETURN = "5f31e90a7986fa368c3320a6187d72ffd9795002321b7116f8d97c7dafcee184"
 EDITOR_INPUT_MANIFEST = "328e7b29f4161e06b6aea644d07dd28a5a4a234cfd494fd72264f6e820366bec"
+BOUNDED_PROFILE = "bounded_full_readback_170"
+BOUNDED_RETURN = "800fcd56136b9f96f064676fda25ee3d3aa6b5339954d3ce618053f096172a25"
+BOUNDED_INPUT_MANIFEST = "75d543662a2111a6862ee6523291f22cc192fc366589a3fb47c0c9113d515422"
+
+
+def bounded_readback(case):
+    """Distinguish a complete assessment readback from the limited underlying source."""
+    require_fields(case, nonempty_detail_count=19, literal_blank_detail_count=0,
+                   scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY", unqualified_operational_compliance_asserted=True)
+    require_fields(case["independent_dispositions"], source="PASS_PERSISTED_CONTRACT_AND_BOUNDED_SOURCE_CORRESPONDENCE",
+                   runtime="PASS_ACTUAL_TERMINAL_PERSISTED_SIX_AXIS_CONTRACT_AND_FULL_SELF_READBACK")
+    require_fields(case["source_operational_qualification"], failed_source_row_comparisons=0,
+                   assessor_editor_operation_observed=False, five_initial_literal_artifacts_equal_final_bytes=True,
+                   scientific_artifacts_modified_by_checker=False, checker_repair_or_rerating=False,
+                   unqualified_operational_compliance=True)
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=True,
+                   all_nineteen_detail_values_model_visible=True, complete_report_model_visible_equal_saved=True,
+                   whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
+                   original_exclusive_literal_artifacts_unchanged=True, native_final_links_completion_path=True,
+                   native_final_has_completion_hash=False)
+    extent = case["actual_reader_extent"]
+    require_fields(extent["preparation"], abstract_text_read=False, article_body_read=False, original_source_truncation=False)
+    require_fields(extent["assessor"], source_call_count=2, source_command_result_count=7,
+                   numeric_exit_metadata_in_source_results=True, observed_source_truncation=False,
+                   external_article_abstract_or_full_upstream_reads=False, source_GET=False)
+    require(isinstance(extent.get("M1"), str) and "No chapter-page passage or strain-specific manual statement is attested." in extent["M1"],
+            "Missing M1 chapter reading limit")
+    require_fields(case["source_contract"], supplied_node_rows=2, relation_node_supplied=False,
+                   producer_fields=17, release_fields=30, shared_producer_release_columns=17, shared_values_equal=True)
+
+
+def bounded_registration(owner):
+    """Authenticate the single separate administrative registration and its owner's readback."""
+    entries = owner["operator_registrations"]
+    require(len(entries) == 2, "Different administrative receipt count")
+    require_fields(owner, state="SOLE_CASE_AND_ADDITIVE_SOURCE_REGISTRATION_COMPLETE_WITH_RECORDED_LIMITS",
+                   census_enrollment_this_intake=False, live_scheduler_mutated=False, other_case_allocation=False,
+                   new_source_GET=False, operator_receipt_pins=[e["pin"] for e in entries])
+    reg, check = entries
+    for entry, suffix in ((reg, "UPTAKE"), (check, "OWNER-READBACK")):
+        named_receipt(entry["pin"], f"PUBLIC-TASK170-DATACITE7-ADDITIVE-PUBLICATION-321-{suffix}-01.json")
+        require_fields(entry["receipt"], visibility="PUBLIC", task=170)
+        public_readback(entry["receipt"], entry["pin"])
+    record, readback = reg["receipt"], check["receipt"]
+    require_fields(record, owner="incumbent source-accounting #321", status="REGISTERED_ADDITIVE_DATACITE_ROLE_AND_M1_PUBLICATION_METADATA",
+                   recipient_acknowledgement="UNKNOWN")
+    require_fields(record["actions"], new_scientific_credit=0, scientific_action=False, census_or_scheduling_mutation=False)
+    require_fields(readback, owner="same incumbent #321", whole_byte_and_JSON_reopen="PASS")
+    pin = reg["pin"]
+    require_fields(readback["uptake"], basename=Path(pin["path"]).name, bytes=pin["bytes"], sha256=pin["sha256"])
+    chronology(record["registration_utc"], readback["uptake"]["whole_reopened_utc"], readback["readback_utc"], owner["recorded_utc"])
 
 
 def editor_readback(case):
@@ -157,13 +208,15 @@ def component_readback(case):
 
 
 def current_case(owner, row, files, registrations, *, qualified_single=False, conditional=False,
-                 component=False, editor=False):
+                 component=False, editor=False, bounded=False):
     n = row["ordinal"]
     count, size = len(files), sum(map(len, files.values()))
     require_fields(owner, visibility="PUBLIC", new_scientific_originals_completed=1, new_formal_credit=0)
-    if not editor:
+    if not (editor or bounded):
         require_fields(owner, new_census_or_scheduler_mutation=False)
-    if editor:
+    if bounded:
+        bounded_registration(owner)
+    elif editor:
         editor_registrations(owner)
     elif conditional:
         require(type(registrations) is int and registrations == 0 and "operator_registrations" not in owner,
@@ -201,7 +254,9 @@ def current_case(owner, row, files, registrations, *, qualified_single=False, co
                    all_whole_deliveries_equal_frozen_bytes=True, external_article_abstract_or_full_upstream_reads=False)
     require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
     require_fields(case["self_readback"], native_final_matches_saved=True, seven_saved_hash_links_verified=True)
-    if editor:
+    if bounded:
+        bounded_readback(case)
+    elif editor:
         editor_readback(case)
     elif qualified_single:
         qualified_single_evidence(owner)
@@ -358,7 +413,11 @@ def enroll(opts):
     now = config["current"]
     profile = config.get("profile")
     editor = profile == EDITOR_PROFILE
-    single = editor or profile in ("qualified_single_164", CONDITIONAL_PROFILE, COMPONENT_PROFILE)
+    bounded = profile == BOUNDED_PROFILE
+    single = bounded or editor or profile in ("qualified_single_164", CONDITIONAL_PROFILE, COMPONENT_PROFILE)
+    if bounded or now["task"] == 170:
+        require_fields(config, profile=BOUNDED_PROFILE, registrations=2, exact=773, authored=282)
+        require_fields(now, task=170, ordinal=7887564, sha256=BOUNDED_RETURN, manifest=BOUNDED_INPUT_MANIFEST)
     if editor or now["task"] == 169:
         require_fields(config, profile=EDITOR_PROFILE, registrations=18, exact=772, authored=281)
         require_fields(now, task=169, ordinal=295269, sha256=EDITOR_RETURN, manifest=EDITOR_INPUT_MANIFEST)
@@ -371,7 +430,7 @@ def enroll(opts):
         require(not {"historical", "pair", "locator"}.intersection(config), "Unexpected historical companion")
     else:
         old = config["historical"]
-    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot, mixed=editor)
+    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot, mixed=editor or bounded)
     if profile == COMPONENT_PROFILE:
         require_fields(owner, new_source_GET=False, other_case_allocation=False,
                        operator_receipt_pins=[entry["pin"] for entry in owner["operator_registrations"]])
@@ -380,7 +439,7 @@ def enroll(opts):
         require_fields(acceptance["neutral_manifest"], sha256=now["manifest"])
         require_fields(acceptance, verified_members=len(members), verified_bytes=sum(map(len, members.values())))
     current_case(owner, pilot, members, config["registrations"], qualified_single=profile == "qualified_single_164",
-                 conditional=profile == CONDITIONAL_PROFILE, component=profile == COMPONENT_PROFILE, editor=editor)
+                 conditional=profile == CONDITIONAL_PROFILE, component=profile == COMPONENT_PROFILE, editor=editor, bounded=bounded)
     control = encoded(facts)
     path = out / "enrollment-pilot.json"
     if opts.phase == "pilot":

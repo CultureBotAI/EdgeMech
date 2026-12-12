@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"
 from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     CASE_RECEIPT_NAMES,
     REGISTRATION_IDENTITIES,
+    bounded_readback,
     check_locator,
     component_readback,
     conditional_slot,
@@ -19,6 +20,40 @@ from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     qualified_registration_pairs,
     sha,
 )
+
+
+@pytest.mark.parametrize(("section", "field", "replacement"), [
+    ("self_readback", "whole_assessment_model_visible_json_equals_saved", False),
+    ("source_operational_qualification", "assessor_editor_operation_observed", True),
+    ("source_contract", "relation_node_supplied", True),
+    ("independent_dispositions", "source", "PASS_FULL_CHAPTER_READING"),
+    ("actual_reader_extent", "M1", "Whole chapter read"),
+    ("assessor", "external_article_abstract_or_full_upstream_reads", True),
+    ("preparation", "article_body_read", True),
+])
+def test_complete_readback_does_not_expand_bounded_case_sources(section, field, replacement):
+    case = dict(nonempty_detail_count=19, literal_blank_detail_count=0, unqualified_operational_compliance_asserted=True,
+                scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY")
+    case["independent_dispositions"] = dict(source="PASS_PERSISTED_CONTRACT_AND_BOUNDED_SOURCE_CORRESPONDENCE",
+        runtime="PASS_ACTUAL_TERMINAL_PERSISTED_SIX_AXIS_CONTRACT_AND_FULL_SELF_READBACK")
+    case["source_operational_qualification"] = dict(failed_source_row_comparisons=0, assessor_editor_operation_observed=False,
+        five_initial_literal_artifacts_equal_final_bytes=True, scientific_artifacts_modified_by_checker=False,
+        checker_repair_or_rerating=False, unqualified_operational_compliance=True)
+    case["self_readback"] = dict(whole_assessment_model_visible_json_equals_saved=True,
+        all_nineteen_detail_values_model_visible=True, complete_report_model_visible_equal_saved=True,
+        whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
+        original_exclusive_literal_artifacts_unchanged=True, native_final_links_completion_path=True, native_final_has_completion_hash=False)
+    case["actual_reader_extent"] = dict(M1="No chapter-page passage or strain-specific manual statement is attested.",
+        preparation=dict(abstract_text_read=False, article_body_read=False, original_source_truncation=False),
+        assessor=dict(source_call_count=2, source_command_result_count=7, numeric_exit_metadata_in_source_results=True,
+                      observed_source_truncation=False, external_article_abstract_or_full_upstream_reads=False, source_GET=False))
+    case["source_contract"] = dict(supplied_node_rows=2, relation_node_supplied=False, producer_fields=17,
+                                   release_fields=30, shared_producer_release_columns=17, shared_values_equal=True)
+    bounded_readback(case)
+    container = case["actual_reader_extent"] if section in ("preparation", "assessor") else case
+    container[section][field] = replacement
+    with pytest.raises(ValueError, match=field):
+        bounded_readback(case)
 
 
 @pytest.mark.parametrize(("section", "field", "replacement"), [
