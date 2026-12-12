@@ -2,9 +2,38 @@
 
 import copy
 import importlib
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+
+
+@pytest.mark.parametrize("nested_in_scope", [True, False])
+def test_rejects_overlap_before_reading_or_writing_packet(tmp_path, monkeypatch, nested_in_scope):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+    module = importlib.import_module("append_released_bacdive_field_20261212")
+    scope = tmp_path / "selected-review-scope-v1"
+    scope.mkdir()
+    out = scope / "out" if nested_in_scope else tmp_path / "out"
+    out.mkdir()
+    if not nested_in_scope:
+        (out / "lookups").symlink_to(scope, target_is_directory=True)
+    profile = tmp_path / "profile.json"
+    profile.write_text(
+        json.dumps(
+            {
+                "physical": "physical",
+                "source": "source",
+                "previous": "before",
+                "work_table": "work.tsv.gz",
+                "out": str(out.relative_to(tmp_path)),
+            }
+        )
+    )
+    args = SimpleNamespace(root=tmp_path, profile=profile, sha256=module.sha(profile.read_bytes()))
+    with pytest.raises(ValueError):
+        module.run(args)
 
 
 def test_direct_ledger_uses_only_distinct_bindings_on_prior_authored_cases(monkeypatch):

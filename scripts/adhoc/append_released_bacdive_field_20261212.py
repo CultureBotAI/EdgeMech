@@ -12,7 +12,10 @@ import json
 from pathlib import Path
 
 from enroll_madin_public_projection_20261212 import check_pilot, citation_readers, manifest_members
-from enroll_qualified_catalogue_return_20261212 import require_separate_output
+from enroll_qualified_catalogue_return_20261212 import (
+    require_output_parents,
+    require_separate_output,
+)
 from extend_task105_physical_census_20261211 import save_packet
 from nonblind_six_axis_coverage_20261209 import pinned, require, sha
 from prepare_bacdive_citation_20261208 import encoded
@@ -114,7 +117,13 @@ def run(args):
     source = directory(root, p["source"])
     out = directory(root, p["out"])
     work_table = directory(root, p["work_table"])
-    require_separate_output(root, out, physical_dir, before_dir, source, work_table)
+    scope = root / "selected-review-scope-v1"
+    catalog = root / "doi-full.sqlite"
+    catalog_receipt = root / "doi-full-readback-v2.json"
+    require_separate_output(
+        root, out, physical_dir, before_dir, source, work_table, scope, catalog, catalog_receipt
+    )
+    require_output_parents(out, "lookups")
     for protected in (args.profile, args.census, args.citation_readers):
         resolved = protected.resolve()
         require(
@@ -141,12 +150,7 @@ def run(args):
         from join_task103_citation_reports_727_20261211 import open_lookup, release_evidence, triple
         from numbered_observation_citation_update_20261211 import projected_counts
 
-        with open_lookup(
-            args.census,
-            root / "selected-review-scope-v1",
-            root / "doi-full.sqlite",
-            root / "doi-full-readback-v2.json",
-        ) as reader:
+        with open_lookup(args.census, scope, catalog, catalog_receipt) as reader:
             report = reader.lookup(n, identity["occurrence_id"])
             producer, literals = release_evidence(reader, triple(identity))
         require(
