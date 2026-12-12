@@ -32,10 +32,12 @@ def example(tmp_path):
 
     identity = {"doi": new, "pmid": "17", "pages": "3–9", "print_issn": "1234-567X",
                 "volume": "9", "issue": "4", "title": title, "year": 2000,
-                "authors": ["A. Green"], "publisher_article_id": "example-004"}
+                "authors": ["A. Green", "B. Blue"], "publisher_article_id": "example-004"}
     meta = {"doi": new, "issn": "1234-567X", "volume": "9", "issue": "4",
             "firstpage": "3", "lastpage": "9", "title": title}
     article = "".join(f'<meta name="citation_{k}" content="{v}">' for k, v in meta.items()).encode()
+    article += (b'<meta name="citation_authors" xml:lang="en" content="A. Green and B. Blue">'
+                b'<meta name="citation_authors" xml:lang="other" content="Another translation">')
     issue = (f'<li class="article_line"><input name="FileNO" value="example-004">'
              f'<p class="article_position">2000, 9(4):3-9. <a href="https://doi.org/{new}">DOI</a></p></li>').encode()
     put("article", article)
@@ -46,7 +48,7 @@ def example(tmp_path):
                 "issue": "4", "pageInfo": "3-9", "pubYear": "2000"})
     put("pubmed_elements", b'<PMID>17</PMID><Journal><ISSN>1234-567X</ISSN><JournalIssue>'
         b'<Volume>9</Volume><Issue>4</Issue><PubDate><Year>2000</Year></PubDate></JournalIssue>'
-        b'</Journal><ArticleTitle>A synthetic article</ArticleTitle><LastName>Green</LastName>'
+        b'</Journal><ArticleTitle>A synthetic article</ArticleTitle><LastName>Green</LastName><LastName>Blue</LastName>'
         b'<Pagination><StartPage>3</StartPage><EndPage>9</EndPage></Pagination>'
         b'<ArticleIdList><ArticleId IdType="pubmed">17</ArticleId></ArticleIdList>')
     put("raw_item", {"native_role": "bibliography", "bacdive_id": 27, "item_pointer": pointer,
@@ -92,6 +94,8 @@ def test_existing_literal_work_gains_external_route(example):
 
 @pytest.mark.parametrize("label,old,new,expected", [
     ("issue", b"/10.5555/one", b"/10.5555/neighbour", "issue card"),
+    ("article", b"A. Green and B. Blue", b"A. Green and B. Brown", "Publisher author"),
+    ("article", b"A. Green and B. Blue", b"B. Blue and A. Green", "Publisher author"),
     ("pubmed_elements", b"<Volume>9", b"<Volume>6", "coordinates"),
     ("raw_item", b'"bacdive_id": 27', b'"bacdive_id": 31', "unresolved"),
     ("med", b'"doi": null', b'"doi": "10.5555/conflict"', "Conflicting typed DOI"),
@@ -100,11 +104,23 @@ def test_conflicting_sources_deny_pilot(example, label, old, new, expected):
     root, config, put = example
     changed = (root / label).read_bytes().replace(old, new)
     put(label, changed)
-    if label == "issue":
+    if label in {"issue", "article"}:
         decision = json.loads((root / "decision").read_bytes())
-        decision["publisher_issue"]["sha256"] = digest(changed)
+        decision[f"publisher_{label}"]["sha256"] = digest(changed)
         put("decision", decision)
     with pytest.raises(ValueError, match=expected):
+        run(root, config, root, "pilot")
+
+
+def test_another_translation_cannot_override_conflicting_english(example):
+    root, config, put = example
+    article = (root / "article").read_bytes().replace(b"Another translation", b"A. Green and B. Blue")
+    article = article.replace(b'en" content="A. Green and B. Blue', b'en" content="A. Green and B. Brown')
+    put("article", article)
+    decision = json.loads((root / "decision").read_bytes())
+    decision["publisher_article"]["sha256"] = digest(article)
+    put("decision", decision)
+    with pytest.raises(ValueError, match="Publisher author"):
         run(root, config, root, "pilot")
 
 

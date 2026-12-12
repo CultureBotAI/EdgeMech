@@ -35,6 +35,31 @@ def title_words(value):
     return re.findall(r"\w+", value.casefold())
 
 
+class PublisherArticle(JournalPage):
+    """Keep author-list translations separate when validating publisher metadata."""
+
+    def __init__(self, content):
+        self.author_tags = {}
+        super().__init__(content)
+
+    def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
+        fields = dict(attrs)
+        name = fields.get("name")
+        if tag == "meta" and name in {"citation_authors", "citation_author"} and fields.get("content"):
+            language = (fields.get("xml:lang") or fields.get("lang") or "").casefold().split("-")[0]
+            self.author_tags.setdefault(language, {}).setdefault(name, []).append(fields["content"])
+
+    def verify_authors(self, authors):
+        tags = self.author_tags.get("en", self.author_tags.get("", {}))
+        lists = [re.split(r"\s*(?:[,;]|\band\b)\s*", value) for value in tags.get("citation_authors", [])]
+        if "citation_author" in tags:
+            lists.append(tags["citation_author"])
+        expected = [title_words(author) for author in authors]
+        require(expected and lists and all([title_words(author) for author in names] == expected for names in lists),
+                "Publisher author list differs or is missing")
+
+
 class IssueCards(HTMLParser):
     """Extract bibliography from the article cards, excluding abstract and body text."""
 
@@ -91,7 +116,9 @@ def verified_source(source):
             digest(issue) == decision["publisher_issue"]["sha256"], "Publisher page pins differ")
     pages = decision["pages"].replace("–", "-")
     first, last = pages.split("-")
-    meta = JournalPage(article).metadata
+    page = PublisherArticle(article)
+    page.verify_authors(decision["authors"])
+    meta = page.metadata
     expected = {"citation_doi": doi, "citation_issn": decision["print_issn"],
                 "citation_volume": decision["volume"], "citation_issue": decision["issue"],
                 "citation_firstpage": first, "citation_lastpage": last}
