@@ -113,9 +113,10 @@ def check_row(n, raw, expected, columns, scope_bits):
         release_keys(cells[pubs]) == ({saved_doi} if saved_doi is not None else set()),
         f"Released DOI set differs at {n}",
     )
+    return cells[pubs].decode()
 
 
-def compare(stream, member, db, scope_bits):
+def compare(stream, member, db, scope_bits, *, on_verified=None):
     ordered = iter(
         db.execute(
             "SELECT ordinal,occurrence_id,row_sha256,predicate,release_doi "
@@ -137,7 +138,9 @@ def compare(stream, member, db, scope_bits):
         size += len(raw)
         if next_row is None or n != next_row[0]:
             continue
-        check_row(n, raw, next_row, columns, scope_bits)
+        publications = check_row(n, raw, next_row, columns, scope_bits)
+        if on_verified is not None:
+            on_verified(next_row, publications)
         if n == PILOT_ORDINAL:
             control = dict(
                 zip(
@@ -171,7 +174,7 @@ def verify_distinct_field_keys(db):
     )
 
 
-def inspect(mode, release, scope_dir, directory):
+def checked_scope(release, scope_dir):
     source = json.loads(checked_file(release / "manifest.json", RELEASE))
     member = source["members"][MEMBER_NAME]
     require(member["sha256"] == MEMBER, "Different release member")
@@ -182,7 +185,11 @@ def inspect(mode, release, scope_dir, directory):
         and receipt["compared_every_ordinal_to_source"] is True,
         "Unexpected scope receipt",
     )
-    bits = bitmaps(scope_dir, scope)
+    return member, scope, bitmaps(scope_dir, scope)
+
+
+def inspect(mode, release, scope_dir, directory):
+    member, scope, bits = checked_scope(release, scope_dir)
     name, index_sha = INDEX[mode]
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(checked_file(directory / name, index_sha))
