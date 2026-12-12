@@ -15,7 +15,7 @@ from zipfile import ZipFile
 
 from authored_publication_worklist_20261210 import encoded
 from bacdive_private_report_20261210 import publish
-from compare_crossref_bibliographic_search_20261212 import evaluate, page_range
+from compare_crossref_bibliographic_search_20261212 import page_range
 from match_retained_crossref_to_unresolved_20261212 import compare_one
 from unresolved_crossref_comparison_sources_20261212 import (
     INPUTS,
@@ -91,12 +91,27 @@ def positive(root):
         "authors": [{"LastName": x["lastName"], "Initials": x.get("initials", "")}
                     for x in r["authorList"]["author"]],
     }
-    result = evaluate({"efetch": native, "esummary": {"essn": j["journal"]["essn"]},
-                       "pii": {"article_ids": []}}, work, 0)
-    require(result["fields"] == control["fields"] and
-            result["state"] == control["state"] == "strong_bibliographic_corroboration",
-            "Known positive fields did not reproduce")
-    return control
+    # The common evaluator names its native/serial slots for the production PubMed inputs.
+    # For this outside control both serial values and the article fields come from the same MED record.
+    record = {"efetch": native, "esummary": {"issn": j["journal"]["issn"], "essn": j["journal"]["essn"]},
+              "pii": {"article_ids": []}, "summary_pii": [],
+              "evidence": {k: control[k] for k in ("archive", "member", "member_sha256", "pointer")},
+              "scope": "Outside positive, retained Europe PMC MED record"}
+    position = {"member": control["crossref"], "sha256": control["crossref_sha256"],
+                "json_pointer": control["crossref_pointer"]}
+    uid = control["pmid"]
+    row = compare_one(uid, record, [], {control["doi"].lower(): {"item": work, "positions": [position]}},
+                      set(), {uid: {"registry_leads": []}})
+    check_positive_row(row, control, position)
+    return dict(control, comparison_row=row)
+
+
+def check_positive_row(row, control, position):
+    expected = {"doi": control["doi"].lower(), "basis": "strong_bibliographic_corroboration",
+                "fields": control["fields"], "positions": [position]}
+    require(row["pmid"] == control["pmid"] and not row["prior_query_target"]
+            and row["native_items"] == [] and row["candidates"] == [expected],
+            "Known outside positive did not emit its original registered DOI and position")
 
 
 def checked_pilot(saved, current):

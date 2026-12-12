@@ -8,7 +8,11 @@ from zipfile import ZipFile
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from compare_recurrent_registry_to_v9_20261212 import checked_pilot, current_slots  # noqa: E402
+from compare_recurrent_registry_to_v9_20261212 import (  # noqa: E402
+    check_positive_row,
+    checked_pilot,
+    current_slots,
+)
 from unresolved_crossref_comparison_sources_20261212 import registry  # noqa: E402
 
 
@@ -48,4 +52,16 @@ def test_saved_controls_require_identical_replay():
     checked_pilot(b'{"controls":1}', b'{"controls":1}')
     with pytest.raises(ValueError):
         checked_pilot(b'{"controls":true}', b'{"controls":1}')
+
+
+def test_positive_requires_a_persistable_flag_with_its_real_source_position():
+    control = {"pmid": "80", "doi": "10.1000/A", "fields": {"title": "agree"}}
+    pos = {"member": "registration.json", "json_pointer": "/message"}
+    hit = {"doi": "10.1000/a", "basis": "strong_bibliographic_corroboration",
+           "fields": control["fields"], "positions": [pos]}
+    row = {"pmid": "80", "prior_query_target": False, "native_items": [], "candidates": [hit]}
+    check_positive_row(row, control, pos)
+    for candidates in ([], [dict(hit, positions=[])], [dict(hit, doi="10.1000/b")]):
+        with pytest.raises(ValueError):
+            check_positive_row(dict(row, candidates=candidates), control, pos)
 
