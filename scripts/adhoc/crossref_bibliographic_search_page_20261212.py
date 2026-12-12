@@ -45,7 +45,7 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def read_page(directory, request, fetch=False):
+def read_page(directory, request, fetch=False, *, allow_short_page=False):
     url = request_url(request)
     name = digest(url.encode()) + ".json"
     target = directory / name
@@ -83,7 +83,8 @@ def read_page(directory, request, fetch=False):
     start = msg["query"]["start-index"]
     require(type(start) is int and start == 0 and type(total) is int and total >= 0 and
             type(page_size) is int and page_size == int(request["parameters"]["rows"]) and
-            isinstance(items, list) and len(items) == min(total, page_size), "Incomplete first result page")
+            isinstance(items, list) and len(items) <= min(total, page_size) and
+            (allow_short_page or len(items) == min(total, page_size)), "Incomplete first result page")
     require(
             all(isinstance(i, dict) and set(i) <= set(FIELDS) for i in items),
             "Unexpected count or fields in returned works")

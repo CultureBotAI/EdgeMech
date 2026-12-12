@@ -187,7 +187,46 @@ def test_replay_validates_receipt_and_archive_members(tmp_path):
         save({**receipt, "sha256":digest(raw), "size_bytes":len(raw)})
         with pytest.raises(ValueError, match="Incomplete first result page"):
             read_page(tmp_path, plan)
+        if change != {"total-results": 10}:
+            with pytest.raises(ValueError, match="Incomplete first result page"):
+                read_page(tmp_path, plan, allow_short_page=True)
     raw = json.dumps({**body, "message":{**body["message"], "total-results":2,
                      "items":[{"DOI":"10.1234/a"}, {"DOI":"10.1234/b"}]}}).encode()
     save({**receipt, "sha256":digest(raw), "size_bytes":len(raw)})
     assert len(read_page(tmp_path, plan)[2]) == 2
+
+
+@pytest.mark.parametrize("actual,total,status,decision", [
+    (4, 158105, "short_first_page", "no_supported_hit_in_incomplete_first_page"),
+    (0, 7, "short_first_page", "no_supported_hit_in_incomplete_first_page"),
+    (0, 0, "reported_zero_results", "provider_reported_zero_results"),
+    (2, 2, "all_reported_results_returned", "no_supported_hit_in_returned_page"),
+    (5, 20, None, "no_supported_hit_in_returned_page"),
+    (2, 1, None, None), (6, 20, None, None),
+])
+def test_measure_actual_registration_page(tmp_path, actual, total, status, decision):
+    row, _ = fixture()
+    request = {"method": "GET", "parameters": {"query.bibliographic": "test", "rows": "5"},
+               "url": f"{ENDPOINT}?query.bibliographic=test&rows=5"}
+    row.update(request=request, pmid="123", native_items=[], esummary_sha256="a"*64, esummary_pointer="/result/123",
+               efetch_sha256="b"*64, efetch_article_zero_based=0, pii={"article_ids": []})
+    body = {"status": "ok", "message-type": "work-list", "message": {"total-results": total, "items-per-page": 5,
+            "query": {"start-index": 0, "search-terms": None}, "items": [{"DOI": f"10.1234/{i}"} for i in range(actual)]}}
+    raw = json.dumps(body).encode()
+    url = request_url(request)
+    receipt = {"effective_url": url, "requested_url": url, "planned_url": request["url"],
+               "method": "GET", "http_status": 200, "size_bytes": len(raw), "sha256": digest(raw),
+               "started_utc": "2026-12-12T00:01:00Z", "finished_utc": "2026-12-12T00:01:01Z"}
+    (tmp_path / (digest(url.encode()) + ".json")).write_text(json.dumps({**receipt, "body_b64": base64.b64encode(raw).decode()}))
+    if decision is None:
+        with pytest.raises(ValueError, match="first result page"):
+            comparison.measure(row, tmp_path, False, allow_short_page=True)
+        return
+    result, returned = comparison.measure(row, tmp_path, False, allow_short_page=True)
+    assert returned == raw and len(result["candidates"]) == actual and result["state"] == decision
+    if status:
+        assert result["page_scope"] == dict(status=status, expected_first_page_items=min(5, total), actual_returned_items=actual,
+                reported_total_results=total, reported_items_per_page=5, requested_rows=5,
+                first_page_items_unaccounted_for=min(5, total)-actual)
+    else:
+        assert "page_scope" not in result
