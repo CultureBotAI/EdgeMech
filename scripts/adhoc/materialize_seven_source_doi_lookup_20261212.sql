@@ -10,24 +10,27 @@ ATTACH 'file:bacdive-lpsn-reviewer-coverage-776-20261212/full.sqlite?mode=ro&imm
 CREATE TEMP TABLE gram(ordinal INTEGER,occurrence_id TEXT,row_sha256 TEXT,doi TEXT,common TEXT);
 .import variable.tsv gram
 CREATE TEMP TABLE census(ordinal INTEGER PRIMARY KEY,occurrence_id TEXT,row_sha256 TEXT,role TEXT);
-.import task194-census-291-20261212/handoff/exact-782.tsv census
+.import selected-census.tsv census
 CREATE TEMP TABLE allpairs AS
 SELECT 'released DOI' family,ordinal,occurrence_id,row_sha256,doi,map_status as qualification FROM literal.originals
+WHERE ordinal BETWEEN :first AND :last
 UNION ALL
 SELECT 'nonliteral DOI',o.ordinal,o.occurrence_id,o.row_sha256,w.doi,
        CASE WHEN support='direct_field' then json_extract(witnesses,'$.position_extent') else support end
 FROM outside.originals o
 JOIN outside.works w USING(ordinal)
+WHERE o.ordinal BETWEEN :first AND :last
 UNION ALL
 SELECT 'collection field',o.ordinal,o.occurrence_id,o.row_sha256,d.doi,
        CASE d.qualified when 1 then 'qualified_owner' else 'possible_owner_only' end
 FROM collection.originals o
 JOIN collection.deposit_fields d USING(ordinal)
+WHERE o.ordinal BETWEEN :first AND :last
 UNION ALL
 SELECT 'LPSN name field',o.ordinal,o.occurrence_id,o.row_sha256,r.doi,'own_name_reference'
 FROM names.originals o
 JOIN names.roles r USING(ordinal)
-WHERE r.role='bacdive_name_field'
+WHERE r.role='bacdive_name_field' AND o.ordinal BETWEEN :first AND :last
 UNION ALL
 SELECT 'variable-Gram field',ordinal,occurrence_id,row_sha256,doi,
        CASE common when 'true' then 'common_to_all_matching_fields' else 'some_matching_fields_only' end
@@ -45,7 +48,7 @@ CREATE TEMP TABLE compact_original(ordinal INTEGER PRIMARY KEY,occurrence_id TEX
 CREATE TEMP TABLE gram_addr(ordinal INTEGER PRIMARY KEY,pos INTEGER);
 .import variable-address.tsv gram_addr
 CREATE TEMP TABLE historical_raw(ordinal INTEGER,occurrence_id TEXT,row_sha256 TEXT,disposition TEXT,extent TEXT,candidates INTEGER,ref TEXT,item_pointer TEXT,doi TEXT,alternative TEXT,member TEXT,locator TEXT,released TEXT);
-.import --skip 1 historical-only-own-field-772-20261212/historical-77.tsv historical_raw
+.import --skip 1 selected-history.tsv historical_raw
 CREATE TEMP TABLE baddr AS
 SELECT n.ordinal,n.doi,
        json_object(
@@ -71,8 +74,6 @@ INSERT INTO allpairs
 SELECT 'historical BacDive replay',ordinal,occurrence_id,row_sha256,doi,'reconstructed_single_generating_field'
 FROM historical_raw
 WHERE ordinal IN(3068004,3152368);
--- Use the same source projection and schema for the one-original control.
-DELETE FROM allpairs WHERE :pilot = 1 AND ordinal <> 160219;
 
 CREATE TABLE sources(family_id INTEGER PRIMARY KEY,family TEXT NOT NULL UNIQUE,path_under_evidence_root TEXT NOT NULL,sha256 TEXT NOT NULL,lookup_in_source TEXT NOT NULL,secondary_path TEXT,secondary_sha256 TEXT);
 INSERT INTO sources VALUES

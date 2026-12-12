@@ -14,6 +14,7 @@ mode=$2
 parent=$(cd -- "$(dirname -- "$3")" && pwd -P)
 output="$parent/$(basename -- "$3")"
 sql="$(cd -- "$(dirname -- "$0")" && pwd -P)/materialize_seven_source_doi_lookup_20261212.sql"
+projector="$(dirname -- "$sql")/project_seven_source_positions_20261212.jq"
 
 if [[ -e "$output" || -L "$output" ]]; then
     echo "Output path already exists" >&2
@@ -48,31 +49,29 @@ gram=bacdive-variable-gram-field-references-20261211/verified-889/full.json.gz
 compact=bactotraits-field-literal-ledger-728-20261211/full.json.gz
 native=bactotraits-native-citation-lookup-20261210/full-732.json.gz
 
-gzip -cd "$gram" | jq -r '
-    .rows[] as $r | ($r.doi_possible + [null])[] as $doi |
-    [$r.ordinal,$r.occurrence_id,$r.row_sha256,$doi,($r.doi_common | index($doi)!=null)] | @tsv
-' > variable.tsv
-gzip -cd "$gram" | jq -r '.rows | to_entries[] | [.value.ordinal,.key] | @tsv' > variable-address.tsv
-gzip -cd "$compact" | jq -r '
-    .field_links | to_entries[] | .key as $i | .value |
-    [.ordinal,.doi,$i,.reference_id,.reference_pointer,.source_field_pointer_sha256] | @tsv
-' > compact-links.tsv
-gzip -cd "$compact" | jq -r '
-    .field_originals | to_entries[] | .key as $i | .value |
-    [.ordinal,.occurrence_id,.row_sha256,$i] | @tsv
-' > compact-originals.tsv
-# Include reference-bearing fields with zero DOI keys in the denominator.
-gzip -cd "$native" | jq -r '
-    .rows | to_entries[] | .key as $i | .value as $r | select(($r.field_typed_keys|length)>0) |
-    ($r.field_references | map(.field) | unique | length) as $n |
-    $r.field_typed_keys[] as $doi |
-    ([$r.field_references[] | select(.typed_keys|index($doi)) | .field] | unique | length) as $hit |
-    [$r.ordinal,$r.occurrence_id,$r.row_sha256,$doi,$i,$n,$hit] | @tsv
-' > native-fields.tsv
+project() {
+    gzip -cd "$1" | jq -r --arg mode "$mode" --arg projection "$2" -f "$projector"
+}
+project "$gram" variable > variable.tsv
+project "$gram" variable-address > variable-address.tsv
+project "$compact" compact-links > compact-links.tsv
+project "$compact" compact-originals > compact-originals.tsv
+project "$native" native-fields > native-fields.tsv
 
+first=1
+last=17637435
 pilot=0
-if [[ $mode == pilot ]]; then pilot=1; fi
-sqlite3 -init /dev/null -batch lookup.sqlite \
-    -cmd 'PRAGMA foreign_keys=ON;' -cmd ".parameter set :pilot $pilot" < "$sql"
+if [[ $mode == pilot ]]; then
+    first=160219
+    last=$first
+    pilot=1
+fi
+awk -F '\t' -v a="$first" -v b="$last" '$1>=a && $1<=b' \
+    task194-census-291-20261212/handoff/exact-782.tsv > selected-census.tsv
+awk -F '\t' -v a="$first" -v b="$last" 'NR==1 || ($1>=a && $1<=b)' \
+    historical-only-own-field-772-20261212/historical-77.tsv > selected-history.tsv
+sqlite3 -init /dev/null -batch lookup.sqlite -cmd 'PRAGMA foreign_keys=ON;' \
+    -cmd ".parameter set :pilot $pilot" -cmd ".parameter set :first $first" \
+    -cmd ".parameter set :last $last" < "$sql"
 # link(2) fails on every occupied destination, including a directory or a dangling symlink.
 python3 -c 'import os,sys; os.link(sys.argv[1],sys.argv[2])' "$stage/lookup.sqlite" "$output"
