@@ -104,6 +104,9 @@ def compare(db, report, doi):
         n = int(r["witness_ordinal"]) if r["witness_ordinal"] else None
         require(bool(n) == bool(counts[1]), f"Missing or extra physical witness for {k}")
         db.execute("INSERT INTO witnesses VALUES (?,?,?)", (scope, k, n))
+        if n is None:
+            require(not any(r[field] for field in ("occurrence_id", "row_sha256", "selected_family",
+                        "selected_qualification", "witness_in_census")), f"Partial witness for {k}")
         if n:
             expected = db.execute("""
                 SELECT p.urn,p.sha,p.family,p.qual, c.n IS NOT NULL FROM pairs p
@@ -152,6 +155,8 @@ def physical(db, release, scope_dir, pilot):
     selected = dict((n, (urn, sha)) for n, urn, sha in db.execute(
         "SELECT n,urn,sha FROM selected " + (
             "WHERE n IN (SELECT n FROM witnesses WHERE n IS NOT NULL)" if pilot else "")))
+    if pilot:
+        require(bool(selected), "The physical pilot needs a DOI with a qualifying witness")
     manifest_path = release / "manifest.json"
     release_sha = digest(manifest_path)
     member = "merged-kg_edges.tsv"
