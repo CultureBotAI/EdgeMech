@@ -28,3 +28,11 @@ def test_coordinates_require_all_three_fields_and_retain_page_prefixes():
     assert coordinates("2021", "B", "S107–S120") == ("2021", "b", "s107")
     assert coordinates("2021", "", "S107") is None
     assert coordinates("2021?", "B", "S107") is None
+
+
+def test_compound_first_pages_and_empty_normalized_volume():
+    assert coordinates("2021", " 55 ", "423.1–430") == ("2021", "55", "423.1")
+    assert coordinates("2021", "55", "423.2") == ("2021", "55", "423.2")
+    assert coordinates("2021", "55", "423, 426-430") == ("2021", "55", "423")
+    assert coordinates("2021", "55", "423/2") is None
+    assert coordinates("2021", "  ", "423") is None

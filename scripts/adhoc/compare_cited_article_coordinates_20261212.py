@@ -74,10 +74,11 @@ def pilot(root, cfg):
 
 
 def coordinates(year, volume, page):
-    first = re.match(r"^([a-z]*[0-9]+[a-z]*)\b", (page or "").strip(), re.I)
-    if not (re.fullmatch(r"[0-9]{4}", year or "") and volume and first):
+    volume_key = (volume or "").strip().casefold()
+    first = re.match(r"^([a-z]*[0-9]+(?:\.[0-9]+)*[a-z]*)(?=$|\s*[-‐‑–—,]\s*\S)", (page or "").strip(), re.I)
+    if not (re.fullmatch(r"[0-9]{4}", year or "") and volume_key and first):
         return None
-    return year, volume.casefold().strip(), first[1].casefold()
+    return year, volume_key, first[1].casefold()
 
 
 def targets(root, cfg, only_uid=None):
