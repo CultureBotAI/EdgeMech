@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+import trace_barberan_basonym_sources_20261212 as audit
 from trace_barberan_basonym_sources_20261212 import registry_witness
 
 
@@ -41,3 +42,14 @@ def test_original_article_and_transfer_remain_separate(inputs):
 def test_incomplete_concordance_stays_open(inputs, index, field, value, reason):
     inputs[index][field] = value
     assert registry_witness(*inputs) == (reason, {})
+
+
+def test_full_requires_authentic_pilot_before_opening_population(tmp_path, monkeypatch):
+    monkeypatch.setattr(audit, "checked", lambda *args: pytest.fail("Population input opened"))
+    with pytest.raises(FileNotFoundError):
+        audit.measure(tmp_path, tmp_path, tmp_path, "full")
+    pilot = tmp_path / "pilot.json"
+    pilot.write_bytes(b"{}")
+    pilot.chmod(0o600)
+    with pytest.raises(ValueError, match="Invalid saved pilot"):
+        audit.measure(tmp_path, tmp_path, tmp_path, "full")

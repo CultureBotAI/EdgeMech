@@ -38,6 +38,7 @@ from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, require
 PRIOR = "barberan-source-record-identity-775-20261212/full.json"
 REGISTRY = "lpsn-complete-cache-mentions-20261210/source-records.json"
 CURRENT = "task197-census-300-20261212/handoff/exact-791.tsv"
+PILOT_SHA = "feec59e5509c6b2258196d03fd2934009bb420352cef75ff5210c0a5bc48a8fd"
 INPUTS = {
     PRIOR: "ded9b31c63ad3184a7199dbf9bc22dfeda7a522b6af2ba9bed131d036a953d91",
     REGISTRY: "7e8f7f122a0daaf61f088bc6f6bbe40eb680f826ff4f249e79e8c0f71af365d4",
@@ -149,6 +150,10 @@ def bind_originals(root, rows):
 
 
 def measure(root, raw, out, phase):
+    previous = None
+    if phase == "full":
+        previous = private_bytes(out / "pilot.json")
+        require(hashlib.sha256(previous).hexdigest() == PILOT_SHA, "Invalid saved pilot")
     prior = json.loads(checked(root / PRIOR, INPUTS[PRIOR]))
     candidates = [r for r in prior["records"] if r["identity_status"] == "taxon_name_unmatched"]
     require(len(candidates) == 445, "Unexpected name-mismatch cohort")
@@ -168,8 +173,7 @@ def measure(root, raw, out, phase):
             and pilot["witness"]["doi"] == "10.1099/ijs.0.031773-0", "Control failed")
     result = dict(inputs={**INPUTS, **{k: PINS[k] for k in (DATASET, INDEX, GROUPS, CENSUS)},
                           "bacdive_strains.json": RAW_SHA}, rows=rows, record_counts=Counter(r["state"] for r in rows))
-    if phase == "full":
-        previous = private_bytes(out / "pilot.json")
+    if previous is not None:
         require(encoded(dict(result, rows=[pilot], record_counts={"supported": 1})) == previous,
                 "Persisted positive control differs")
         result["pilot_sha256"] = hashlib.sha256(previous).hexdigest()
