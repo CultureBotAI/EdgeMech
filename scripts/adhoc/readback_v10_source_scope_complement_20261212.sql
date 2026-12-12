@@ -15,10 +15,10 @@ WITH complement AS (
     FROM (SELECT json AS doc, unnest(json_keys(json, '$.by_pmid')) AS pmid
           FROM read_json_objects('retained-registry-unresolved-titles-20261211/handoff/full.json', format='auto')) t
 ), case_plan AS (
-    SELECT item.pmid, item.request_scope AS case_plan_scope
-    FROM (SELECT unnest(rows) AS item FROM read_json(
+    SELECT item.pmid, item.record_pointer, item.item_pointer, item.status AS case_plan_scope
+    FROM (SELECT unnest(inventory) AS item FROM read_json(
         'case-linked-bibliographic-query-plan-43-20261212/verified/query-plan-full.json',
-        format='auto', columns={rows: 'STRUCT(pmid VARCHAR, request_scope VARCHAR)[]'})) t
+        format='auto', columns={inventory: 'STRUCT(pmid VARCHAR, record_pointer VARCHAR, item_pointer VARCHAR, status VARCHAR)[]'})) t
 )
 SELECT c.pmid, c.record_pointer, c.item_pointer, n.med_status, n.pubmed_status, n.pubmed_response_sha256,
        n.openalex_status, n.openalex_work, n.openalex_candidate_doi, n.openalex_page_sha256,
@@ -29,7 +29,7 @@ SELECT c.pmid, c.record_pointer, c.item_pointer, n.med_status, n.pubmed_status, 
        a.dated_followup, a.source_locator
 FROM complement c JOIN native n USING (item_pointer, record_pointer, pmid)
 JOIN earlier_titles t USING (pmid)
-LEFT JOIN case_plan p USING (pmid)
+LEFT JOIN case_plan p USING (pmid, record_pointer, item_pointer)
 LEFT JOIN read_csv('residual-openalex-esummary-comparison-20261211/EXCEPTIONS.tsv',
                    header=true, all_varchar=true) e USING (pmid)
 JOIN read_csv('v10-unresolved-position-source-partition-20261212/dated-followups.tsv',
