@@ -247,6 +247,9 @@ def enroll(args):
             require_fields(details["source_roles"], selected_subject=fields[b"subject"].decode(),
                            target=fields[b"object"].decode(),
                            literal_release_and_producer_publications=fields[b"publications"].decode())
+    elif profile == "qualified_source_runtime":
+        require(args.public_addendum is None, "Unexpected public addendum")
+        details = qualified_source_runtime(owner, task, row, control, header, raw, fields)
     elif profile == "literal_empty_source_label":
         require(args.public_addendum is None, "Unexpected public addendum")
         details = literal_detail_completion(owner, task, row, control, fields[b"object"].decode())
@@ -599,6 +602,112 @@ def require_fields(record, **expected):
             and json.dumps(record[key], sort_keys=True) == json.dumps(value, sort_keys=True),
             f"Different public field: {key}",
         )
+
+
+def public_readback(record, receipt):
+    """Authenticate an embedded public record using its original JSON serialization."""
+    payload = (json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode()
+    require_fields(receipt, bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
+
+
+def qualified_file_roster(files, src, runtime, case, release_name, header, raw):
+    """Bind the original input bytes to both public examiner projections and the case."""
+    require(files and all(name and Path(name).name == name and name not in {".", ".."}
+                          and type(data["bytes"]) is int and data["bytes"] > 0 and valid_digest(data["sha256"])
+                          for name, data in files.items()), "Invalid source files")
+    manifest = "".join(f"{files[name]['sha256']}  neutral/{name}\n" for name in sorted(files))
+    wrapper = hashlib.sha256(header + raw).hexdigest()
+    require_fields(case, neutral_manifest_sha256=hashlib.sha256(manifest.encode()).hexdigest(),
+                   neutral_release_file_sha256=wrapper)
+    require_fields(files[release_name], sha256=wrapper, bytes=len(header + raw))
+    require_fields(src, source_pins=[dict(basename=name, **files[name]) for name in sorted(files)])
+    require_fields(runtime, input_sha256={name: f["sha256"] for name, f in files.items()})
+    return sum(f["bytes"] for f in files.values())
+
+
+def qualified_source_runtime(owner, task, row, control, header, raw, fields):
+    """Preserve a bounded terminal with disclosed source preflight and partial self-readback."""
+    n = row["ordinal"]
+    require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN",
+                   disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_RECORDED_WITH_RETAINED_SOURCE_AND_RUNTIME_LIMITS",
+                   operator_source_uptakes=[])
+    require_fields(owner["boundaries"], new_ordinary_completions=1, formal_qualified_pair_increment=0,
+                   new_paper_GET=False, other_case_or_comparator_allocation=False)
+    case = owner["case"]
+    packet = control["source_packet_sha256"]
+    require(valid_digest(packet), "Invalid case handoff digest")
+    require_fields(case, original=n, physical_release_line=n+1, occurrence=row["occurrence_id"],
+                   release_row_sha256=row["row_sha256"], case_handoff_sha256=packet,
+                   preflight="ELIGIBLE_NO_COLLISION_IDENTIFIED_IN_DOCUMENTED_FINITE_SCOPE",
+                   reservation="EXCLUSIVE_PREPARATION_RESERVATION_SAVED", scientific_native_start="ACTUAL_NATIVE_START_VERIFIED",
+                   status="RECORDED_ORDINARY_COMPLETION_WITH_SOURCE_AND_RUNTIME_LIMITS", scientific_terminal="COMPLETE",
+                   independent_result="BOUNDED_SOURCE_ARTIFACT_AND_RUNTIME_PASSES_WITH_EXPLICIT_LIMITS",
+                   scientific_categories_or_private_prose_exported=False, ordinary_completion_delta=1, formal_credit_delta=0,
+                   production_credit_delta=0, original_gates_waived=False, unqualified_operational_admission_granted=False,
+                   exact_outer_exit_utc="UNKNOWN", outer_exit_code=0)
+    require_fields(case["assessment_scope"], axes=6, required_details=19, nonempty_detail_values=19,
+                   all_category_values_permitted=True, all_required_detail_keys_present=True,
+                   strict_model_project_convention_and_primary_relation_fields_separate=True)
+    src, runtime = case["independent_public_source_record"], case["independent_public_runtime_record"]
+    public_readback(src, case["source_artifact_readback"])
+    public_readback(runtime, case["independent_runtime_readback"])
+    require_fields(src, task=task, original_ordinal=n, classification="PUBLIC_SOURCE_ARTIFACT_COMPLETION",
+                   visibility="PUBLIC", status="PASS_WITH_RECORDED_ACCESS_LIMITS", scientific_credit_added=0,
+                   scientific_prose_or_categories_exported=False, actual_source_extent=case["actual_source_delivery"],
+                   artifact_pins=case["artifact_pins"])
+    require_fields(runtime, task=task, original=n, classification="PUBLIC_STATUS_ONLY", no_rating_export=True,
+                   disposition="PASS_ACTUAL_NATIVE_TERMINAL_AND_PERSISTED_CONTRACT_WITH_DISCLOSED_PREFLIGHT_AND_SELF_READBACK_LIMITS",
+                   ordinary_completion_observed=True, acceptance_before_all_source_bytes=False,
+                   acceptance_before_full_source_data_reading=True, unqualified_full_operational_compliance_asserted=False,
+                   formal_credit=0, production_credit=0, chronology=case["native_clocks"])
+    require_fields(runtime["terminal"], native_task_complete_observed=True, root_outer_exit_code=0,
+                   events_turn_completed=1, events_turn_failed=0, exact_outer_exit_utc="UNKNOWN",
+                   native_final_saved_and_matches_actual_final=True)
+    files = control["neutral_files"]
+    require_fields(case, source_roles=control["source_roles"], source_extent_by_reader=control["reading_attribution"])
+    total = qualified_file_roster(files, src, runtime, case, control["neutral_release_filename"], header, raw)
+    require_fields(case["actual_source_delivery"], files_read_in_full=len(files), total_original_bytes=total,
+                   all_deliveries_equal_frozen_bytes=True, observed_source_truncation=False, source_recovery_required=False,
+                   external_article_abstract_accession_or_full_upstream_reads=0, source_GET=False)
+    require_fields(runtime["source_delivery"], whole_files=len(files), bytes=total, exact_original_delivery=True,
+                   truncated=False, paper_access=False, abstract_access=False, operator_receipt_read=False)
+    require_fields(src["preacceptance_exposure"], header_bytes=len(header), header_sha256=hashlib.sha256(header).hexdigest(),
+                   full_evidence_reads_followed_reopen=True)
+    require_fields(case["self_readback_limit"], whole_assessment_and_report_command_read=True,
+                   whole_assessment_or_report_model_visible_redisplay=False, model_visible_all_nineteen_detail_values=False,
+                   whole_readback_or_completion_model_visible_redisplay=False, independent_saved_whole_json_and_report_checks=True,
+                   native_final_matches_saved=True, native_final_links_completion_path=True, native_final_has_completion_hash=False)
+    artifacts = case["artifact_pins"]
+    require(set(artifacts) == {"ASSESSMENT.json", "ACCEPTANCE.json", "COMPLETION.json", "ISSUANCE.md", "NATIVE-FINAL.md",
+                              "READBACK.json", "REPORT.md", "cli.stderr", "events.jsonl"} == runtime["outputs"].keys(),
+            "Incomplete terminal output index")
+    for name, receipt in artifacts.items():
+        require(type(receipt["bytes"]) is int and receipt["bytes"] > 0 and valid_digest(receipt["sha256"]), "Invalid output")
+        require_fields(receipt, basename=name)
+        require_fields(runtime["outputs"][name], sha256=receipt["sha256"], bytes=receipt["bytes"])
+    require_fields(runtime["counts"], inputs=len(files), input_bytes=total, axes=6, details=19, nonempty_details=19,
+                   output_files=len(artifacts))
+    roles = case["source_roles"]
+    require_fields(roles, primary_source=fields[b"primary_knowledge_source"].decode(),
+                   released_relation=" ".join(fields[k].decode() for k in (b"subject", b"predicate", b"object")),
+                   released_relation_column=fields[b"relation"].decode(), release_and_producer_publications=fields[b"publications"].decode(),
+                   record_references_promoted_to_immediate_field_citations=False, M1_or_operator_notes_in_assessor_inputs=False)
+    clocks = case["native_clocks"]
+    require_fields(src["preacceptance_exposure"], header_result_utc=clocks["preacceptance_release_header_result_utc"],
+                   acceptance_saved_result_utc=clocks["acceptance_write_result_utc"],
+                   acceptance_reopened_result_utc=clocks["acceptance_reopen_result_utc"])
+    require_fields(clocks, native_task_complete_utc=case["native_completion_utc"], exact_outer_exit_utc="UNKNOWN")
+    delivery = case["actual_source_delivery"]
+    result_times = [delivery["first_release_and_mapping_result_utc"], delivery["remaining_five_result_utc"]]
+    require_fields(clocks, seven_source_results_utc=result_times)
+    times = [utc(clocks[k]) for k in ("preacceptance_release_header_result_utc", "acceptance_write_result_utc",
+             "acceptance_reopen_result_utc", "first_full_source_call_utc")]
+    times.extend(map(utc, result_times))
+    times.extend(utc(clocks[k]) for k in ("readback_completion_parse_status_hash_result_utc",
+                                          "native_task_complete_utc", "root_outer_receipt_utc"))
+    times.extend([utc(case["root_recorded_utc"]), utc(owner["saved_utc"])])
+    require(times == sorted(times), "Unexpected source preflight or terminal chronology")
+    return dict(case, physical_identity={k: row[k] for k in IDENTITY})
 
 
 def combined_case_terminal(owner, task, row, control):
