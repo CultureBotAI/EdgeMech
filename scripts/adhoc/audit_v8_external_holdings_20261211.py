@@ -1,4 +1,4 @@
-"""Measure the exact external work identifiers in portable v8 or v10 (#321, 2026-12-12).
+"""Measure external work identifiers from a frozen portable DOI roster (#321, 2026-12-12).
 
 Read the frozen TSV.gz and an offline literature status/catalog snapshot. Save
 positive.json, then first.json before running the full report. JSON on stdout.
@@ -27,6 +27,11 @@ from audit_jalc_datacite_host_holdings_20261211 import measure
 
 WORK_TABLE = "6dee0d8e48c9834df81c764481c7295b648e03556b0ccda51e0e38071ea74693"
 V10_TABLE = "e48896764b568d279ef463f1a1327894d3f54e175c5b0d6d3de189a6ff4bde64"
+TABLE_PINS = {
+    "v8": WORK_TABLE,
+    "v10": V10_TABLE,
+    "v11": "4def0234055c54ffef795c494872ca7cfe9f5438f2639229e53c88017e745eec",
+}
 PMID_COLUMNS = {
     "pmid_only_item": "external_pmid",
     "numbered_title": "numbered_title_attributed_pmid",
@@ -38,6 +43,8 @@ PMID_COLUMNS = {
 }
 FLAGS = ("doi_match", "pmid_match", "same_record_both", "verified_publication", "verified_body")
 ISSUE_ROUTE = "publisher_issue_archived_citation_pubmed"
+CORRECTION_ROUTE = "publisher_doi_correction"
+FIRST_ROUTE = {"v10": ISSUE_ROUTE, "v11": CORRECTION_ROUTE}
 V10_PMIDS = {**PMID_COLUMNS, "annales_publisher_pubmed_crossref": "annales_pmid",
              ISSUE_ROUTE: "journal_issue_pmid"}
 SPELLING_COLUMNS = ("med_doi_as_reported", "pubmed_esummary_doi_as_reported", "printed_doi_as_reported")
@@ -48,12 +55,16 @@ def external_work(row, version="v8"):
     if routes == ["literal"]:
         return None
     external = [route for route in routes if route != "literal"]
-    columns = V10_PMIDS if version == "v10" else PMID_COLUMNS
+    columns = PMID_COLUMNS if version == "v8" else V10_PMIDS
+    if version == "v11":
+        columns = {**columns, CORRECTION_ROUTE: "v11_external_pmid"}
     require(len(external) == 1 and external[0] in columns, "Unexpected external route")
     pmid = row[columns[external[0]]]
     require(pmid.isascii() and pmid.isdecimal(), "Missing single external PMID")
+    if version == "v11":
+        require(pmid == row["v11_external_pmid"], "Effective PMID differs from the source route")
     work = {"doi": row["doi"], "pmid": pmid, "route": external[0], "literal_overlap": "literal" in routes}
-    if version == "v10":
+    if version != "v8":
         work["source_spellings"] = {col: row[col] for col in SPELLING_COLUMNS if row[col]}
         work["external_doi_evidence"] = row["external_doi_evidence"]
         work["numbered_title_evidence"] = row["numbered_title_evidence"]
@@ -62,18 +73,18 @@ def external_work(row, version="v8"):
 
 def selection(table, version="v8"):
     raw = table.read_bytes()
-    require(sha(raw) == (V10_TABLE if version == "v10" else WORK_TABLE), "Portable work table seal differs")
+    require(sha(raw) == TABLE_PINS[version], "Portable work table seal differs")
     rows = []
     with io.StringIO(gzip.decompress(raw).decode("utf-8"), newline="") as source:
         for row in csv.DictReader(source, delimiter="\t"):
             work = external_work(row, version)
             if work is not None:
                 rows.append(work)
-    expected = 469 if version == "v10" else 465
+    expected = 465 if version == "v8" else 469
     require(len(rows) == len({row["doi"] for row in rows}) == expected, "Different external DOI cohort")
-    if version == "v10":
+    if version != "v8":
         require(len({row["pmid"] for row in rows}) == expected, "Different external PMID cohort")
-    require(sum(row["literal_overlap"] for row in rows) == 7, "Different literal overlap")
+    require(sum(row["literal_overlap"] for row in rows) == (6 if version == "v11" else 7), "Different literal overlap")
     return rows
 
 
@@ -132,12 +143,12 @@ def report(phase, table, directory, version="v8"):
     positive = {**context, "result": control}
     if phase == "positive":
         return positive
-    table_pin = V10_TABLE if version == "v10" else WORK_TABLE
+    table_pin = TABLE_PINS[version]
     context.update(positive_sha256=saved_report(directory / "positive.json", positive), table_sha256=table_pin)
     rows = selection(table, version)
-    if version == "v10":
-        controls = [r for r in rows if r["route"] == ISSUE_ROUTE]
-        require(len(controls) == 1, "Expected one new v10 work")
+    if version in FIRST_ROUTE:
+        controls = [r for r in rows if r["route"] == FIRST_ROUTE[version]]
+        require(len(controls) == 1, "Expected one first work for this roster")
         first_work = controls[0]
     else:
         first_work = rows[0]
@@ -156,6 +167,6 @@ if __name__ == "__main__":
     parser.add_argument("phase", choices=("positive", "first", "full"))
     parser.add_argument("table", type=Path)
     parser.add_argument("snapshot", type=Path)
-    parser.add_argument("--version", choices=("v8", "v10"), default="v8")
+    parser.add_argument("--version", choices=tuple(TABLE_PINS), default="v8")
     args = parser.parse_args()
     print(json.dumps(report(args.phase, args.table, args.snapshot, args.version), indent=2, sort_keys=True))
