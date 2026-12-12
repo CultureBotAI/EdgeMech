@@ -69,3 +69,40 @@ def test_observer_gets_validated_exact_publication_cell():
                 io.BytesIO(raw), member, db, bits, on_verified=lambda *r: observed.append(r)
             )
         assert len(observed) == 1
+
+
+@pytest.mark.parametrize("file_kind", ["private", "world_readable", "symlink"])
+def test_full_command_requires_an_existing_private_pilot(tmp_path, monkeypatch, file_kind):
+    out = tmp_path / "out"
+    out.mkdir()
+    pilot = {"mode": "pilot", "rows": [{"ordinal": audit.CONTROL}]}
+    pilot_path = out / "physical-pilot.json"
+    original_path = out / "original" if file_kind == "symlink" else pilot_path
+    original_path.write_bytes(audit.encoded(pilot))
+    original_path.chmod(0o644 if file_kind == "world_readable" else 0o600)
+    if file_kind == "symlink":
+        pilot_path.symlink_to(original_path)
+    monkeypatch.setattr(audit, "inspect", lambda mode, *args: {**pilot, "mode": mode})
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "verify",
+            "full",
+            "--out",
+            str(out),
+            "--scope",
+            str(tmp_path / "scope"),
+            "--release",
+            str(tmp_path / "release"),
+            "--selections",
+            str(tmp_path / "selections"),
+        ],
+    )
+    if file_kind == "private":
+        audit.main()
+        assert (out / "physical-full.json").is_file()
+    else:
+        with pytest.raises((OSError, ValueError)):
+            audit.main()
+        assert not (out / "physical-full.json").exists()

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import verify_bacdive_field_doi_physical_20261212 as physical
 from authored_publication_worklist_20261210 import encoded
+from bacdive_direct_field_population_20261211 import protected
 from bacdive_private_report_20261210 import publish
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
@@ -130,7 +131,7 @@ def main():
     out.mkdir(mode=0o700, exist_ok=True)
     pilot_path = out / "physical-pilot.json"
     if args.mode == "full":
-        pilot_bytes = pilot_path.read_bytes()
+        pilot_bytes = protected(pilot_path)
         pilot = inspect("pilot", args.release, args.scope, args.selections)
         require(pilot_bytes == encoded(pilot), "Persisted pilot differs")
     result = inspect(args.mode, args.release, args.scope, args.selections)
