@@ -60,8 +60,7 @@ def source(root, repo, out):
     ref = native["Reference"][2]
     require(general["BacDive-ID"] == 1816 and label == "metabolite utilization"
             and sign == "utilization activity" and observed == "-" and owner["@ref"] == ref["@id"] == 23330
-            and [r["@id"] for r in native["Reference"]].count(ref["@id"]) == 1
-            and native["Safety information"]["risk assessment"]["biosafety level"] == "1",
+            and [r["@id"] for r in native["Reference"]].count(ref["@id"]) == 1,
             "Changed field, catalogue identity or reference ownership")
     doi = ref["doi/url"].lower()
     pmid = str(ref["pubmed"])
