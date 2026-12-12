@@ -8,6 +8,14 @@ CREATE MACRO grouped_holdings(path) AS TABLE
   SELECT unnest(o.matching_dois) AS doi, o.record_sha256, o.object_sha256, o.size_bytes, o.kind
   FROM (SELECT unnest(objects) AS o FROM read_json_auto(path))
   WHERE o.state='verified_local_bytes' AND o.kind IN ('pdf','fulltext');
+CREATE TABLE reports AS
+  SELECT 'm1' AS expected_host,host,started,finished FROM read_json_auto('input/m1-native.json')
+  UNION ALL
+  SELECT 'm5',host,started,finished FROM read_json_auto('input/m5-native.json');
+SELECT CASE WHEN count(*)!=2 OR count(DISTINCT expected_host)!=2
+                  OR count(*) FILTER (expected_host=host AND started IS NOT NULL AND finished>=started)!=2
+            THEN error('unexpected native report host or missing measurement clocks')
+            ELSE count(*) END AS verified_hosts FROM reports;
 CREATE TABLE all_bodies AS
   SELECT 'M1' AS host, * FROM grouped_holdings('input/m1-native.json')
   UNION ALL SELECT 'M5', * FROM grouped_holdings('input/m5-native.json');
@@ -29,7 +37,7 @@ CREATE TABLE reading(ordinal BIGINT, occurrence_id VARCHAR, row_sha256 VARCHAR, 
                      indexed_doi VARCHAR, role VARCHAR, body VARCHAR, abstract VARCHAR, PRIMARY KEY(ordinal,literal_doi));
 COPY reading FROM 'input/reading.tsv' (FORMAT CSV, DELIMITER '\t', HEADER FALSE);
 CREATE TABLE classified(ordinal BIGINT, literal_doi VARCHAR, indexed_doi VARCHAR, occurrence_id VARCHAR,
-                        row_sha256 VARCHAR, family VARCHAR, qualification VARCHAR, strict INTEGER,
+                        row_sha256 VARCHAR, family VARCHAR, qualification VARCHAR, strict INTEGER NOT NULL CHECK (strict IN (0,1)),
                         PRIMARY KEY(ordinal,literal_doi));
 COPY classified FROM 'input/classified.tsv' (FORMAT CSV, DELIMITER '\t', HEADER FALSE);
 CREATE TABLE direct AS
@@ -79,9 +87,9 @@ SELECT CASE WHEN count(*)>0 THEN error('missing or conflicting work-specific pas
         AND coalesce(body_passage,'') NOT IN ('0','1'))
     OR (body_passage='1' AND body!='CONFIRMED_SELECTED_TEXT')
     OR (body_passage IS NOT NULL AND coalesce(original_scope,'')='');
-SELECT CASE WHEN count(*)>0 THEN error('physical and direct strict flags disagree on identical DOI')
+SELECT CASE WHEN count(*)>0 THEN error('physical and direct strict flags disagree')
             ELSE 0 END AS strict_disagreements
- FROM measured WHERE indexed_doi=literal_doi AND on_strict_pair!=(strict=1);
+ FROM measured WHERE on_strict_pair!=(strict=1);
 CREATE TABLE counts AS
  SELECT doi,count(*) AS attached_pairs,
         count(*) FILTER(assessor_host='M5' AND body='CONFIRMED_SELECTED_TEXT') AS m5_selected_pairs,
@@ -96,23 +104,6 @@ CREATE TEMP VIEW per_work AS
              coalesce(c.m1_selected_pairs,0) AS m1_selected_pairs,coalesce(c.m1_selected_strict,0) AS m1_selected_strict,
              coalesce(c.primary_pdf_unread,0) AS primary_pdf_unread
       FROM witnesses w LEFT JOIN counts c USING(doi);
-COPY (SELECT * FROM per_work ORDER BY doi) TO 'works.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
-COPY (SELECT * FROM measured ORDER BY doi,ordinal,literal_doi)
- TO 'direct-reading.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
-COPY (SELECT s.*,d.body AS direct_body_evidence,d.abstract AS direct_abstract_evidence
-      FROM strict_pairs s LEFT JOIN direct d ON d.ordinal=s.ordinal AND d.literal_doi=s.doi
-      AND d.occurrence_id=s.occurrence_id AND d.row_sha256=s.row_sha256
-      WHERE s.role IS NOT NULL ORDER BY s.doi,s.ordinal)
- TO 'enrolled-strict.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
-COPY (SELECT s.doi,s.ordinal,s.occurrence_id,s.row_sha256,s.family,s.qualification
-      FROM strict_pairs s JOIN witnesses w ON s.doi=w.doi AND s.ordinal=w.first_outside
-      ORDER BY s.doi)
- TO 'first-outside-witness.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
-COPY (SELECT doi,assessor_host,on_strict_pair,body,abstract,count(*) AS pairs
-      FROM measured GROUP BY ALL ORDER BY ALL)
- TO 'reading-categories.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
-COPY (SELECT b.* FROM all_bodies b JOIN works w USING(doi) ORDER BY doi,host,record_sha256)
- TO 'body-objects.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
 CREATE TABLE selected_evidence AS
  SELECT m.doi,m.ordinal,m.literal_doi,m.assessor_host,m.on_strict_pair,m.family,m.qualification,m.body,
         m.abstract,p.work_role,p.assessor_extent,p.earlier_other_reader,p.evidence AS locator
@@ -131,6 +122,25 @@ SELECT CASE WHEN (SELECT count(*) FROM selected_evidence)!=count(*)
             THEN error('selected reader or explicit primary-PDF exception lacks work-specific provenance')
             ELSE count(*) END AS sourced_reading_rows
  FROM measured WHERE body IN ('CONFIRMED_SELECTED_TEXT','PRIMARY_PDF_EXPLICITLY_UNREAD');
+COPY (SELECT host,started,finished FROM reports ORDER BY host)
+ TO 'report-clocks.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
+COPY (SELECT * FROM per_work ORDER BY doi) TO 'works.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
+COPY (SELECT * FROM measured ORDER BY doi,ordinal,literal_doi)
+ TO 'direct-reading.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
+COPY (SELECT s.*,d.body AS direct_body_evidence,d.abstract AS direct_abstract_evidence
+      FROM strict_pairs s LEFT JOIN direct d ON d.ordinal=s.ordinal AND d.literal_doi=s.doi
+      AND d.occurrence_id=s.occurrence_id AND d.row_sha256=s.row_sha256
+      WHERE s.role IS NOT NULL ORDER BY s.doi,s.ordinal)
+ TO 'enrolled-strict.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
+COPY (SELECT s.doi,s.ordinal,s.occurrence_id,s.row_sha256,s.family,s.qualification
+      FROM strict_pairs s JOIN witnesses w ON s.doi=w.doi AND s.ordinal=w.first_outside
+      ORDER BY s.doi)
+ TO 'first-outside-witness.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
+COPY (SELECT doi,assessor_host,on_strict_pair,body,abstract,count(*) AS pairs
+      FROM measured GROUP BY ALL ORDER BY ALL)
+ TO 'reading-categories.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
+COPY (SELECT b.* FROM all_bodies b JOIN works w USING(doi) ORDER BY doi,host,record_sha256)
+ TO 'body-objects.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
 COPY (SELECT * FROM selected_evidence ORDER BY assessor_host,ordinal,doi)
  TO 'selected-reading-evidence.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
 COPY (SELECT host_scope,count(*) AS held_works,
