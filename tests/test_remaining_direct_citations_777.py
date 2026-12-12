@@ -7,7 +7,20 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 
-from check_remaining_direct_citations_777 import numbered, run
+from check_remaining_direct_citations_777 import family_reference_counts, numbered, run
+
+
+def test_reference_cardinality_is_independent_of_doi_count():
+    references = [
+        {"field": "/1/a", "item": "/1/Reference/0", "typed_keys": []},
+        {"field": "/1/b", "item": "/1/Reference/1", "typed_keys": ["10.1000/a", "10.1000/b"]},
+    ]
+    assert family_reference_counts([{"field_references": references}]) == {
+        "bactotraits_individual_field_item_references": 2,
+        "bactotraits_field_item_references_with_doi": 1,
+        "bactotraits_field_item_references_without_doi": 1,
+        "bactotraits_individual_field_item_doi_links": 2,
+    }
 
 
 def test_numbered_owner_is_separate_from_work_spelling():

@@ -280,6 +280,20 @@ def numbered(record, field, item, ref, doi):
     return source["doi/url"], str(source.get("pubmed", ""))
 
 
+def family_reference_counts(rows):
+    refs = [ref for row in rows for ref in row["field_references"]]
+    require(
+        all(ref["field"] and ref["item"] for ref in refs), "Missing individual field/item pointer"
+    )
+    with_doi = sum(bool(ref["typed_keys"]) for ref in refs)
+    return dict(
+        bactotraits_individual_field_item_references=len(refs),
+        bactotraits_field_item_references_with_doi=with_doi,
+        bactotraits_field_item_references_without_doi=len(refs) - with_doi,
+        bactotraits_individual_field_item_doi_links=sum(len(ref["typed_keys"]) for ref in refs),
+    )
+
+
 def run(root, raw, out, full):
     if full:
         read_pin(out, ("pilot.tsv", PILOT))
@@ -377,12 +391,7 @@ def run(root, raw, out, full):
                 outside_literal_dois=len({d for _, d in missing}),
                 outside_acquisition_works=len({pairs[p] for p in missing}),
                 bactotraits_eligible_originals=len(source_map["rows"]),
-                bactotraits_individual_field_item_links=sum(
-                    len(ref["typed_keys"])
-                    for row in source_map["rows"]
-                    for ref in row["field_references"]
-                    if ref["field"] and ref["item"]
-                ),
+                **family_reference_counts(source_map["rows"]),
                 bactotraits_originals_with_field_doi=sum(
                     bool(r["field_typed_keys"]) for r in source_map["rows"]
                 ),
