@@ -15,6 +15,8 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+from edgemech.claw_facets.facets import STATES, Facets, verify
+
 REPOSITORY = "https://github.com/CultureBotAI/EdgeMech"
 RAW_REPOSITORY = "https://raw.githubusercontent.com/CultureBotAI/EdgeMech"
 SAMPLE = "artifacts/edge-sample-review-20261112/manifest.jsonl"
@@ -33,6 +35,23 @@ FIELDS = (
 )
 VERDICTS = {"SUPPORTED", "CONTRADICTED", "NOT_FOUND", "NOT_ASSESSABLE", "NOT_APPLICABLE"}
 OCCURRENCE = re.compile(r"urn:kg-microbe:occurrence:v1:[a-f0-9]{64}\Z")
+CONTENT_PROFILE = {"version": 1, "features": [
+    {"key": "change", "short": "Chg", "label": "Separately recorded curated change"},
+    {"key": "review", "short": "Rev", "label": "Historical assessment notes"},
+    {"key": "applicability", "short": "App", "label": "Applicability explanation in the assessment"},
+]}
+CONTENT = Facets(CONTENT_PROFILE)
+CONTENT_RELEASE = Path(__file__).with_name("claw_facets")
+
+
+def content_vector(row: dict) -> str:
+    """Describe only the published documentation, independent of its verdict."""
+    change = "+" if "curated_change" in row else "-"
+    if "review" not in row:
+        return change + "??"
+    note = any(axis.get("scientific_applicability") and axis.get("applicability_reason")
+               for axis in (row["review"]["source_fidelity"], row["review"]["scientific_support"]))
+    return change + "+" + ("+" if note else "-")
 
 
 def encode(value: object) -> bytes:
@@ -142,6 +161,7 @@ def project(values: dict, provenance: list[dict], source_ref: str, canary: bool 
                 "scientific_support": assessment(science[identifier]),
                 "source_paths": [FIDELITY, SCIENCE],
             }
+        record["content"] = content_vector(record)
         records.append(record)
     if canary:
         records = [next(row for row in records if row.get("review"))]
@@ -154,6 +174,8 @@ def project(values: dict, provenance: list[dict], source_ref: str, canary: bool 
     return {
         "schema": "edgemech-public-sample-browser/v1", "source_commit": source_ref,
         "canary": canary, "sample_date": "2026-11-12", "records": records,
+        "content_profile": CONTENT_PROFILE,
+        "content_states": {name: label for name, _, label in STATES.values()},
         "counts": {"public_sample": len(sample), "published_occurrences": len(records),
                    "retained": retained,
                    "omitted": sum(row["disposition"] != "retained" for row in sample.values()),
@@ -210,7 +232,7 @@ def catalogue(data: dict, output: Path) -> None:
         for row in records[page * page_size:(page + 1) * page_size]:
             identifier = row["occurrence_id"]
             cells = [f'<a href="../index.html?id={identifier}#detail">'
-                     f'{html.escape(row["subject_label"] or row["subject"])}</a>',
+                     f'{html.escape(row["subject_label"] or row["subject"])}</a>{CONTENT.strip(row["content"])}',
                      html.escape(row["predicate_label"] or row["predicate"]),
                      html.escape(row["object_label"] or row["object"]),
                      html.escape(row["origin_transform"]), html.escape(row["disposition"])]
@@ -224,7 +246,8 @@ def catalogue(data: dict, output: Path) -> None:
             (page, "Previous"), (page + 2, "Next")) if 1 <= number <= pages)
         text = f'''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EdgeMech sample catalogue · {page + 1}</title><link rel="stylesheet" href="../site.css">
+<title>EdgeMech sample catalogue · {page + 1}</title><link rel="stylesheet" href="../record-facets.css">
+<link rel="stylesheet" href="../site.css">
 <body><main><a href="../index.html">EdgeMech sample browser</a>
 <h1>Occurrence sample catalogue</h1><p>Page {page + 1} of {pages} ·
 {len(records):,} published sample occurrences. Historical assessment states are separate from
@@ -232,6 +255,7 @@ release presence and inherited transport eligibility. Not a search of the full g
 <p><a href="../sample.csv" download>Download this public sample as CSV</a></p>
 <p>Provenance links open the complete pinned source manifest, not an individual row.
 Source SHA-256: <code>{source["sha256"]}</code></p>
+{CONTENT.legend()}
 <div class="table-scroll" tabindex="0" aria-label="Occurrence sample table"><table>
 <thead><tr><th>Original subject</th><th>Original predicate</th><th>Original object</th>
 <th>Transform</th><th>Disposition</th><th>Source fidelity</th><th>Scientific support</th>
@@ -243,6 +267,9 @@ Source SHA-256: <code>{source["sha256"]}</code></p>
 def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) -> dict:
     if output.exists():
         raise ValueError("output already exists; choose an empty destination or archive the old build")
+    content_revision = verify(CONTENT_RELEASE)
+    manifest_bytes = (CONTENT_RELEASE / "release.json").read_bytes()
+    content_manifest = json.loads(manifest_bytes)
     values, provenance = read_inputs(root, source_ref)
     data = project(values, provenance, source_ref, canary)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -252,15 +279,29 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
         (staging / "sample.json").write_bytes(raw)
         (staging / "sample.csv").write_bytes(csv_bytes(data["records"]))
         assets = Path(__file__).with_name("site_assets")
+        for name in ("record-facets.js", "record-facets.css"):
+            asset = (CONTENT_RELEASE / name).read_bytes()
+            if digest(asset) != content_manifest["files"][name]:
+                raise ValueError(f"record facet asset changed while staging: {name}")
+            (staging / name).write_bytes(asset)
+        controls = CONTENT.controls(CONTENT.counts(row["content"] for row in data["records"]))
         for name in ("index.html", "site.css", "browser.js"):
             text = (assets / name).read_text()
             text = text.replace("SOURCE_COMMIT", source_ref)
             text = text.replace("BUILD_SCOPE", "ONE-RECORD CANARY — " if canary else "")
+            text = text.replace("CONTENT_CONTROLS", controls).replace("CONTENT_LEGEND", CONTENT.legend())
             (staging / name).write_text(text)
         (staging / ".nojekyll").write_text("")
         catalogue(data, staging)
         receipt = {
             "schema": data["schema"], "source_commit": source_ref, "canary": canary,
+            "record_facets_revision": content_revision,
+            "record_facets_source": {
+                "repository": "https://github.com/CultureBotAI/culturebotai-claw",
+                "revision": content_revision,
+                "manifest_sha256": digest(manifest_bytes),
+                "files": content_manifest["files"],
+            },
             "builder": {"path": "src/edgemech/site.py", "sha256": digest(Path(__file__).read_bytes())},
             "counts": data["counts"], "inputs": provenance,
             "outputs": {str(path.relative_to(staging)): {

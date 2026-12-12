@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import threading
+from datetime import UTC, datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -54,9 +55,62 @@ def main():
             assert f"/ {expected:,} published sample occurrences" in page.locator(
                 "#result-count").inner_text()
             assert page.locator("#results tbody tr").count() == min(expected, 50)
+            codes = {"+": "present", "-": "missing", "?": "unassessed", "/": "inapplicable"}
+            strips = page.locator("#results .mech-content-strip")
+            assert strips.count() == min(expected, 50)
+            first_vector = data["records"][0]["content"]
+            assert strips.first.locator(":scope > span").evaluate_all(
+                "cells => cells.map(cell => cell.dataset.state)") == [codes[code] for code in first_vector]
+            selects = page.locator("[data-content-filter]")
+            assert selects.count() == 3
+            for index in (0, 2):
+                selects.nth(index).select_option(codes[first_vector[index]])
+            mixed = sum(row["content"][0] == first_vector[0] and row["content"][2] == first_vector[2]
+                        for row in data["records"])
+            assert page.locator("#result-count").inner_text().startswith(f"{mixed:,} matching")
+            page.reload()
+            page.wait_for_selector("#content-controls:not([hidden])")
+            assert page.locator("#result-count").inner_text().startswith(f"{mixed:,} matching")
+            assert [selects.nth(i).input_value() for i in (0, 2)] == [codes[first_vector[i]] for i in (0, 2)]
+            page.locator("button[type=reset]").click()
+            page.goto(url + "?content-change=unassessed")
+            page.wait_for_selector("#content-controls:not([hidden])")
+            assert page.locator("#empty").is_visible() and selects.first.input_value() == "unassessed"
+            page.locator("button[type=reset]").click()
+            if not args.canary:
+                selects.nth(1).select_option("unassessed")
+                assert page.locator("#result-count").inner_text().startswith("9,900 matching")
+                page.locator("button[type=reset]").click()
+            checks.append("shared content strip, combined filters, cold bookmarks and reset")
+            for key, value in (("change", "inapplicable"), ("review", "missing"), ("change", "invalid")):
+                page.goto(url + f"?ctx=sample&content-{key}={value}")
+                page.wait_for_selector("#content-controls:not([hidden])")
+                select = page.locator(f'[data-content-filter="{key}"]')
+                assert select.input_value() == ("" if value == "invalid" else value)
+                count = expected if value == "invalid" else 0
+                assert page.locator("#result-count").inner_text().startswith(f"{count:,} matching")
+                page.locator("button[type=reset]").click()
+                assert "ctx=sample" in page.url and "content-" not in page.url
+                assert page.locator("option[data-empty-bookmark]").count() == 0
+            page.goto(url + "?ctx=sample&content-change=unassessed")
+            page.wait_for_selector("#content-controls:not([hidden])")
+            first = data["records"][0]
+            selects.first.select_option(codes[first_vector[0]])
+            assert not selects.first.locator("option[data-empty-bookmark]").count()
+            page.go_back()
+            assert selects.first.input_value() == "unassessed" and page.locator("#empty").is_visible()
+            page.go_forward()
+            assert selects.first.input_value() == codes[first_vector[0]]
+            page.locator("#transform").select_option(first["origin_transform"])
+            combined = sum(row["origin_transform"] == first["origin_transform"] and
+                           row["content"][0] == first_vector[0] for row in data["records"])
+            assert page.locator("#result-count").inner_text().startswith(f"{combined:,} matching")
+            page.locator("button[type=reset]").click()
             checks.append("persisted outputs and sample counts")
             page.locator("#results tbody a").first.click()
             assert page.locator("#detail").is_visible()
+            assert (page.locator("#detail .mech-content-strip").get_attribute("aria-label")
+                    == page.locator("#results .mech-content-strip").first.get_attribute("aria-label"))
             assert "Sample SHA-256" in page.locator("#detail-body").inner_text()
             manifest = next(item for item in data["provenance"]
                             if item["path"].endswith("/manifest.jsonl"))
@@ -119,8 +173,14 @@ def main():
             checks.append("390px mobile layout and detail containment")
             nojs = browser.new_context(java_script_enabled=False)
             fallback = nojs.new_page()
-            fallback.goto(url + "catalogue/1.html")
+            fallback.goto(url)
+            assert fallback.locator("#content-legend").is_hidden()
+            fallback.get_by_role("link", name="Browse without JavaScript").click()
+            assert fallback.locator(".mech-content-legend").is_visible()
             assert fallback.locator("tbody tr").count() == min(expected, 100)
+            assert fallback.locator("tbody .mech-content-strip").count() == min(expected, 100)
+            assert "Historical assessment notes:" in fallback.locator(
+                "tbody .mech-content-strip").first.get_attribute("aria-label")
             source_links = fallback.get_by_role("link", name="Full source manifest (JSONL)")
             assert source_links.count() == min(expected, 100)
             assert source_links.first.get_attribute("href") == manifest["download_url"]
@@ -135,13 +195,51 @@ def main():
             failed.wait_for_selector("#load-error:not([hidden])")
             assert failed.locator("#query").is_disabled()
             assert failed.locator("#results tbody tr").count() == 0
+            assert failed.locator("#content-legend").is_hidden()
+            for mode in ("counts", "component", "render"):
+                broken = browser.new_page()
+                broken.on("pageerror", lambda error: errors.append(str(error)))
+                if mode == "component":
+                    broken.route("**/record-facets.js", lambda route: route.abort())
+                elif mode == "counts":
+                    stale = dict(data, records=[dict(row, content="---") for row in data["records"]])
+                    def serve_sample(payload, route):
+                        route.fulfill(json=payload)
+
+                    broken.route("**/sample.json", functools.partial(serve_sample, stale))
+                else:
+                    broken.add_init_script("""const original = Element.prototype.insertAdjacentHTML;
+                      Element.prototype.insertAdjacentHTML = function(position, html) {
+                        if (this.tagName === 'TD') throw Error('fixture render failed');
+                        return original.call(this, position, html);
+                      };""")
+                broken.goto(url)
+                broken.wait_for_selector("#load-error:not([hidden])")
+                assert broken.locator("#filters input:enabled, #filters select:enabled, #filters button:enabled").count() == 0
+                assert broken.locator("#results tbody tr").count() == 0
+                assert broken.locator("#content-controls").is_hidden()
+                assert broken.locator("#content-legend").is_hidden()
+                broken.evaluate("dispatchEvent(new PopStateEvent('popstate'))")
+                assert broken.locator("#result-count").inner_text() == "Sample unavailable"
+                broken.close()
+            restricted = browser.new_page()
+            restricted.on("pageerror", lambda error: errors.append(str(error)))
+            restricted.add_init_script("""history.pushState = history.replaceState = () => {
+              throw new DOMException('History unavailable', 'SecurityError'); };""")
+            restricted.goto(url)
+            restricted.wait_for_selector("#content-controls:not([hidden])")
+            restricted.locator("#query").fill("no-match-example")
+            assert restricted.locator("#empty").is_visible()
+            restricted.locator("button[type=reset]").click()
+            assert restricted.locator("#result-count").inner_text().startswith(f"{expected:,} matching")
+            restricted.close()
             checks.append("failed asset load gives explicit error and no inferred results")
             browser.close()
     finally:
         server.shutdown()
         server.server_close()
     assert not errors, errors
-    result = {"date": "2026-11-19", "source_commit": data["source_commit"],
+    result = {"date": datetime.now(UTC).date().isoformat(), "source_commit": data["source_commit"],
               "canary": args.canary, "records": expected, "checks": checks,
               "browser_errors": errors, "sample_bytes": len(raw),
               "sample_gzip_bytes": len(gzip.compress(raw, mtime=0)),

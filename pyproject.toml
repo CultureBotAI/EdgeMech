@@ -25,7 +25,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-edgemech = ["schema/*.yaml", "contract-pins.json", "site_assets/*"]
+edgemech = ["schema/*.yaml", "contract-pins.json", "site_assets/*", "claw_facets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

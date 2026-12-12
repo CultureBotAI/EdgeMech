@@ -4,6 +4,7 @@ import copy
 import csv
 import io
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,25 @@ def test_original_claim_is_not_replaced_by_curated_change(inputs):
     assert changed["predicate"] == "biolink:close_match"
     assert changed["curated_change"]["predicate"] == "biolink:same_as"
     assert changed["occurrence_id"] in {row["occurrence_id"] for row in inputs[0][site.SAMPLE]}
+
+
+def test_content_describes_only_published_sample_documentation(inputs):
+    from edgemech.claw_facets.facets import verify
+
+    assert len(verify(ROOT / "src/edgemech/claw_facets")) == 40
+    rows = site.project(*inputs)["records"]
+    counts = site.CONTENT.counts(row["content"] for row in rows)
+    assert [counts["change"][key] for key in ("present", "missing")] == [1559, 8441]
+    assert [counts["review"][key] for key in ("present", "unassessed")] == [100, 9900]
+    assert [counts["applicability"][key] for key in ("present", "missing", "unassessed")] == [50, 50, 9900]
+    for row in rows:
+        assert (row["content"][0] == "+") == ("curated_change" in row)
+        if "review" not in row:
+            assert row["content"][1:] == "??"
+        else:
+            note = any(axis.get("scientific_applicability") and axis.get("applicability_reason")
+                       for axis in (row["review"]["source_fidelity"], row["review"]["scientific_support"]))
+            assert row["content"][1:] == ("++" if note else "+-")
 
 
 def test_public_projection_excludes_quotes_private_paths_and_source_rows(inputs):
@@ -97,13 +117,43 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     one = site.build(ROOT, first, inputs[2], canary=True)
     two = site.build(ROOT, second, inputs[2], canary=True)
     assert one == two
+    assert one["record_facets_revision"] == (site.CONTENT_RELEASE / "REVISION").read_text().strip()
+    release = one["record_facets_source"]
+    assert release["revision"] == one["record_facets_revision"]
+    assert release["repository"] == "https://github.com/CultureBotAI/culturebotai-claw"
+    assert release["manifest_sha256"] == site.digest((site.CONTENT_RELEASE / "release.json").read_bytes())
+    for name in ("facets.py", "record-facets.js", "record-facets.css"):
+        assert release["files"][name] == site.digest((site.CONTENT_RELEASE / name).read_bytes())
+        if not name.endswith(".py"):
+            assert release["files"][name] == site.digest((first / name).read_bytes())
     data = json.loads((first / "sample.json").read_bytes())
+    assert data["content_profile"] == site.CONTENT_PROFILE
+    assert data["content_states"] == {name: label for name, _, label in site.STATES.values()}
+    interactive, static = (first / "index.html").read_text(), (first / "catalogue/1.html").read_text()
+    assert "CONTENT_CONTROLS" not in interactive and "CONTENT_LEGEND" not in interactive
+    assert interactive.count("data-content-filter=") == len(site.CONTENT_PROFILE["features"])
+    assert 'id="content-legend" hidden' in interactive and 'class="mech-content-legend"' in static
+    assert "mech-content-strip" in static and "record-facets.css" in static
     assert data["canary"] is True and len(data["records"]) == 1
     assert data["records"][0]["review"]["source_fidelity"]
     assert (first / "catalogue/1.html").stat().st_size > 0
     assert "ONE-RECORD CANARY" in (first / "index.html").read_text()
     with pytest.raises(ValueError, match="output already exists"):
         site.build(ROOT, first, inputs[2])
+
+
+def test_modified_component_cannot_stage_or_replace_a_sample(inputs, tmp_path, monkeypatch):
+    previous = tmp_path / "published"
+    before = site.build(ROOT, previous, inputs[2], canary=True)
+    vendor = shutil.copytree(site.CONTENT_RELEASE, tmp_path / "vendor")
+    (vendor / "record-facets.js").write_text("different presentation asset")
+    monkeypatch.setattr(site, "CONTENT_RELEASE", vendor)
+    candidate = tmp_path / "candidate"
+    with pytest.raises(ValueError, match="differ from the pinned release"):
+        site.build(ROOT, candidate, inputs[2], canary=True)
+    assert not candidate.exists()
+    assert not list(tmp_path.glob(".edge-pages-*"))
+    assert json.loads((previous / "build-receipt.json").read_bytes()) == before
 
 
 def test_static_catalogue_escapes_untrusted_labels(inputs, tmp_path):
