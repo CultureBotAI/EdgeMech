@@ -84,9 +84,14 @@ def test_full_scan_authenticates_control_before_reading_population(tmp_path, mon
     output = tmp_path / "out"
     with pytest.raises(FileNotFoundError):
         si.run(tmp_path, tmp_path / "raw", output, "0" * 64)
-    data = si.encode({"inputs": si.PINS, "rows": [{"bacdive_id": 0, "citations": []}]})
+    data = si.encode(
+        {
+            "inputs": dict(si.PINS, raw=si.RAW_SHA),
+            "rows": [{"bacdive_id": 144235, "citations": [{"doi": si.CONTROL}]}],
+        }
+    )
     si.publish(output / "pilot.json", data)
     with pytest.raises(ValueError, match="digest differs"):
         si.run(tmp_path, tmp_path / "raw", output, "0" * 64)
-    with pytest.raises(ValueError, match="different source"):
+    with pytest.raises(ValueError, match="digest differs"):
         si.run(tmp_path, tmp_path / "raw", output, si.digest(data))

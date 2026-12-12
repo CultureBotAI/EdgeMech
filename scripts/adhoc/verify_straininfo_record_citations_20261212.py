@@ -32,6 +32,7 @@ PINS = {
 }
 KEY = re.compile(r"10\.60712/si-id([1-9][0-9]*)\.([0-9]+)")
 CONTROL = "10.60712/si-id1000.1"
+CONTROL_SHA = "5d0819f237c512a69c22ac97391bb6711dcbe4a1e49b99f70f3cb0e295eb1aa8"
 
 
 def dict_items(value, path):
@@ -259,15 +260,7 @@ def run(root, raw, output, previous_sha):
     pins = dict(PINS, raw=RAW_SHA)
     if full:
         saved = protected(output / "pilot.json")
-        require(digest(saved) == previous_sha, "Control digest differs")
-        control_data = json.loads(saved)
-        (record,) = control_data["rows"]
-        require(
-            control_data["inputs"] == pins
-            and record["bacdive_id"] == 144235
-            and [c["doi"] for c in record["citations"]] == [CONTROL],
-            "Saved control has different source inputs or identifiers",
-        )
+        require(digest(saved) == previous_sha == CONTROL_SHA, "Control digest differs")
     rows = assemble(root, raw, full)
     positives = [r for r in rows if any(c["doi"] == CONTROL for c in r["citations"])]
     require(len(positives) == 1, "Expected one control record")
