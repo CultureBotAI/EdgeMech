@@ -2,10 +2,11 @@
 -- Input files in the working directory are frozen TSVs plus the read-only field map.
 -- SQLite CLI, 2026-12-12, EdgeMech source/citation coverage (#321).
 -- Set @ordinal to one physical ordinal for a pilot, or NULL for the full census.
--- Writes attachment-pairs.tsv, changed-keys.tsv and scope-totals.tsv in a fresh directory.
+-- Writes pair evidence, alternative positions, changed keys, outstanding body keys and totals.
 .bail on
 .mode tabs
 ATTACH 'file:map.sqlite?mode=ro' AS m;
+ATTACH 'file:position-extent.sqlite?mode=ro' AS native;
 CREATE TABLE authored(ordinal INTEGER, doi TEXT, indexed TEXT, PRIMARY KEY(ordinal,doi));
 CREATE TABLE historical(ordinal INTEGER, doi TEXT, PRIMARY KEY(ordinal,doi));
 CREATE TABLE historical_identity(ordinal INTEGER PRIMARY KEY, occurrence TEXT, digest TEXT);
@@ -17,6 +18,8 @@ CREATE TABLE census(ordinal INTEGER PRIMARY KEY, occurrence TEXT, digest TEXT, r
 .import report-index.tsv reports
 .import supplement.tsv supplement
 .import plan.tsv plan
+.import mapped-aliases.tsv aliases
+CREATE UNIQUE INDEX literal_alias ON aliases(literal_key);
 CREATE UNIQUE INDEX plan_key ON plan(scope,doi);
 CREATE UNIQUE INDEX report_ordinal ON reports(ordinal);
 CREATE UNIQUE INDEX supplement_pair ON supplement(ordinal,doi);
@@ -34,7 +37,9 @@ INSERT INTO check_inputs SELECT NOT EXISTS (
   LEFT JOIN historical_identity h USING(ordinal)
   LEFT JOIN reports r ON r.ordinal=CAST(a.ordinal AS TEXT)
   LEFT JOIN plan p ON p.scope='all_keys' AND p.doi=a.doi
-  WHERE p.doi IS NULL OR c.ordinal IS NULL OR r.ordinal IS NULL OR a.indexed=''
+  LEFT JOIN aliases x ON x.literal_key=a.doi
+  WHERE p.doi IS NULL OR c.ordinal IS NULL OR r.ordinal IS NULL
+     OR a.indexed IS NOT COALESCE(x.acquisition_work,a.doi)
      OR r.occurrence_id<>c.occurrence OR r.row_sha256<>c.digest OR r.census_role<>c.role
      OR (a.origin='historical' AND (c.role<>'historical_only' OR h.ordinal IS NULL OR h.occurrence<>c.occurrence OR h.digest<>c.digest))
      OR (a.origin='authored' AND c.role NOT IN ('authored','authored_and_historical'))
@@ -56,6 +61,19 @@ WHERE (m.ordinal IS NULL OR (m.occurrence_id=c.occurrence AND m.row_sha256=c.dig
 CREATE UNIQUE INDEX evidence_pair ON evidence(ordinal,doi);
 INSERT INTO check_inputs SELECT (SELECT count(*) FROM attachments)=(SELECT count(*) FROM evidence);
 
+CREATE TEMP VIEW partial_positions AS
+SELECT e.ordinal,e.doi,e.qualification,n.witnesses,
+ (SELECT count(DISTINCT b.value) FROM json_each(n.witnesses,'$.candidate_positions') b) AS candidates,
+ (SELECT count(DISTINCT json_extract(b.value,'$.position'))
+  FROM json_each(n.witnesses,'$.bindings') b
+  JOIN json_each(n.witnesses,'$.candidate_positions') c
+   ON c.value=json_extract(b.value,'$.position')) AS matching
+FROM evidence e LEFT JOIN native.works n USING(ordinal,doi)
+WHERE e.qualification IN ('some_matching_fields','matched_some_alternative_positions');
+INSERT INTO check_inputs SELECT NOT EXISTS (
+  SELECT 1 FROM partial_positions WHERE matching=0 OR matching>=candidates
+);
+
 CREATE TEMP VIEW per_key AS
 SELECT doi, count(*) AS attachment_pairs, sum(qualifies) AS qualifying_attachment_pairs,
        group_concat(ordinal) AS evidence_ordinals
@@ -74,6 +92,8 @@ INSERT INTO check_inputs SELECT NOT EXISTS (
 .headers on
 .once attachment-pairs.tsv
 SELECT * FROM evidence ORDER BY ordinal,doi;
+.once alternative-positions.tsv
+SELECT * FROM partial_positions ORDER BY ordinal,doi;
 .once changed-keys.tsv
 SELECT * FROM scope_keys WHERE attachment_pairs>0 AND qualified_in_census=0 ORDER BY scope,doi;
 .once scope-totals.tsv
@@ -86,3 +106,23 @@ SELECT scope,count(*) AS roster_keys,sum(qualified_anywhere) AS qualified_anywhe
  sum(qualified_anywhere AND NOT qualified_in_census AND attachment_pairs=0) AS union_only_outside,
  sum(NOT qualified_anywhere AND attachment_pairs>0) AS attachment_only_anywhere
 FROM scope_keys GROUP BY scope ORDER BY scope;
+.once indexed-scope-totals.tsv
+WITH work AS (
+ SELECT scope,COALESCE(x.acquisition_work,k.doi) AS doi,
+  max(qualified_anywhere) AS anywhere,max(qualified_in_census) AS enrolled,
+  max(attachment_pairs>0) AS attached
+ FROM scope_keys k LEFT JOIN aliases x ON k.doi=x.literal_key
+ WHERE qualified_anywhere OR attachment_pairs>0
+ GROUP BY scope,COALESCE(x.acquisition_work,k.doi)
+)
+SELECT scope,sum(anywhere) AS qualified_works,sum(enrolled) AS qualified_in_census,
+ sum(anywhere AND NOT enrolled) AS qualified_only_outside,sum(attached) AS attached_works,
+ sum(anywhere OR attached) AS union_works,sum(enrolled OR attached) AS union_in_census,
+ sum(anywhere AND NOT enrolled AND NOT attached) AS union_only_outside
+FROM work GROUP BY scope ORDER BY scope;
+.once outstanding-body-keys.tsv
+SELECT p.scope,p.doi,p.witness_ordinal,p.occurrence_id,p.row_sha256,p.selected_qualification
+FROM plan p JOIN scope_keys k USING(scope,doi)
+WHERE p.scope IN ('either_host_body','m5_body')
+  AND k.qualified_anywhere AND NOT k.qualified_in_census AND k.attachment_pairs=0
+ORDER BY p.scope,p.doi;
