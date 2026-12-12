@@ -22,6 +22,28 @@ items AS (
            json_extract(item, '$.percentages') AS percentages
     FROM entries
 ),
+reported AS (
+    SELECT *,
+           regexp_extract(majority, '^(true|false): \(([0-9]+(?:\.[0-9]+)?)%\)$', 1) AS vote,
+           try_cast(regexp_extract(majority, '^(true|false): \(([0-9]+(?:\.[0-9]+)?)%\)$', 2)
+                    AS DOUBLE) AS reported_percent
+    FROM items
+),
+signed AS (
+    SELECT *, CASE
+        WHEN json_type(item, '$.is_discrete') = 'BOOLEAN'
+         AND json_extract_string(item, '$.is_discrete') = 'true'
+         AND reported_percent > 50 AND reported_percent <= 100
+         AND CASE vote WHEN 'true' THEN json_type(percentages, '$.true')
+                       WHEN 'false' THEN json_type(percentages, '$.false')
+             END IN ('BIGINT', 'UBIGINT', 'DOUBLE')
+         AND reported_percent = CASE vote
+             WHEN 'true' THEN try_cast(json_extract_string(percentages, '$.true') AS DOUBLE)
+             WHEN 'false' THEN try_cast(json_extract_string(percentages, '$.false') AS DOUBLE)
+         END THEN CASE vote WHEN 'true' THEN '+' WHEN 'false' THEN '-' END
+    END AS summary_sign
+    FROM reported
+),
 measurements AS (
     SELECT n.bacdive_id, n.species, n.designation, n.type_strain, n.culture_collection,
            n.field_pointer, n.condition, n.substrate, n.activity, n.chebi_raw,
@@ -31,18 +53,17 @@ measurements AS (
            i.majority, i.percentages,
            try_cast(json_extract_string(i.item, '$.num_observations') AS BIGINT) AS observations,
            try_cast(json_extract_string(i.item, '$.unique_databases') AS BIGINT) AS databases,
-           CASE WHEN starts_with(i.majority, 'true: (')
-                     AND try_cast(json_extract_string(i.percentages, '$.true') AS DOUBLE) > 50 THEN '+'
-                WHEN starts_with(i.majority, 'false: (')
-                     AND try_cast(json_extract_string(i.percentages, '$.false') AS DOUBLE) > 50 THEN '-'
-           END AS summary_sign,
+           i.summary_sign,
            n.record_index::BIGINT AS record_index, n.field_index::BIGINT AS field_index
     FROM native_observations n JOIN records r USING (species)
-    LEFT JOIN items i ON i.species = n.species AND i.view_name = r.view_name
+    LEFT JOIN signed i ON i.species = n.species AND i.view_name = r.view_name
                      AND i.label = n.condition || ': ' || n.substrate
 ),
 controls AS (
-    SELECT (SELECT count(*) = 1 AND max(n) > 0 FROM expected_native)
+    SELECT (SELECT count(*) = 1 AND bool_and(n > 0 AND typeof(n) IN (
+                   'TINYINT', 'SMALLINT', 'INTEGER', 'BIGINT', 'HUGEINT',
+                   'UTINYINT', 'USMALLINT', 'UINTEGER', 'UBIGINT', 'UHUGEINT'
+               )) FROM expected_native)
        AND (SELECT count(*) FROM native_observations) = (SELECT max(n) FROM expected_native)
        AND (SELECT count(DISTINCT field_pointer) = count(*) FROM native_observations)
        AND NOT EXISTS (SELECT 1 FROM native_observations WHERE nullif(condition, '') IS NULL

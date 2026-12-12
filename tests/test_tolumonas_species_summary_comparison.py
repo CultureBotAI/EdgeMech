@@ -11,7 +11,8 @@ QUERY = (Path(__file__).parents[1] / "scripts/adhoc/compare_tolumonas_species_su
 
 
 def summary(label, majority="true: (100%)", percentages=None):
-    return {"name": label, "majority_label": majority, "percentages": percentages or {"true": 100},
+    return {"name": label, "is_discrete": True, "majority_label": majority,
+            "percentages": percentages or {"true": 100},
             "num_observations": 1, "unique_databases": 1}
 
 
@@ -54,10 +55,27 @@ def test_tied_summary_stays_undetermined(db):
 
 
 @pytest.mark.parametrize("change", [
+    {"is_discrete": False}, {"is_discrete": "true"}, {"is_discrete": None},
+    {"majority_label": "true: (25%)"}, {"majority_label": "true: (100%) extra"},
+    {"percentages": {"true": 75}}, {"percentages": {"true": "100"}},
+    {"majority_label": "true: (101%)", "percentages": {"true": 101}},
+])
+def test_unconfirmed_majority_keeps_the_literal_match_without_a_sign(db, change):
+    item = {**summary("activity: compound"), **change}
+    db.execute("UPDATE species_summaries SET doc=? WHERE view_name='GTDB'",
+               [json.dumps({"tax_name": "Example species", "summaries": [item]})])
+    row = db.execute(QUERY).fetchall()[0]
+    assert row[-2] is None and row[-1] == "undetermined_sign"
+
+
+@pytest.mark.parametrize("change", [
     "DELETE FROM species_summaries WHERE view_name='NCBI'",
     "INSERT INTO species_summaries SELECT * FROM species_summaries WHERE view_name='GTDB'",
     "UPDATE native_observations SET substrate=NULL",
     "UPDATE expected_native SET n=2",
+    "ALTER TABLE expected_native ALTER COLUMN n TYPE DOUBLE",
+    "UPDATE expected_native SET n=0",
+    "INSERT INTO expected_native VALUES (1)",
 ])
 def test_rejects_missing_or_duplicate_inputs(db, change):
     db.execute(change)
