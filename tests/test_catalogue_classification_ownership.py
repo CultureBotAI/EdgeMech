@@ -1,5 +1,9 @@
 """Test fixed-class citation ownership, ambiguous positions and record-local boundaries."""
 
+import json
+import shutil
+import sqlite3
+import subprocess
 import sys
 from copy import deepcopy
 from pathlib import Path
@@ -119,3 +123,29 @@ def test_full_rejects_mutated_or_linked_pilot_before_population_scan(tmp_path):
     link.symlink_to(pilot)
     with pytest.raises(OSError):
         read_doi_pilot(link)
+
+
+def test_sqlite_batch_rejection_emits_no_rows(tmp_path):
+    shell = shutil.which("sqlite3")
+    if not shell:
+        pytest.skip("The catalogue overlap report runs in the SQLite CLI")
+    database = tmp_path / "map.sqlite"
+    with sqlite3.connect(database) as conn:
+        conn.executescript("CREATE TABLE pairs(ordinal, doi);"
+                           "CREATE TABLE originals(ordinal, occurrence_id, row_sha256);")
+    row = {
+        "ordinal": 5978058, "occurrence_id": "fixture",
+        "row_sha256": "f267f9300531dd01948e8f181a05fe804a9a8d43c91be4aa3f08aa6c0e5f5f07",
+        "source_status": "unique_source_field", "doi_keys": ["10.1099/ijsem.0.004332"],
+    }
+    (tmp_path / "family.json").write_text(json.dumps({"original_count": 1, "rows": [row]}))
+    (tmp_path / "cases.json").write_text(json.dumps({"originals": []}))
+    script = Path(__file__).resolve().parents[1] / "scripts/adhoc/report_catalogue_numbered_doi_overlap_20261212.sql"
+    result = subprocess.run(
+        [shell, "-batch", "-readonly", "-header", "-tabs", "-cmd", ".parameter set :mode invalid",
+         "-cmd", ".parameter set :family family.json", "-cmd", ".parameter set :cases cases.json",
+         str(database)], cwd=tmp_path, input=script.read_text(), text=True, capture_output=True,
+    )
+    assert result.returncode != 0
+    assert "CHECK constraint failed" in result.stderr
+    assert result.stdout == ""

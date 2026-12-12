@@ -2,6 +2,7 @@
 -- Bind :family to the pilot or full JSON, :cases to the 791 index and :mode
 -- to pilot or full. Authenticate their bytes separately. Output is one row
 -- per physical original and possible work, including held alternatives.
+.bail on
 CREATE TEMP TABLE family_document AS SELECT json(CAST(readfile(:family) AS TEXT)) AS doc;
 CREATE TEMP TABLE field_cases AS
 SELECT json_extract(r.value,'$.ordinal') AS ordinal,
