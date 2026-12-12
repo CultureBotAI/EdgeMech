@@ -14,24 +14,29 @@ CREATE TEMP TABLE census(ordinal INTEGER PRIMARY KEY,occurrence_id TEXT,row_sha2
 CREATE TEMP TABLE allpairs AS
 SELECT 'released DOI' family,ordinal,occurrence_id,row_sha256,doi,map_status as qualification FROM literal.originals
 WHERE ordinal BETWEEN :first AND :last
-UNION ALL
+ORDER BY ordinal;
+-- Retain the original lookup's physical insertion order independently of query plans.
+INSERT INTO allpairs
 SELECT 'nonliteral DOI',o.ordinal,o.occurrence_id,o.row_sha256,w.doi,
        CASE WHEN support='direct_field' then json_extract(witnesses,'$.position_extent') else support end
 FROM outside.originals o
 JOIN outside.works w USING(ordinal)
 WHERE o.ordinal BETWEEN :first AND :last
-UNION ALL
+ORDER BY w.doi,w.ordinal;
+INSERT INTO allpairs
 SELECT 'collection field',o.ordinal,o.occurrence_id,o.row_sha256,d.doi,
        CASE d.qualified when 1 then 'qualified_owner' else 'possible_owner_only' end
 FROM collection.originals o
 JOIN collection.deposit_fields d USING(ordinal)
 WHERE o.ordinal BETWEEN :first AND :last
-UNION ALL
+ORDER BY d.doi,d.ordinal;
+INSERT INTO allpairs
 SELECT 'LPSN name field',o.ordinal,o.occurrence_id,o.row_sha256,r.doi,'own_name_reference'
 FROM names.originals o
 JOIN names.roles r USING(ordinal)
 WHERE r.role='bacdive_name_field' AND o.ordinal BETWEEN :first AND :last
-UNION ALL
+ORDER BY r.doi,r.ordinal;
+INSERT INTO allpairs
 SELECT 'variable-Gram field',ordinal,occurrence_id,row_sha256,doi,
        CASE common when 'true' then 'common_to_all_matching_fields' else 'some_matching_fields_only' end
 FROM gram
