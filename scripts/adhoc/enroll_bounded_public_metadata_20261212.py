@@ -115,6 +115,23 @@ def check_completion(case, source, runtime):
     require(sorted(map(utc, clocks)) == list(map(utc, clocks)), "Reader and terminal clocks differ")
 
 
+def check_runtime_inputs(case, runtime, members):
+    """Bind both public observers' digests and the assessor's dated delivery to the packet."""
+    digests = {name.removeprefix("neutral/"): sha(data) for name, data in members.items()}
+    require_fields(runtime, input_sha256=digests)
+    results = runtime["chronology"]["source_results_utc"]
+    require(isinstance(results, list) and results, "Missing observed source-result times")
+    times = [utc(value) for value in results]
+    require(times == sorted(times), "Source-result observations out of order")
+    require_fields(
+        case["reading_extent"]["assessor"],
+        source_command_result_count=len(results),
+        first_whole_source_result_utc=results[0],
+        last_whole_source_result_utc=results[-1],
+        total_original_lines=sum(len(data.splitlines()) for data in members.values()),
+    )
+
+
 def checked_case(root, public_path, profile):
     task, ordinal = profile["task"], profile["ordinal"]
     public = pinned(public_path, profile["public_sha256"])
@@ -143,6 +160,7 @@ def checked_case(root, public_path, profile):
         == {"neutral/" + name: digest for name, digest in case["input_sha256"].items()},
         "Neutral packet and public reader inputs differ",
     )
+    check_runtime_inputs(case, runtime, members)
     require(
         sorted(
             (name.removeprefix("neutral/"), len(data), sha(data)) for name, data in members.items()
