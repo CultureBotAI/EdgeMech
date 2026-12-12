@@ -50,11 +50,23 @@ def citation_readers(repo):
         tarfile.open(fileobj=io.BytesIO(result.stdout)) as tree,
     ):
         destination = Path(tmp)
+        archived_names = set()
         for member in tree:
             path = Path(member.name)
             if member.isfile() and path.parent == Path("scripts/adhoc") and path.suffix == ".py":
                 with tree.extractfile(member) as handle:
                     (destination / path.name).write_bytes(handle.read())
+                archived_names.add(path.stem)
+        roots = {
+            "join_task103_citation_reports_727_20261211",
+            "retrospective_citation_group_indexes_20261211",
+        }
+        require(
+            roots <= archived_names, "The pinned revision does not contain both citation readers"
+        )
+        # This single-threaded CLI already loaded physical helpers with some
+        # of the same module names. Fresh imports must use the citation series.
+        displaced = {name: sys.modules.pop(name) for name in archived_names if name in sys.modules}
         sys.path.insert(0, tmp)
         try:
             from join_task103_citation_reports_727_20261211 import raw_mentions, role_summary
@@ -63,6 +75,10 @@ def citation_readers(repo):
             yield raw_mentions, role_summary, group_indexes
         finally:
             sys.path.remove(tmp)
+            for name in archived_names:
+                sys.modules.pop(name, None)
+            sys.modules.update(displaced)
+            sys.path_importer_cache.pop(tmp, None)
 
 
 def manifest_members(directory, raw):

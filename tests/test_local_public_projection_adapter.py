@@ -4,6 +4,7 @@ import hashlib
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -46,3 +47,36 @@ def test_citation_checkout_requires_committed_revision(tmp_path):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     with pytest.raises(subprocess.CalledProcessError), adapter.citation_readers(tmp_path):
         pytest.fail("An empty checkout cannot supply the citation writers")
+
+
+def test_citation_checkout_uses_its_committed_dependencies(tmp_path, monkeypatch):
+    scripts = tmp_path / "scripts" / "adhoc"
+    scripts.mkdir(parents=True)
+    dependency = "fixture_citation_dependency"
+    (scripts / f"{dependency}.py").write_text("value = 'archive'\n")
+    (scripts / "join_task103_citation_reports_727_20261211.py").write_text(
+        "from fixture_citation_dependency import value\n"
+        "def raw_mentions(): return value\n"
+        "def role_summary(): return value\n"
+    )
+    (scripts / "retrospective_citation_group_indexes_20261211.py").write_text(
+        "def group_indexes():\n"
+        "    from fixture_citation_dependency import value\n"
+        "    return value\n"
+    )
+    git = ["git", "-C", str(tmp_path)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "scripts"], check=True)
+    subprocess.run(
+        [*git, "-c", "user.name=Test", "-c", "user.email=", "commit", "-qm", "fixture"], check=True
+    )
+    revision = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+    monkeypatch.setattr(adapter, "CITATION_REVISION", revision)
+    cached = ModuleType(dependency)
+    cached.value = "physical"
+    monkeypatch.setitem(sys.modules, dependency, cached)
+    (scripts / f"{dependency}.py").write_text("value = 'working tree'\n")
+    for _ in range(2):
+        with adapter.citation_readers(tmp_path) as readers:
+            assert [reader() for reader in readers] == ["archive"] * 3
+        assert sys.modules[dependency] is cached
