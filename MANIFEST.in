@@ -1,3 +1,2 @@
 recursive-include scripts *.py *.sh
-include scripts/adhoc/summarize_bacdive_pubmed_abstract_locators.sql
 recursive-include conf *.yaml
