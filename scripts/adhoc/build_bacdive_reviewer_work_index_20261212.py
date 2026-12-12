@@ -212,6 +212,8 @@ def build(root, output, pilot_sha=None):
             connection.row_factory = sqlite3.Row
         db.executescript(SCHEMA)
         populate_fields(db, released, inverse, diagnostic, census, None if expanded else PILOT)
+        # Parent DOI inserts check the deferred child references by DOI.
+        db.execute("CREATE INDEX by_doi ON field_citations(doi,ordinal)")
         selected = None if expanded else {r[0] for r in db.execute("SELECT doi FROM field_citations")}
         native, external, input_pins = load_holdings(root)
         roster = set(gzip.decompress(checked_file(root / ROSTER, input_pins[ROSTER])).decode().splitlines())
@@ -220,7 +222,6 @@ def build(root, output, pilot_sha=None):
         db.executemany("INSERT INTO sources VALUES(?,?)", sorted((PINS | input_pins).items()))
         insert_observations(db, "holdings", native, selected)
         insert_observations(db, "external_lookup", external, selected)
-        db.execute("CREATE INDEX by_doi ON field_citations(doi,ordinal)")
         db.commit()
         projection = pilot_projection(db)
         validate_pilot(projection)
