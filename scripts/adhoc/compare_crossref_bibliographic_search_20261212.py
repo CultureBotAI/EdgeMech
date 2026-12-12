@@ -19,18 +19,24 @@ from urllib.parse import parse_qs, urlsplit
 from authored_publication_worklist_20261210 import encoded
 from bacdive_private_report_20261210 import publish
 from compare_residual_openalex_bibliography_20261211 import folded, page_range
-from crossref_bibliographic_search_page_20261212 import read_page, source_archive
+from crossref_bibliographic_search_page_20261212 import (
+    DOI,
+    IDENTITY_FIELDS,
+    read_page,
+    request_url,
+    source_archive,
+)
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 PLANS = {
     # SHA-256, distinct works, native bibliography positions, pilot PMID.
     "pii": ("f36e36e3c9d9324b59b1a2e203ddfc90a32c9a9c68b45f123632a20684986021", 73, 95, "6502004"),
     "recurrent": ("03f890e74fd0af1a59ccf1c7aea2bdd8e6c0caf68a4ed8decdbae3ac4bd6b93d", 127, 311, "9345789"),
+    "case-linked": ("e049ffc4b2ff6bfa64a8ca0b1a27ae24d457b7f5fc115219c5dcc639d034e0de", 40, 40, "11558277"),
 }
 RECOVERY_PMID = "2463459"
 # SHA-256 of the filename-sorted sha256sum list of the eleven saved transfer envelopes.
 RECOVERY_PREFIX_SHA256 = "d7cedc94c53816d4f53bbd31eb042e5281dced9a5140dc8a7dcbeac672ca3826"
-DOI = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
 ELSEVIER = re.compile(r"S?([0-9]{7}[0-9X](?:[0-9]{2}|\([0-9]{2}\))[0-9]{5}-?[0-9X])")
 
 
@@ -133,9 +139,9 @@ def evaluate(row, item, index):
             "source_fields": item}
 
 
-def measure(row, directory, fetch, *, allow_short_page=False, envelope_hashes=None):
+def measure(row, directory, fetch, *, allow_short_page=False, envelope_hashes=None, explicit_identity=False):
     receipt, raw, items = read_page(directory, row["request"], fetch, allow_short_page=allow_short_page,
-                                    envelope_hashes=envelope_hashes)
+                                    envelope_hashes=envelope_hashes, explicit_identity=explicit_identity)
     message = json.loads(raw)["message"]
     query = message["query"]
     query_terms = row["request"]["parameters"]["query.bibliographic"]
@@ -144,6 +150,11 @@ def measure(row, directory, fetch, *, allow_short_page=False, envelope_hashes=No
             parse_qs(urlsplit(receipt["effective_url"]).query)["query.bibliographic"] == [query_terms],
             "Returned query coordinates or effective query differ")
     candidates = [evaluate(row, item, i) for i, item in enumerate(items)]
+    if explicit_identity:
+        # This selector omits registry relationships. Bibliographic matches still need role adjudication.
+        for candidate in candidates:
+            if candidate["state"] in ("confirmed_by_work_owned_pii", "strong_bibliographic_corroboration"):
+                candidate["state"] = "bibliographic_candidate_pending_work_role"
     ids = [c["doi"].lower() for c in candidates]
     require(len(ids) == len(set(ids)), "Repeated DOI within returned page")
     potential = [c for c in candidates if c["state"] != "rejected_search_hit"]
@@ -195,7 +206,7 @@ def check_recovery_prefix(envelope_hashes):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("phase", choices=("pilot", "canary", "full"))
+    p.add_argument("phase", choices=("pilot", "canary", "full", "check-plan"))
     p.add_argument("--cohort", choices=PLANS, default="pii")
     p.add_argument("--plan", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
@@ -212,7 +223,19 @@ def main():
     require(len(rows) == len(by_pmid) == works and pilot_pmid in by_pmid
             and sum(len(r["native_items"]) for r in rows) == positions_count, "Different planned cohort")
     recurrent = args.cohort == "recurrent"
+    explicit_identity = args.cohort == "case-linked"
+    allow_short = recurrent or explicit_identity
     canary = args.canary_pmid
+    if args.phase == "check-plan":
+        require(explicit_identity and not args.fetch and not canary and not args.canary_sha256
+                and not args.pilot_sha256, "Plan check is offline for explicit identity URLs")
+        urls = [request_url(r["request"], explicit_identity=True) for r in rows]
+        require(len(set(urls)) == works, "Duplicate explicit identity URL")
+        args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
+        publish(args.out / "plan-check.json", encoded({"plan_sha256": plan_sha, "works": works,
+                "pilot_pmid": pilot_pmid, "selected_fields": list(IDENTITY_FIELDS),
+                "ordered_urls_sha256": digest(encoded(urls)), "observed_responses": 0}), allow_identical=True)
+        return
     if recurrent and args.fetch and args.phase != "pilot":
         require(canary == RECOVERY_PMID, "Live recovery requires the designated next PMID")
     if args.phase == "full" and canary is not None:
@@ -226,7 +249,8 @@ def main():
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     prefix_hashes = {} if canary == RECOVERY_PMID else None
     pilot, pilot_raw = measure(by_pmid[pilot_pmid], directory, args.fetch and args.phase == "pilot",
-                               allow_short_page=recurrent, envelope_hashes=prefix_hashes)
+                               allow_short_page=allow_short, envelope_hashes=prefix_hashes,
+                               explicit_identity=explicit_identity)
     control = encoded({"plan_sha256": plan_sha, "row": pilot})
     if args.phase == "pilot":
         publish(args.out / "pilot.json", control, allow_identical=True)
@@ -260,7 +284,8 @@ def main():
         else:
             if args.fetch:
                 time.sleep(1.2)
-            result, raw = measure(row, directory, args.fetch, allow_short_page=recurrent)
+            result, raw = measure(row, directory, args.fetch, allow_short_page=allow_short,
+                                  explicit_identity=explicit_identity)
         results.append(result)
         pages.append((result["pmid"], result["page"], raw))
     states = Counter(r["state"] for r in results)
@@ -273,7 +298,9 @@ def main():
     full = {"archive_sha256": digest(archive), "source_manifest_sha256": digest(manifest), "plan_sha256": plan_sha, "pilot_sha256": digest(control), "work_states": dict(states),
             "native_position_states": dict(positions), "rows": results,
             "scope": "Crossref registration metadata; native bibliography positions; zero field-owned DOI assignments."}
-    if recurrent and any("page_scope" in r for r in results):
+    if explicit_identity:
+        full["source_scope"] = "Registration candidates only. Relationships unmeasured. Zero primary DOI assignments."
+    if allow_short and any("page_scope" in r for r in results):
         full["page_scope_note"] = ("Comparison uses actual returned registrations only. A short first page leaves omitted "
                                    "registrations and their ranks unknown. A reported zero describes this provider query.")
     if canary is not None:
