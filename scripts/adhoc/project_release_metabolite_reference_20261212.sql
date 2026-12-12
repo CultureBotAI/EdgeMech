@@ -3,7 +3,7 @@
 -- Define owners (the retained owner JSONL filtered by DOI and optional pilot ordinal),
 -- physical (the corresponding census Parquet), native (json from read_json_objects
 -- of the original BacDive array), and labels (id, name from released nodes).
--- Define expected as one row containing the requested BIGINT count n. Run one
+-- Define expected as one row containing the requested INTEGER or BIGINT count n. Run one
 -- original first and inspect it, then repeat with the complete selected population.
 SET threads = 1;
 
@@ -35,8 +35,11 @@ WITH targets AS (
     FROM data
 ), verified AS (
     SELECT *, (
-        len(matched) = 1 AND len(hit.position) = 3 AND hit.position[1] = 4 AND hit.position[2] >= 0
-        AND hit.position[3] = 3 AND regexp_full_match(hit.item, '/[0-9]+/Reference/[0-9]+')
+        len(matched) = 1 AND len(hit.position) = 3
+        AND hit.position[1] >= 0 AND hit.position[2] >= 0 AND hit.position[3] >= 0
+        AND json_keys(doc, '/Physiology and metabolism')[hit.position[1] + 1] = 'metabolite utilization'
+        AND json_keys(field)[hit.position[3] + 1] = 'utilization activity'
+        AND regexp_full_match(hit.item, '/[0-9]+/Reference/[0-9]+')
         AND physical_id = occurrence_id AND physical_sha = row_sha256 AND sha256(decode(source_row)) = row_sha256
         AND len(cols) = 30 AND cols[5] = 'infores:bacdive' AND sha256(cols[22]) = complete_cell_sha256
         AND list_contains(string_split(lower(cols[22]), '|'), 'doi:' || doi)
@@ -50,6 +53,10 @@ WITH targets AS (
 ), totals AS (
     SELECT count(*) AS rows, count(DISTINCT ordinal) AS ordinals, count(DISTINCT occurrence_id) AS ids,
            count(*) FILTER (WHERE valid IS TRUE) AS matches FROM verified
+), population AS (
+    SELECT count(*) AS control_rows, max(n) AS n,
+           count(*) FILTER (WHERE typeof(n) IN ('INTEGER', 'BIGINT') AND n > 0) AS positive_integers
+    FROM expected
 )
 SELECT ordinal, occurrence_id, row_sha256, subject, subject_label, predicate, predicate_label, object,
        object_label, cols[5] AS primary_knowledge_source, cols[22] AS release_publications,
@@ -57,7 +64,7 @@ SELECT ordinal, occurrence_id, row_sha256, subject, subject_label, predicate, pr
        usage AS native_usage, activity AS native_activity, hit.item AS numbered_item_pointer,
        hit.ref AS reference_id, reference_doi, json_extract_string(cited, '/pubmed') AS reference_pmid,
        producer_lines AS admitted_producer_lines
-FROM totals CROSS JOIN expected LEFT JOIN verified ON true
-WHERE CASE WHEN n > 0 AND rows = n AND ordinals = n AND ids = n AND matches = n
+FROM totals CROSS JOIN population LEFT JOIN verified ON true
+WHERE CASE WHEN control_rows = 1 AND positive_integers = 1 AND rows = n AND ordinals = n AND ids = n AND matches = n
            THEN true ELSE error('Physical identity, source field, reference, labels or population differ') END
 ORDER BY ordinal;

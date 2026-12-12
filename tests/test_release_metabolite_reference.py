@@ -15,7 +15,20 @@ QUERY = (
 
 @pytest.mark.parametrize(
     "change",
-    ["unchanged", "wrong_item", "wrong_strain", "missing_row", "changed_cell", "extra_node"],
+    [
+        "unchanged",
+        "wrong_item",
+        "wrong_strain",
+        "missing_row",
+        "changed_cell",
+        "extra_node",
+        "reordered_section",
+        "reordered_observation",
+        "empty_control",
+        "duplicate_control",
+        "zero_control",
+        "decimal_control",
+    ],
 )
 def test_native_field_and_exact_ordinal(change):
     doi = "10.1234/example"
@@ -27,18 +40,28 @@ def test_native_field_and_exact_ordinal(change):
     strain = {
         "General": {"BacDive-ID": 7 if change == "wrong_strain" else 8},
         "Physiology and metabolism": {
+            "oxygen tolerance": [],
+            "spore formation": [],
+            "halophily": [],
+            "observation": [],
             "metabolite utilization": [
                 {
                     "@ref": 13,
                     "Chebi-ID": 9,
                     "metabolite": "compound",
-                    "kind of utilization tested": "test",
                     "utilization activity": "+",
+                    "kind of utilization tested": "test",
                 }
-            ]
+            ],
         },
         "Reference": [{"@id": 12 if change == "wrong_item" else 13, "doi/url": doi, "pubmed": 11}],
     }
+    section = strain["Physiology and metabolism"]
+    if change == "reordered_section":
+        section["oxygen tolerance"] = section.pop("oxygen tolerance")
+    if change == "reordered_observation":
+        observation = section["metabolite utilization"][0]
+        observation["utilization activity"] = observation.pop("utilization activity")
     with duckdb.connect() as db:
         db.execute(
             "CREATE TABLE physical(row_number BIGINT, occurrence_id VARCHAR, row_sha256 VARCHAR, source_row BLOB)"
@@ -64,7 +87,15 @@ def test_native_field_and_exact_ordinal(change):
         )
         if change == "extra_node":
             db.execute("INSERT INTO labels VALUES ('CHEBI:9','second label')")
-        db.execute("CREATE VIEW expected AS SELECT 1 AS n")
+        db.execute(
+            "CREATE TABLE expected(n DECIMAL)"
+            if change == "decimal_control"
+            else "CREATE TABLE expected(n BIGINT)"
+        )
+        if change != "empty_control":
+            db.execute("INSERT INTO expected VALUES (?)", [0 if change == "zero_control" else 1])
+        if change == "duplicate_control":
+            db.execute("INSERT INTO expected VALUES (1)")
         if change != "unchanged":
             with pytest.raises(duckdb.Error, match="Physical identity"):
                 db.execute(QUERY).fetchall()
