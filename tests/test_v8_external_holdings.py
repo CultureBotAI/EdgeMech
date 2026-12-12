@@ -43,3 +43,19 @@ def test_catalog_count_requires_an_integer(tmp_path, count):
     (tmp_path / "status.json").write_text(json.dumps({"status": "ok", "network_used": False, "catalog_records": count}))
     with pytest.raises(ValueError, match="Incomplete offline catalog snapshot"):
         audit.report("positive", None, tmp_path)
+
+
+def test_v10_measures_original_and_alternate_spellings_independently(monkeypatch):
+    row = dict(doi="10.1234/indexed", v10_source_routes="literal+annales_publisher_pubmed_crossref",
+               annales_pmid="22", external_pmid="6", external_doi_evidence="", numbered_title_evidence="",
+               med_doi_as_reported="10.1234/", pubmed_esummary_doi_as_reported="10.1234/Indexed",
+               printed_doi_as_reported="10.1234/alternative")
+    work = audit.external_work(row, "v10")
+    assert work["literal_overlap"] and work["pmid"] == "22"
+    monkeypatch.setattr(audit, "record_matches", lambda root, cat, index, selectors: sorted(selectors))
+    result = audit.measure_work(work, None, {}, {})
+    assert not result["doi_match"] and not result["pmid_match"]
+    assert result["alternate_spelling_lookups"] == {
+        "10.1234/": {"selector": None, "records": []},
+        "10.1234/alternative": {"selector": "doi:10.1234/alternative", "records": ["doi:10.1234/alternative"]},
+    }
