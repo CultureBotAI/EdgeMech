@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/report_catalogue_numbered_doi_overlap_20261212.sql
 recursive-include conf *.yaml

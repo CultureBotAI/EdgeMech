@@ -7,7 +7,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from count_catalogue_classification_owners_20261211 import owner_evidence
+from count_catalogue_classification_owners_20261211 import (
+    doi_fields,
+    owner_evidence,
+    read_doi_pilot,
+)
 
 
 def sample():
@@ -70,3 +74,48 @@ def test_alternative_fields_preserve_reference_consensus(reference, expected):
     assert state == expected
     assert positions[0][0] != positions[1][0]
     assert ("10.5555/other" in roles) == (reference == 5)
+
+
+def test_numbered_dois_preserve_each_owner_and_the_full_literal():
+    record = sample()
+    record["Reference"][0]["doi/url"] = " https://doi.org/10.5555/Sample "
+    field, = doi_fields(record, 7, owner_evidence(record, 7))
+    item, = field["numbered_items"]
+    assert item == {
+        "item_pointer": "/7/Reference/0",
+        "reference_id": 4,
+        "doi_pointer": "/7/Reference/0/doi~1url",
+        "raw_doi_value": " https://doi.org/10.5555/Sample ",
+        "doi": "10.5555/sample",
+    }
+    assert field["reference_pointer"] == "/7/Safety information/risk assessment/@ref"
+
+
+def test_competing_field_with_only_catalogue_reference_stays_visible():
+    record = sample()
+    section = record["Safety information"]
+    original = section["risk assessment"]
+    section["risk assessment"] = [original, {**original, "@ref": 5}]
+    record["Reference"][1]["doi/url"] = "https://example.org/catalogue"
+    evidence = owner_evidence(record, 7)
+    assert evidence[0] == "alternative_fields_different_numbered_sources"
+    one, two = doi_fields(record, 7, evidence)
+    assert one["numbered_items"][0]["doi"] == "10.5555/sample"
+    assert two["numbered_items"] == [
+        {"item_pointer": "/7/Reference/1", "reference_id": 5, "doi_pointer": None,
+         "raw_doi_value": None, "doi": None}
+    ]
+    record["General"]["keywords"] = ["1"]
+    assert doi_fields(record, 7, owner_evidence(record, 7)) == []
+
+
+def test_full_rejects_mutated_or_linked_pilot_before_population_scan(tmp_path):
+    pilot = tmp_path / "pilot.json"
+    pilot.write_bytes(b"{}")
+    pilot.chmod(0o600)
+    with pytest.raises(ValueError, match="pilot bytes"):
+        read_doi_pilot(pilot)
+    link = tmp_path / "link"
+    link.symlink_to(pilot)
+    with pytest.raises(OSError):
+        read_doi_pilot(link)
