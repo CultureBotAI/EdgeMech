@@ -1,0 +1,207 @@
+"""Compare article-owned registration fields to a fixed 73-work PubMed search plan.
+
+EdgeMech #321, 2026-12-12. Use pilot first, then full with the digest of the
+reopened pilot report. --fetch permits anonymous serial requests only for
+uncached planned pages. Without it, every comparison is an offline replay.
+"""
+
+import argparse
+import csv
+import io
+import json
+import re
+import time
+import unicodedata
+from collections import Counter
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from authored_publication_worklist_20261210 import encoded
+from bacdive_private_report_20261210 import publish
+from compare_residual_openalex_bibliography_20261211 import folded, page_range
+from crossref_bibliographic_search_page_20261212 import read_page, source_archive
+from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
+
+PLAN = "f36e36e3c9d9324b59b1a2e203ddfc90a32c9a9c68b45f123632a20684986021"
+DOI = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
+ELSEVIER = re.compile(r"S?([0-9]{7}[0-9X](?:[0-9]{2}|\([0-9]{2}\))[0-9]{5}-?[0-9X])")
+
+
+def compare(left, right, norm=folded):
+    a = {norm(x) for x in left if x and norm(x)}
+    b = {norm(x) for x in right if x and norm(x)}
+    return "agree" if a & b else ("differ" if a and b else "missing")
+
+
+def pii_key(value):
+    """Accept punctuation variants for the typed 16-character serial PII structure only."""
+    text = value.strip().upper()
+    match = ELSEVIER.fullmatch(text)
+    if not match:
+        match = ELSEVIER.fullmatch(text[:5] + text[6:]) if re.match(r"^S[0-9]{4}-", text) else None
+    if not match and re.match(r"^[0-9]{4}-", text):
+        match = ELSEVIER.fullmatch(text[:4] + text[5:])
+    return re.sub("[()-]", "", match[1]) if match else value.strip()
+
+
+def surname(value):
+    return "".join(c for c in unicodedata.normalize("NFKD", folded(value)) if c.isalnum())
+
+
+def initials(given):
+    words = re.findall(r"[^\W\d_]+", given, re.UNICODE)
+    # Registry authors often deposit two or three undelimited uppercase initials.
+    if len(words) == 1 and words[0].isupper() and len(words[0]) <= 3:
+        return surname(words[0])
+    return surname("".join(w[0] for w in words))
+
+
+def ordered_byline(pub, cross):
+    expected = [(surname(a.get("LastName")), surname(a.get("Initials"))) for a in pub]
+    actual = [(surname(a.get("family", "")), initials(a.get("given") or "")) for a in cross]
+    if not expected or not actual or any(not family for family, _ in expected + actual):
+        return "missing"
+    if [a[0] for a in expected] != [a[0] for a in actual]:
+        return "differ"
+    if any(not i for _, i in expected + actual):
+        return "missing"
+    return "agree" if expected == actual else "differ"
+
+
+def evaluate(row, item, index):
+    native = row["efetch"]
+    doi = item["DOI"]
+    require(isinstance(doi, str) and DOI.fullmatch(doi), "Missing work-owned DOI")
+    dates = [item[k]["date-parts"][0][0] for k in ("issued", "published-print", "published-online")
+             if item.get(k, {}).get("date-parts") and item[k]["date-parts"][0]]
+    require(all(y is None or type(y) is int for y in dates), "Malformed registration year")
+    first, last = page_range(item.get("page") or "")
+    native_pages = native["pagination"]
+    title = compare([native["title"], native["vernacular_title"]], item.get("title", []))
+    # A MED issue can be wholly designated “Pt 6”, with a registry issue of “6”.
+    # Only allow this formatting exception when both exact page endpoints agree.
+    issue_parts = [re.fullmatch(r"(?:pt\.?\s+)?([1-9]\d*)", str(v or "").strip(), re.I)
+                   for v in (native["issue"], item.get("issue"))]
+    fields = {
+        "title": title, "ordered_byline": ordered_byline(native["authors"], item.get("author", [])),
+        "literal_alternative_id": compare(row["pii"]["article_ids"], item.get("alternative-id", []), lambda s: s),
+        "original_title": compare([native["title"], native["vernacular_title"]], item.get("original-title", [])),
+        "alternative_id": compare(row["pii"]["article_ids"], item.get("alternative-id", []), pii_key),
+        "issn": compare([native["issn"], row["esummary"]["essn"]], item.get("ISSN", [])),
+        "venue": compare([native["journal"]], item.get("container-title", [])),
+        "year": compare([native["date"]["Year"]], dates),
+        "volume": compare([native["volume"]], [item.get("volume")]),
+        "issue": compare([native["issue"]], [item.get("issue")]),
+        "first_page": compare([native_pages.get("StartPage")], [first]),
+        "last_page": compare([native_pages.get("EndPage")], [last]),
+        "article_number": compare([native_pages.get("StartPage")], [item.get("article-number")]),
+    }
+    venue = fields["issn"] == "agree" or (fields["issn"] == "missing" and fields["venue"] == "agree")
+    pages = fields["first_page"] == "agree" or (fields["first_page"] == "missing" and fields["article_number"] == "agree")
+    part_format = all(issue_parts) and issue_parts[0][1] == issue_parts[1][1] and (
+        fields["first_page"] == fields["last_page"] == fields["issn"] == "agree")
+    fields["issue_part_format_agrees"] = bool(part_format and fields["issue"] == "differ")
+    coords = [fields[k] for k in ("volume", "first_page", "last_page")]
+    if not part_format:
+        coords.append(fields["issue"])
+    alternate = any(item.get("relation", {}).get(k) for k in
+                    ("is-preprint-of", "is-translation-of", "is-version-of", "is-manuscript-of"))
+    strong = (item.get("type") == "journal-article" and not alternate and venue and pages
+              and fields["title"] == fields["ordered_byline"] == fields["year"] == fields["volume"] == "agree"
+              and "differ" not in coords)
+    if strong:
+        state = ("confirmed_by_work_owned_pii" if fields["alternative_id"] == "agree"
+                 else "strong_bibliographic_corroboration")
+    elif (fields["alternative_id"] == "agree" or title == "agree" or fields["original_title"] == "agree"
+          or (venue and pages and fields["year"] == fields["volume"] == fields["ordered_byline"] == "agree")):
+        state = "unresolved_registration_candidate"
+    else:
+        state = "rejected_search_hit"
+    return {"result_index": index, "doi": doi, "state": state, "fields": fields,
+            "source_fields": item}
+
+
+def measure(row, directory, fetch):
+    receipt, raw, items = read_page(directory, row["request"], fetch)
+    query = json.loads(raw)["message"]["query"]
+    query_terms = row["request"]["parameters"]["query.bibliographic"]
+    require(type(query["start-index"]) is int and query["start-index"] == 0 and
+            query["search-terms"] in (None, query_terms) and
+            parse_qs(urlsplit(receipt["effective_url"]).query)["query.bibliographic"] == [query_terms],
+            "Returned query coordinates or effective query differ")
+    candidates = [evaluate(row, item, i) for i, item in enumerate(items)]
+    ids = [c["doi"].lower() for c in candidates]
+    require(len(ids) == len(set(ids)), "Repeated DOI within returned page")
+    potential = [c for c in candidates if c["state"] != "rejected_search_hit"]
+    if len(potential) > 1:
+        state = "multiple_registration_candidates"
+    elif potential:
+        state = potential[0]["state"]
+    else:
+        state = "no_supported_hit_in_returned_page"
+    return ({"pmid": row["pmid"], "state": state,
+             "confirmed_doi": potential[0]["doi"] if state == "confirmed_by_work_owned_pii" else None,
+             "native_items": row["native_items"], "native_pii": row["pii"], "esummary_sha256": row["esummary_sha256"],
+             "esummary_pointer": row["esummary_pointer"], "efetch_sha256": row["efetch_sha256"],
+             "efetch_article_zero_based": row["efetch_article_zero_based"], "page": receipt,
+             "body_query": query, "candidates": candidates}, raw)
+
+
+def report_rows(rows):
+    stream = io.StringIO()
+    writer = csv.writer(stream, dialect="excel-tab", lineterminator="\n")
+    writer.writerow(["pmid", "native_items", "status", "confirmed_doi", "candidate_dois", "source_sha256"])
+    for r in rows:
+        candidates = [c["doi"] for c in r["candidates"] if c["state"] != "rejected_search_hit"]
+        writer.writerow([r["pmid"], len(r["native_items"]), r["state"], r["confirmed_doi"],
+                         "|".join(candidates), r["page"]["sha256"]])
+    return stream.getvalue().encode()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("phase", choices=("pilot", "full"))
+    p.add_argument("--plan", required=True, type=Path)
+    p.add_argument("--out", required=True, type=Path)
+    p.add_argument("--responses", type=Path, help="Existing response cache; reused offline")
+    p.add_argument("--pilot-sha256")
+    p.add_argument("--fetch", action="store_true")
+    args = p.parse_args()
+    plan = json.loads(checked_file(args.plan, PLAN))
+    rows = plan["rows"]
+    require(len(rows) == len({r["pmid"] for r in rows}) == 73 and rows[0]["pmid"] == "6502004"
+            and sum(len(r["native_items"]) for r in rows) == 95, "Different planned cohort")
+    args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
+    directory = args.responses or args.out / "responses"
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    pilot, pilot_raw = measure(rows[0], directory, args.fetch and args.phase == "pilot")
+    control = encoded({"plan_sha256": PLAN, "row": pilot})
+    if args.phase == "pilot":
+        publish(args.out / "pilot.json", control, allow_identical=True)
+        return
+    require(args.pilot_sha256 and checked_file(args.out / "pilot.json", args.pilot_sha256) == control,
+            "Missing or different verified pilot")
+    results = [pilot]
+    pages = [(pilot["pmid"], pilot["page"], pilot_raw)]
+    for row in rows[1:]:
+        if args.fetch:
+            time.sleep(1.2)
+        result, raw = measure(row, directory, args.fetch)
+        results.append(result)
+        pages.append((result["pmid"], result["page"], raw))
+    states = Counter(r["state"] for r in results)
+    positions = Counter()
+    for r in results:
+        positions[r["state"]] += len(r["native_items"])
+    archive, manifest = source_archive(pages)
+    publish(args.out / "crossref-bibliographic-responses.zip", archive, allow_identical=True)
+    publish(args.out / "source-manifest.json", manifest, allow_identical=True)
+    full = {"archive_sha256": digest(archive), "source_manifest_sha256": digest(manifest), "plan_sha256": PLAN, "pilot_sha256": digest(control), "work_states": dict(states),
+            "native_position_states": dict(positions), "rows": results,
+            "scope": "Crossref registration metadata; native bibliography positions; zero field-owned DOI assignments."}
+    publish(args.out / "full.json", encoded(full), allow_identical=True)
+    publish(args.out / "roles.tsv", report_rows(results), allow_identical=True)
+
+
+if __name__ == "__main__":
+    main()

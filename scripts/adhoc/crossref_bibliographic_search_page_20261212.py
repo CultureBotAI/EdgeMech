@@ -1,0 +1,114 @@
+"""Retrieve or replay an anonymous, field-selected Crossref Works search from a frozen plan.
+
+2026-12-12, EdgeMech #321. Record the exact provider body, URL, HTTP status
+and acquisition interval. The stored payload contains work-level metadata.
+"""
+
+import base64
+import io
+import json
+import zipfile
+from datetime import datetime, timezone
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from authored_publication_worklist_20261210 import encoded
+from bacdive_private_report_20261210 import publish
+from verify_bacdive_med_completeness_20261210 import digest, require
+
+ENDPOINT = "https://api.crossref.org/works"
+FIELDS = ("DOI", "alternative-id", "title", "original-title", "type", "author", "container-title",
+          "ISSN", "issued", "published-print", "published-online", "volume", "issue", "page",
+          "article-number", "relation")
+MAX_BYTES = 2_000_000
+RECEIPT_FIELDS = {"requested_url", "effective_url", "method", "http_status", "started_utc",
+                  "finished_utc", "size_bytes", "sha256", "planned_url"}
+
+
+class DirectRequest(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def request_url(request):
+    params = request["parameters"]
+    require(request["method"] == "GET" and set(params) == {"query.bibliographic", "rows"}
+            and params["rows"] == "5" and isinstance(params["query.bibliographic"], str)
+            and params["query.bibliographic"].strip(), "Unexpected query plan")
+    ordered = {"query.bibliographic": params["query.bibliographic"], "rows": "5"}
+    require(request["url"] == ENDPOINT + "?" + urlencode(ordered), "Unexpected planned endpoint")
+    return ENDPOINT + "?" + urlencode({**ordered, "select": ",".join(FIELDS)})
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def read_page(directory, request, fetch=False):
+    url = request_url(request)
+    name = digest(url.encode()) + ".json"
+    target = directory / name
+    if not target.exists():
+        require(fetch, "Source response has not been acquired")
+        started = utc_now()
+        req = Request(url, headers={"Accept": "application/json", "User-Agent": "EdgeMech-metadata/1.0"})
+        try:
+            response = build_opener(DirectRequest()).open(req, timeout=45)
+        except HTTPError as exc:
+            response = exc
+        with response:
+            raw = response.read(MAX_BYTES + 1)
+            meta = {"requested_url": url, "effective_url": response.geturl(), "method": "GET",
+                    "http_status": response.status, "started_utc": started, "finished_utc": utc_now(),
+                    "size_bytes": len(raw), "sha256": digest(raw), "planned_url": request["url"]}
+        require(len(raw) <= MAX_BYTES, "Selected source page exceeds size limit")
+        publish(target, encoded({**meta, "body_b64": base64.b64encode(raw).decode("ascii")}))
+    stored = json.loads(target.read_bytes())
+    require(isinstance(stored, dict) and set(stored) == RECEIPT_FIELDS | {"body_b64"},
+            "Unexpected transfer receipt fields")
+    raw = base64.b64decode(stored.pop("body_b64"), validate=True)
+    require(stored["requested_url"] == stored["effective_url"] == url and stored["method"] == "GET"
+            and stored["planned_url"] == request["url"] and type(stored["http_status"]) is int
+            and stored["http_status"] == 200 and type(stored["size_bytes"]) is int
+            and len(raw) == stored["size_bytes"] <= MAX_BYTES and digest(raw) == stored["sha256"],
+            "Returned page or HTTP receipt differs")
+    times = [datetime.fromisoformat(stored[k]) for k in ("started_utc", "finished_utc")]
+    require(all(t.utcoffset() == timezone.utc.utcoffset(None) for t in times) and times[0] <= times[1],
+            "Acquisition timestamps differ")
+    body = json.loads(raw)
+    require(body["status"] == "ok" and body["message-type"] == "work-list", "Unexpected provider response")
+    msg = body["message"]
+    items, total, page_size = msg["items"], msg["total-results"], msg["items-per-page"]
+    start = msg["query"]["start-index"]
+    require(type(start) is int and start == 0 and type(total) is int and total >= 0 and
+            type(page_size) is int and page_size == int(request["parameters"]["rows"]) and
+            isinstance(items, list) and len(items) == min(total, page_size), "Incomplete first result page")
+    require(
+            all(isinstance(i, dict) and set(i) <= set(FIELDS) for i in items),
+            "Unexpected count or fields in returned works")
+    return stored, raw, items
+
+
+def source_archive(pages):
+    """Store each original body and its transfer receipt with a stable ZIP timestamp."""
+    members = {}
+    receipts = []
+    for uid, receipt, raw in pages:
+        name = "responses/" + uid + ".json"
+        require(set(receipt) == RECEIPT_FIELDS and uid.isascii() and uid.isdecimal() and name not in members and
+                len(raw) == receipt["size_bytes"] and digest(raw) == receipt["sha256"],
+                "Archive member or acquisition receipt differs")
+        members[name] = raw
+        receipts.append({**receipt, "requested_pmid": uid, "member": name})
+    manifest = encoded({"provider": "Crossref", "scope": "Field-selected public work metadata",
+                        "pages": receipts})
+    members["manifest.json"] = manifest
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, data in members.items():
+            archive.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(buffer) as archive:
+        require(archive.namelist() == list(members) and
+                all(archive.read(k) == v for k, v in members.items()), "Source archive differs")
+    return buffer.getvalue(), manifest
