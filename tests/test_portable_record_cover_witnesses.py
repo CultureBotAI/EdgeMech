@@ -54,6 +54,8 @@ def test_credits_existing_and_uses_solver_record_for_residual(db):
         ("DELETE FROM solver_graph WHERE record_id=3", "Residual graph"),
         ("UPDATE solution SET record_id=2", "Residual graph"),
         ("INSERT INTO solution SELECT * FROM solution", "Residual graph"),
+        ("INSERT INTO required VALUES ('after_census', 3)", "Exported solver witness"),
+        ("INSERT INTO required VALUES ('after_census', 4)", "Exported solver witness"),
         ("UPDATE record_witnesses SET record_index=999 WHERE bacdive_id=1", "record identity"),
         ("DELETE FROM bridge WHERE row_number=100", "physical witness"),
     ],

@@ -53,6 +53,12 @@ QUALIFY row_number() OVER (
              c.ordinal NULLS LAST, e.record_id
 ) = 1;
 
+SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM solution s JOIN requested_keys q USING (doi)
+    LEFT JOIN selected_cover c ON c.doi = s.doi
+    WHERE c.route IS DISTINCT FROM 'supplemental_record' OR c.bacdive_id IS DISTINCT FROM s.record_id
+) THEN 'verified' ELSE error('Exported solver witness differs from supplied selection') END AS exported_solution;
+
 SELECT CASE WHEN
     NOT EXISTS (SELECT doi FROM requested_keys EXCEPT ALL SELECT doi FROM selected_cover) AND
     NOT EXISTS (SELECT doi FROM selected_cover EXCEPT ALL SELECT doi FROM requested_keys) AND
