@@ -2,7 +2,8 @@
 
 Inputs are the verified residual, release and producer, native JSON, mapping authorities and
 prior one-case receipt. Outputs contain aggregate bibliographic roles and a membership hash.
-Only the prior single physical control is reported separately. No new scientific review.
+The Task197 extension (2026-12-12) optionally emits the positive DOI positions for each
+original with separate field alternatives and rechecks the complete prior summary.
 """
 
 import argparse
@@ -13,6 +14,7 @@ import io
 import json
 import os
 import re
+import stat
 import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -22,6 +24,11 @@ from prepare_bacdive_citation_20261208 import digest, encoded, save_once
 from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, require
 
 CONTROL = 3059063
+DOI_CONTROL = 5978058
+DOI_CONTROL_ROW = "f267f9300531dd01948e8f181a05fe804a9a8d43c91be4aa3f08aa6c0e5f5f07"
+DOI_CONTROL_KEY = "10.1099/ijsem.0.004332"
+DOI_PILOT_SHA = "fc1a1a912f95d4a62cb634f1d51012f69b7b6a186827fb518af3db6015a9088c"
+FAMILY_SUMMARY = "f2101257a20ea6871f544cf05e78c84d195aa9fadfd32088411cc7dd0fc53b57"
 PILOT_SHA = "1e95e4e9850aac323cb7024421f2d811c81589fee2f98a5dd8bb5965b8edf22b"
 SIZE = 24229
 COHORT = (b"biolink:has_attribute", b"METPO:1001102", b"RO:0002200", b"infores:bacdive")
@@ -53,7 +60,7 @@ def mapping_inputs(repo):
     require(term["bacdive keyword synonym"] == "1", "Level-one synonym differs")
 
 
-def physical(root, repo, pilot):
+def physical(root, repo, pilot, pilot_ordinal=CONTROL):
     residual = pinned(
         root / "bacdive-residual-record-role-depth-20261211/physical-record-roles.tsv.gz", RESIDUAL
     )
@@ -61,7 +68,7 @@ def physical(root, repo, pilot):
     selected = {int(r["row_number"]): (r["occurrence_id"], r["row_sha256"]) for r in rows}
     require(len(selected) == 272818 and CONTROL in selected, "Residual scope differs")
     if pilot:
-        selected = {CONTROL: selected[CONTROL]}
+        selected = {pilot_ordinal: selected[pilot_ordinal]}
     producer = repo / "data/transformed/bacdive/edges.tsv"
     edges = repo / "data/merged/20260929/merged-kg_edges.tsv"
     wanted = {}
@@ -209,14 +216,58 @@ def numbered_owner(path, item, refs):
     )
 
 
-def run(root, repo, pilot):
+def doi_fields(record, index, evidence):
+    """Recover each numbered item's own literal, keeping all alternative fields visible."""
+    state, positions, roles = evidence
+    if "doi" not in roles:
+        return []
+    references = dict(elements(record["Reference"], f"/{index}/Reference"))
+    fields = []
+    for field, ref_field, *owners in ([positions] if state == "unique_source_field" else positions):
+        items = []
+        for path, number in owners:
+            raw = references[path]
+            require(type(raw["@id"]) is int and raw["@id"] == number, "Numbered owner differs")
+            literal = raw.get("doi/url", "")
+            match = DOI.fullmatch(literal.strip())
+            items.append(dict(item_pointer=path, reference_id=number,
+                              doi_pointer=path + "/doi~1url" if match else None,
+                              raw_doi_value=literal if match else None,
+                              doi=match[1].lower() if match else None))
+        fields.append(dict(field_pointer=field, reference_pointer=ref_field, numbered_items=items))
+    keys = {i["doi"] for f in fields for i in f["numbered_items"] if i["doi"]}
+    require(keys == {k for k in roles if k.startswith("10.")}, "Numbered DOI projection differs")
+    return fields
+
+
+def read_doi_pilot(path):
+    """Authenticate the actual saved private control before starting a population replay."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode) and stat.S_IMODE(before.st_mode) == 0o600
+                and before.st_uid == os.getuid() and before.st_size < 32768,
+                "Expected a private, regular positive pilot")
+        data = stream.read(32768)
+        after = path.lstat()
+        require(os.path.samestat(before, after) and before.st_mode == after.st_mode
+                and before.st_uid == after.st_uid and digest(data) == DOI_PILOT_SHA,
+                "Saved DOI pilot bytes or identity differ")
+        return data
+
+
+def run(root, repo, pilot, project_dois=False):
     mapping_inputs(repo)
-    wanted, signatures = physical(root, repo, pilot)
+    wanted, signatures = physical(root, repo, pilot, DOI_CONTROL if project_dois else CONTROL)
     records = {rid: [] for _, _, rid, _ in wanted.values()}
+    doi_by_record = {}
     for index, record in iter_records(repo / "data/raw/bacdive_strains.json"):
         rid = record["General"]["BacDive-ID"]
         if type(rid) is int and rid in records:
-            records[rid].append(owner_evidence(record, index))
+            evidence = owner_evidence(record, index)
+            records[rid].append(evidence)
+            if project_dois and "doi" in evidence[2]:
+                doi_by_record[rid] = doi_fields(record, index, evidence)
     census = {
         int(line.split(b"\t", 1)[0])
         for line in pinned(
@@ -229,6 +280,7 @@ def run(root, repo, pilot):
     counts, role_counts, census_counts = Counter(), defaultdict(Counter), Counter()
     group_hashes, keys_by_status = {}, defaultdict(set)
     witness = None
+    doi_rows = []
     for n, (urn, sha, rid, key) in wanted.items():
         sources = signatures[key]
         if len(sources) != 1:
@@ -247,6 +299,10 @@ def run(root, repo, pilot):
         group_hashes.setdefault(state, hashlib.sha256()).update(
             encoded([n, urn, sha, sources, positions, roles, doi_keys])
         )
+        if project_dois and doi_keys:
+            doi_rows.append(dict(ordinal=n, occurrence_id=urn, row_sha256=sha,
+                                 producer_ordinal=sources[0][0], producer_row_sha256=sources[0][1],
+                                 source_status=state, fields=doi_by_record[rid], doi_keys=doi_keys))
         if n == CONTROL:
             require(
                 (urn, sha) == (control["occurrence_id"], control["row_sha256"])
@@ -284,7 +340,7 @@ def run(root, repo, pilot):
         r["literal_doi"] for r in portable if r["source_category"] == "mapped_or_case_linked"
     }
     require(len(prior_keys) == 3390, "Previous DOI union differs")
-    return dict(
+    summary = dict(
         input_sha256=dict(
             release=EDGES,
             producer=PRODUCER,
@@ -311,6 +367,17 @@ def run(root, repo, pilot):
         after_mapped=4245968 + mapped,
         after_residual=272818 - mapped,
     )
+    if not project_dois:
+        return summary
+    if not pilot:
+        prior = root / "catalogue-level-one-source-ownership-20261211/full-final.json"
+        require(encoded(summary) == pinned(prior, FAMILY_SUMMARY), "Previous family summary differs")
+    controls = [row for row in doi_rows if row["ordinal"] == DOI_CONTROL]
+    require(len(controls) == 1 and controls[0]["row_sha256"] == DOI_CONTROL_ROW
+            and controls[0]["source_status"] == "unique_source_field"
+            and controls[0]["doi_keys"] == [DOI_CONTROL_KEY], "Positive DOI pilot differs")
+    return dict(inputs=summary["input_sha256"], original_count=summary["original_count"],
+                status=summary["status"], rows=doi_rows)
 
 
 if __name__ == "__main__":
@@ -320,12 +387,27 @@ if __name__ == "__main__":
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
+    mode.add_argument("--doi-pilot", action="store_true",
+                      help="Project the single verified positive numbered-item DOI control")
+    mode.add_argument("--verified-doi-pilot", type=Path,
+                      help="Project the DOI-bearing family after reopening its saved control")
     args = cli.parse_args()
     os.umask(0o077)
     saved = None
     if args.verified_pilot:
         saved = json.loads(pinned(args.verified_pilot, PILOT_SHA))
-    report = run(args.root, args.repo, args.pilot)
+    doi_mode = args.doi_pilot or args.verified_doi_pilot is not None
+    saved_doi = None
+    if args.verified_doi_pilot:
+        if args.verified_doi_pilot.resolve() == args.out.resolve():
+            cli.error("The pilot and full output paths must differ")
+        saved_doi = read_doi_pilot(args.verified_doi_pilot)
+    report = run(args.root, args.repo, args.pilot or args.doi_pilot, doi_mode)
     if saved:
         require(encoded(report["control"]) == encoded(saved["control"]), "Control differs in full")
+    if saved_doi is not None:
+        rows = [row for row in report["rows"] if row["ordinal"] == DOI_CONTROL]
+        control = dict(inputs=report["inputs"], original_count=1, status={"unique_source_field": 1},
+                       rows=rows)
+        require(saved_doi == encoded(control), "Saved DOI pilot differs from full projection")
     save_once(args.out, encoded(report))
