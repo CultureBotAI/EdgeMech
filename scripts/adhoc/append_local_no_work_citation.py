@@ -1,7 +1,8 @@
 """Append a checked zero-new-work case to a local citation index, #321, 2026-12-12.
 
 Provide the two physical/authored cohorts, sealed predecessor citation directory,
-the ordinary lookup and a separately reviewed JSON source note. The caller checks
+the complete September release row with its header, the ordinary lookup and a
+separately reviewed JSON source note. The caller checks
 the note against the original public decision and field evidence. Its zero counts
 are explicit inputs. The program produces sorted indexes and verifies each report.
 """
@@ -10,10 +11,51 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import tempfile
 from pathlib import Path
 
 from check_ordinary_census_successor import ledger, require, verify
 from prepare_bacdive_citation_20261208 import save_once
+
+# LF-inclusive header of the authenticated September merged-kg_edges.tsv.
+RELEASE_HEADER_SHA256 = "38e530c8a3e72dfbc088628b1270528467df55f010bac09dce9c854155b6b844"
+WORK_ID = re.compile(
+    r"10\.\d{4,9}/|\b(?:PMID|PMCID)\s*:\s*\w|\bPMC\d+\b|"
+    r"(?:pubmed\.ncbi\.nlm\.nih\.gov/|ncbi\.nlm\.nih\.gov/pubmed/)\d",
+    re.I,
+)
+
+
+def check_release(projection, note):
+    header, row = projection.read_bytes().splitlines(keepends=True)
+    require(
+        digest(header) == RELEASE_HEADER_SHA256 and digest(row) == note["row_sha256"],
+        "Release header or physical row differs",
+    )
+    columns = dict(
+        zip(
+            header.decode().removesuffix("\n").split("\t"),
+            row.decode().removesuffix("\n").split("\t"),
+            strict=True,
+        )
+    )
+    require(
+        columns["primary_knowledge_source"] == note["primary_knowledge_source"],
+        "Release source differs",
+    )
+    citation_columns = (
+        "publications",
+        "prego_evidence",
+        "prego_evidence_url",
+        "source_citation",
+        "source_citation_base64",
+    )
+    require(
+        not any(columns[key] for key in citation_columns)
+        and not any(WORK_ID.search(value) for value in columns.values()),
+        "Release contains citation data or a work identifier",
+    )
 
 
 def digest(raw):
@@ -51,13 +93,18 @@ def run(args):
     old_index = previous / f"index-{size}.json"
     index = json.loads(before[old_index.name])
     old = index["originals"]
-    note = json.loads(args.source_note.read_bytes())
+    note_raw = args.source_note.read_bytes()
+    note = json.loads(note_raw)
     number = note["ordinal"]
     require(type(number) is int and type(note["task"]) is int, "Invalid case or task")
     require(
-        note["new_direct_bindings"] == 0 and note["new_doi_keys"] == 0,
+        all(
+            type(note[key]) is int and note[key] == 0
+            for key in ("new_direct_bindings", "new_doi_keys")
+        ),
         "This adapter requires a separately checked zero-addition source note",
     )
+    check_release(args.release, note)
     report_name = f"lookups/case-{number}.json"
     report = (out / report_name).read_bytes()
     lookup = json.loads(report)
@@ -101,7 +148,7 @@ def run(args):
     index[f"authored_{authored + 1}"] = index.pop(f"authored_{authored}")
     inputs = {
         "previous_seal": args.predecessor_sha256,
-        "source_note": digest(args.source_note.read_bytes()),
+        "source_note": digest(note_raw),
         "ordinary_lookup": digest(report),
         "physical_and_authored": [digest(path.read_bytes()) for path in (*args.old, *args.new)],
     }
@@ -123,7 +170,8 @@ def run(args):
     )
     authored_table = before[f"case-index-{authored}.tsv"].splitlines(keepends=True)
     old_auth = [int(line.split(b"\t", 1)[0]) for line in authored_table[1:]]
-    require(old_auth == sorted(ledger(args.old[1], 3)), "Previous authored table differs")
+    previous_authored = ledger(args.old[1], 3)
+    require(old_auth == sorted(previous_authored), "Previous authored table differs")
     new_auth = sum(n < number for n in old_auth)
     auth_line = (
         f"{number}\t{entry['occurrence_id']}\t{entry['row_sha256']}\tTask{note['task']}\t"
@@ -139,10 +187,13 @@ def run(args):
     ):
         checksum, name = line.split("  ", 1)
         resolved = (previous / name).resolve(strict=True)
+        fields = authrow.decode().rstrip("\n").split("\t")
         require(
-            resolved == paths[ordinal]
+            len(fields) == 6
+            and fields[:3] == previous_authored[ordinal][0]
+            and resolved == paths[ordinal]
             and resolved.is_relative_to(root)
-            and digest(resolved.read_bytes()) == checksum == authrow.split()[-1].decode(),
+            and digest(resolved.read_bytes()) == checksum == fields[-1],
             "Authored report identity or bytes differ",
         )
         relative.append(f"{checksum}  {os.path.relpath(resolved, out)}\n".encode())
@@ -157,26 +208,32 @@ def run(args):
         "case-to-work.tsv": before["case-to-work.tsv"],
         "direct-counts.tsv": before["direct-counts.tsv"],
         "INPUT-MANIFEST.json": encoded(inputs),
-        "SOURCE-ROLES.json": args.source_note.read_bytes(),
+        "SOURCE-ROLES.json": note_raw,
         report_name: report,
     }
+    with tempfile.TemporaryDirectory(dir=out) as staging:
+        candidate = Path(staging) / "index.json"
+        candidate.write_bytes(files[f"index-{size + 1}.json"])
+        verified = verify(root, number, [*args.old, old_index], [*args.new, candidate])
+    files["VERIFICATION.json"] = encoded(verified)
+    files["HANDOFF.sha256"] = "".join(
+        f"{digest(raw)}  {name}\n" for name, raw in files.items()
+    ).encode()
+    for name, raw in files.items():
+        path = out / name
+        require(
+            not path.is_symlink()
+            and (not path.exists() or (path.is_file() and path.read_bytes() == raw)),
+            f"Conflicting existing output {name}",
+        )
     for name, raw in files.items():
         save_once(out / name, raw)
-    verified = verify(
-        root, number, [*args.old, old_index], [*args.new, out / f"index-{size + 1}.json"]
-    )
-    files["VERIFICATION.json"] = encoded(verified)
-    save_once(out / "VERIFICATION.json", files["VERIFICATION.json"])
-    save_once(
-        out / "HANDOFF.sha256",
-        "".join(f"{digest(raw)}  {name}\n" for name, raw in files.items()).encode(),
-    )
     print(json.dumps(verified, sort_keys=True))
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    for key in ("root", "previous", "output", "source-note"):
+    for key in ("root", "previous", "output", "source-note", "release"):
         cli.add_argument("--" + key, type=Path, required=True)
     cli.add_argument("--predecessor-sha256", required=True)
     for key in ("old", "new"):
