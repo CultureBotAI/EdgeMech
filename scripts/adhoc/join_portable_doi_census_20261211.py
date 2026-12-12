@@ -171,6 +171,9 @@ def annales_assignments(decisions, later, lookup):
     role = "externally_attributed_journal_article_doi"
     for uid, (sha, raw) in decisions.items():
         decision = json.loads(raw)
+        pins = [sha, *(decision[k] for k in ("publisher_evidence_sha256", "crossref_sha256", "pubmed_sha256"))]
+        require(all(isinstance(pin, str) and re.fullmatch(r"[0-9a-f]{64}", pin) for pin in pins),
+                "Invalid Annales evidence digest")
         ptr, record = decision["native_pointer"], decision["record_pointer"]
         key, work = decision["doi"], owners[uid]
         require(decision["schema"] == "annales-work-identity/v1" and decision["pmid"] == uid
