@@ -3,6 +3,7 @@
 import importlib.util
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -15,6 +16,12 @@ path = (
 spec = importlib.util.spec_from_file_location("witness_replay", path)
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_refuses_empty_pilot_before_opening_sources(blank):
+    with pytest.raises(ValueError, match="Empty pilot DOI"):
+        reader.run(SimpleNamespace(doi=blank))
 
 
 def test_requires_selected_and_alternative_witnesses_to_share_the_source_record():

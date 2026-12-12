@@ -111,6 +111,7 @@ def checked_row(row, report, fields, catalogue, positions):
 
 
 def run(args):
+    require(args.doi is None or args.doi.strip(), "Empty pilot DOI")
     totals = Counter()
     counts = Counter()
     stronger = hashlib.sha256()
