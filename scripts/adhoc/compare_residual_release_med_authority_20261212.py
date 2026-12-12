@@ -76,7 +76,7 @@ def matches(page, targets):
         pmid = record.get("pmid")
         if (
             not isinstance(pmid, str)
-            or not re.fullmatch(r"[1-9]\d*", pmid)
+            or not re.fullmatch(r"[1-9][0-9]*", pmid)
             or record.get("id") != pmid
         ):
             continue

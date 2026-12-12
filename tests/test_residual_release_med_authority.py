@@ -33,6 +33,11 @@ def test_require_same_returned_med_object_and_complete_literal_doi(audit):
     )
 
 
+def test_matching_ids_still_require_ascii_pmid_digits(audit):
+    record = {"doi": "10.1000/abc", "source": "MED", "id": "1٢", "pmid": "1٢"}
+    assert list(audit.matches({"resultList": {"result": [record]}}, {record["doi"]})) == []
+
+
 def test_control_is_checked_before_full_read(audit, monkeypatch, tmp_path):
     work = {
         "doi": audit.PILOT_DOI,
