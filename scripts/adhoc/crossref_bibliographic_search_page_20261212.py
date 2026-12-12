@@ -7,6 +7,7 @@ and acquisition interval. The stored payload contains work-level metadata.
 import base64
 import io
 import json
+import re
 import zipfile
 from datetime import datetime, timezone
 from urllib.error import HTTPError
@@ -33,6 +34,7 @@ IDENTITY_SHAPE = {**dict.fromkeys(("DOI", "volume", "issue", "page", "type", "ar
                   **dict.fromkeys(("alternative-id", "title", "original-title", "container-title", "ISSN"), [str]),
                   **dict.fromkeys(("issued", "published-print", "published-online"), DATE), "author": [AUTHOR]}
 MAX_BYTES = 2_000_000
+DOI = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
 RECEIPT_FIELDS = {"requested_url", "effective_url", "method", "http_status", "started_utc",
                   "finished_utc", "size_bytes", "sha256", "planned_url"}
 
@@ -131,8 +133,21 @@ def read_page(directory, request, fetch=False, *, allow_short_page=False, envelo
                 and msg.get("facets", {}) == {} and set(msg["query"]) == {"start-index", "search-terms"}
                 and msg["query"]["search-terms"] in (None, request["parameters"]["query.bibliographic"]),
                 "Unexpected response metadata or query echo")
-        require(all("DOI" in item and matches_shape(item, IDENTITY_SHAPE) for item in items),
+        require(all(matches_shape(item, IDENTITY_SHAPE) for item in items),
                 "Unexpected nested registration fields")
+        ids = [item.get("DOI", "") for item in items]
+        reason = None
+        if not all(DOI.fullmatch(v) for v in ids):
+            reason = "missing-or-malformed-doi"
+        elif len({v.lower() for v in ids}) != len(ids):
+            reason = "repeated-doi"
+        if reason:
+            # Preserve the successful scoped response separately. It is not the accepted cache entry.
+            rejected = directory / "rejected" / name.removesuffix(".json") / reason
+            rejected.mkdir(mode=0o700, parents=True, exist_ok=True)
+            witness = rejected / (digest(payload) + ".json")
+            publish(witness, payload, allow_identical=True)
+            raise ValueError(f"Registration DOI validation failed ({reason}). Retained transfer: {witness}")
     if pending is not None:
         publish(target, pending, allow_identical=True)
     if envelope_hashes is not None:

@@ -20,6 +20,7 @@ from authored_publication_worklist_20261210 import encoded
 from bacdive_private_report_20261210 import publish
 from compare_residual_openalex_bibliography_20261211 import folded, page_range
 from crossref_bibliographic_search_page_20261212 import (
+    DOI,
     IDENTITY_FIELDS,
     read_page,
     request_url,
@@ -36,7 +37,6 @@ PLANS = {
 RECOVERY_PMID = "2463459"
 # SHA-256 of the filename-sorted sha256sum list of the eleven saved transfer envelopes.
 RECOVERY_PREFIX_SHA256 = "d7cedc94c53816d4f53bbd31eb042e5281dced9a5140dc8a7dcbeac672ca3826"
-DOI = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
 ELSEVIER = re.compile(r"S?([0-9]{7}[0-9X](?:[0-9]{2}|\([0-9]{2}\))[0-9]{5}-?[0-9X])")
 
 

@@ -403,3 +403,42 @@ def test_ordinary_selected_nested_bibliographic_metadata():
            "role": [{"role": "author", "vocabulary": "example"}]}], "issued": {"date-parts": [[2001, 5]]}}
     assert set(transport.IDENTITY_SHAPE) == set(transport.IDENTITY_FIELDS)
     assert transport.matches_shape(row, transport.IDENTITY_SHAPE)
+
+
+@pytest.mark.parametrize(("first", "reason"), [
+    ([{"DOI": "unusable"}], "missing-or-malformed-doi"), ([{}], "missing-or-malformed-doi"),
+    ([{"DOI": "10.1234/A"}, {"DOI": "10.1234/a"}], "repeated-doi"),
+])
+def test_scoped_rejected_bytes_survive_corrected_doi_retry(tmp_path, monkeypatch, first, reason):
+    params = {"query.bibliographic": "Test work", "rows": "5", "select": ",".join(transport.IDENTITY_FIELDS)}
+    url = ENDPOINT + "?" + urlencode(params)
+    request = {"method": "GET", "url": url, "parameters": params}
+    raw = [json.dumps({"status": "ok", "message-type": "work-list", "message": {
+           "items": items, "total-results": len(items), "items-per-page": 5,
+           "query": {"start-index": 0, "search-terms": None}}}).encode()
+           for items in (first, [{"DOI": "10.1234/ok"}])]
+    calls = []
+
+    class Response(io.BytesIO):
+        status = 200
+
+        def geturl(self):
+            return url
+
+    class Opener:
+        def open(self, req, timeout):
+            calls.append(req.full_url)
+            return Response(raw[len(calls) - 1])
+
+    monkeypatch.setattr(transport, "build_opener", lambda *_: Opener())
+    opts = {"allow_short_page": True, "explicit_identity": True}
+    with pytest.raises(ValueError, match=reason):
+        read_page(tmp_path, request, True, **opts)
+    key = digest(url.encode())
+    assert not (tmp_path / (key + ".json")).exists()
+    witness, = (tmp_path / "rejected" / key / reason).glob("*.json")
+    held = witness.read_bytes()
+    assert digest(held) == witness.stem and base64.b64decode(json.loads(held)["body_b64"]) == raw[0]
+    assert read_page(tmp_path, request, True, **opts)[1] == raw[1]
+    assert read_page(tmp_path, request, True, **opts)[1] == raw[1]
+    assert calls == [url, url] and witness.read_bytes() == held
