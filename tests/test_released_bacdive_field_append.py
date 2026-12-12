@@ -1,0 +1,62 @@
+"""Check that a same-record bibliography DOI cannot supply an immediate field binding."""
+
+import copy
+import importlib
+from pathlib import Path
+
+import pytest
+
+
+def test_field_citation_requires_its_own_numbered_reference(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    module = importlib.import_module("append_released_bacdive_field_20261212")
+    doi = "10.1234/test"
+    field_path = "/3/Physiology and metabolism/metabolite utilization/1"
+    ref_path = "/3/Reference/2"
+    ident = {"ordinal": 5, "occurrence_id": "occ5", "row_sha256": "pinned"}
+    numbered = dict(
+        role="reference_doi", pointer=ref_path + "/doi~1url", reference_id="11", normalized_doi=doi
+    )
+    bib = dict(
+        role="bibliography_doi", pointer="/3/External links/literature/0/DOI", normalized_doi=doi
+    )
+    record = dict(
+        record_pointer="/3",
+        doi_occurrences=[bib, numbered],
+        record_internal_field_reference_links=[
+            dict(owner_pointer=field_path, ref_pointer=field_path + "/@ref", reference_id="11")
+        ],
+    )
+    report = dict(**ident, strains=[dict(bacdive_id=9, records=[record])])
+    field = dict(
+        entry_pointer=field_path,
+        reference_pointer=ref_path,
+        entry={"@ref": 11},
+        bacdive_id=9,
+        record_index=3,
+        reference={"@id": 11, "doi/url": doi, "pubmed": 990},
+    )
+    producer = b"producer row\n"
+    owner = dict(
+        raw_record_index=3,
+        original=dict(
+            **ident,
+            source_class="unique_entry",
+            producer=[[17, module.sha(producer)]],
+            candidates=[
+                dict(
+                    source="entry",
+                    doi=[doi],
+                    pmid=["990"],
+                    position=[2, 1, 3],
+                    reference_bindings=[dict(reference_id="11", candidate_items=[ref_path])],
+                )
+            ],
+        ),
+    )
+    release = [dict(field="publications", kind="doi", key=doi)]
+    assert module.owned_citation(report, field, owner, release, producer)["literal_doi"] == doi
+    lost_numbered = copy.deepcopy(report)
+    lost_numbered["strains"][0]["records"][0]["doi_occurrences"] = [bib]
+    with pytest.raises(ValueError):
+        module.owned_citation(lost_numbered, field, owner, release, producer)
