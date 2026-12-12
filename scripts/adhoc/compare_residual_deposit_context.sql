@@ -1,7 +1,7 @@
 -- Count shared release identities and same-record deposit citation context.
 -- Inputs: the caller's residual TSV table and an attached deposit lookup.
 -- Output: aggregate counts for one control or the complete residual. 2026-12-12.
--- Run in a fresh in-memory SQLite CLI. Import a header-bearing TSV as "residual"
+-- Run with sqlite3 -bail :memory:. Import a header-bearing TSV as "residual"
 -- and attach the read-only lookup as "deposit". For a control, bind both
 -- :residual_ordinal and :deposit_ordinal. Leave both NULL for the full join.
 -- The lookup's witnesses are authenticated by the caller before loading.
@@ -9,13 +9,17 @@ CREATE TEMP TABLE context_mode (paired INTEGER NOT NULL CHECK(paired = 1));
 INSERT INTO context_mode VALUES (
     (:residual_ordinal IS NULL) = (:deposit_ordinal IS NULL)
 );
-CREATE TEMP TABLE residual_rows AS
-SELECT CAST(ordinal AS INTEGER) AS ordinal, occurrence_id, release_row_sha256,
+CREATE TEMP TABLE residual_rows (
+    ordinal INTEGER NOT NULL UNIQUE CHECK (ordinal > 0),
+    input_ordinal TEXT NOT NULL CHECK (input_ordinal = CAST(ordinal AS TEXT)),
+    occurrence_id TEXT, release_row_sha256 TEXT, record_id TEXT, pointer TEXT
+);
+INSERT INTO residual_rows
+SELECT CAST(ordinal AS INTEGER), ordinal, occurrence_id, release_row_sha256,
        CAST(bacdive_record_id AS TEXT) AS record_id, raw_record_pointer AS pointer
 FROM residual
 WHERE disposition = 'residual'
   AND (:residual_ordinal IS NULL OR CAST(ordinal AS INTEGER) = :residual_ordinal);
-CREATE UNIQUE INDEX residual_original ON residual_rows(ordinal);
 CREATE INDEX residual_record ON residual_rows(record_id, pointer);
 
 CREATE TEMP TABLE qualified_deposits AS

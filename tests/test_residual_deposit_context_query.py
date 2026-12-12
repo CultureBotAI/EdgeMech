@@ -11,7 +11,7 @@ QUERY = (
 ).read_text()
 
 
-def compare(residual=None, deposit=None):
+def compare(residual=None, deposit=None, input_ordinal="1"):
     db = sqlite3.connect(":memory:")
     with db:
         db.executescript("""
@@ -25,6 +25,7 @@ def compare(residual=None, deposit=None):
             INSERT INTO deposit.originals VALUES (1,'a','h1'), (2,'old','older'), (4,'d','h4');
             CREATE TABLE deposit.deposit_fields(ordinal,doi,qualified,witnesses);
         """)
+        db.execute("UPDATE residual SET ordinal = ? WHERE ordinal = '1'", (input_ordinal,))
 
         def witness(field, qualified):
             return {"bacdive_id": 3, "field": field, "qualified": qualified}
@@ -66,3 +67,9 @@ def test_full_distinct_pairs_and_physical_triples():
 def test_incomplete_control_is_rejected():
     with pytest.raises(sqlite3.IntegrityError):
         compare(1, None)
+
+
+@pytest.mark.parametrize("ordinal", ["1x", "", "0", "0001", "9223372036854775808"])
+def test_lossy_residual_ordinals_are_rejected(ordinal):
+    with pytest.raises(sqlite3.IntegrityError):
+        compare(input_ordinal=ordinal)
