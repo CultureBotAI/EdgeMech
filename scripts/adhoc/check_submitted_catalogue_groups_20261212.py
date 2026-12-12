@@ -12,6 +12,7 @@ import os
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import UUID
 
 
 def require(ok, message):
@@ -42,7 +43,19 @@ def hashes(raw):
     return result
 
 
-def case_row(case, header, enrolled, groups):
+def relay_cases(raw):
+    records = {}
+    for line in raw.decode("ascii").splitlines():
+        token, message_id = line.split("\t")
+        require(re.fullmatch(r"[1-9][0-9]*", token) and str(UUID(message_id)) == message_id,
+                "Invalid relay case or message ID")
+        ordinal = int(token)
+        require(ordinal not in records, "Duplicate relay case")
+        records[ordinal] = message_id
+    return records
+
+
+def case_row(case, header, enrolled, groups, relay):
     n = case["ordinal"]
     require(type(n) is int and n > 0, "Expected positive integer ordinal")
     seal = case["packet"]
@@ -83,12 +96,15 @@ def case_row(case, header, enrolled, groups):
     if case["intake"]["path"].endswith(".json"):
         request = json.loads(intake)
         thread = case["queue_thread"]
-        require(request.get("thread", thread) == thread and re.fullmatch(r"[a-f0-9-]{36}", thread),
+        require(request.get("thread", thread) == thread and str(UUID(thread)) == thread,
                 "Incorrect intake thread")
-        require(re.search(r"Queued message [a-f0-9-]+ for thread " + re.escape(thread) + r"\.", ack),
+        match = re.fullmatch(r"Queued message ([a-f0-9-]{36}) for thread " + re.escape(thread) + r"\.",
+                             ack.splitlines()[0])
+        require(match and str(UUID(match[1])) == match[1],
                 "Queue acknowledgement does not identify the intake thread")
+        require(relay.get(n) == match[1], "Acknowledgement does not match the attributed relay case")
         text = request.get("intake", request.get("message"))
-        receipt_scope = "named_intake_and_queue_acknowledgement"
+        receipt_scope = "relay_observed_case_message_id_matched_to_queue_receipt"
     else:
         require(intake == ack and "Queued follow-up inputs" in ack, "Missing combined queue readback")
         text = intake
@@ -99,7 +115,7 @@ def case_row(case, header, enrolled, groups):
     return {"ordinal": n, "occurrence_id": occurrence, "row_sha256": row_sha,
             "source": group["source"], "predicate": group["predicate"], "eligible": group["eligible"],
             "authored": group["authored"], "historical": group["historical"],
-            "receipt_scope": receipt_scope, "packet_sha256": seal["sha256"],
+            "receipt_scope": receipt_scope, "relay_message_id": relay.get(n), "packet_sha256": seal["sha256"],
             "intake_sha256": case["intake"]["sha256"],
             "acknowledgement_sha256": case["acknowledgement"]["sha256"]}
 
@@ -133,17 +149,19 @@ def run(args):
     groups = {(g["source"], g["predicate"]): g for g in table["groups"]}
     require(len(groups) == len(table["groups"]), "Repeated source group")
     header = read(spec["release_header"]).decode().removesuffix("\n").split("\t")
+    relay = relay_cases(read(spec["public_relay"]))
     first, *rest = spec["cases"]
-    control = case_row(first, header, enrolled, groups)
+    control = case_row(first, header, enrolled, groups, relay)
     pilot = encoded({"inputs_sha256": args.sha256, "case": control})
     if args.phase == "pilot":
         save(args.out / "pilot.json", pilot)
         return
     require((args.out / "pilot.json").read_bytes() == pilot, "Saved pilot differs")
-    result = [control] + [case_row(c, header, enrolled, groups) for c in rest]
+    result = [control] + [case_row(c, header, enrolled, groups, relay) for c in rest]
     for k in ("ordinal", "occurrence_id", "row_sha256"):
         require(len({r[k] for r in result}) == len(result), "Repeated prospective identity")
-    confirmed = [r for r in result if r["receipt_scope"] == "named_intake_and_queue_acknowledgement"]
+    confirmed = [r for r in result if r["receipt_scope"] == "relay_observed_case_message_id_matched_to_queue_receipt"]
+    require(set(relay) == {r["ordinal"] for r in confirmed}, "Relay cohort differs")
     codes = {(r["source"], r["predicate"]) for r in confirmed}
     save(args.out / "shortlist.json", encoded({"inputs_sha256": args.sha256, "pilot_sha256": sha(pilot),
         "confirmed_groups": len(codes), "confirmed_originals": len(confirmed),

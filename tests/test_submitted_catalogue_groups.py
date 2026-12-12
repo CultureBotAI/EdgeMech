@@ -33,19 +33,24 @@ def test_legacy_display_does_not_establish_case_acknowledgement(tmp_path):
     groups = {("source", "predicate"): {"source": "source", "predicate": "predicate",
               "authored": 0, "historical": 1, "eligible": 22}}
     exclusions = [set(), set(), set()]
-    selected = check.case_row(case, header, exclusions, groups)
+    selected = check.case_row(case, header, exclusions, groups, {})
     assert selected["receipt_scope"] == "written_intake_with_generic_queue_display"
     thread = "00000000-0000-0000-0000-000000000001"
     case.update(queue_thread=thread,
                 intake=pinned(tmp_path, "request.json", check.encoded({"thread": thread,
                               "intake": f'{request} {seal["sha256"]}'})),
                 acknowledgement=pinned(tmp_path, "ack", f"Queued message {thread} for thread {thread}.".encode()))
-    assert check.case_row(case, header, exclusions, groups)["receipt_scope"] == "named_intake_and_queue_acknowledgement"
+    selected = check.case_row(case, header, exclusions, groups, {n: thread})
+    assert selected["receipt_scope"] == "relay_observed_case_message_id_matched_to_queue_receipt"
+    assert selected["relay_message_id"] == thread
     with pytest.raises(ValueError, match="Already present"):
-        check.case_row(case, header, [set(), {occurrence}, set()], groups)
+        check.case_row(case, header, [set(), {occurrence}, set()], groups, {n: thread})
+    case["acknowledgement"] = pinned(tmp_path, "swapped", f"Queued message {'a'*8}{thread[8:]} for thread {thread}.".encode())
+    with pytest.raises(ValueError, match="attributed relay case"):
+        check.case_row(case, header, exclusions, groups, {n: thread})
     case["acknowledgement"] = pinned(tmp_path, "wrong", b"Queued message 1 for thread other.")
     with pytest.raises(ValueError, match="thread"):
-        check.case_row(case, header, exclusions, groups)
+        check.case_row(case, header, exclusions, groups, {n: thread})
 
 
 def test_full_requires_recomputed_pilot_before_opening_other_cases(tmp_path, monkeypatch):
@@ -54,6 +59,7 @@ def test_full_requires_recomputed_pilot_before_opening_other_cases(tmp_path, mon
     sources = pinned(tmp_path, "group-inputs", f'{idx}  citation\n{ledger["sha256"]}  ledger\n'.encode())
     groups = pinned(tmp_path, "groups", check.encoded({"phase": "full", "census_sha256": idx, "groups": []}))
     spec = {"originals": 1, "census": ledger, "groups": groups, "group_inputs": sources,
+            "public_relay": pinned(tmp_path, "relay.tsv", b"5\t00000000-0000-0000-0000-000000000001\n"),
             "group_ledger_member": "ledger", "group_index_member": "citation", "citation_index_sha256": idx,
             "release_header": pinned(tmp_path, "header", b"subject\tpredicate\n"), "cases": [5, 6]}
     pin = pinned(tmp_path, "selection", check.encoded(spec))
