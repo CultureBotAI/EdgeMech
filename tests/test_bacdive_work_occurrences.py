@@ -119,6 +119,26 @@ def test_other_pilot_uses_its_own_records_and_cutoff(monkeypatch):
     assert seen == [[23]]
 
 
+@pytest.mark.parametrize("replace_member", [False, True])
+def test_valid_alternate_pilot_does_not_mask_changed_journal_control(monkeypatch, replace_member):
+    control = {i: {"record_pmid_only_bibliography"} for i in (5080, 12588, 14416, 60524)}
+    if replace_member:
+        control[999] = control.pop(5080)
+    else:
+        control[5080] = {"reference_doi"}
+    links = {index.CONTROL: control, "alternate": {42: {"bibliography_doi"}}}
+    ids = {i: i for i in (*control, 42)}
+
+    def work_records(db, mentions, witnesses, external, selected):
+        return ids, links if selected is None else {selected: links[selected]}
+
+    monkeypatch.setattr(index, "work_records", work_records)
+    monkeypatch.setattr(index, "populations", lambda *args: {})
+    index.collect(None, None, None, None, [], {}, "alternate")
+    with pytest.raises(ValueError, match="Journal control changed"):
+        index.collect(None, None, None, None, [], {}, None)
+
+
 def test_verified_parquet_reopen_survives_source_replacement(tmp_path):
     input_file = tmp_path / "source.parquet"
     private = tmp_path / "private"

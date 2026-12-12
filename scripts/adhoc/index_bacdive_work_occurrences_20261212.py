@@ -209,7 +209,7 @@ def tabulate(keys, ids, links, population):
 
 def collect(db, mentions, witnesses, bridge, entries, external, selected):
     ids, links = work_records(db, mentions, witnesses, external, selected)
-    if selected == CONTROL:
+    if selected == CONTROL or (selected is None and CONTROL in links):
         require(
             set(links[CONTROL]) == {5080, 12588, 14416, 60524}
             and all(v == {"record_pmid_only_bibliography"} for v in links[CONTROL].values()),
