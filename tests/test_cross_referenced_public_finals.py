@@ -10,6 +10,7 @@ from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     CASE_RECEIPT_NAMES,
     REGISTRATION_IDENTITIES,
     check_locator,
+    component_readback,
     conditional_slot,
     current_members,
     independent_pair,
@@ -17,6 +18,47 @@ from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     qualified_registration_pairs,
     sha,
 )
+
+
+@pytest.mark.parametrize(("section", "field", "value"), [
+    ("self_readback", "whole_assessment_model_visible_json_equals_saved", True),
+    ("self_readback", "all_eight_assessment_top_level_values_model_visible_equal_saved", False),
+    ("operator_only_cached_paper_access", "reader", "assessor"),
+    ("operator_only_cached_paper_access", "whole_article_read", True),
+])
+def test_component_readback_preserves_reader_and_scope(section, field, value):
+    case = {
+        "ordinal": 7094954, "nonempty_detail_count": 19, "literal_blank_detail_count": 0,
+        "unqualified_operational_compliance_asserted": False,
+        "scientific_approval": "NOT_INFERRED_FROM_PROCESS_VALIDITY",
+        "independent_dispositions": {
+            "source": "PASS_WITH_DISCLOSED_NODE_SUMMARIES_AND_COMPONENT_READBACK",
+            "runtime": "PASS_ACTUAL_TERMINAL_PERSISTED_CONTRACT_AND_COMPLETE_COMPONENT_READBACK",
+        },
+        "self_readback": {
+            "whole_assessment_model_visible_json_equals_saved": False,
+            "all_eight_assessment_top_level_values_model_visible_equal_saved": True,
+            "all_nineteen_detail_values_model_visible": True,
+            "complete_report_model_visible_equal_saved": True,
+            "whole_readback_model_visible_json_equals_saved": True,
+            "whole_completion_model_visible_json_equals_saved": True,
+            "native_final_links_completion_path": False, "native_final_has_completion_hash": True,
+        },
+        "actual_reader_extent": {"assessor": {
+            "source_call_count": 5, "source_command_result_count": 13,
+            "numeric_exit_metadata_in_source_results": True,
+            "observed_source_truncation": False, "source_GET": False,
+        }},
+        "operator_only_cached_paper_access": {
+            "reader": "preparation-worker-01", "physical_page_read": 2, "printed_page": 1483,
+            "context_line_count": 20, "text_layer_only": True, "rendered_view": False,
+            "whole_article_read": False, "not_in_assessor_inputs": True, "no_reading_depth_transfer": True,
+        },
+    }
+    component_readback(case)
+    case[section][field] = value
+    with pytest.raises(ValueError, match=field):
+        component_readback(case)
 
 
 @pytest.mark.parametrize(("section", "field", "value"), [
