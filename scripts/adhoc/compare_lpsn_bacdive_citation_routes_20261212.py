@@ -25,6 +25,20 @@ from pathlib import Path
 
 INPUTS = {"endpoints", "items", "med", "selectors", "roster"}
 ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+# The nine v10 selector routes from audit_v8_external_holdings_20261211.py
+# (672e94e). Its catalogue readers are unnecessary for this offline comparison.
+PMID_COLUMNS = {
+    "pmid_only_item": "external_pmid",
+    "numbered_title": "numbered_title_attributed_pmid",
+    "registry_corroborated_openalex_pmid": "confirmed_openalex_pubmed_pmids",
+    "medra_pubmed_registration": "confirmed_medra_pmids",
+    "jalc_pubmed_version_of_record": "confirmed_jalc_pmids",
+    "cnki_publisher_pubmed": "confirmed_cnki_pmids",
+    "crossref_pubmed_serial_identity": "serial_corroborated_pmid",
+    "annales_publisher_pubmed_crossref": "annales_pmid",
+    "publisher_issue_archived_citation_pubmed": "journal_issue_pmid",
+}
+SPELLINGS = ("med_doi_as_reported", "pubmed_esummary_doi_as_reported", "printed_doi_as_reported")
 
 
 def require(ok, message):
@@ -85,7 +99,7 @@ def index_med(raw, records):
 
 
 def index_works(raw):
-    works = {}
+    works, expected = {}, {}
     for row in table(raw, header=True):
         doi = row["doi"]
         require(doi not in works, "Repeated roster DOI")
@@ -96,7 +110,25 @@ def index_works(raw):
             ),
             "membership": row["membership"],
         }
-    return works
+        routes = row["v10_source_routes"].split("+")
+        literal = "literal" in routes
+        require(literal == works[doi]["literal"], "Roster routes contradict literal mentions")
+        if routes == ["literal"]:
+            continue
+        external = [r for r in routes if r != "literal"]
+        require(len(external) == 1 and external[0] in PMID_COLUMNS, "Unknown v10 selector route")
+        route = external[0]
+        pmid = row[PMID_COLUMNS[route]]
+        require(pmid.isascii() and pmid.isdecimal(), "Missing external PMID on the v10 route")
+        expected[doi] = {
+            "pmid": pmid,
+            "route": route,
+            "literal_overlap": literal,
+            "source_spellings": {k: row[k] for k in SPELLINGS if row[k]},
+            "external_doi_evidence": row["external_doi_evidence"],
+            "numbered_title_evidence": row["numbered_title_evidence"],
+        }
+    return works, expected
 
 
 def index_items(raw, works, wanted):
@@ -133,15 +165,16 @@ def index_items(raw, works, wanted):
     return owned
 
 
-def index_selectors(raw, works, roster_pin):
+def index_selectors(raw, expected, roster_pin):
     evidence = json.loads(raw)
     require(evidence["table_sha256"] == roster_pin, "Selectors refer to another roster")
     result, seen = defaultdict(dict), set()
     for row in evidence["results"]:
         pmid, doi = row["pmid"], row["doi"]
+        require(doi in expected and doi not in seen, "Unexpected or duplicate v10 selector DOI")
         require(
-            doi not in seen and works[doi]["literal"] == row["literal_overlap"],
-            "Duplicated selector or literal-role mismatch",
+            {k: row[k] for k in expected[doi]} == expected[doi],
+            "Selector PMID or source evidence differs from the v10 roster",
         )
         seen.add(doi)
         result[pmid][doi] = {
@@ -154,6 +187,7 @@ def index_selectors(raw, works, roster_pin):
                 "source_spellings",
             )
         }
+    require(seen == expected.keys(), "Missing v10 selector DOI")
     return result
 
 
@@ -170,11 +204,11 @@ def med_relation(keys, prior):
 def compare(data, pins, selected=None):
     records, taxa = index_endpoints(data["endpoints"])
     prior = index_med(data["med"], records)
-    works = index_works(data["roster"])
+    works, expected = index_works(data["roster"])
     chosen = records if selected is None else {selected: records[selected]}
     wanted = {row[5] for row in chosen.values() if row[4] == "pmid"}
     owned = index_items(data["items"], works, wanted)
-    selectors = index_selectors(data["selectors"], works, pins["roster"])
+    selectors = index_selectors(data["selectors"], expected, pins["roster"])
     output, witnesses, counts = [], {}, defaultdict(Counter)
     for ordinal, (literal, occurrence, digest, taxon, kind, key) in chosen.items():
         row = {

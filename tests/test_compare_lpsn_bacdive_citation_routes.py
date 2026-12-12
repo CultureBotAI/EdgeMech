@@ -42,10 +42,42 @@ def fixture(tmp_path):
                     "membership",
                     "literal_numbered_reference_mentions",
                     "literal_bibliography_mentions",
+                    "v10_source_routes",
+                    "external_pmid",
+                    "journal_issue_pmid",
+                    *routes.SPELLINGS,
+                    "external_doi_evidence",
+                    "numbered_title_evidence",
                 ),
-                (a, "literal_only", 1, 1),
-                (b, "external_only", 0, 0),
-                (c, "outside_v9", 0, 0),
+                (a, "literal_only", 1, 1, "literal", "", "", "", "", "", "", ""),
+                (
+                    b,
+                    "external_only",
+                    0,
+                    0,
+                    "pmid_only_item",
+                    "12",
+                    "",
+                    b.upper(),
+                    "",
+                    "",
+                    "registry",
+                    "",
+                ),
+                (
+                    c,
+                    "outside_v9",
+                    0,
+                    0,
+                    "publisher_issue_archived_citation_pubmed",
+                    "",
+                    "99",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                ),
             ]
         ),
         "med": tsv(
@@ -136,12 +168,21 @@ def fixture(tmp_path):
                 {
                     "doi": b,
                     "pmid": "12",
-                    "route": "catalogue",
+                    "route": "pmid_only_item",
                     "literal_overlap": False,
                     "external_doi_evidence": "registry",
                     "numbered_title_evidence": "",
-                    "source_spellings": {"registry": b.upper()},
-                }
+                    "source_spellings": {"med_doi_as_reported": b.upper()},
+                },
+                {
+                    "doi": c,
+                    "pmid": "99",
+                    "route": "publisher_issue_archived_citation_pubmed",
+                    "literal_overlap": False,
+                    "external_doi_evidence": "",
+                    "numbered_title_evidence": "",
+                    "source_spellings": {},
+                },
             ],
         }
     ).encode()
@@ -169,7 +210,9 @@ def test_pilot_and_full_cli(fixture, tmp_path):
     assert rows[1]["pairs"]["10.1234/a"]["same_taxon_ordinals"] == []
     witness = report["pmid_witnesses"]["12"]
     assert [s["item_pointer"] for s in witness["items_by_doi"]["10.1234/a"]] == ["/0/r/3", "/0/l/1"]
-    assert witness["selectors_by_doi"]["10.1234/b"]["source_spellings"] == {"registry": "10.1234/B"}
+    assert witness["selectors_by_doi"]["10.1234/b"]["source_spellings"] == {
+        "med_doi_as_reported": "10.1234/B"
+    }
     assert report["endpoint_counts"]["doi_endpoint"] == {
         "literal": 2,
         "external_only": 1,
@@ -200,3 +243,38 @@ def test_selectors_must_name_same_roster(fixture):
     pins["roster"] = "different"
     with pytest.raises(ValueError, match="another roster"):
         routes.compare(data, pins)
+
+
+@pytest.mark.parametrize("change", ["pmid", "missing", "route", "spelling"])
+def test_incorrect_selectors_fail_before_publication(fixture, tmp_path, change):
+    path = fixture.parent / "selectors"
+    saved = json.loads(path.read_bytes())
+    if change == "missing":
+        saved["results"].pop()
+    elif change == "route":
+        saved["results"][0]["route"] = "numbered_title"
+    elif change == "spelling":
+        saved["results"][0]["source_spellings"] = {}
+    else:
+        saved["results"][0]["pmid"] = "13"
+    content = json.dumps(saved).encode()
+    path.write_bytes(content)
+    pins = json.loads(fixture.read_bytes())
+    pins["selectors"]["sha256"] = hashlib.sha256(content).hexdigest()
+    fixture.write_text(json.dumps(pins))
+    out = tmp_path / "unpublished"
+    result = subprocess.run(
+        [
+            sys.executable,
+            routes.__file__,
+            "--manifest",
+            str(fixture),
+            "--pilot-ordinal",
+            "1",
+            "--out",
+            str(out),
+        ],
+        capture_output=True,
+    )
+    assert result.returncode != 0 and b"v10" in result.stderr
+    assert not out.exists()
