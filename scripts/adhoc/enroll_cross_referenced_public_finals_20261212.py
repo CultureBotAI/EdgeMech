@@ -50,15 +50,47 @@ def current_members(case, files):
     require_fields(case, input_sha256={Path(name).name: sha(data) for name, data in files.items()})
 
 
-def current_case(owner, row, files, registrations, *, qualified_single=False):
+CONDITIONAL_PROFILE = "conditional_single_165"
+CONDITIONAL_RETURN = "6c55a01a241908f908994f959bc54dead6e852a799080e386e13fa92d3e0cc22"
+
+
+def conditional_slot(owner):
+    """Check the one previously selected slot and the reported scope of both readers."""
+    n = 16814951
+    case = owner["case"]
+    require_fields(owner, task=165, state="EXISTING_CONDITIONAL_SLOT_SOLE_ORIGINAL_COMPLETE",
+                   operator_registration="NONE_REQUESTED_BY_THIS_DELIVERY", other_case_allocation=False,
+                   new_source_GET=False)
+    require_fields(owner["same_slot"], original=n, state="USED_ONCE_FOR_SELECTED_ORIGINAL", new_slot_created=False)
+    require_fields(case, ordinal=n, nonempty_detail_count=19, literal_blank_detail_count=0,
+                   scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY")
+    require_fields(case["independent_dispositions"], source="PASS_WITH_DISCLOSED_SELF_READBACK_LIMITS",
+                   runtime="BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_SELECTED_SELF_READBACK_ONLY")
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=False,
+                   whole_readback_model_visible_json_equals_saved=False, all_nineteen_detail_values_model_visible=True,
+                   selected_readback_fields_model_visible_equal_saved=True,
+                   whole_completion_model_visible_json_equals_saved=True, independent_post_terminal_whole_saved_reopens=True)
+    require_fields(case["actual_reader_extent"]["assessor"], source_call_count=2, source_command_result_count=6,
+                   numeric_exit_metadata_in_source_results=True, observed_source_truncation=False, source_GET=False)
+    require_fields(case["source_contract"], publication_pmid=None, release_and_producer_publications="EMPTY",
+                   publisher_abstract_text_supplied=False)
+
+
+def current_case(owner, row, files, registrations, *, qualified_single=False, conditional=False):
     n = row["ordinal"]
     count, size = len(files), sum(map(len, files.values()))
-    require_fields(owner, visibility="PUBLIC", state="SOLE_CASE_AND_SOURCE_OPERATOR_REGISTRATIONS_COMPLETE",
+    require_fields(owner, visibility="PUBLIC",
                    new_scientific_originals_completed=1, new_formal_credit=0, new_census_or_scheduler_mutation=False)
-    require(len(owner["operator_registrations"]) == registrations, "Different registration count")
-    for item in owner["operator_registrations"]:
-        require_fields(item["receipt"], visibility="PUBLIC", task=owner["task"])
-        public_readback(item["receipt"], item["pin"])
+    if conditional:
+        require(type(registrations) is int and registrations == 0 and "operator_registrations" not in owner,
+                "Unexpected operator registrations")
+        conditional_slot(owner)
+    else:
+        require_fields(owner, state="SOLE_CASE_AND_SOURCE_OPERATOR_REGISTRATIONS_COMPLETE")
+        require(len(owner["operator_registrations"]) == registrations, "Different registration count")
+        for item in owner["operator_registrations"]:
+            require_fields(item["receipt"], visibility="PUBLIC", task=owner["task"])
+            public_readback(item["receipt"], item["pin"])
     case = owner["case"]
     current_members(case, files)
     require_fields(case, ordinal=n, physical_release_line=n+1, ordinary_assessments_completed_this_intake=1,
@@ -86,7 +118,7 @@ def current_case(owner, row, files, registrations, *, qualified_single=False):
     require_fields(case["self_readback"], native_final_matches_saved=True, seven_saved_hash_links_verified=True)
     if qualified_single:
         qualified_single_evidence(owner)
-    else:
+    elif not conditional:
         require_fields(case["self_readback"], raw_string_exit_code_metadata_not_returned=True, compact_exit_codes_all_zero=True)
     chronology(case["preparation_start_utc"], case["reservation_utc"], case["ready_utc"], case["preparation_terminal_utc"],
                case["actual_start_utc"], reader["assessor"]["first_whole_source_result_utc"],
@@ -230,13 +262,21 @@ def enroll(opts):
     pilot_bytes = pinned(out / "physical-pilot.json", config["pilot"])
     pilot, = json.loads(pilot_bytes)["rows"]
     now = config["current"]
-    single = config.get("profile") == "qualified_single_164"
+    profile = config.get("profile")
+    single = profile in ("qualified_single_164", CONDITIONAL_PROFILE)
+    if profile == CONDITIONAL_PROFILE:
+        require_fields(now, task=165, ordinal=16814951, sha256=CONDITIONAL_RETURN)
     if single:
         require(not {"historical", "pair", "locator"}.intersection(config), "Unexpected historical companion")
     else:
         old = config["historical"]
     owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot)
-    current_case(owner, pilot, members, config["registrations"], qualified_single=single)
+    if profile == CONDITIONAL_PROFILE:
+        acceptance = owner["file_acceptance"]
+        require_fields(acceptance["neutral_manifest"], sha256=now["manifest"])
+        require_fields(acceptance, verified_members=len(members), verified_bytes=sum(map(len, members.values())))
+    current_case(owner, pilot, members, config["registrations"], qualified_single=profile == "qualified_single_164",
+                 conditional=profile == CONDITIONAL_PROFILE)
     control = encoded(facts)
     path = out / "enrollment-pilot.json"
     if opts.phase == "pilot":
