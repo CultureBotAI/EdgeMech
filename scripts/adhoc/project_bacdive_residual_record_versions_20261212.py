@@ -33,6 +33,8 @@ ROSTER = "portable-journal-issue-v10-20261212/doi-lookup-v10.tsv.gz"
 ROSTER_PIN = "e48896764b568d279ef463f1a1327894d3f54e175c5b0d6d3de189a6ff4bde64"
 PILOT_PIN = "1e95e4e9850aac323cb7024421f2d811c81589fee2f98a5dd8bb5965b8edf22b"
 FULL_PIN = "f2101257a20ea6871f544cf05e78c84d195aa9fadfd32088411cc7dd0fc53b57"
+PROJECTION_PILOT_PIN = "fb0d4d529f90fec960c186d61a2aaa79ea52d9c3cac5b88897228d06e4c84b0a"
+VERSION_CONTROL_PIN = "cc4de102a6bec13c84f1538fd0bb90171550faaa82e1ad4a25fc1ae90e116535"
 FIELDS = (
     "ordinal",
     "occurrence_id",
@@ -105,6 +107,25 @@ def measure(root, repo, pilot):
 
     table, summary = project_rows(physical, catalogue, separate, census, roster, versions)
     if not pilot:
+        prior = json.loads(
+            pinned(
+                root / "residual-version-doi-identity-20261211/pilot-final.json",
+                VERSION_CONTROL_PIN,
+            )
+        )["control"]
+        first = next(
+            csv.DictReader(io.TextIOWrapper(io.BytesIO(table), encoding="utf-8"), delimiter="\t")
+        )
+        require(
+            first["ordinal"] == str(prior["ordinal"])
+            and first["occurrence_id"] == prior["occurrence_id"]
+            and first["release_row_sha256"] == prior["row_sha256"]
+            and first["bacdive_record_id"] == str(prior["record_id"])
+            and first["raw_record_pointer"] + "/General/doi" == prior["field_pointer"]
+            and first["record_version_doi"] == prior["raw_doi"]
+            and first["disposition"] == "residual",
+            "Independent retained record-version control differs",
+        )
         require(
             summary["dispositions"]
             == {"catalogue_field": 20574, "numbered_item": 361, "residual": 251883}
@@ -189,7 +210,7 @@ def main():
     os.umask(0o077)
     previous = None
     if args.verified_pilot:
-        previous = json.loads((args.verified_pilot / "summary.json").read_bytes())
+        previous = json.loads(pinned(args.verified_pilot / "summary.json", PROJECTION_PILOT_PIN))
         raw = gzip.decompress((args.verified_pilot / "originals.tsv.gz").read_bytes())
         require(
             previous["physical_originals"] == 1

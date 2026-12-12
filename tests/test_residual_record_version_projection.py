@@ -1,7 +1,10 @@
 """Regression test for #321 dated residual record membership and version DOI counting."""
 
 import csv
+import gzip
 import importlib
+import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -47,3 +50,37 @@ def test_subtracted_members_and_shared_record_counts(monkeypatch):
     census[4] = ("res2", "different", "authored")
     with pytest.raises(ValueError, match="census tuple differs"):
         projector.project_rows(*inputs)
+
+
+def test_coherent_replacement_pilot_rejected_before_full_scan(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    projector = importlib.import_module("project_bacdive_residual_record_versions_20261212")
+    data = b"ordinal\n3059063\n"
+    (tmp_path / "originals.tsv.gz").write_bytes(gzip.compress(data, mtime=0))
+    forged = {
+        "physical_originals": 1,
+        "dispositions": {"catalogue_field": 1},
+        "uncompressed_table_sha256": projector.digest(data),
+        "control": {"ordinal": 3059063},
+        "added_field_bindings": 42,
+    }
+    (tmp_path / "summary.json").write_text(json.dumps(forged))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "project",
+            "--repo",
+            ".",
+            "--root",
+            ".",
+            "--out",
+            str(tmp_path / "full"),
+            "--verified-pilot",
+            str(tmp_path),
+        ],
+    )
+    monkeypatch.setattr(projector, "measure", lambda *args: pytest.fail("Full scan started"))
+    with pytest.raises(ValueError, match="Input digest differs"):
+        projector.main()
+    assert not (tmp_path / "full").exists()
