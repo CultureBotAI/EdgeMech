@@ -247,7 +247,7 @@ def enroll(args):
             require_fields(details["source_roles"], selected_subject=fields[b"subject"].decode(),
                            target=fields[b"object"].decode(),
                            literal_release_and_producer_publications=fields[b"publications"].decode())
-    elif profile in {"qualified_source_runtime", "whole_source_runtime"}:
+    elif profile in {"qualified_source_runtime", "whole_source_runtime", "selected_source_runtime"}:
         require(args.public_addendum is None, "Unexpected public addendum")
         details = qualified_source_runtime(owner, task, row, control, header, raw, fields)
     elif profile == "literal_empty_source_label":
@@ -638,9 +638,13 @@ def check_qualified_start(case, clocks):
 def qualified_source_runtime(owner, task, row, control, header, raw, fields):
     """Preserve a qualified terminal using the source and runtime profiles in the contract."""
     n = row["ordinal"]
-    require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN",
-                   disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_RECORDED_WITH_RETAINED_SOURCE_AND_RUNTIME_LIMITS",
-                   operator_source_uptakes=[])
+    selected = control["public_return_profile"] == "selected_source_runtime"
+    require_fields(owner, task=task, classification=f"PUBLIC_TASK{task}_COMBINED_FINAL_OWNER_RETURN")
+    if selected:
+        check_operator_registrations(owner, task)
+    else:
+        require_fields(owner, disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_RECORDED_WITH_RETAINED_SOURCE_AND_RUNTIME_LIMITS",
+                       operator_source_uptakes=[])
     require_fields(owner["boundaries"], new_ordinary_completions=1, formal_qualified_pair_increment=0,
                    new_paper_GET=False, other_case_or_comparator_allocation=False)
     case = owner["case"]
@@ -665,7 +669,8 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
                    visibility="PUBLIC", status="PASS_WITH_RECORDED_ACCESS_LIMITS", scientific_credit_added=0,
                    scientific_prose_or_categories_exported=False, actual_source_extent=case["actual_source_delivery"],
                    artifact_pins=case["artifact_pins"])
-    require_fields(runtime, task=task, original=n, classification="PUBLIC_STATUS_ONLY", no_rating_export=True,
+    require_fields(runtime, **{"no_rating_export_in_receipt" if selected else "no_rating_export": True})
+    require_fields(runtime, task=task, original=n, classification="PUBLIC_STATUS_ONLY",
                    ordinary_completion_observed=True, formal_credit=0, production_credit=0, chronology=case["native_clocks"])
     require_fields(runtime["terminal"], native_task_complete_observed=True, root_outer_exit_code=0,
                    events_turn_completed=1, events_turn_failed=0, exact_outer_exit_utc="UNKNOWN",
@@ -687,8 +692,8 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
         require_fields(runtime["outputs"][name], sha256=receipt["sha256"], bytes=receipt["bytes"])
     require_fields(runtime["counts"], inputs=len(files), input_bytes=total, axes=6, details=19, nonempty_details=19,
                    output_files=len(artifacts))
-    if control["public_return_profile"] == "whole_source_runtime":
-        whole_source_runtime(case, src, runtime, fields, owner["saved_utc"])
+    if control["public_return_profile"] in {"whole_source_runtime", "selected_source_runtime"}:
+        whole_source_runtime(case, src, runtime, fields, owner["saved_utc"], selected=selected)
         return dict(case, physical_identity={k: row[k] for k in IDENTITY})
     require_fields(case, unqualified_operational_admission_granted=False)
     require_fields(case["assessment_scope"], all_required_detail_keys_present=True,
@@ -728,8 +733,59 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
     return dict(case, physical_identity={k: row[k] for k in IDENTITY})
 
 
-def whole_source_runtime(case, src, runtime, fields, saved):
-    """Verify native startup, acceptance before content, and the independent whole-file readbacks."""
+def check_operator_registrations(owner, task):
+    """Reopen all six separately scoped administrative receipts before counting the one completion."""
+    require_fields(owner, disposition="ONE_ORDINARY_SIX_AXIS_COMPLETION_AND_SIX_DATED_OPERATOR_REGISTRATIONS")
+    require_fields(owner["boundaries"], operator_registrations=6, distinct_operator_packet_scopes=5,
+                   shared_coverage_registered_in_two_owner_lanes=True, live_scheduler_mutation=False)
+    entries = owner["operator_source_uptakes"]
+    scope_names = {("224", "census"): "CENSUS", ("224", "scheduling"): "SCHEDULING", ("224", "coverage"): "SOURCE-PREDICATE740",
+                   ("321", "citation"): "CITATION249-INDEX740", ("321", "siblings"): "RELEASE-RELATION-SIBLINGS",
+                   ("321", "coverage"): "SOURCE-PREDICATE-COVERAGE740"}
+    scopes = {(r["owner"], r["scope"]) for r in entries}
+    require(len(entries) == 6 and scopes == scope_names.keys(), "Different operator scopes")
+    pins = []
+    for entry in entries:
+        record, pin = entry["record"], entry["public_receipt"]
+        operator_224 = entry["owner"] == "224"
+        scope_name = scope_names[entry["owner"], entry["scope"]]
+        require(Path(pin["path"]).name == f"PUBLIC-TASK{task}-{scope_name}-{entry['owner']}-UPTAKE-01.json",
+                "Different administrative receipt for this scope")
+        public_readback(record, pin, ascii_escaped=operator_224)
+        require_fields(record, task=task)
+        pins.append(pin["path"])
+        if operator_224:
+            require_fields(record, classification="EXPLICITLY_PUBLIC_OPERATOR_REGISTRATION", source_task=116)
+            if entry["scope"] == "coverage":
+                require_fields(record["increments"], scientific_reviews=0, formal_credit=0, production=0)
+            else:
+                require_fields(record, new_scientific_assessments=0, formal_credit_increment=0)
+        else:
+            require_fields(record["credits"], scientific=0, formal=0, production=0, new_originals=0)
+            readback = entry["owner_readback_record"]
+            public_readback(readback, entry["owner_readback"])
+            require_fields(readback, task=task, status="WHOLE_SAVED_OWNER_UPTAKE_REOPENED_AND_HASH_MATCHED")
+            require_fields(readback["uptake"], file=Path(pin["path"]).name, bytes=pin["bytes"], sha256=pin["sha256"])
+            pins.append(entry["owner_readback"]["path"])
+    require(len(set(pins)) == 9, "Repeated administrative receipt path")
+    independent = owner["independent_224_record"]
+    public_readback(independent, owner["independent_224_public_readback"], ascii_escaped=True)
+    require_fields(independent, task=task, source_task=116, original=4592688,
+                   new_scientific_reviews=0, formal_credit=0, production_credit=0)
+
+
+def check_partial_redisplay(excerpt, source_readback):
+    """Check the two visible parts and their independent source-examiner observations."""
+    first, last, total = (excerpt[key] for key in ("first_characters", "last_characters", "total_characters_reported"))
+    require(all(type(count) is int and count >= 0 for count in (first, last, total))
+            and 0 < first + last < total, "Expected an excerpted assessment redisplay")
+    require_fields(source_readback, assessor_model_visible_full_assessment_redisplay_established=False,
+                   assessor_command_level_full_assessment_parse=True, assessor_model_visible_full_report_equal=True,
+                   assessment_model_visible_prefix_characters=first, assessment_model_visible_suffix_characters=last)
+
+
+def whole_source_runtime(case, src, runtime, fields, saved, *, selected=False):
+    """Verify acceptance before content and distinguish assessor display from the examiner’s whole-file read."""
     clocks = case["native_clocks"]
     delivery = case["actual_source_delivery"]
     require_fields(case, canonical_save_or_rerun=False)
@@ -740,32 +796,47 @@ def whole_source_runtime(case, src, runtime, fields, saved):
                    full_release_fields=len(fields), unchanged_neutral_files=delivery["files_read_in_full"],
                    source_bytes=delivery["total_original_bytes"])
     require_fields(case["source_roles"], released_assertion=" ".join(fields[k].decode() for k in (b"subject", b"predicate", b"object")),
-                   released_relation_column=fields[b"relation"].decode(), release_and_producer_publications=fields[b"publications"].decode(),
+                   release_and_producer_publications=fields[b"publications"].decode(),
                    operator_files_in_assessor_input=False)
+    if selected:
+        require_fields(case["source_roles"], source=fields[b"primary_knowledge_source"].decode(),
+                       manufacturer_experiment_article_or_abstract_access=False)
+    else:
+        require_fields(case["source_roles"], released_relation_column=fields[b"relation"].decode())
     require_fields(case["source_extent_by_reader"], scientific_assessor=delivery)
     require_fields(delivery, external_article_abstract_or_full_upstream_reads=0)
-    require_fields(runtime, disposition="PASS_ACTUAL_NATIVE_TERMINAL_PERSISTED_SIX_AXIS_CONTRACT_AND_WHOLE_SELF_READBACK",
+    expected_disposition = ("PASS_ACTUAL_NATIVE_TERMINAL_PERSISTED_SIX_AXIS_CONTRACT_WITH_SELECTED_SELF_READBACK" if selected else
+                            "PASS_ACTUAL_NATIVE_TERMINAL_PERSISTED_SIX_AXIS_CONTRACT_AND_WHOLE_SELF_READBACK")
+    require_fields(runtime, disposition=expected_disposition,
                    acceptance_reopen_before_source_content=True, self_readback=case["self_readback"])
     require_fields(runtime["source_delivery"], external_targets=0, operator_supplement_read=False)
-    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=True,
+    if selected:
+        require_fields(case["self_readback"], whole_assessment_command_succeeded=True, whole_assessment_model_visible=False,
+                       whole_axes_model_visible_json_equals_saved=True, source_truncation_observed=False,
+                       whole_selected_source_instances_and_three_interpretation_objects_and_rights_equal_saved=True)
+        check_partial_redisplay(case["self_readback"]["assessment_wrapper_excerpt"], src["saved_artifact_readback"])
+    else:
+        require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=True, truncation_observed=False)
+        require_fields(src["saved_artifact_readback"], assessor_model_visible_full_assessment_report_redisplay_established=True)
+    require_fields(case["self_readback"],
                    all_nineteen_detail_values_model_visible=True, whole_numbered_report_model_visible_bytes_equal_saved=True,
                    whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
                    seven_saved_hash_links_verified=True, native_final_matches_saved=True, native_final_links_completion_path=True,
-                   native_final_has_completion_hash=True, truncation_observed=False)
+                   native_final_has_completion_hash=True)
     require_fields(src["saved_artifact_readback"], independent_checker_whole_saved_read=True,
-                   assessor_model_visible_full_assessment_report_redisplay_established=True,
                    assessor_model_visible_full_nineteen_detail_redisplay_established=True)
     require_fields(src["acceptance_order"], acceptance_saved_result_utc=clocks["acceptance_write_result_utc"],
                    acceptance_reopened_result_utc=clocks["acceptance_reopen_result_utc"],
                    full_evidence_reads_followed_reopen=True, preacceptance_source_content_observed=False)
-    check_whole_source_times(case, src, saved)
+    check_whole_source_times(case, src, saved, selected=selected)
 
 
-def check_whole_source_times(case, src, saved):
+def check_whole_source_times(case, src, saved, *, selected=False):
     """Reconcile independent clocks at their actual precision before accepting the terminal."""
     clocks = case["native_clocks"]
     delivery = case["actual_source_delivery"]
-    results = [delivery["first_identity_release_result_utc"], delivery["remaining_eleven_result_utc"]]
+    last_delivery = "remaining_nine_result_utc" if selected else "remaining_eleven_result_utc"
+    results = [delivery["first_identity_release_result_utc"], delivery[last_delivery]]
     require_fields(clocks, source_results_utc=results, native_task_complete_utc=case["native_completion_utc"],
                    measured_completion_utc=case["saved_completion_utc"], exact_outer_exit_utc="UNKNOWN",
                    exact_acceptance_file_write_utc="UNKNOWN")
@@ -776,10 +847,13 @@ def check_whole_source_times(case, src, saved):
                    first_full_source_call_utc=clocks["first_full_source_call_utc"], source_results_utc=results)
     require_fields(src["process"], native_terminal_utc=case["native_completion_utc"], outer_exit_code=0,
                    exact_outer_finish_utc="UNKNOWN", outer_receipt_recorded_utc=clocks["root_outer_receipt_utc"])
+    assessment_reads = ([clocks["whole_numbered_report_and_excerpted_assessment_result_utc"],
+                         clocks["whole_axes_and_selected_assessment_objects_result_utc"]] if selected else
+                        [clocks["whole_assessment_self_readback_result_utc"]])
     times = [case["reservation_utc"], clocks["native_task_started_utc"], clocks["literal_acceptance_write_call_utc"],
              clocks["acceptance_write_result_utc"],
              clocks["acceptance_reopen_result_utc"], clocks["first_full_source_call_utc"], *results,
-             clocks["whole_assessment_self_readback_result_utc"], clocks["measured_completion_utc"],
+             *assessment_reads, clocks["measured_completion_utc"],
              clocks["completion_write_result_utc"], clocks["whole_completion_reopen_result_utc"],
              case["native_completion_utc"], clocks["root_outer_receipt_utc"], case["root_recorded_utc"], saved]
     observed = [utc(t) for t in times]
