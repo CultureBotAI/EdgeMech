@@ -158,6 +158,19 @@ def compare(stream, member, db, scope_bits):
     return verified, with_doi, control
 
 
+def verify_distinct_field_keys(db):
+    for (key,) in db.execute("SELECT DISTINCT doi FROM works"):
+        require(isinstance(key, str) and key and key == key.lower(), "Unnormalized field DOI")
+    require(
+        db.execute(
+            "SELECT 1 FROM works w LEFT JOIN originals o ON o.ordinal=w.ordinal "
+            "WHERE o.ordinal IS NULL OR w.doi=o.release_doi LIMIT 1"
+        ).fetchone()
+        is None,
+        "Orphaned or already-released field DOI",
+    )
+
+
 def inspect(mode, release, scope_dir, directory):
     source = json.loads(checked_file(release / "manifest.json", RELEASE))
     member = source["members"][MEMBER_NAME]
@@ -191,14 +204,7 @@ def inspect(mode, release, scope_dir, directory):
             is None,
             "Original lacks a field work",
         )
-        require(
-            db.execute(
-                "SELECT 1 FROM works w LEFT JOIN originals o ON o.ordinal=w.ordinal "
-                "WHERE o.ordinal IS NULL OR w.doi=o.release_doi LIMIT 1"
-            ).fetchone()
-            is None,
-            "Orphaned or already-released field DOI",
-        )
+        verify_distinct_field_keys(db)
         require(
             db.execute("SELECT doi FROM works WHERE ordinal=?", (PILOT_ORDINAL,)).fetchall()
             == [(PILOT_WORK,)],

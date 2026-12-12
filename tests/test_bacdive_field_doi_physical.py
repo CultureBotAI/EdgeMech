@@ -76,6 +76,22 @@ def test_nonindexed_bytes_remain_bound_to_the_physical_release():
         db.close()
 
 
+@pytest.mark.parametrize(
+    "ordinal,key", [(1, "10.1000/ABC"), (1, "10.1000/abc"), (2, "10.1000/another")]
+)
+def test_work_keys_must_be_canonical_and_outside_their_own_release_cell(ordinal, key):
+    db = sqlite3.connect(":memory:")
+    try:
+        db.execute("CREATE TABLE originals (ordinal, release_doi)")
+        db.execute("CREATE TABLE works (ordinal, doi)")
+        db.execute("INSERT INTO originals VALUES (1,'10.1000/abc')")
+        db.execute("INSERT INTO works VALUES (?,?)", (ordinal, key))
+        with pytest.raises(ValueError):
+            audit.verify_distinct_field_keys(db)
+    finally:
+        db.close()
+
+
 def test_authenticated_bitmap_with_nonzero_padding_fails(tmp_path):
     raw = b"\x81"
     packed = zlib.compress(raw)
