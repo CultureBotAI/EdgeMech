@@ -13,23 +13,40 @@ import sys
 from pathlib import Path
 
 
-def external_keys(m1, m5):
-    def verified_zero_pairs(report):
-        pairs = []
-        for row in report["results"]:
-            if row["records"] or any(
-                alt["records"] for alt in row["alternate_spelling_lookups"].values()
-            ):
-                raise ValueError("This comparison requires external zero-match reports")
-            pairs.append((row["doi"], row["pmid"]))
-        if len({doi for doi, _ in pairs}) != len(pairs):
-            raise ValueError("Duplicate external DOI")
-        return pairs
+def zero_selectors(report, native):
+    m1 = report["node"] == "m1"
+    typed = ("doi_match", "pmid_match") if m1 else ("doi_records", "pmid_records")
+    results = report["results"]
+    if len(results) != report["external_works"] or not results:
+        raise ValueError("External row count differs from the declared count")
+    selectors = []
+    for row in results:
+        if row["literal_overlap"] != (row["doi"] in native):
+            raise ValueError("Incorrect external/native overlap")
+        alts = row["alternate_spelling_lookups"]
+        if (
+            row["records"]
+            or any(row[name] for name in typed)
+            or any(a["records"] or (not m1 and a["doi_records"]) for a in alts.values())
+        ):
+            raise ValueError("This comparison requires external zero-match reports")
+        tested = sorted(k for k, a in alts.items() if not m1 or a["selector"] == "doi:" + k)
+        selectors.append((row["doi"], row["pmid"], tested))
+    dois = {doi for doi, _, _ in selectors}
+    if len(dois) != len(results) or len(dois & native) != report["literal_overlap"]:
+        raise ValueError("External distinct or overlap count disagrees with its report")
+    return selectors
 
-    pairs = verified_zero_pairs(m1)
-    if pairs != verified_zero_pairs(m5):
-        raise ValueError("External hosts measured different ordered DOI/PMID pairs")
-    return {doi for doi, _ in pairs}
+
+def external_keys(m1, m5, native):
+    if (m1["node"], m5["node"]) != ("m1", "m5") or m1["table_sha256"] != m5["table_sha256"]:
+        raise ValueError("Expected two host-specific measurements of the same target table")
+    pairs = zero_selectors(m1, native)
+    if pairs != zero_selectors(m5, native):
+        raise ValueError(
+            "External hosts measured different ordered DOI/PMID or alternate selectors"
+        )
+    return {doi for doi, _, _ in pairs}
 
 
 def holdings(items):
@@ -37,6 +54,25 @@ def holdings(items):
         raise ValueError("Missing payload identity or size")
     kinds = sorted({item["kind"] for item in items})
     return (int(bool(items)), int(bool({"pdf", "fulltext"}.intersection(kinds))), ",".join(kinds))
+
+
+def native_resources(bound):
+    resources = bound["resources"]
+    both = bodies = 0
+    for doi, row in resources.items():
+        m1 = holdings(row["m1"])
+        m5 = holdings(row["m5"])
+        if not (m1[0] or m5[0]):
+            raise ValueError(f"Empty native resource at {doi}")
+        both += m1[0] and m5[0]
+        bodies += m1[1] or m5[1]
+    if (len(resources), both, bodies) != (
+        bound["distinct_dois"],
+        bound["dois_on_both_hosts"],
+        bound["dois_with_pdf_or_fulltext_bytes"],
+    ):
+        raise ValueError("Native resource entries disagree with the saved holdings counts")
+    return resources
 
 
 def joined_rows(plan, native, resources, external, only_doi):
@@ -85,11 +121,11 @@ def run(args):
     if hashlib.sha256(native_bytes).hexdigest() != bound["source_roster_sha256"]:
         raise ValueError("Native roster differs from the holdings report")
     native = set(gzip.decompress(native_bytes).decode().splitlines())
-    resources = bound["resources"]
+    resources = native_resources(bound)
     if set(resources) - native or bound["only_doi"] != args.only_doi:
         raise ValueError("Native holdings and requested selection have different scope")
     external = external_keys(
-        json.loads(args.m1_external.read_bytes()), json.loads(args.m5_external.read_bytes())
+        json.loads(args.m1_external.read_bytes()), json.loads(args.m5_external.read_bytes()), native
     )
     with args.plan.open(newline="") as stream:
         rows = joined_rows(
