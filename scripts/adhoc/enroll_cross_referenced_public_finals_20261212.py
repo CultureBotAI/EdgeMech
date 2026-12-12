@@ -159,7 +159,7 @@ def qualified_registration_pairs(owner):
         require_fields(registration["increments"], scientific_assessments=0, scientific_credit=0, census=0,
                        live_scheduler_edits=0, new_acquisition=0)
         require_fields(readback, status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", owner="same incumbent #321",
-                       whole_bytes_and_JSON_reopened=True)
+                       whole_bytes_and_JSON_reopened=True, independent_review=False, limits_preserved=True)
         pin = reg["pin"]
         require_fields(readback["target"], file=name, bytes=pin["bytes"], sha256=pin["sha256"])
         opened = registration["actual_opened_utc"]

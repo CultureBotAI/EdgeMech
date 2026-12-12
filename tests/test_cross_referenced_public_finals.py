@@ -59,16 +59,22 @@ def registration_owner(fault=None):
         entries.append({"pin": pin, "receipt": reg})
         target = dict(file=pin["path"], bytes=pin["bytes"], sha256=pin["sha256"])
         proof = dict(status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", owner="same incumbent #321",
-                     whole_bytes_and_JSON_reopened=True, target=target, readback_utc="2026-12-12T04:58:00Z")
+                     whole_bytes_and_JSON_reopened=True, independent_review=False, limits_preserved=True,
+                     target=target, readback_utc="2026-12-12T04:58:00Z")
         if i == 0 and fault == "early_readback":
             proof["readback_utc"] = "2026-12-12T04:56:00Z"
+        if i == 0 and fault in ("independent_review", "limits_preserved"):
+            proof[fault] = not proof[fault]
+        if i == 0 and fault in ("missing_independent_review", "missing_limits_preserved"):
+            del proof[fault.removeprefix("missing_")]
         entries.append({"pin": registration_pin(f"{base}-OWNER-READBACK-{revision}.json", proof), "receipt": proof})
     return dict(operator_registrations=entries, operator_receipt_pins=[e["pin"] for e in entries],
                 recorded_utc="2026-12-12T05:18:00Z")
 
 
 @pytest.mark.parametrize("fault", ["swapped_readbacks", "repeated_pin", "credited_registration", "wrong_pin_index",
-                                   "rejected_registrations", "wrong_scope", "early_readback", "substituted_pairs"])
+                                   "rejected_registrations", "wrong_scope", "early_readback", "substituted_pairs",
+                                   "independent_review", "limits_preserved", "missing_independent_review", "missing_limits_preserved"])
 def test_qualified_registration_and_readback_pairs(fault):
     qualified_registration_pairs(registration_owner())
     owner = registration_owner(fault)
