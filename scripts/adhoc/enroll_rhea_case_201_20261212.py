@@ -36,10 +36,22 @@ def write(path, data):
     check(path.read_bytes() == data, f"Readback failed: {path}")
 
 
-def verify_manifest(path):
-    for line in path.read_text().splitlines():
+def verify_manifest(path, expected_sha=None):
+    data = path.read_bytes()
+    if expected_sha is not None:
+        check(sha(data) == expected_sha, f"Manifest differs from retained digest: {path.name}")
+    for line in data.decode().splitlines():
         digest, name = line.split("  ", 1)
         check(sha((path.parent / name).read_bytes()) == digest, str(path.parent / name))
+
+
+def verify_case_packet(native):
+    verify_manifest(
+        native / "HANDOFF.sha256",
+        "a3a8e6cdceedeed9d188f06f1e540495fc2f20fb8fed1d9224d47794f38803e1",
+    )
+    for name in ("NEUTRAL.sha256", "OPERATOR.sha256"):
+        verify_manifest(native / name)
 
 
 def insert_report_line(previous, fields):
@@ -95,8 +107,7 @@ def run(root, public):
     )
 
     native = root / "rhea-ec-cross-reference-14373427-20261212"
-    for name in ("HANDOFF.sha256", "NEUTRAL.sha256", "OPERATOR.sha256"):
-        verify_manifest(native / name)
+    verify_case_packet(native)
     census = root / "task201-census-302-20261212"
     previous = root / "task198-census-301-20261212/handoff"
     handoff = census / "handoff"
@@ -321,6 +332,32 @@ def seal(root, folder, files, name="HANDOFF.sha256"):
     verify_manifest(folder / name)
 
 
+def verify_retrospective_counts(previous, current):
+    """The new authored original has one group and no prior historical or public role."""
+    check(len(current["groups"]) == len(previous["groups"]) == 229, "Group count")
+    changes = [
+        {"prior": a, "current": b} for a, b in zip(previous["groups"], current["groups"]) if a != b
+    ]
+    check(len(changes) == 1, "Only the Rhea group changes")
+    prior = changes[0]["prior"]
+    check(
+        (prior["source"], prior["predicate"]) == ("infores:rhea", "biolink:close_match"),
+        "Unexpected changed group",
+    )
+    for before, after in ((prior, changes[0]["current"]), (previous["totals"], current["totals"])):
+        expected = {
+            **before,
+            "authored": before["authored"] + 1,
+            "documented_or_reported": before["documented_or_reported"] + 1,
+            "outside_documented_or_reported": before["outside_documented_or_reported"] - 1,
+        }
+        check(
+            after == expected and all(type(after[k]) is type(v) for k, v in before.items()),
+            "Single-original coverage delta",
+        )
+    return changes
+
+
 def finish(root):
     """Read back the independent coverage replays and seal only named packet members."""
     census = root / "task201-census-302-20261212"
@@ -333,14 +370,7 @@ def finish(root):
     combined = root / "task201-793-m1-accounting-20261212"
     full = json.loads((groups / "full.json").read_bytes())
     old = json.loads((prior_groups / "full.json").read_bytes())
-    check(len(full["groups"]) == len(old["groups"]) == 229, "Group count")
-    changes = [{"prior": a, "current": b} for a, b in zip(old["groups"], full["groups"]) if a != b]
-    check(
-        len(changes) == 1
-        and changes[0]["current"]["source"] == "infores:rhea"
-        and changes[0]["current"]["predicate"] == "biolink:close_match",
-        "Only the Rhea group changes",
-    )
+    changes = verify_retrospective_counts(old, full)
     write(groups / "changed-groups.json", changes)
     gzip_path = "verified/doi-case-coverage.tsv.gz"
     compressed = (doi / gzip_path).read_bytes()
