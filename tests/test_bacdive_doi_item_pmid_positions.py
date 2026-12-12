@@ -1,6 +1,8 @@
 """Test exact bibliographic item ownership in the native DOI position audit, #321."""
 
 import csv
+import gzip
+import hashlib
 import io
 import sys
 from collections import Counter
@@ -10,9 +12,44 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+import export_bacdive_doi_item_pmids_20261212 as exporter
 from bacdive_same_item_pmids_20261209 import item_sources
 from catalog_bacdive_dois_20261209 import doi_literals
 from export_bacdive_doi_item_pmids_20261212 import Position, key_summary, project, table
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing_sibling", "changed_sibling", "missing_manifest", "replaced_manifest"]
+)
+def test_unfinished_or_changed_pilot_fails_before_population_inputs(tmp_path, monkeypatch, fault):
+    directory = tmp_path / "pilot"
+    directory.mkdir()
+    members = {
+        "positions.tsv.gz": gzip.compress(b"header\n"),
+        "keys.tsv.gz": b"keys",
+        "summary.json": b"{}",
+        "conflicts.tsv": b"header\n",
+    }
+    manifest = "".join(
+        f"{hashlib.sha256(raw).hexdigest()}  {name}\n" for name, raw in sorted(members.items())
+    ).encode()
+    monkeypatch.setattr(exporter, "PILOT_MANIFEST", hashlib.sha256(manifest).hexdigest())
+    for name, raw in members.items():
+        (directory / name).write_bytes(raw)
+    seal = directory / "SHA256SUMS"
+    seal.write_bytes(manifest)
+    assert exporter.verified_pilot(directory) == b"header\n"
+    if fault == "missing_sibling":
+        (directory / "summary.json").unlink()
+    elif fault == "changed_sibling":
+        (directory / "summary.json").write_bytes(b"changed")
+    elif fault == "missing_manifest":
+        seal.unlink()
+    else:
+        seal.write_bytes(manifest.replace(b"summary.json", b"another.json"))
+    expected = "SHA256SUMS" if "manifest" in fault else "summary.json"
+    with pytest.raises((ValueError, FileNotFoundError), match=expected):
+        exporter.run(tmp_path / "missing-root", tmp_path / "missing-raw", tmp_path, "full")
 
 
 def example_rows(record):

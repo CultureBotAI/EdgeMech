@@ -1,8 +1,10 @@
-"""Write every literal BacDive DOI occurrence and its own PMID fields, #321, 2026-12-12.
+"""Export BacDive numbered-reference and external literature DOI positions with their own PMID fields.
 
 Run pilot then full with --root (frozen operator evidence), --raw (September
 BacDive JSON) and --out (private output directory). The 63 control uses the
 same source reader, position writer, and roster comparison as the full export.
+Record-version DOIs and free-text DOI candidates fall outside these two native citation roles.
+EdgeMech #321, 2026-12-12.
 """
 
 import argparse
@@ -33,6 +35,7 @@ ROSTER = "82fadd10ca92289a5253388bc1f272c553f79f285f2bef344f79115d513237f0"
 V10_LITERAL = "b3aaec9e2cc1eaace5fb0aa16726308f7d6f0ea5b4de495e716a3d00ea408832"
 MED = "af97719e6dcb94e40a5eae3ec30f4bc90ac17d845d368f2fd09d2faad986f4da"
 PILOT_POSITIONS = "865d0ad5955a25c7f1d072ad6bc671d9f0510eb2e57247af9909c2f2e688feea"
+PILOT_MANIFEST = "7066a8b7e1dc04f80870b8a425f055bce947baa01db4c885927c16a1cdf71e31"
 
 
 class Position(NamedTuple):
@@ -206,10 +209,19 @@ def check_rosters(root, summaries, pairs):
     )
 
 
+def verified_pilot(directory):
+    manifest = checked(directory / "SHA256SUMS", PILOT_MANIFEST).decode().splitlines()
+    members = {}
+    for line in manifest:
+        sha256, name = line.split("  ")
+        members[name] = checked(directory / name, sha256)
+    return gzip.decompress(members["positions.tsv.gz"])
+
+
 def run(root, raw, out, phase):
     is_pilot = phase == "pilot"
     if not is_pilot:
-        saved_pilot = gzip.decompress(checked(out / "pilot/positions.tsv.gz", PILOT_POSITIONS))
+        saved_pilot = verified_pilot(out / "pilot")
     stem, prior_pin = PRIOR[phase]
     prior_file = root / f"bacdive-same-item-publication-20261209/{stem}-v3.json.gz"
     prior = json.loads(gzip.decompress(checked(prior_file, prior_pin)))
