@@ -8,6 +8,23 @@
 -- Each case is counted once per host and database-paper choice regardless of its citation count.
 SET threads = 2;
 
+CREATE TEMP TABLE source_reports AS
+WITH expected(host, digest) AS (VALUES
+    ('m1', '9d0911410594a76d958fee1c10dfe6a0250590b8c07fd5bb87318fbe08251230'),
+    ('m5', '50bdc07336ba684b0d36f1fd3093347befce698b18892ed0eb616b04916cf262')
+), files AS (
+    SELECT filename, sha256(content) AS digest, content::JSON AS document
+    FROM read_text(['library-bacdive-availability-0000-20261212/m1-full.json',
+                    'library-bacdive-availability-0000-20261212/m5-full.json'])
+)
+SELECT e.host, CASE WHEN f.digest = e.digest AND (f.document ->> 'host') = e.host
+        AND (f.document ->> 'selected_roster_keys')::INTEGER = 84671
+        THEN from_json(f.document -> 'objects',
+                       '[{"matching_dois":["VARCHAR"],"state":"VARCHAR","kind":"VARCHAR"}]')
+        ELSE error('Incomplete or misidentified native host snapshot: ' || e.host) END AS objects
+FROM expected e LEFT JOIN files f
+    ON f.filename = 'library-bacdive-availability-0000-20261212/' || e.host || '-full.json';
+
 CREATE TEMP TABLE cited AS
 SELECT doi, bacdive_id, eligible_originals
 FROM read_csv('bacdive-work-occurrence-index-20261212/verified/work-records.tsv.gz',
@@ -26,10 +43,8 @@ GROUP BY b.bacdive_id;
 
 WITH verified_dois AS (
     SELECT DISTINCT h.host, unnest(obj.matching_dois) AS doi
-    FROM read_json('library-bacdive-availability-0000-20261212/m[15]-full.json', filename=true) h,
-         unnest(h.objects) AS objects(obj)
-    WHERE regexp_extract(h.filename, '(m[15])-full[.]json$', 1) = h.host
-      AND obj.state = 'verified_local_bytes' AND obj.kind IN ('pdf', 'fulltext')
+    FROM source_reports h, unnest(h.objects) AS objects(obj)
+    WHERE obj.state = 'verified_local_bytes' AND obj.kind IN ('pdf', 'fulltext')
 ), host_keys AS (
     SELECT host, doi FROM verified_dois
     UNION SELECT 'union', doi FROM verified_dois
