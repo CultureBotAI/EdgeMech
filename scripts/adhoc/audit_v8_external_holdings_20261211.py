@@ -67,17 +67,25 @@ def saved_report(path, expected):
     return sha(raw)
 
 
+def authenticated_index(catalog):
+    index = defaultdict(set)
+    for pin, entry in catalog.items():
+        canonical = json.dumps(entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        require(sha((canonical + "\n").encode("utf-8")) == pin, "Catalog entry and canonical key differ")
+        for identifier in entry["identifiers"]:
+            index[identifier.casefold()].add(pin)
+    return index
+
+
 def report(phase, table, directory):
     status_raw = (directory / "status.json").read_bytes()
     catalog_raw = (directory / "catalog.json").read_bytes()
     status, catalog = json.loads(status_raw), json.loads(catalog_raw)
     started, finished = [utc_marker(directory / name) for name in ("started.utc", "finished.utc")]
     require(started <= finished and status["status"] == "ok" and status["network_used"] is False
-            and status["catalog_records"] == len(catalog), "Incomplete offline catalog snapshot")
-    index = defaultdict(set)
-    for pin, entry in catalog.items():
-        for identifier in entry["identifiers"]:
-            index[identifier.casefold()].add(pin)
+            and type(status["catalog_records"]) is int and status["catalog_records"] == len(catalog),
+            "Incomplete offline catalog snapshot")
+    index = authenticated_index(catalog)
     library = Path(status["root"])
     control = measure({"doi": CONTROL_DOI, "pmid": CONTROL_PMID}, library, catalog, index)
     require(any(record["record_sha256"] == CONTROL_RECORD and record["object_sha256"] == CONTROL_OBJECT
