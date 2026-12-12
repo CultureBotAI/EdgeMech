@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from locate_madin_compendium_abstracts_20261212 import source_hits
+from locate_madin_compendium_abstracts_20261212 import private_bytes, save_once, source_hits
 
 
 def hits(records, result_type="core"):
@@ -33,3 +33,20 @@ def test_metadata_and_mismatched_record_ids():
         hits([dict(item, id="2")])
     with pytest.raises(ValueError, match="CORE"):
         hits([item], "lite")
+
+
+def test_repeated_private_output_and_unsafe_existing_paths(tmp_path):
+    output = tmp_path / "report.json"
+    data = b"{}\n"
+    save_once(output, data, read_existing=private_bytes)
+    save_once(output, data, read_existing=private_bytes)
+    assert private_bytes(output) == data
+    output.chmod(0o644)
+    with pytest.raises(ValueError, match="private"):
+        save_once(output, data, read_existing=private_bytes)
+    link = tmp_path / "pilot.json"
+    link.symlink_to(output)
+    with pytest.raises(OSError):
+        private_bytes(link)
+    with pytest.raises(ValueError):
+        save_once(link, data, read_existing=private_bytes)

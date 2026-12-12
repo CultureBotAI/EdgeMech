@@ -9,6 +9,8 @@ import csv
 import hashlib
 import io
 import json
+import os
+import stat
 from collections import defaultdict
 from pathlib import Path
 
@@ -37,6 +39,21 @@ def checked(path, pin):
     if digest(data) != pin:
         raise ValueError(f"Changed input {path}")
     return data
+
+
+def private_bytes(path):
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(before.st_mode) or stat.S_IMODE(before.st_mode) != 0o600
+                or before.st_uid != os.geteuid()):
+            raise ValueError(f"Expected an owned private regular file: {path}")
+        data = stream.read()
+        after = path.lstat()
+        if (not os.path.samestat(before, after) or after.st_mode != before.st_mode
+                or after.st_uid != before.st_uid):
+            raise ValueError(f"File changed during read: {path}")
+        return data
 
 
 def grouped_references(root, pilot):
@@ -134,7 +151,10 @@ def main():
     pilot = args.phase == "pilot"
     control = None
     if not pilot:
-        control, = json.loads(checked(args.out / "pilot.json", PILOT_SHA))
+        pilot_bytes = private_bytes(args.out / "pilot.json")
+        if digest(pilot_bytes) != PILOT_SHA:
+            raise ValueError("Unexpected pilot bytes")
+        control, = json.loads(pilot_bytes)
         if not positive(control):
             raise ValueError("Verified single-work control required before full comparison")
     rows = measure(args.root, args.compendium, pilot)
@@ -148,8 +168,8 @@ def main():
             raise ValueError("Control did not reproduce in the population")
     data = encoded(rows)
     target = args.out / (args.phase + ".json")
-    save_once(target, data)
-    if target.read_bytes() != data:
+    save_once(target, data, read_existing=private_bytes)
+    if private_bytes(target) != data:
         raise ValueError("Output readback differs")
     print(digest(data))
 
