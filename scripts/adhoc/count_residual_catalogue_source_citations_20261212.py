@@ -62,7 +62,7 @@ def state(n):
     return "absent" if n == 0 else "one" if n == 1 else "multiple"
 
 
-def read_pilot(path):
+def read_pilot(path, expected_pin=PILOT_PIN):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(fd)
@@ -79,13 +79,13 @@ def read_pilot(path):
             os.path.samestat(info, end)
             and info.st_mode == end.st_mode
             and info.st_uid == end.st_uid
-            and digest(data) == PILOT_PIN,
+            and digest(data) == expected_pin,
             "Persisted pilot identity or bytes differ",
         )
     return json.loads(data)
 
 
-def physical_rows(root, repo, pilot, headers):
+def physical_rows(root, repo, pilot, headers, control=CONTROL):
     scope = json.loads(pinned(root / SCOPE, PINS[SCOPE]))
     parts = scope["partitions"]
     bitmaps = {}
@@ -104,7 +104,7 @@ def physical_rows(root, repo, pilot, headers):
         sentinel = b"\t" + PREDICATE + b"\t"
         for n, line in enumerate(f, 1):
             sha.update(line)
-            if (pilot and n != CONTROL) or sentinel not in line:
+            if (pilot and n != control) or sentinel not in line:
                 continue
             v = line.rstrip(b"\r\n").split(b"\t")
             if (
