@@ -119,6 +119,14 @@ def test_declared_counts_are_checked(verify, label, value):
         verify({"a": {1}}, plan, {"a": 1})
 
 
+def test_prior_routes_reject_an_unknown_label_or_conflicting_classification(auditor):
+    row = dict(scope="all_literal", doi="d", bacdive_id="1", route="in_census")
+    with pytest.raises(ValueError, match="Unknown previous route"):
+        auditor.prior_supplemental_routes([dict(row, route="census_record")])
+    with pytest.raises(ValueError, match="Repeated prior key"):
+        auditor.prior_supplemental_routes([row, dict(row, route="supplemental_record")])
+
+
 def test_zero_residual_scope_and_census_integrity(tmp_path, auditor):
     def save(name, contents):
         path = tmp_path / name
@@ -132,7 +140,7 @@ def test_zero_residual_scope_and_census_integrity(tmp_path, auditor):
         return save(name, json.dumps(data).encode())
 
     scopes = ("all_literal", "excluding_straininfo")
-    routes = "scope,doi,bacdive_id,route\n" + "".join(f"{s},d,1,census_record\n" for s in scopes)
+    routes = "scope,doi,bacdive_id,route\n" + "".join(f"{s},d,1,in_census\n" for s in scopes)
     args = SimpleNamespace(
         routes=save("routes.csv.gz", gzip.compress(routes.encode())),
         candidates=save("candidates.csv.gz", gzip.compress(b"scope,doi,bacdive_id\n")),

@@ -37,6 +37,25 @@ def read_pinned(path, expected):
     return data
 
 
+def prior_supplemental_routes(rows):
+    prior = defaultdict(dict)
+    seen = set()
+    for row in rows:
+        scope, doi, route = row["scope"], row["doi"], row["route"]
+        record = int(row["bacdive_id"])
+        require(doi and record > 0, "Invalid previous DOI or record")
+        require(
+            route in {"in_census", "required_record", "supplemental_record"},
+            "Unknown previous route",
+        )
+        require((scope, doi) not in seen, "Repeated prior key")
+        seen.add((scope, doi))
+        by_doi = prior[scope]
+        if route == "supplemental_record":
+            by_doi[doi] = record
+    return prior
+
+
 def verify_certificate(members, plan, prior):
     """Rebuild all surviving candidate sets; enumerate the final small components."""
     require(
@@ -240,13 +259,7 @@ def audit(args):
         r = int(row["bacdive_id"])
         require(r not in ids, "Duplicate candidate")
         ids.add(r)
-    prior = defaultdict(dict)
-    for row in csv_gz(args.routes):
-        route_scope = prior[row["scope"]]
-        if row["route"] == "supplemental_record":
-            doi = row["doi"]
-            require(doi not in route_scope, "Repeated prior key")
-            route_scope[doi] = int(row["bacdive_id"])
+    prior = prior_supplemental_routes(csv_gz(args.routes))
     require(
         set(supplied) <= set(prior) == {"all_literal", "excluding_straininfo"},
         "Unknown input scope",
