@@ -13,8 +13,8 @@ import gzip
 import json
 import os
 import re
-from pathlib import Path
 from functools import partial
+from pathlib import Path
 
 from append_task104_citation_indexes_20261211 import indexed, read_tsv, require
 from append_task105_citation_indexes_20261211 import physical_roles
@@ -38,8 +38,8 @@ from compendium_bibliography_evidence_20261211 import evidence as compendium_evi
 from compiled_row_citation_evidence_20261211 import SCHEMA as COMPILED_ROW_SCHEMA
 from compiled_row_citation_evidence_20261211 import evidence as compiled_row_evidence
 from compiled_row_citation_evidence_20261211 import identity as compiled_row_identity
-from deposit_field_citation_evidence_20261211 import SCHEMA as DEPOSIT_SCHEMA
 from deposit_field_citation_evidence_20261211 import ORDINARY_SCHEMA as ORDINARY_DEPOSIT_SCHEMA
+from deposit_field_citation_evidence_20261211 import SCHEMA as DEPOSIT_SCHEMA
 from deposit_field_citation_evidence_20261211 import evidence as deposit_evidence
 from deposit_field_citation_evidence_20261211 import ordinary_identity as ordinary_deposit_identity
 from entry_field_citation_evidence_20261211 import SCHEMA as ENTRY_SCHEMA
