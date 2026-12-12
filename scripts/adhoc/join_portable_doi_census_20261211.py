@@ -89,8 +89,13 @@ def read_snapshot(path, expected):
     """Read the version and private input locators from an authenticated local contract."""
     contract = CensusSnapshot(**json.loads(checked_file(path, expected)))
     wanted = set(INPUTS)
-    if contract.item_doi_column == "v8_confirmed_doi":
+    if contract.item_doi_column in {"v8_confirmed_doi", "v9_confirmed_doi"}:
         wanted.add("serial_decision")
+    if contract.item_doi_column == "v9_confirmed_doi":
+        annales = set(contract.inputs) - wanted
+        require("annales_6508078" in annales and annales <= {"annales_6508070", "annales_6508078", "annales_6651128"},
+                "Missing control or unexpected Annales decision")
+        wanted.update(annales)
     require(contract.inputs.keys() == wanted, "Incomplete snapshot source list")
     for relative, sha in contract.inputs.values():
         source = Path(relative)
@@ -98,7 +103,7 @@ def read_snapshot(path, expected):
                 "Invalid snapshot source locator or digest")
     require(all(type(n) is int and n > 0 for n in (contract.originals, contract.authored, contract.doi_keys,
                                                      contract.assigned_bibliography))
-            and contract.item_doi_column in {"v5_confirmed_doi", "v6_confirmed_doi", "v7_confirmed_doi", "v8_confirmed_doi"},
+            and contract.item_doi_column in {"v5_confirmed_doi", "v6_confirmed_doi", "v7_confirmed_doi", "v8_confirmed_doi", "v9_confirmed_doi"},
             "Invalid snapshot count or DOI version")
     return contract
 
@@ -156,7 +161,40 @@ def serial_assignments(blob, later, lookup, digest):
     return {ptr: key for ptr in changed}
 
 
-def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decision=None):
+def annales_assignments(decisions, later, lookup):
+    """Check every new item against its individually approved native position and publication."""
+    owners = {r["annales_pmid"]: r for r in lookup if r["annales_pmid"]}
+    require(len(owners) == sum(bool(r["annales_pmid"]) for r in lookup)
+            and set(owners) == set(decisions), "Different Annales work owners")
+    changed = {ptr for ptr, r in later.items() if r["v9_confirmed_doi"] != r["v8_confirmed_doi"]}
+    result = {}
+    role = "externally_attributed_journal_article_doi"
+    for uid, (sha, raw) in decisions.items():
+        decision = json.loads(raw)
+        ptr, record = decision["native_pointer"], decision["record_pointer"]
+        key, work = decision["doi"], owners[uid]
+        require(decision["schema"] == "annales-work-identity/v1" and decision["pmid"] == uid
+                and decision["source_role"] == role and decision["registered_doi"].casefold() == key
+                and re.fullmatch(r"/(?:0|[1-9][0-9]*)", record)
+                and re.fullmatch(re.escape(record) + r"/External links/literature(?:/(?:0|[1-9][0-9]*))?", ptr),
+                "Different article or bibliography owner")
+        require(work["doi"] == key and work["annales_decision_sha256"] == sha
+                and work["annales_bibliography_items"] == "1", "Different portable work")
+        item = later[ptr]
+        require(item["record_pointer"] == record and item["pmid"] == uid and item["native_role"] == "bibliography"
+                and item["annales_role"] == role and not item["v8_confirmed_doi"] and item["v9_confirmed_doi"] == key
+                and item["annales_registered_doi"] == decision["registered_doi"] and item["annales_decision_sha256"] == sha
+                and item["annales_publisher_evidence_sha256"] == decision["publisher_evidence_sha256"]
+                and item["annales_crossref_sha256"] == item["evidence_sha256"] == decision["crossref_sha256"]
+                and item["pubmed_response_sha256"] == decision["pubmed_sha256"],
+                "Different portable item attribution")
+        require(ptr not in result and key not in result.values(), "Repeated Annales citation or registration")
+        result[ptr] = key
+    require(changed == set(result), "Reviewed Annales changes differ")
+    return result
+
+
+def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decision=None, annales_decisions=None):
     """Resolve native items by exact pointer and PMID, retaining only confirmed work DOIs."""
     by_pmid = {}
     titles = []
@@ -178,8 +216,10 @@ def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decis
     require(len(later) == len(later_rows) == 1321, "Residual item pointer population differs")
     column = snapshot.item_doi_column
     serial = {}
-    if column == "v8_confirmed_doi":
+    if column in {"v8_confirmed_doi", "v9_confirmed_doi"}:
         serial = serial_assignments(serial_decision, later, lookup, snapshot.inputs["serial_decision"][1])
+        if column == "v9_confirmed_doi":
+            serial.update(annales_assignments(annales_decisions, later, lookup))
         column = "v7_confirmed_doi"
     by_record = defaultdict(set)
     assigned_pmids = defaultdict(set)
@@ -243,9 +283,11 @@ def data_inputs(root, snapshot):
     require(len(bindings) == len(set(bindings)) == 146 and len({n for n, _, _ in bindings}) == 144
             and len({literal for _, literal, _ in bindings}) == 44 and len({work for _, _, work in bindings}) == 43,
             "Authored binding table differs")
+    annales = {name.removeprefix("annales_"): (snapshot.inputs[name][1], data)
+               for name, data in blobs.items() if name.startswith("annales_")}
     external, pmids = external_identifiers(tsv_rows(blobs["lookup"]),
                                            json.loads(gzip.decompress(blobs["native_items"]))["rows"],
-                                           list(tsv_rows(blobs["later_items"])), snapshot, blobs.get("serial_decision"))
+                                           list(tsv_rows(blobs["later_items"])), snapshot, blobs.get("serial_decision"), annales)
     return keys, entries, bindings, external, pmids
 
 

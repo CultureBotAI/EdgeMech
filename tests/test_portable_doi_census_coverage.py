@@ -162,3 +162,24 @@ def test_separate_serial_decision_binds_each_item_and_the_new_work():
         same_source = {p: r | {"serial_source_receipt_sha256": altered_sha} for p, r in later.items()}
         with pytest.raises(ValueError, match="journal article"):
             coverage.serial_assignments(altered, same_source, lookup, altered_sha)
+
+
+def test_new_version_binds_each_article_to_its_saved_bibliography_position():
+    uid, key = "70001", "10.1000/one"
+    ptr, record = "/123/External links/literature/1", "/123"
+    role = "externally_attributed_journal_article_doi"
+    d = dict(pmid=uid, doi=key, registered_doi=key, schema="annales-work-identity/v1", source_role=role,
+             native_pointer=ptr, record_pointer=record, pubmed_sha256="p", crossref_sha256="c",
+             publisher_evidence_sha256="j")
+    item = dict(pmid=uid, native_role="bibliography", record_pointer=record, v8_confirmed_doi="",
+                v9_confirmed_doi=key, annales_registered_doi=key, annales_role=role, annales_decision_sha256="s",
+                annales_publisher_evidence_sha256="j", annales_crossref_sha256="c", evidence_sha256="c",
+                pubmed_response_sha256="p")
+    work = dict(annales_pmid=uid, doi=key, annales_decision_sha256="s", annales_bibliography_items="1")
+    decisions = {uid: ("s", json.dumps(d).encode())}
+    assert coverage.annales_assignments(decisions, {ptr: item}, [work]) == {ptr: key}
+    for delta in [{"pmid": "8"}, {"annales_publisher_evidence_sha256": "x"}, {"record_pointer": "/12"}]:
+        with pytest.raises(ValueError):
+            coverage.annales_assignments(decisions, {ptr: item | delta}, [work])
+    with pytest.raises(ValueError):
+        coverage.annales_assignments(decisions, {ptr: item, "/12/External links/literature": item}, [work])
