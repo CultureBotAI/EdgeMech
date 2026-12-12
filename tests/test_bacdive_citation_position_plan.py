@@ -1,4 +1,5 @@
 import csv
+import gzip
 import json
 import runpy
 from pathlib import Path
@@ -30,6 +31,19 @@ def sources(tmp_path):
     }.items():
         paths[name] = tmp_path / (name + ".tsv")
         paths[name].write_text(contents)
+    paths["pmid_inventory"] = tmp_path / "native.json.gz"
+    inventory = {
+        "rows": [
+            {
+                "item": "/5/External links/literature/0",
+                "bacdive_id": 8,
+                "source_role": "bibliography",
+                "pmids": ["12345"],
+            }
+        ]
+    }
+    with gzip.open(paths["pmid_inventory"], "wt") as stream:
+        json.dump(inventory, stream)
     with duckdb.connect() as db:
         for name, query in {
             "witnesses": """SELECT * FROM (VALUES (4,7,40,'occ40','hash40'),
@@ -60,4 +74,39 @@ def test_distinguishes_wrong_numbered_item_on_the_right_record(sources, tmp_path
     path = sources["deposits"]
     path.write_text(path.read_text().replace("Reference/2", "Reference/7"))
     with pytest.raises(ValueError, match="numbered pointer"):
+        EXPORT(sources, tmp_path, None)
+
+
+def test_missing_unresolved_pmid_is_detected(sources, tmp_path):
+    path = sources["pmid_items"]
+    path.write_text(path.read_text().splitlines()[0] + "\n")
+    with pytest.raises(ValueError, match="native PMID item inventory"):
+        EXPORT(sources, tmp_path, None)
+
+
+def test_known_record_has_to_exist(sources, tmp_path):
+    with sources["case_records"].open("a") as stream:
+        stream.write("73\tocc73\thash73\t9876\n")
+    with pytest.raises(ValueError, match="Unknown BacDive case-record ID"):
+        EXPORT(sources, tmp_path, None)
+
+
+def test_preferred_case_does_not_hide_conflicting_raw_witness(sources, tmp_path):
+    sources["ledger"].write_text("40\tocc40\tdifferent\thistorical_only\n")
+    with sources["case_records"].open("a") as stream:
+        stream.write("40\tocc40\tdifferent\t7\n")
+    with pytest.raises(ValueError, match="Witness/ledger drift"):
+        EXPORT(sources, tmp_path, None)
+
+
+def test_title_attribution_cannot_recount_existing_literal_item(sources, tmp_path):
+    path = sources["roster"]
+    header, row = path.read_text().splitlines()
+    path.write_text(
+        header
+        + "\tnumbered_title_pointer\tnumbered_title_attributed_pmid\n"
+        + row[:-1]
+        + "1\t/4/Reference/2\t123\n"
+    )
+    with pytest.raises(ValueError, match="Native item overlaps citation series"):
         EXPORT(sources, tmp_path, None)

@@ -5,7 +5,7 @@ files (path and SHA-256 for each named source) and a new output directory.
 An optional raw record index exercises the same export on one real record.
 
 The manifest maps ledger, case_records, chosen, deposits, other, witnesses,
-mentions, roster and pmid_items to {"path": "...", "sha256": "..."} objects.
+mentions, roster, pmid_items and pmid_inventory to {"path": "...", "sha256": "..."} objects.
 Relative paths resolve from the manifest. The headerless ledger, case-record
 crosswalk and field selections must use the same cutoff. The two Parquet
 files come from the literal DOI position export. The roster and PMID sidecar
@@ -119,8 +119,8 @@ def export(paths, output, only):
     known = defaultdict(list)
     for row in tsv(paths["case_records"]):
         record_id = int(row["bacdive_id"])
-        if record_id in by_id:
-            known[by_id[record_id]].append(identity(row))
+        require(record_id in by_id, f"Unknown BacDive case-record ID: {record_id}")
+        known[by_id[record_id]].append(identity(row))
     census = {}
     with paths["ledger"].open() as stream:
         for ordinal, occurrence, digest, _ in csv.reader(stream, delimiter="\t"):
@@ -132,6 +132,9 @@ def export(paths, output, only):
         "Case-record identity differs from the ledger",
     )
     require(not any(x[0] in census for x in selected.values()), "Field case already documented")
+    for _, witness in records.values():
+        if witness[0] in census:
+            require(census[witness[0]] == witness, "Witness/ledger drift")
 
     def in_scope(idx):
         return only is None or idx == only
@@ -143,11 +146,21 @@ def export(paths, output, only):
         pos.append((idx, "literal", pointer, start, end, role, doi, token, ""))
         if role == "reference_doi":
             numbered_mentions.add((idx, doi, pointer, ref))
+    native_pmids = Counter()
+    with gzip.open(paths["pmid_inventory"], "rt", encoding="utf-8") as stream:
+        for item in json.load(stream)["rows"]:
+            for pmid in item["pmids"]:
+                native_pmids[
+                    item["item"], int(item["bacdive_id"]), item["source_role"], str(pmid)
+                ] += 1
+    supplied_pmids = Counter()
     for row in tsv(paths["pmid_items"]):
         ptr = row["item_pointer"]
         idx = index_from_pointer(ptr)
+        rid = int(row["v11_bacdive_id"])
+        supplied_pmids[ptr, rid, row["native_role"], row["pmid"]] += 1
         if in_scope(idx):
-            require(records[idx][0] == int(row["v11_bacdive_id"]), "PMID item's record mismatch")
+            require(records[idx][0] == rid, "PMID item's record mismatch")
             pos.append(
                 (
                     idx,
@@ -161,6 +174,7 @@ def export(paths, output, only):
                     row["pmid"],
                 )
             )
+    require(supplied_pmids == native_pmids, "Sidecar differs from native PMID item inventory")
     roster = set()
     expected = Counter()
     for row in tsv(paths["roster"]):
@@ -193,6 +207,13 @@ def export(paths, output, only):
                     )
                 )
     observed = Counter((p[6], p[1], p[5]) for p in pos if p[6])
+    literal_items = {p[2].rsplit("/", 1)[0] for p in pos if p[1] == "literal"}
+    attributed_items = [p[2] for p in pos if p[1] != "literal"]
+    require(
+        len(attributed_items) == len(set(attributed_items))
+        and literal_items.isdisjoint(attributed_items),
+        "Native item overlaps citation series",
+    )
     if only is None:
         require(observed == expected, "Per-DOI native and attributed position counts differ")
         require({k[0] for k in observed} == roster, "Roster coverage mismatch")
@@ -216,7 +237,6 @@ def export(paths, output, only):
         if known[idx]:
             route, chosen = "documented_record", min(known[idx])
         elif witness[0] in census:
-            require(census[witness[0]] == witness, "Witness/ledger drift")
             route, chosen = "documented_witness", witness
         elif planned[idx]:
             route, chosen = "planned_field_record", min(planned[idx])[0]
