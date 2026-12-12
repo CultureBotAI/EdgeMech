@@ -12,6 +12,19 @@ import join_portable_doi_census_20261211 as coverage  # noqa: E402
 from join_portable_doi_census_20261211 import case_links, case_records, encode_table  # noqa: E402
 
 
+def test_direct_binding_counts_follow_the_pinned_case_index():
+    rows = b"1\tfirst\twork\n2\talias\twork\n"
+    counts = {"direct_originals": "2", "field_bindings": "2", "literal_doi_keys": "2", "acquisition_works": "1"}
+    assert coverage.read_bindings(rows, counts, {1, 2}) == [(1, "first", "work"), (2, "alias", "work")]
+    for field in counts:
+        with pytest.raises(ValueError, match="binding table"):
+            coverage.read_bindings(rows, {**counts, field: "9"}, {1, 2})
+    with pytest.raises(ValueError, match="binding table"):
+        coverage.read_bindings(rows, counts, {1})
+    with pytest.raises(ValueError, match="binding table"):
+        coverage.read_bindings(rows + b"2\talias\twork\n", {**counts, "field_bindings": "3"}, {1, 2})
+
+
 def case(ordinal, cohort, numbered=(), bibliography=(), released=()):
     return {"ordinal": ordinal, "census_role": cohort,
             "distinct_normalized_keys_by_role": {"reference_doi": numbered, "bibliography_doi": bibliography,
