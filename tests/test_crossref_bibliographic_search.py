@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 import compare_crossref_bibliographic_search_20261212 as comparison  # noqa: E402
+import crossref_bibliographic_search_page_20261212 as transport  # noqa: E402
 from compare_crossref_bibliographic_search_20261212 import evaluate  # noqa: E402
 from crossref_bibliographic_search_page_20261212 import (  # noqa: E402
     ENDPOINT,
@@ -132,9 +133,50 @@ def test_recurrent_control_and_full_replay_follow_plan_order(tmp_path, monkeypat
     with pytest.raises(ValueError, match="enrolled digest"):
         comparison.main()
     assert not (out / "full.json").exists()
-    monkeypatch.setattr(sys, "argv", ["compare", "full", *args, "--pilot-sha256", digest(pilot_bytes)])
+    pilot_arg = ["--pilot-sha256", digest(pilot_bytes)]
+    target = rows[0]
+    uid = target["pmid"]
+    monkeypatch.setattr(comparison, "RECOVERY_PMID", uid)
+    url = request_url(target["request"])
+    target_file = cache / (digest(url.encode()) + ".json")
+    held = json.loads(target_file.read_bytes())
+    target_file.unlink()
+    previous, = cache.iterdir()
+    prefix = f"{digest(previous.read_bytes())}  {previous.name}\n"
+    monkeypatch.setattr(comparison, "RECOVERY_PREFIX_SHA256", digest(prefix.encode()))
+    calls = []
+
+    class Response(io.BytesIO):
+        status = 200
+
+        def geturl(self):
+            return url
+
+    class Opener:
+        def open(self, request, timeout):
+            calls.append(request.full_url)
+            return Response(base64.b64decode(held["body_b64"]))
+
+    monkeypatch.setattr(transport, "build_opener", lambda *_: Opener())
+    for extra in ([], ["--canary-pmid", "9345789"]):
+        monkeypatch.setattr(sys, "argv", ["compare", "full", *args, *pilot_arg, "--fetch", *extra])
+        with pytest.raises(ValueError, match="designated next PMID"):
+            comparison.main()
+    monkeypatch.setattr(sys, "argv", ["compare", "canary", *args, *pilot_arg, "--canary-pmid", uid, "--fetch"])
+    comparison.main()
+    checkpoint = (out / f"canary-{uid}.json").read_bytes()
+    comparison.main()  # Retry reopens the same work.
+    assert json.loads(checkpoint)["row"]["page"]["sha256"] == held["sha256"]
+    assert calls == [url] and (out / f"canary-{uid}.json").read_bytes() == checkpoint
+    full_args = ["compare", "full", *args, *pilot_arg, "--canary-pmid", uid, "--canary-sha256"]
+    monkeypatch.setattr(sys, "argv", [*full_args, "0" * 64, "--fetch"])
+    with pytest.raises(ValueError, match="enrolled digest"):
+        comparison.main()
+    monkeypatch.setattr(sys, "argv", [*full_args, digest(checkpoint), "--fetch"])
     comparison.main()
     result = json.loads((out / "full.json").read_bytes())
+    assert calls == [url] and result["recovery_canary"]["sha256"] == digest(checkpoint)
+    assert result["recovery_canary"]["pmid"] == uid
     assert [r["pmid"] for r in result["rows"]] == ["1303324", "9345789"]
     assert result["rows"][1] == pilot["row"]
     assert all(r["confirmed_doi"] is None for r in result["rows"])

@@ -27,6 +27,9 @@ PLANS = {
     "pii": ("f36e36e3c9d9324b59b1a2e203ddfc90a32c9a9c68b45f123632a20684986021", 73, 95, "6502004"),
     "recurrent": ("03f890e74fd0af1a59ccf1c7aea2bdd8e6c0caf68a4ed8decdbae3ac4bd6b93d", 127, 311, "9345789"),
 }
+RECOVERY_PMID = "2463459"
+# SHA-256 of the filename-sorted sha256sum list of the eleven saved transfer envelopes.
+RECOVERY_PREFIX_SHA256 = "d7cedc94c53816d4f53bbd31eb042e5281dced9a5140dc8a7dcbeac672ca3826"
 DOI = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
 ELSEVIER = re.compile(r"S?([0-9]{7}[0-9X](?:[0-9]{2}|\([0-9]{2}\))[0-9]{5}-?[0-9X])")
 
@@ -184,6 +187,12 @@ def report_rows(rows):
     return stream.getvalue().encode()
 
 
+def check_recovery_prefix(directory, replayed):
+    names = sorted(digest(result["page"]["requested_url"].encode()) + ".json" for result, _ in replayed.values())
+    manifest = "".join(f"{digest((directory / name).read_bytes())}  {name}\n" for name in names)
+    require(digest(manifest.encode()) == RECOVERY_PREFIX_SHA256, "Different retained recovery envelopes")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("phase", choices=("pilot", "canary", "full"))
@@ -204,6 +213,10 @@ def main():
             and sum(len(r["native_items"]) for r in rows) == positions_count, "Different planned cohort")
     recurrent = args.cohort == "recurrent"
     canary = args.canary_pmid
+    if recurrent and args.fetch and args.phase != "pilot":
+        require(canary == RECOVERY_PMID, "Live recovery requires the designated next PMID")
+    if args.phase == "full" and canary is not None:
+        require(canary == RECOVERY_PMID, "Full recovery requires the designated next PMID")
     if args.phase == "canary" or canary is not None or args.canary_sha256 is not None:
         require(recurrent and canary in by_pmid and canary != pilot_pmid and
                 ((args.phase == "canary" and args.canary_sha256 is None) or
@@ -218,6 +231,7 @@ def main():
         return
     require(args.pilot_sha256 and checked_file(args.out / "pilot.json", args.pilot_sha256) == control,
             "Missing or different verified pilot")
+    replayed = {pilot_pmid: (pilot, pilot_raw)}
     if canary is not None:
         # Reopen the complete frozen-plan prefix offline. Only the explicitly named
         # work may create a cache entry in the single-unit phase, even on a retry.
@@ -225,8 +239,11 @@ def main():
             if row["pmid"] == canary:
                 break
             if row["pmid"] != pilot_pmid:
-                measure(row, directory, False, allow_short_page=True)
-        observed, _ = measure(by_pmid[canary], directory, args.fetch and args.phase == "canary", allow_short_page=True)
+                replayed[row["pmid"]] = measure(row, directory, False, allow_short_page=True)
+        if canary == RECOVERY_PMID:
+            check_recovery_prefix(directory, replayed)
+        replayed[canary] = measure(by_pmid[canary], directory, args.fetch and args.phase == "canary", allow_short_page=True)
+        observed, _ = replayed[canary]
         snapshot = encoded({"plan_sha256": plan_sha, "pilot_sha256": digest(control), "row": observed})
         checkpoint = args.out / f"canary-{canary}.json"
         if args.phase == "canary":
@@ -236,8 +253,8 @@ def main():
     results = []
     pages = []
     for row in rows:
-        if row["pmid"] == pilot_pmid:
-            result, raw = pilot, pilot_raw
+        if row["pmid"] in replayed:
+            result, raw = replayed[row["pmid"]]
         else:
             if args.fetch:
                 time.sleep(1.2)
@@ -257,6 +274,9 @@ def main():
     if recurrent and any("page_scope" in r for r in results):
         full["page_scope_note"] = ("Comparison uses actual returned registrations only. A short first page leaves omitted "
                                    "registrations and their ranks unknown. A reported zero describes this provider query.")
+    if canary is not None:
+        full["recovery_canary"] = {"pmid": canary, "sha256": args.canary_sha256,
+                                   "prior_envelopes_manifest_sha256": RECOVERY_PREFIX_SHA256}
     publish(args.out / "full.json", encoded(full), allow_identical=True)
     publish(args.out / "roles.tsv", report_rows(results), allow_identical=True)
 
