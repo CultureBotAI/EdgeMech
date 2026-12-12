@@ -45,7 +45,7 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def read_page(directory, request, fetch=False, *, allow_short_page=False):
+def read_page(directory, request, fetch=False, *, allow_short_page=False, envelope_hashes=None):
     url = request_url(request)
     name = digest(url.encode()) + ".json"
     target = directory / name
@@ -64,7 +64,8 @@ def read_page(directory, request, fetch=False, *, allow_short_page=False):
                     "size_bytes": len(raw), "sha256": digest(raw), "planned_url": request["url"]}
         require(len(raw) <= MAX_BYTES, "Selected source page exceeds size limit")
         publish(target, encoded({**meta, "body_b64": base64.b64encode(raw).decode("ascii")}))
-    stored = json.loads(target.read_bytes())
+    payload = target.read_bytes()
+    stored = json.loads(payload)
     require(isinstance(stored, dict) and set(stored) == RECEIPT_FIELDS | {"body_b64"},
             "Unexpected transfer receipt fields")
     raw = base64.b64decode(stored.pop("body_b64"), validate=True)
@@ -88,6 +89,8 @@ def read_page(directory, request, fetch=False, *, allow_short_page=False):
     require(
             all(isinstance(i, dict) and set(i) <= set(FIELDS) for i in items),
             "Unexpected count or fields in returned works")
+    if envelope_hashes is not None:
+        envelope_hashes[name] = digest(payload)
     return stored, raw, items
 
 

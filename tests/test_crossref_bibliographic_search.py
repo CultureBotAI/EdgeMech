@@ -188,7 +188,7 @@ def test_recurrent_control_and_full_replay_follow_plan_order(tmp_path, monkeypat
         assert archive.read("manifest.json") == manifest
 
 
-def test_replay_validates_receipt_and_archive_members(tmp_path):
+def test_replay_validates_receipt_and_archive_members(tmp_path, monkeypatch):
     plan = {"method":"GET", "parameters":{"query.bibliographic":"A & B", "rows":"5"},
             "url":ENDPOINT+"?query.bibliographic=A+%26+B&rows=5"}
     url = request_url(plan)
@@ -202,7 +202,17 @@ def test_replay_validates_receipt_and_archive_members(tmp_path):
     def save(r):
         path.write_text(json.dumps({**r, "body_b64":base64.b64encode(raw).decode()}))
     save(receipt)
-    assert read_page(tmp_path, plan) == (receipt, raw, [])
+    prefix = {}
+    same_bytes = path.read_bytes()
+    assert read_page(tmp_path, plan, envelope_hashes=prefix) == (receipt, raw, [])
+    # A later rewrite cannot authenticate, or invalidate, bytes already selected for comparison.
+    save(dict(receipt, started_utc="2026-12-11T00:00:00Z"))
+    assert digest(path.read_bytes()) != digest(same_bytes)
+    assert prefix == {path.name: digest(same_bytes)}
+    monkeypatch.setattr(comparison, "RECOVERY_PREFIX_SHA256", digest(f"{digest(same_bytes)}  {path.name}\n".encode()))
+    comparison.check_recovery_prefix(prefix)
+    with pytest.raises(ValueError, match="retained recovery envelopes"):
+        comparison.check_recovery_prefix({path.name: digest(path.read_bytes())})
     archived, manifest = source_archive([("1", receipt, raw)])
     with zipfile.ZipFile(io.BytesIO(archived)) as z:
         assert z.read("responses/1.json") == raw

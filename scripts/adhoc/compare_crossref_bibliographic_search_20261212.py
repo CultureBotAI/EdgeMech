@@ -133,8 +133,9 @@ def evaluate(row, item, index):
             "source_fields": item}
 
 
-def measure(row, directory, fetch, *, allow_short_page=False):
-    receipt, raw, items = read_page(directory, row["request"], fetch, allow_short_page=allow_short_page)
+def measure(row, directory, fetch, *, allow_short_page=False, envelope_hashes=None):
+    receipt, raw, items = read_page(directory, row["request"], fetch, allow_short_page=allow_short_page,
+                                    envelope_hashes=envelope_hashes)
     message = json.loads(raw)["message"]
     query = message["query"]
     query_terms = row["request"]["parameters"]["query.bibliographic"]
@@ -187,9 +188,8 @@ def report_rows(rows):
     return stream.getvalue().encode()
 
 
-def check_recovery_prefix(directory, replayed):
-    names = sorted(digest(result["page"]["requested_url"].encode()) + ".json" for result, _ in replayed.values())
-    manifest = "".join(f"{digest((directory / name).read_bytes())}  {name}\n" for name in names)
+def check_recovery_prefix(envelope_hashes):
+    manifest = "".join(f"{envelope_hashes[name]}  {name}\n" for name in sorted(envelope_hashes))
     require(digest(manifest.encode()) == RECOVERY_PREFIX_SHA256, "Different retained recovery envelopes")
 
 
@@ -224,7 +224,9 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     directory = args.responses or args.out / "responses"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    pilot, pilot_raw = measure(by_pmid[pilot_pmid], directory, args.fetch and args.phase == "pilot", allow_short_page=recurrent)
+    prefix_hashes = {} if canary == RECOVERY_PMID else None
+    pilot, pilot_raw = measure(by_pmid[pilot_pmid], directory, args.fetch and args.phase == "pilot",
+                               allow_short_page=recurrent, envelope_hashes=prefix_hashes)
     control = encoded({"plan_sha256": plan_sha, "row": pilot})
     if args.phase == "pilot":
         publish(args.out / "pilot.json", control, allow_identical=True)
@@ -239,9 +241,9 @@ def main():
             if row["pmid"] == canary:
                 break
             if row["pmid"] != pilot_pmid:
-                replayed[row["pmid"]] = measure(row, directory, False, allow_short_page=True)
+                replayed[row["pmid"]] = measure(row, directory, False, allow_short_page=True, envelope_hashes=prefix_hashes)
         if canary == RECOVERY_PMID:
-            check_recovery_prefix(directory, replayed)
+            check_recovery_prefix(prefix_hashes)
         replayed[canary] = measure(by_pmid[canary], directory, args.fetch and args.phase == "canary", allow_short_page=True)
         observed, _ = replayed[canary]
         snapshot = encoded({"plan_sha256": plan_sha, "pilot_sha256": digest(control), "row": observed})
