@@ -8,6 +8,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import json
 import sqlite3
 from collections import Counter, defaultdict
@@ -15,11 +16,12 @@ from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
 
-from bacdive_direct_field_population_20261211 import encode
+from bacdive_direct_field_population_20261211 import encode, protected
 from bacdive_private_report_20261210 import publish
+from bacdive_seven_family_key_union_20261211 import lines
 from kg_microbe_curation.identity import occurrence_id
 from lookup_release_bacdive_citations_20261209 import MEMBER, RELEASE
-from verify_bacdive_med_completeness_20261210 import require
+from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 CONTROL = 3063521
 RAW = "doi-full.sqlite"
@@ -39,15 +41,47 @@ ROSTER_PINS = {
     "full": "32e116992d0de6958daa494dfc266254e5e3adb1536046a7cb12246c7cd07e58",
 }
 DISPOSITIONS = "ea6ffb2e4ac013a803c8374290443b3370c10db238dd21b171b4f4bc5a107ce5"
+MAP_REPORT = {
+    "pilot": "bd1a1c2eeb8e69cb3e5d25442594da126f3da8b1116cd4969ce8e566dcdb27fe",
+    "full": "1a1d03b9be08db1ff6ffeee73798de977a12baa708fad88a74aba79e0f12238f",
+}
 
 
-def sha256(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+def check_mapped_original(row, record, mapped, pin):
+    """Compare source coordinates and binding choices independently of DOI matching."""
+    require((row["row_sha256"], row["occurrence_id"], row["map_source_class"],
+             row["map_sha256"], row["record_pointer"]) ==
+            (mapped["row_sha256"], mapped["occurrence_id"], mapped["source_class"],
+             pin, f"/{record['record_index']}"), f"Different map identity on {mapped['ordinal']}")
+    actual = [[c["position"], [[b["reference_id"], b["candidate_items"]] for b in c["bindings"]]]
+              for c in json.loads(row["candidates"])]
+    expected = [[c["position"], [[b["reference_id"], b["candidate_items"]] for b in c["reference_bindings"]]]
+                for c in mapped["candidates"]]
+    require(encode(actual) == encode(expected), f"Map coordinates or references differ on {mapped['ordinal']}")
 
 
-def readonly(path):
-    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
+def check_maps(root, db, sources):
+    roster = {n for n, in db.execute("SELECT ordinal FROM originals")}
+    seen = set()
+    for path, pin in sources.items():
+        for record in lines(root, (path, pin)):
+            for original in record["originals"]:
+                n = original["ordinal"]
+                if n in roster:
+                    require(n not in seen, f"Original {n} repeated in source maps")
+                    row = db.execute("SELECT * FROM originals WHERE ordinal=?", (n,)).fetchone()
+                    check_mapped_original(row, record, original, pin)
+                    seen.add(n)
+    expect = {n for n, in db.execute("SELECT ordinal FROM originals WHERE map_sha256 IS NOT NULL")}
+    require(seen == expect, "Mapped ordinal membership differs")
+    return len(seen)
+
+
+def load_index(db, path):
+    image = protected(path)
+    db.deserialize(image)
+    db.execute("PRAGMA query_only=ON")
+    return digest(image)
 
 
 def listed_fields(db):
@@ -99,30 +133,39 @@ def check_later(row, source, native):
 
 
 def verify(root, folder, phase):
+    if phase == "full":
+        prior = protected(folder / "independent-pilot-v2.json")
+        pilot = verify(root, folder, "pilot")
+        require(prior == encode(pilot), "Saved pilot differs before full verification")
     roster = f"released-doi-occurrence-roster-20261211/{phase}/originals.tsv.gz"
+    map_report = f"released-doi-field-candidate-join-20261211/verified-{phase}.json"
     pins = dict(INPUTS) if phase == "full" else {RAW: INPUTS[RAW]}
     pins[roster] = ROSTER_PINS[phase]
-    for name, pin in pins.items():
-        require(sha256(root / name) == pin, f"Input digest differs for {name}")
+    pins[map_report] = MAP_REPORT[phase]
+    snapshots = {name: checked_file(root / name, pin) for name, pin in pins.items()}
+    sources = json.loads(snapshots[map_report])["compared_map_pins"]
     cases, historical, later = {}, {}, {}
     if phase == "full":
-        for ordinal, occ, row_hash, role in csv.reader((root / LEDGER).read_text().splitlines(), delimiter="\t"):
+        for ordinal, occ, row_hash, role in csv.reader(snapshots[LEDGER].decode().splitlines(), delimiter="\t"):
             cases[int(ordinal)] = (occ, row_hash, role)
-        for ordinal, doi, ref, pointer in csv.reader((root / HISTORICAL).read_text().splitlines(), delimiter="\t"):
+        for ordinal, doi, ref, pointer in csv.reader(snapshots[HISTORICAL].decode().splitlines(), delimiter="\t"):
             historical[int(ordinal)] = (doi, ref, pointer)
-        later = {e["ordinal"]: e for e in json.loads((root / LATER).read_bytes())["rows"]}
+        later = {e["ordinal"]: e for e in json.loads(snapshots[LATER])["rows"]}
         require((len(cases), len(historical), len(later)) == (775, 27, 361), "Input cardinality differs")
 
     categories, case_roles, case_status = Counter(), Counter(), Counter()
-    digest, partial = hashlib.sha256(), hashlib.sha256()
+    ordered, partial = hashlib.sha256(), hashlib.sha256()
     historical_seen, later_seen, keys = set(), set(), set()
     control = None
-    index_path = folder / (phase + ".sqlite")
-    with closing(readonly(index_path)) as db, closing(readonly(root / RAW)) as raw:
+    with closing(sqlite3.connect(":memory:")) as db, closing(sqlite3.connect(":memory:")) as raw:
+        index_pin = load_index(db, folder / (phase + ".sqlite"))
+        raw.deserialize(snapshots.pop(RAW))
+        raw.execute("PRAGMA query_only=ON")
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "SQLite integrity failure")
         db.row_factory = sqlite3.Row
+        mapped = check_maps(root, db, sources)
         native_fields = listed_fields(raw)
-        with gzip.open(root / roster, "rt") as stream:
+        with gzip.open(io.BytesIO(snapshots[roster]), "rt") as stream:
             rows = csv.DictReader(stream, delimiter="\t")
             for physical, row in zip(rows, db.execute("SELECT * FROM originals ORDER BY ordinal"), strict=True):
                 n, doi, row_hash = row["ordinal"], row["doi"], row["row_sha256"]
@@ -169,17 +212,16 @@ def verify(root, folder, phase):
                                    record_pointer=row["record_pointer"], candidates=json.loads(row["candidates"]))
                 categories[status] += 1
                 keys.add(doi)
-                digest.update(encode([n, row_hash, doi, status]))
+                ordered.update(encode([n, row_hash, doi, status]))
     require(control is not None, "Control is missing")
     if phase == "full":
-        prior = json.loads((folder / "independent-pilot.json").read_bytes())
-        require(prior["control"] == control and prior["index_sha256"] == sha256(folder / "pilot.sqlite"),
-                "Published control differs")
-        require(digest.hexdigest() == DISPOSITIONS and partial.hexdigest() == pins[PARTIAL]
+        require(pilot["control"] == control, "Full control differs from pilot")
+        require(ordered.hexdigest() == DISPOSITIONS and partial.hexdigest() == pins[PARTIAL]
                 and later_seen == later.keys() and historical_seen == historical.keys(), "Population differs")
-    return dict(phase=phase, inputs=pins, index_sha256=sha256(index_path), control=control,
+    return dict(phase=phase, inputs=pins, index_sha256=index_pin, control=control,
                 originals=categories.total(), distinct_dois=len(keys), statuses=categories,
-                ordered_disposition_sha256=digest.hexdigest(), historical_controls=len(historical_seen),
+                source_maps=len(sources), map_rows_checked=mapped,
+                ordered_disposition_sha256=ordered.hexdigest(), historical_controls=len(historical_seen),
                 later_native_owners=len(later_seen), census_overlap_roles=case_roles, census_overlap_status=case_status)
 
 
@@ -190,4 +232,4 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True, help="Private directory containing SQLite outputs")
     args = parser.parse_args()
     receipt = verify(args.root, args.out, args.phase)
-    publish(args.out / f"independent-{args.phase}.json", encode(receipt), allow_identical=True)
+    publish(args.out / f"independent-{args.phase}-v2.json", encode(receipt), allow_identical=True)
