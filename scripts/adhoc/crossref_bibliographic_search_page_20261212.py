@@ -21,6 +21,9 @@ ENDPOINT = "https://api.crossref.org/works"
 FIELDS = ("DOI", "alternative-id", "title", "original-title", "type", "author", "container-title",
           "ISSN", "issued", "published-print", "published-online", "volume", "issue", "page",
           "article-number", "relation")
+IDENTITY_FIELDS = ("DOI", "alternative-id", "title", "original-title", "container-title", "author",
+                   "ISSN", "issued", "published-print", "published-online", "volume", "issue",
+                   "page", "type", "article-number")
 MAX_BYTES = 2_000_000
 RECEIPT_FIELDS = {"requested_url", "effective_url", "method", "http_status", "started_utc",
                   "finished_utc", "size_bytes", "sha256", "planned_url"}
@@ -31,13 +34,20 @@ class DirectRequest(HTTPRedirectHandler):
         return None
 
 
-def request_url(request):
+def request_url(request, *, explicit_identity=False):
     params = request["parameters"]
-    require(request["method"] == "GET" and set(params) == {"query.bibliographic", "rows"}
+    expected = {"query.bibliographic", "rows", "select"} if explicit_identity else {"query.bibliographic", "rows"}
+    require(request["method"] == "GET" and set(params) == expected
             and params["rows"] == "5" and isinstance(params["query.bibliographic"], str)
             and params["query.bibliographic"].strip(), "Unexpected query plan")
     ordered = {"query.bibliographic": params["query.bibliographic"], "rows": "5"}
+    if explicit_identity:
+        require(params["select"] == ",".join(IDENTITY_FIELDS) and "@" not in ordered["query.bibliographic"],
+                "Unexpected identity selection or contact")
+        ordered["select"] = params["select"]
     require(request["url"] == ENDPOINT + "?" + urlencode(ordered), "Unexpected planned endpoint")
+    if explicit_identity:
+        return request["url"]
     return ENDPOINT + "?" + urlencode({**ordered, "select": ",".join(FIELDS)})
 
 
@@ -45,10 +55,12 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def read_page(directory, request, fetch=False, *, allow_short_page=False, envelope_hashes=None):
-    url = request_url(request)
+def read_page(directory, request, fetch=False, *, allow_short_page=False, envelope_hashes=None,
+              explicit_identity=False):
+    url = request_url(request, explicit_identity=explicit_identity)
     name = digest(url.encode()) + ".json"
     target = directory / name
+    pending = None
     if not target.exists():
         require(fetch, "Source response has not been acquired")
         started = utc_now()
@@ -63,8 +75,12 @@ def read_page(directory, request, fetch=False, *, allow_short_page=False, envelo
                     "http_status": response.status, "started_utc": started, "finished_utc": utc_now(),
                     "size_bytes": len(raw), "sha256": digest(raw), "planned_url": request["url"]}
         require(len(raw) <= MAX_BYTES, "Selected source page exceeds size limit")
-        publish(target, encoded({**meta, "body_b64": base64.b64encode(raw).decode("ascii")}))
-    payload = target.read_bytes()
+        envelope = encoded({**meta, "body_b64": base64.b64encode(raw).decode("ascii")})
+        if explicit_identity:
+            pending = envelope
+        else:
+            publish(target, envelope)
+    payload = target.read_bytes() if pending is None else pending
     stored = json.loads(payload)
     require(isinstance(stored, dict) and set(stored) == RECEIPT_FIELDS | {"body_b64"},
             "Unexpected transfer receipt fields")
@@ -86,9 +102,17 @@ def read_page(directory, request, fetch=False, *, allow_short_page=False, envelo
             type(page_size) is int and page_size == int(request["parameters"]["rows"]) and
             isinstance(items, list) and len(items) <= min(total, page_size) and
             (allow_short_page or len(items) == min(total, page_size)), "Incomplete first result page")
-    require(
-            all(isinstance(i, dict) and set(i) <= set(FIELDS) for i in items),
+    allowed = set(IDENTITY_FIELDS if explicit_identity else FIELDS)
+    require(all(isinstance(i, dict) and set(i) <= allowed for i in items),
             "Unexpected count or fields in returned works")
+    if explicit_identity:
+        require(set(body) <= {"status", "message-type", "message-version", "message"}
+                and set(msg) <= {"items", "total-results", "items-per-page", "query", "facets"}
+                and msg.get("facets", {}) == {} and set(msg["query"]) == {"start-index", "search-terms"}
+                and msg["query"]["search-terms"] in (None, request["parameters"]["query.bibliographic"]),
+                "Unexpected response metadata or query echo")
+    if pending is not None:
+        publish(target, pending, allow_identical=True)
     if envelope_hashes is not None:
         envelope_hashes[name] = digest(payload)
     return stored, raw, items

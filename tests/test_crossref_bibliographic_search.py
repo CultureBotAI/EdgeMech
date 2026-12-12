@@ -6,6 +6,8 @@ import json
 import sys
 import zipfile
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urlencode
 
 import pytest
 
@@ -282,3 +284,99 @@ def test_measure_actual_registration_page(tmp_path, actual, total, status, decis
                 first_page_items_unaccounted_for=min(5, total)-actual)
     else:
         assert "page_scope" not in result
+
+
+def test_case_linked_metadata_pilot_and_interrupted_resume(tmp_path, monkeypatch):
+    selected = ",".join(transport.IDENTITY_FIELDS)
+    rows, urls = [], {}
+    for uid in ("1", "2", "3"):
+        row, item = fixture()
+        params = {"query.bibliographic": "Citation control " + uid, "rows": "5", "select": selected}
+        url = ENDPOINT + "?" + urlencode(params)
+        row.update(pmid=uid, request={"method": "GET", "parameters": params, "url": url},
+                   native_items=["/" + uid], esummary_pointer="/result/" + uid, esummary_sha256="a" * 64,
+                   efetch_article_zero_based=1, efetch_sha256="b" * 64)
+        rows.append(row)
+        urls[uid] = url
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"rows": rows}))
+    out = tmp_path / "output"
+    args = ["--cohort", "case-linked", "--plan", str(plan), "--out", str(out)]
+    monkeypatch.setitem(comparison.PLANS, "case-linked", (digest(plan.read_bytes()), 3, 3, "1"))
+    monkeypatch.setattr(comparison.time, "sleep", lambda _: None)
+    calls = []
+    bodies = {}
+
+    class Response(io.BytesIO):
+        status = 200
+
+        def geturl(self):
+            return self.url
+
+    class Opener:
+        def open(self, req, timeout):
+            url = req.full_url
+            calls.append(url)
+            if url == urls["3"] and calls.count(url) == 1:
+                raise HTTPError(url, 503, "unavailable", {}, io.BytesIO(b"temporarily unavailable"))
+            data = [] if url == urls["2"] else [item]
+            body = {"status": "ok", "message-type": "work-list", "message": {"items": data, "total-results": 10,
+                    "items-per-page": 5, "query": {"start-index": 0, "search-terms": None}}}
+            bodies[url] = json.dumps(body).encode()
+            response = Response(bodies[url])
+            response.url = url
+            return response
+
+    monkeypatch.setattr(transport, "build_opener", lambda *_: Opener())
+    monkeypatch.setattr(sys, "argv", ["compare", "pilot", *args, "--fetch"])
+    comparison.main()
+    pilot = (out / "pilot.json").read_bytes()
+    assert calls == [urls["1"]]
+    assert json.loads(pilot)["row"]["state"] == "bibliographic_candidate_pending_work_role"
+    assert json.loads(pilot)["row"]["confirmed_doi"] is None
+    monkeypatch.setattr(sys, "argv", ["compare", "full", *args, "--fetch", "--pilot-sha256", "0" * 64])
+    with pytest.raises(ValueError, match="digest"):
+        comparison.main()
+    assert calls == [urls["1"]]
+    full_argv = ["compare", "full", *args, "--pilot-sha256", digest(pilot)]
+    monkeypatch.setattr(sys, "argv", [*full_argv, "--fetch"])
+    with pytest.raises(ValueError, match="HTTP receipt"):
+        comparison.main()
+    assert not (out / "full.json").exists()
+    comparison.main()
+    assert calls == [urls["1"], urls["2"], urls["3"], urls["3"]]
+    result = json.loads((out / "full.json").read_bytes())
+    assert result["rows"][1]["state"] == "no_supported_hit_in_incomplete_first_page"
+    assert all(row["confirmed_doi"] is None for row in result["rows"])
+    with zipfile.ZipFile(out / "crossref-bibliographic-responses.zip") as source:
+        for uid, url in urls.items():
+            assert source.read("responses/" + uid + ".json") == bodies[url]
+    monkeypatch.setattr(sys, "argv", full_argv)
+    comparison.main()
+    assert len(calls) == 4
+
+
+@pytest.mark.parametrize("bad", ["relation", "abstract", "link"])
+def test_explicit_selection_rejects_unrequested_fields_before_storage(tmp_path, monkeypatch, bad):
+    params = {"query.bibliographic": "Synthetic title", "rows": "5", "select": ",".join(transport.IDENTITY_FIELDS)}
+    request = {"url": ENDPOINT + "?" + urlencode(params), "method": "GET", "parameters": params}
+    with pytest.raises(ValueError, match="Unexpected query plan"):
+        request_url(request)
+
+    class Response(io.BytesIO):
+        status = 200
+
+        def geturl(self):
+            return request["url"]
+
+    class Opener:
+        def open(self, req, timeout):
+            assert req.full_url == request["url"]
+            return Response(json.dumps({"status": "ok", "message-type": "work-list", "message": {
+                "items": [{"DOI": "10.1234/example", bad: "unexpected"}], "total-results": 1,
+                "items-per-page": 5, "query": {"start-index": 0, "search-terms": None}}}).encode())
+
+    monkeypatch.setattr(transport, "build_opener", lambda *_: Opener())
+    with pytest.raises(ValueError, match="fields in returned works"):
+        read_page(tmp_path, request, True, allow_short_page=True, explicit_identity=True)
+    assert not list(tmp_path.iterdir())
