@@ -60,6 +60,55 @@ EDITOR_INPUT_MANIFEST = "328e7b29f4161e06b6aea644d07dd28a5a4a234cfd494fd72264f6e
 BOUNDED_PROFILE = "bounded_full_readback_170"
 BOUNDED_RETURN = "800fcd56136b9f96f064676fda25ee3d3aa6b5339954d3ce618053f096172a25"
 BOUNDED_INPUT_MANIFEST = "75d543662a2111a6862ee6523291f22cc192fc366589a3fb47c0c9113d515422"
+PROJECTION_PROFILE = "qualified_projection_171"
+PROJECTION_RETURN = "9ca97bda1713c72ae3cd3fa29ddf232c61a5066dc033186d989e622af82a0984"
+PROJECTION_MANIFEST = "9ae7a9e5b13edeee564cd39f40f98629103d0571818f40e8d48e47496b94162c"
+
+
+def projection_readback(case, source):
+    """Bind the corrected assessment digest to the one delivered native summary projection."""
+    disposition = "BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_DISCLOSED_EDITOR_OPERATION"
+    require_fields(case["independent_dispositions"], source=disposition, runtime=disposition)
+    require_fields(case, nonempty_detail_count=19, literal_blank_detail_count=0,
+                   scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY", unqualified_operational_compliance_asserted=False)
+    edit = case["operational_exception"]
+    require_fields(edit, affected_json_pointer="/source_projection/native_summary/complete_line_sha256",
+                   initial_digest_characters=80, final_digest_characters=64, final_digest=source["native_summary"]["complete_line_sha256"],
+                   final_assessment_sha256=case["output_pins"]["ASSESSMENT.json"]["sha256"], only_one_json_field_changed=True,
+                   scientific_axes_and_nineteen_detail_values_unchanged=True, three_interpretation_context_objects_unchanged=True,
+                   input_or_control_mutation=False, final_persisted_projections_equal_sources=True, literal_only_no_editor_rule_satisfied=False)
+    require(len(edit["initial_digest"]) == 80 and len(edit["final_digest"]) == 64
+            and edit["initial_assessment_sha256"] != edit["final_assessment_sha256"], "Missing initial assessment mismatch")
+    require_fields(case["source_contract"], raw_row_and_header_serializations_supplied=False, released_endpoint_rows_supplied=False,
+                   producer_object_node_supplied=False, shared_values_equal=True)
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=True,
+                   all_nineteen_detail_values_model_visible=True, complete_report_model_visible_equal_saved=True,
+                   original_exclusive_literal_artifacts_unchanged=False, four_other_initial_literal_artifacts_unchanged=True)
+
+
+def projection_registrations(owner):
+    """Authenticate the three administrative uptakes and their separate owner readbacks."""
+    entries = owner["operator_registrations"]
+    require_fields(owner, census_enrollment_this_intake=False, live_scheduler_mutated=False, new_source_GET=False,
+                   other_case_allocation=False, operator_receipt_pins=[entry["pin"] for entry in entries])
+    names = ("DOI-CENSUS753-COVERAGE-321", "COMPENDIUM-BIBLIOGRAPHIC-PATHS-321", "DOI-CENSUS753-IDENTITY-224")
+    require(len(entries) == 2 * len(names), "Different registration count")
+    for i, name in enumerate(names):
+        reg, check = entries[2*i:2*i+2]
+        for entry, suffix in ((reg, "UPTAKE"), (check, "OWNER-READBACK")):
+            named_receipt(entry["pin"], f"PUBLIC-TASK171-{name}-{suffix}-01.json")
+            require_fields(entry["receipt"], task=171)
+            public_readback(entry["receipt"], entry["pin"])
+        record, readback = reg["receipt"], check["receipt"]
+        if i < 2:
+            require_fields(record, status="REGISTERED_BOUNDED_SAVED_METADATA")
+            require_fields(readback, whole_byte_and_JSON_reopen="PASS")
+            require_fields(readback["uptake"], basename=Path(reg["pin"]["path"]).name, bytes=reg["pin"]["bytes"], sha256=reg["pin"]["sha256"])
+            chronology(record["registration_utc"], readback["uptake"]["whole_reopened_utc"], readback["readback_utc"], owner["recorded_utc"])
+        else:
+            require_fields(record, status="REGISTERED_DATED_COHORT_IDENTITY_CONTEXT_WITH_LIMITS")
+            require_fields(readback, status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", target=reg["pin"])
+            chronology(record["registered_utc"], readback["read_utc"], owner["recorded_utc"])
 
 
 def bounded_readback(case):
@@ -208,13 +257,15 @@ def component_readback(case):
 
 
 def current_case(owner, row, files, registrations, *, qualified_single=False, conditional=False,
-                 component=False, editor=False, bounded=False):
+                 component=False, editor=False, bounded=False, projected=False):
     n = row["ordinal"]
     count, size = len(files), sum(map(len, files.values()))
     require_fields(owner, visibility="PUBLIC", new_scientific_originals_completed=1, new_formal_credit=0)
-    if not (editor or bounded):
+    if not (editor or bounded or projected):
         require_fields(owner, new_census_or_scheduler_mutation=False)
-    if bounded:
+    if projected:
+        projection_registrations(owner)
+    elif bounded:
         bounded_registration(owner)
     elif editor:
         editor_registrations(owner)
@@ -233,7 +284,7 @@ def current_case(owner, row, files, registrations, *, qualified_single=False, co
     require_fields(case, ordinal=n, physical_release_line=n+1, ordinary_assessments_completed_this_intake=1,
                    scientific_categories_and_reasoning="PRIVATE_NOT_EXPORTED", six_axis_count=6, required_detail_count=19,
                    formal_calibration_production_credit=0,
-                   status=("ORDINARY_SIX_AXIS_COMPLETED_WITH_DISCLOSED_OPERATIONAL_EXCEPTION" if editor
+                   status=("ORDINARY_SIX_AXIS_COMPLETED_WITH_DISCLOSED_OPERATIONAL_EXCEPTION" if editor or projected
                            else "ORDINARY_SIX_AXIS_COMPLETED_WITH_INDEPENDENT_SOURCE_AND_RUNTIME_READBACKS"))
     require_fields(case["identity"], occurrence_id=row["occurrence_id"], release_row_sha256=row["row_sha256"])
     independent_pair(case["source_independent"], case["runtime_independent"])
@@ -254,7 +305,9 @@ def current_case(owner, row, files, registrations, *, qualified_single=False, co
                    all_whole_deliveries_equal_frozen_bytes=True, external_article_abstract_or_full_upstream_reads=False)
     require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
     require_fields(case["self_readback"], native_final_matches_saved=True, seven_saved_hash_links_verified=True)
-    if bounded:
+    if projected:
+        projection_readback(case, json.loads(files["SOURCE.json"]))
+    elif bounded:
         bounded_readback(case)
     elif editor:
         editor_readback(case)
@@ -371,7 +424,7 @@ def historical_case(owner, locator, row, count, size, raw):
                c["root_accepted_utc"], owner["saved_utc"])
 
 
-def inspect_case(out, spec, row, *, mixed=False):
+def inspect_case(out, spec, row, *, mixed=False, projected=False):
     n = spec["ordinal"]
     require_fields(row, ordinal=n, eligible=True, already_observed=False, frozen_overlap=False, historical_overlap=False)
     header = pinned(out / "workflow/release-header.tsv", HEADER)
@@ -379,8 +432,9 @@ def inspect_case(out, spec, row, *, mixed=False):
     fields = dict(zip(header.rstrip(b"\n").split(b"\t"), raw.rstrip(b"\n").split(b"\t"), strict=True))
     base = Path(spec["neutral"])
     files = {}
-    manifest_name = "HANDOFF.sha256" if mixed else "NEUTRAL.sha256"
-    section = "case" if mixed else "neutral"
+    manifest_name, section = ("HANDOFF.sha256", "case") if mixed else ("NEUTRAL.sha256", "neutral")
+    if projected:
+        manifest_name, section = "SHA256SUMS", "."
     for line in pinned(base / manifest_name, spec["manifest"]).decode().splitlines():
         digest, path = line.split("  ")
         member = Path(path)
@@ -389,9 +443,21 @@ def inspect_case(out, spec, row, *, mixed=False):
         require(member.parent == Path(section) and member.as_posix() == path and path not in files,
                 "Unexpected neutral member")
         files[path] = pinned(base / path, digest)
-    h = spec["separate_header"]
-    require((files[h] == header and files[spec["release"]] == raw) if h else files[spec["release"]] == header + raw,
-            "Neutral row differs from the physical release")
+    if projected:
+        source = json.loads(files["SOURCE.json"])
+        release = {key.decode(): value.decode() for key, value in fields.items()}
+        require_fields(source, ordinal=n, occurrence_id=row["occurrence_id"], release_line=n+1,
+                       released_row_sha256=row["row_sha256"], release_fields=release)
+        producer = source["producer"]
+        columns = pinned(out / "operator/producer-header.tsv", "56733d5b3b6760257e2c03b67207206cb5355461150ce7cbb90762d6e19f5ace")
+        data = pinned(out / "operator/producer-3407922.tsv", producer["sha256"])
+        values = dict(zip(columns.decode().rstrip("\n").split("\t"), data.decode().rstrip("\n").split("\t"), strict=True))
+        require_fields(producer, physical_line=3407922, fields=values)
+        require(len(values) == 11 and all(release[k] == v for k, v in values.items()), "Different shared release fields")
+    else:
+        h = spec["separate_header"]
+        require((files[h] == header and files[spec["release"]] == raw) if h else files[spec["release"]] == header + raw,
+                "Neutral row differs from the physical release")
     owner_raw = pinned(Path(spec["file"]), spec["sha256"])
     require(len(owner_raw) == spec["size"], "Different public return size")
     owner = json.loads(owner_raw)
@@ -414,7 +480,13 @@ def enroll(opts):
     profile = config.get("profile")
     editor = profile == EDITOR_PROFILE
     bounded = profile == BOUNDED_PROFILE
-    single = bounded or editor or profile in ("qualified_single_164", CONDITIONAL_PROFILE, COMPONENT_PROFILE)
+    projected = profile == PROJECTION_PROFILE
+    single = projected or bounded or editor or profile in ("qualified_single_164", CONDITIONAL_PROFILE, COMPONENT_PROFILE)
+    if projected or now["task"] == 171:
+        require_fields(config, profile=PROJECTION_PROFILE, registrations=6, exact=774, authored=283,
+                       prior_sha256="588bdb97d99d96efb2fa47ebc72b9aed994666cc4926b7bc1664abd296268811",
+                       pilot="8be5c1f1e58cd8cb5bbfb83ce2f12920246adf8e701a98e890ef47318c02aa98")
+        require_fields(now, task=171, ordinal=14595914, sha256=PROJECTION_RETURN, manifest=PROJECTION_MANIFEST)
     if bounded or now["task"] == 170:
         require_fields(config, profile=BOUNDED_PROFILE, registrations=2, exact=773, authored=282)
         require_fields(now, task=170, ordinal=7887564, sha256=BOUNDED_RETURN, manifest=BOUNDED_INPUT_MANIFEST)
@@ -430,7 +502,7 @@ def enroll(opts):
         require(not {"historical", "pair", "locator"}.intersection(config), "Unexpected historical companion")
     else:
         old = config["historical"]
-    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot, mixed=editor or bounded)
+    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot, mixed=editor or bounded, projected=projected)
     if profile == COMPONENT_PROFILE:
         require_fields(owner, new_source_GET=False, other_case_allocation=False,
                        operator_receipt_pins=[entry["pin"] for entry in owner["operator_registrations"]])
@@ -439,7 +511,8 @@ def enroll(opts):
         require_fields(acceptance["neutral_manifest"], sha256=now["manifest"])
         require_fields(acceptance, verified_members=len(members), verified_bytes=sum(map(len, members.values())))
     current_case(owner, pilot, members, config["registrations"], qualified_single=profile == "qualified_single_164",
-                 conditional=profile == CONDITIONAL_PROFILE, component=profile == COMPONENT_PROFILE, editor=editor, bounded=bounded)
+                 conditional=profile == CONDITIONAL_PROFILE, component=profile == COMPONENT_PROFILE, editor=editor, bounded=bounded,
+                 projected=projected)
     control = encoded(facts)
     path = out / "enrollment-pilot.json"
     if opts.phase == "pilot":
@@ -454,6 +527,14 @@ def enroll(opts):
     files = {"handoff/enrollment-contract.json": config_bytes, "predecessor/HANDOFF.sha256": prior_seal,
              "physical-pilot.json": pilot_bytes, "enrollment-pilot.json": control,
              f"handoff/PUBLIC-TASK{now['task']}-RETURN.json": current_bytes, f"release-{now['ordinal']}.tsv": current_row}
+    if projected:
+        source = json.loads(members["SOURCE.json"])
+        files["operator/SOURCE.json"] = members["SOURCE.json"]
+        files["operator/assessor-inputs.sha256"] = pinned(Path(now["neutral"]) / "SHA256SUMS", PROJECTION_MANIFEST)
+        files["operator/release-header.tsv"] = pinned(out / "workflow/release-header.tsv", HEADER)
+        for name, digest in (("producer-header.tsv", "56733d5b3b6760257e2c03b67207206cb5355461150ce7cbb90762d6e19f5ace"),
+                             ("producer-3407922.tsv", source["producer"]["sha256"])):
+            files[f"operator/{name}"] = pinned(out / "operator" / name, digest)
     rows = [pilot]
     by_original = {str(now["ordinal"]): facts}
     if not single:

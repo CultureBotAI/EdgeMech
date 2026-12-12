@@ -16,10 +16,42 @@ from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     current_members,
     editor_readback,
     independent_pair,
+    projection_readback,
     qualified_case_receipts,
     qualified_registration_pairs,
     sha,
 )
+
+
+@pytest.mark.parametrize(("section", "key", "replacement"), [
+    ("operational_exception", "final_digest", "f" * 64),
+    ("operational_exception", "input_or_control_mutation", True),
+    ("operational_exception", "scientific_axes_and_nineteen_detail_values_unchanged", False),
+    ("source_contract", "raw_row_and_header_serializations_supplied", True),
+    ("self_readback", "original_exclusive_literal_artifacts_unchanged", True),
+    ("independent_dispositions", "runtime", "PASS"),
+])
+def test_corrected_projection_preserves_the_initial_edit_and_reader_limits(section, key, replacement):
+    disposition = "BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_DISCLOSED_EDITOR_OPERATION"
+    source = {"native_summary": {"complete_line_sha256": "a" * 64}}
+    case = dict(nonempty_detail_count=19, literal_blank_detail_count=0,
+                scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY", unqualified_operational_compliance_asserted=False,
+                independent_dispositions=dict(source=disposition, runtime=disposition),
+                output_pins={"ASSESSMENT.json": {"sha256": "b" * 64}},
+                operational_exception=dict(affected_json_pointer="/source_projection/native_summary/complete_line_sha256",
+                    initial_digest_characters=80, final_digest_characters=64, final_digest="a"*64, initial_digest="a"*80,
+                    initial_assessment_sha256="c"*64, final_assessment_sha256="b"*64, only_one_json_field_changed=True,
+                    scientific_axes_and_nineteen_detail_values_unchanged=True, three_interpretation_context_objects_unchanged=True,
+                    input_or_control_mutation=False, final_persisted_projections_equal_sources=True, literal_only_no_editor_rule_satisfied=False),
+                source_contract=dict(raw_row_and_header_serializations_supplied=False, released_endpoint_rows_supplied=False,
+                                     producer_object_node_supplied=False, shared_values_equal=True),
+                self_readback=dict(whole_assessment_model_visible_json_equals_saved=True, all_nineteen_detail_values_model_visible=True,
+                    complete_report_model_visible_equal_saved=True, original_exclusive_literal_artifacts_unchanged=False,
+                    four_other_initial_literal_artifacts_unchanged=True))
+    projection_readback(case, source)
+    case[section][key] = replacement
+    with pytest.raises(ValueError, match=key):
+        projection_readback(case, source)
 
 
 @pytest.mark.parametrize(("section", "field", "replacement"), [
