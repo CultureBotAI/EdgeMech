@@ -15,6 +15,19 @@ from nonblind_six_axis_coverage_20261209 import pinned, require, sha
 
 QUALIFIED = "BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_DISCLOSED_SOURCE_OMISSION"
 SCOPES = ("journal", "portable", "coverage", "comparison", "worklist", "primary", "historical")
+NEUTRAL = {
+    "neutral/" + name
+    for name in (
+        "NATIVE-FIELD.json",
+        "NODES.tsv",
+        "PRODUCER-HEADER.tsv",
+        "PRODUCER.tsv",
+        "RECORD-BIBLIOGRAPHY.json",
+        "RELEASE-HEADER.tsv",
+        "RELEASE.tsv",
+        "SOURCE-LOCATORS.md",
+    )
+}
 OUTPUTS = {
     "ACCEPTANCE.json",
     "ASSESSMENT.json",
@@ -364,6 +377,21 @@ def source_omission(case, source, nodes, object_id):
     )
 
 
+def require_output_parents(output, *relative_parents):
+    output = output.resolve()
+    for name in relative_parents:
+        parent = output / name
+        require(
+            parent.is_relative_to(output) and parent.resolve() == parent,
+            "Nested output directory is not the intended packet directory",
+        )
+
+
+def neutral_members(members):
+    require(set(members) == NEUTRAL, "Eight named neutral members required")
+    return {name.removeprefix("neutral/"): data for name, data in members.items()}
+
+
 def require_separate_output(root, output, *inputs):
     """Protect both ancestor and descendant input paths after resolving directory aliases."""
     root, output = root.resolve(), output.resolve()
@@ -413,7 +441,7 @@ def checked_case(root, public_path, profile):
     directory = root / profile["source_directory"]
     manifest = pinned(directory / "NEUTRAL.sha256", profile["neutral_sha256"])
     members = manifest_members(directory, manifest)
-    names = {name.removeprefix("neutral/"): data for name, data in members.items()}
+    names = neutral_members(members)
     digests = {name: sha(data) for name, data in names.items()}
     require_fields(case, input_sha256=digests)
     prep = case["reading_extent"]["preparer"]
@@ -512,6 +540,7 @@ def main():
     args = parser.parse_args()
     profile = json.loads(pinned(args.profile, args.profile_sha256))
     output = (args.root / profile["physical_directory"]).resolve()
+    require_output_parents(output, "handoff", "workflow", "predecessor")
     require_separate_output(
         args.root,
         output,

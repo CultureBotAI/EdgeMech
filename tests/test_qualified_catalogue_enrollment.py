@@ -8,13 +8,16 @@ from test_bounded_public_metadata_enrollment import full_redisplay_fixture
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_qualified_catalogue_return_20261212 import (  # noqa: E402
+    NEUTRAL,
     OUTPUTS,
     QUALIFIED,
     SCOPES,
     census_alias,
     initial_phases,
     named_pins,
+    neutral_members,
     registrations,
+    require_output_parents,
     require_separate_output,
     source_omission,
     terminal,
@@ -203,6 +206,26 @@ def test_output_is_disjoint_after_resolving_aliases(tmp_path):
     ):
         with pytest.raises(ValueError):
             require_separate_output(tmp_path, out, source)
+
+
+def test_eight_neutral_members_are_required_in_their_original_role():
+    members = {name: b"x" for name in NEUTRAL}
+    assert len(neutral_members(members)) == 8
+    members.pop("neutral/RECORD-BIBLIOGRAPHY.json")
+    with pytest.raises(ValueError, match="Eight named"):
+        neutral_members(members)
+    members["operator/RECORD-BIBLIOGRAPHY.json"] = b"x"
+    with pytest.raises(ValueError, match="Eight named"):
+        neutral_members(members)
+
+
+def test_protect_nested_packet_write_directories(tmp_path):
+    output = tmp_path / "out"
+    output.mkdir()
+    require_output_parents(output, "handoff", "workflow", "predecessor")
+    (output / "handoff").symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(ValueError, match="Nested output"):
+        require_output_parents(output, "workflow", "handoff")
 
 
 def test_repeated_registration_path_is_not_another_receipt():
