@@ -6,22 +6,25 @@
 -- The release witness locates the record. It does not establish field ownership.
 
 WITH single_record_keys AS (
-    SELECT normalized_doi AS doi,
+    SELECT CASE WHEN normalized_doi IS NOT NULL AND bacdive_id IS NOT NULL
+                          AND role IN ('reference_doi', 'bibliography_doi')
+                THEN normalized_doi ELSE error('Invalid citation role or missing native identity') END AS doi,
            min(bacdive_id) AS bacdive_id,
            count(*) FILTER (WHERE role = 'reference_doi') AS numbered_positions,
-           count(*) FILTER (WHERE role = 'bibliography_doi') AS bibliography_positions,
+           count(*) FILTER (WHERE role = 'bibliography_doi') AS bibliography_positions
+    FROM native_mentions
+    GROUP BY doi
+    HAVING count(DISTINCT bacdive_id) = 1
+), record_witnesses AS (
+    SELECT bacdive_id,
            CASE WHEN count(DISTINCT (release_ordinal, occurrence_id, row_sha256)) = 1
                      AND count(release_ordinal) = count(*) AND count(occurrence_id) = count(*)
                      AND count(row_sha256) = count(*)
-                     AND count(*) FILTER (WHERE role IN ('reference_doi', 'bibliography_doi')) = count(*)
                 THEN min(release_ordinal) ELSE error('Invalid single-record citation or release witness') END AS release_ordinal,
            min(occurrence_id) AS occurrence_id,
            min(row_sha256) AS row_sha256
     FROM native_mentions
-    GROUP BY normalized_doi
-    HAVING CASE WHEN normalized_doi IS NULL OR count(bacdive_id) <> count(*)
-                THEN error('Missing native DOI or record identity')
-                ELSE count(DISTINCT bacdive_id) = 1 END
+    GROUP BY bacdive_id
 ), reached AS (
     SELECT bacdive_id,
            bool_or(CASE WHEN role IN ('authored', 'authored_and_historical') THEN true
@@ -35,7 +38,8 @@ SELECT k.doi, k.bacdive_id,
             THEN 'straininfo_dataset' ELSE 'other_literal' END AS resource_group,
        CASE WHEN r.has_authored THEN 'authored'
             WHEN r.bacdive_id IS NOT NULL THEN 'other_documented' ELSE 'outside_census' END AS record_coverage,
-       k.numbered_positions, k.bibliography_positions, k.release_ordinal, k.occurrence_id, k.row_sha256
+       k.numbered_positions, k.bibliography_positions, w.release_ordinal, w.occurrence_id, w.row_sha256
 FROM single_record_keys k
+JOIN record_witnesses w USING (bacdive_id)
 LEFT JOIN reached r USING (bacdive_id)
 ORDER BY k.doi;

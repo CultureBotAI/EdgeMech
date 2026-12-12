@@ -8,6 +8,10 @@ QUERY = (
     Path(__file__).resolve().parents[1]
     / "scripts/adhoc/single_record_bacdive_doi_targets_20261212.sql"
 ).read_text()
+SUMMARY = (
+    Path(__file__).resolve().parents[1]
+    / "scripts/adhoc/summarize_single_record_bacdive_doi_targets_20261212.sql"
+).read_text()
 
 
 @pytest.fixture
@@ -72,11 +76,7 @@ def test_scope_uses_its_own_required_record_set(db):
         INSERT INTO straininfo_keys VALUES ('dataset');
     """)
     db.execute("CREATE TEMP TABLE single_record_targets AS " + QUERY)
-    summary = (
-        Path(__file__).resolve().parents[1]
-        / "scripts/adhoc/summarize_single_record_bacdive_doi_targets_20261212.sql"
-    ).read_text()
-    assert db.execute(summary).fetchall() == [
+    assert db.execute(SUMMARY).fetchall() == [
         ("all_literal", 4, 1, 2, 2, 3, 0, 0),
         ("excluding_straininfo", 3, 1, 1, 1, 1, 1, 1),
     ]
@@ -87,3 +87,28 @@ def test_scope_uses_its_own_required_record_set(db):
         ("all_literal", 11, "required_record"),
         ("excluding_straininfo", 11, "supplemental_record"),
     ]
+
+
+def test_invalid_shared_key_rejected_by_both_queries(db):
+    db.execute("""
+        INSERT INTO native_mentions VALUES ('good', 10, 'reference_doi', 1, 'o1', 'h1');
+    """)
+    db.execute("CREATE TEMP TABLE single_record_targets AS " + QUERY)
+    db.execute("""
+        INSERT INTO native_mentions VALUES
+            ('bad', 10, 'record_version', 1, 'o1', 'h1'),
+            ('bad', 11, 'record_version', 2, 'o2', 'h2');
+    """)
+    for query in [QUERY, SUMMARY]:
+        with pytest.raises(duckdb.Error, match="Invalid citation role"):
+            db.execute(query).fetchall()
+
+
+def test_record_witness_applies_across_distinct_doi_keys(db):
+    db.execute("""
+        INSERT INTO native_mentions VALUES
+            ('a', 7, 'reference_doi', 5, 'o5', 'h5'),
+            ('b', 7, 'bibliography_doi', 88, 'o88', 'h88');
+    """)
+    with pytest.raises(duckdb.Error, match="witness"):
+        db.execute(QUERY).fetchall()

@@ -15,7 +15,11 @@ required_records AS (
 ), linked_records AS (
     SELECT DISTINCT bacdive_id FROM case_records
 ), native_keys_and_records AS (
-    SELECT DISTINCT normalized_doi AS doi, bacdive_id FROM native_mentions
+    SELECT DISTINCT CASE WHEN normalized_doi IS NOT NULL AND bacdive_id IS NOT NULL
+                              AND role IN ('reference_doi', 'bibliography_doi')
+                         THEN normalized_doi ELSE error('Invalid citation role or missing native identity') END AS doi,
+                    bacdive_id
+    FROM native_mentions
 ), routes AS (
     SELECT s.scope, n.doi, n.bacdive_id,
            CASE WHEN c.bacdive_id IS NOT NULL THEN 1
