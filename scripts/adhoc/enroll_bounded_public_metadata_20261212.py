@@ -14,8 +14,38 @@ from enroll_madin_public_projection_20261212 import manifest_members, publish_en
 from enroll_one_public_ordinary_20261211 import public_readback, require_fields, utc
 from nonblind_six_axis_coverage_20261209 import pinned, require, sha
 
+COMMAND_FORMAT = "bounded-public-command-readback/v1"
 
-def checked_receipts(owner, task, ordinal):
+
+def check_registration_pairs(administrative):
+    require(len(administrative) == 6, "Expected three source-owner registrations and readbacks")
+    paths = [item["pin"]["path"] for item in administrative]
+    require(len(set(paths)) == len(paths), "Repeated administrative receipt")
+    for uptake, readback in zip(administrative[::2], administrative[1::2], strict=True):
+        registered, reopened = uptake["receipt"], readback["receipt"]
+        require_fields(registered, status="REGISTERED_BOUNDED_SAVED_METADATA")
+        require_fields(
+            registered["boundaries"],
+            new_scientific_reviews=0,
+            formal_credit=0,
+            new_DOI_assignment=0,
+            census_scheduler_mutations=0,
+        )
+        require_fields(
+            reopened,
+            status="WHOLE_SAVED_OWNER_READBACK_PASS",
+            owner="same " + registered["owner"],
+            counts=registered["counts"],
+            registration_utc=registered["registered_utc"],
+            manifest_sha256=registered["manifest"]["sha256"],
+            independence="Same-owner full byte/JSON readback only, not an independent review.",
+        )
+        require_fields(
+            reopened["uptake"], **{**uptake["pin"], "path": Path(uptake["pin"]["path"]).name}
+        )
+
+
+def checked_receipts(owner, task, ordinal, *, command=False):
     case = owner["case"]
     evidence = owner["case_public_evidence"]
     names = ("preparation", "admission", "startup", "source_artifact", "runtime")
@@ -25,9 +55,8 @@ def checked_receipts(owner, task, ordinal):
     )
     administrative = owner["operator_registrations"]
     require(
-        len(administrative) == 2
-        and [a["pin"] for a in administrative] == owner["operator_receipt_pins"],
-        "Expected one separate registration and readback",
+        [a["pin"] for a in administrative] == owner["operator_receipt_pins"],
+        "Administrative receipt pins differ",
     )
     for item in administrative:
         public_readback(item["receipt"], item["pin"])
@@ -36,16 +65,20 @@ def checked_receipts(owner, task, ordinal):
         public_readback(item["receipt"], item["pin"], ascii_escaped=True)
         field = "original_ordinal" if position == 3 else "original"
         require_fields(item["receipt"], task=task, **{field: ordinal})
-    registered, reopened = (a["receipt"] for a in administrative)
-    require_fields(registered, status="REGISTERED_BOUNDED_SAVED_METADATA")
-    require_fields(registered["actions"], new_scientific_reviews=0, new_direct_bindings=0)
-    require_fields(
-        reopened,
-        owner=registered["owner"],
-        status="PASS_BOUNDED_SAME_OWNER_READBACK",
-        independent_review=False,
-    )
-    require_fields(reopened["counts"], new_scientific_reviews=0)
+    if command:
+        check_registration_pairs(administrative)
+    else:
+        require(len(administrative) == 2, "Expected one registration and readback")
+        registered, reopened = (a["receipt"] for a in administrative)
+        require_fields(registered, status="REGISTERED_BOUNDED_SAVED_METADATA")
+        require_fields(registered["actions"], new_scientific_reviews=0, new_direct_bindings=0)
+        require_fields(
+            reopened,
+            owner=registered["owner"],
+            status="PASS_BOUNDED_SAME_OWNER_READBACK",
+            independent_review=False,
+        )
+        require_fields(reopened["counts"], new_scientific_reviews=0)
     source, runtime = (item["receipt"] for item in evidence[-2:])
     require(
         source["owner"] != runtime["owner"], "Expected independent source and runtime observations"
@@ -59,13 +92,26 @@ def checked_receipts(owner, task, ordinal):
     require_fields(
         runtime, disposition=case["runtime_disposition"], self_readback=case["self_readback"]
     )
+    if command:
+        pin = case["source_artifact_public"]
+        require_fields(
+            runtime["complementary_source_receipt"],
+            name=Path(pin["path"]).name,
+            bytes=pin["bytes"],
+            sha256=pin["sha256"],
+        )
+        require_fields(source, actual_source_extent=case["reading_extent"]["assessor"])
     return source, runtime
 
 
-def check_completion(case, source, runtime):
+def check_completion(case, source, runtime, *, command=False):
     require_fields(
         case,
-        status="BOUNDED_ORDINARY_COMPLETION_WITH_RECORDED_SELF_READBACK_LIMIT",
+        status=(
+            "ORDINARY_COMPLETION_WITH_RECORDED_SOURCE_AND_RUNTIME_LIMITS"
+            if command
+            else "BOUNDED_ORDINARY_COMPLETION_WITH_RECORDED_SELF_READBACK_LIMIT"
+        ),
         source_disposition="BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_SELECTED_SELF_READBACK",
         runtime_disposition="BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_SELECTED_SELF_READBACK_ONLY",
         six_axes=6,
@@ -77,7 +123,7 @@ def check_completion(case, source, runtime):
     )
     require_fields(
         case["self_readback"],
-        complete_report_model_visible_equal_saved=True,
+        complete_report_model_visible_equal_saved=not command,
         selected_readback_completion_fields_and_hashes_verified=True,
         independent_post_terminal_saved_byte_reopens=True,
         all_nineteen_detail_values_model_visible=False,
@@ -98,11 +144,25 @@ def check_completion(case, source, runtime):
         outer_observed_utc=outer,
         outer_exit_code=0,
     )
+    if command:
+        require_fields(
+            case["self_readback"],
+            whole_assessment_model_visible_json_equals_saved=False,
+            whole_readback_model_visible_json_equals_saved=False,
+            whole_completion_model_visible_json_equals_saved=False,
+            command_level_categories_keys_and_source_comparisons_verified=True,
+        )
+        require_fields(
+            source["saved_artifact_readback"],
+            assessor_model_visible_full_report_redisplay_established=False,
+            assessor_model_visible_all_nineteen_details_established=False,
+        )
+        check_outer_receipt(case["outer_exit"], source["actual_terminal"], runtime["chronology"])
     require_fields(
         runtime["chronology"],
         native_task_started_utc=case["native_start_utc"],
         native_task_complete_utc=case["native_terminal_utc"],
-        root_outer_receipt_utc=outer,
+        root_outer_receipt_utc=case["outer_exit"]["receipt_saved_utc"] if command else outer,
     )
     assessor = case["reading_extent"]["assessor"]
     clocks = (
@@ -113,6 +173,13 @@ def check_completion(case, source, runtime):
         outer,
     )
     require(sorted(map(utc, clocks)) == list(map(utc, clocks)), "Reader and terminal clocks differ")
+
+
+def check_outer_receipt(outer, source, runtime):
+    observed, saved = outer["observed_utc"], outer["receipt_saved_utc"]
+    require_fields(source, outer_observed_utc=observed, outer_receipt_saved_utc=saved)
+    require_fields(runtime, root_observed_outer_exit_utc=observed, root_outer_receipt_utc=saved)
+    require(utc(observed) <= utc(saved), "Exit receipt predates observed outer exit")
 
 
 def check_runtime_inputs(case, runtime, members):
@@ -149,8 +216,9 @@ def checked_case(root, public_path, profile):
     )
     case = owner["case"]
     require_fields(case, original=ordinal, physical_release_line=ordinal + 1)
-    source, runtime = checked_receipts(owner, task, ordinal)
-    check_completion(case, source, runtime)
+    command = profile["format"] == COMMAND_FORMAT
+    source, runtime = checked_receipts(owner, task, ordinal, command=command)
+    check_completion(case, source, runtime, command=command)
 
     directory = root / profile["source_directory"]
     manifest = pinned(directory / "NEUTRAL.sha256", profile["neutral_sha256"])
@@ -228,7 +296,7 @@ def checked_case(root, public_path, profile):
         public_final_sha256=sha(public),
         physical_pilot_sha256=sha(physical),
         neutral_manifest_sha256=sha(manifest),
-        administrative_receipt_entries=2,
+        administrative_receipt_entries=len(owner["operator_registrations"]),
         source_operational_qualification=source["operational_qualification"],
         source_runtime_receipt_pins=[r["pin"] for r in owner["case_public_evidence"][-2:]],
         independent_receipt_owners=[source["owner"], runtime["owner"]],
@@ -250,7 +318,10 @@ def main():
     parser.add_argument("--profile-sha256", required=True)
     args = parser.parse_args()
     profile = json.loads(pinned(args.profile, args.profile_sha256))
-    require_fields(profile, format="bounded-public-metadata-enrollment/v1")
+    require(
+        profile["format"] in {"bounded-public-metadata-enrollment/v1", COMMAND_FORMAT},
+        "Unknown enrollment profile",
+    )
     pilot, files = checked_case(args.root, args.public, profile)
     publish_enrollment(args.root, args.phase == "physical-full", profile, pilot, files)
 
