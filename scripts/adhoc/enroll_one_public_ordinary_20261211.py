@@ -625,6 +625,16 @@ def qualified_file_roster(files, src, runtime, case, release_name, header, raw):
     return sum(f["bytes"] for f in files.values())
 
 
+def check_qualified_start(case, clocks):
+    """Compare the separately exported startup and terminal clocks at their reported precision."""
+    start = clocks["native_task_started_utc"]
+    header = clocks["preacceptance_release_header_result_utc"]
+    require_fields(case["scientific_startup_chronology"], native_task_started_utc=start,
+                   preacceptance_release_header_result_utc=header)
+    require(utc(case["reservation_utc"]) <= utc(start) <= utc(header) <= utc(clocks["native_task_complete_utc"]),
+            "Unexpected reservation, native start, header or completion order")
+
+
 def qualified_source_runtime(owner, task, row, control, header, raw, fields):
     """Preserve a bounded terminal with disclosed source preflight and partial self-readback."""
     n = row["ordinal"]
@@ -693,6 +703,7 @@ def qualified_source_runtime(owner, task, row, control, header, raw, fields):
                    released_relation_column=fields[b"relation"].decode(), release_and_producer_publications=fields[b"publications"].decode(),
                    record_references_promoted_to_immediate_field_citations=False, M1_or_operator_notes_in_assessor_inputs=False)
     clocks = case["native_clocks"]
+    check_qualified_start(case, clocks)
     require_fields(src["preacceptance_exposure"], header_result_utc=clocks["preacceptance_release_header_result_utc"],
                    acceptance_saved_result_utc=clocks["acceptance_write_result_utc"],
                    acceptance_reopened_result_utc=clocks["acceptance_reopen_result_utc"])

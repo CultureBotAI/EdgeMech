@@ -7,11 +7,36 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from enroll_one_public_ordinary_20261211 import public_readback, qualified_file_roster  # noqa: E402
+from enroll_one_public_ordinary_20261211 import (  # noqa: E402
+    check_qualified_start,
+    public_readback,
+    qualified_file_roster,
+)
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+@pytest.mark.parametrize("change", [None, "start_disagrees", "after_completion", "before_reservation"])
+def test_start_is_the_same_observation_and_follows_reservation(change):
+    prefix = "2026-01-01T00:00:"
+    start, header = prefix + "05.450Z", prefix + "08.417Z"
+    case = {"reservation_utc": prefix + "02Z", "scientific_startup_chronology": {
+        "native_task_started_utc": start, "preacceptance_release_header_result_utc": header}}
+    clocks = {"native_task_started_utc": start, "preacceptance_release_header_result_utc": header,
+              "native_task_complete_utc": prefix + "10.234Z"}
+    if change == "start_disagrees":
+        case["scientific_startup_chronology"]["native_task_started_utc"] = prefix + "04.000Z"
+    elif change == "after_completion":
+        clocks["native_task_started_utc"] = case["scientific_startup_chronology"]["native_task_started_utc"] = prefix + "11Z"
+    elif change == "before_reservation":
+        case["reservation_utc"] = prefix + "06Z"
+    if change:
+        with pytest.raises(ValueError):
+            check_qualified_start(case, clocks)
+    else:
+        check_qualified_start(case, clocks)
 
 
 def test_embedded_readback_preserves_original_bytes():
