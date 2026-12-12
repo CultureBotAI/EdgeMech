@@ -4,6 +4,7 @@ import copy
 import csv
 import io
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -116,6 +117,7 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     one = site.build(ROOT, first, inputs[2], canary=True)
     two = site.build(ROOT, second, inputs[2], canary=True)
     assert one == two
+    assert one["record_facets_revision"] == (site.CONTENT_RELEASE / "REVISION").read_text().strip()
     data = json.loads((first / "sample.json").read_bytes())
     assert data["canary"] is True and len(data["records"]) == 1
     assert data["records"][0]["review"]["source_fidelity"]
@@ -123,6 +125,20 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     assert "ONE-RECORD CANARY" in (first / "index.html").read_text()
     with pytest.raises(ValueError, match="output already exists"):
         site.build(ROOT, first, inputs[2])
+
+
+def test_modified_component_cannot_stage_or_replace_a_sample(inputs, tmp_path, monkeypatch):
+    previous = tmp_path / "published"
+    before = site.build(ROOT, previous, inputs[2], canary=True)
+    vendor = shutil.copytree(site.CONTENT_RELEASE, tmp_path / "vendor")
+    (vendor / "record-facets.js").write_text("different presentation asset")
+    monkeypatch.setattr(site, "CONTENT_RELEASE", vendor)
+    candidate = tmp_path / "candidate"
+    with pytest.raises(ValueError, match="differ from the pinned release"):
+        site.build(ROOT, candidate, inputs[2], canary=True)
+    assert not candidate.exists()
+    assert not list(tmp_path.glob(".edge-pages-*"))
+    assert json.loads((previous / "build-receipt.json").read_bytes()) == before
 
 
 def test_static_catalogue_escapes_untrusted_labels(inputs, tmp_path):

@@ -15,7 +15,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from edgemech.claw_facets.facets import Facets
+from edgemech.claw_facets.facets import Facets, verify
 
 REPOSITORY = "https://github.com/CultureBotAI/EdgeMech"
 RAW_REPOSITORY = "https://raw.githubusercontent.com/CultureBotAI/EdgeMech"
@@ -41,6 +41,7 @@ CONTENT_PROFILE = {"version": 1, "features": [
     {"key": "applicability", "short": "App", "label": "Applicability explanation in the assessment"},
 ]}
 CONTENT = Facets(CONTENT_PROFILE)
+CONTENT_RELEASE = Path(__file__).with_name("claw_facets")
 
 
 def content_vector(row: dict) -> str:
@@ -265,6 +266,8 @@ Source SHA-256: <code>{source["sha256"]}</code></p>
 def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) -> dict:
     if output.exists():
         raise ValueError("output already exists; choose an empty destination or archive the old build")
+    content_revision = verify(CONTENT_RELEASE)
+    content_manifest = json.loads((CONTENT_RELEASE / "release.json").read_bytes())
     values, provenance = read_inputs(root, source_ref)
     data = project(values, provenance, source_ref, canary)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -274,9 +277,11 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
         (staging / "sample.json").write_bytes(raw)
         (staging / "sample.csv").write_bytes(csv_bytes(data["records"]))
         assets = Path(__file__).with_name("site_assets")
-        vendor = Path(__file__).with_name("claw_facets")
         for name in ("record-facets.js", "record-facets.css"):
-            shutil.copyfile(vendor / name, staging / name)
+            asset = (CONTENT_RELEASE / name).read_bytes()
+            if digest(asset) != content_manifest["files"][name]:
+                raise ValueError(f"record facet asset changed while staging: {name}")
+            (staging / name).write_bytes(asset)
         controls = CONTENT.controls(CONTENT.counts(row["content"] for row in data["records"]))
         for name in ("index.html", "site.css", "browser.js"):
             text = (assets / name).read_text()
@@ -288,6 +293,7 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
         catalogue(data, staging)
         receipt = {
             "schema": data["schema"], "source_commit": source_ref, "canary": canary,
+            "record_facets_revision": content_revision,
             "builder": {"path": "src/edgemech/site.py", "sha256": digest(Path(__file__).read_bytes())},
             "counts": data["counts"], "inputs": provenance,
             "outputs": {str(path.relative_to(staging)): {
