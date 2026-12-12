@@ -13,11 +13,50 @@ from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     component_readback,
     conditional_slot,
     current_members,
+    editor_readback,
     independent_pair,
     qualified_case_receipts,
     qualified_registration_pairs,
     sha,
 )
+
+
+@pytest.mark.parametrize(("section", "field", "replacement"), [
+    ("operational_exception", "unqualified_operational_compliance", True),
+    ("operational_exception", "scientific_axes_unchanged", False),
+    ("source_operational_qualification", "editor_result_utc", "2026-12-12T03:01:00Z"),
+    ("self_readback", "whole_assessment_model_visible_json_equals_saved", True),
+    ("actual_reader_extent", "M1", None),
+])
+def test_disclosed_editor_exception_preserves_qualification(section, field, replacement):
+    named = ["ASSESSMENT.json", "REPORT.md"]
+    disposition = "BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_DISCLOSED_EDITOR_OPERATION"
+    edited_at = "2026-12-12T01:01:00Z"
+    case = dict(nonempty_detail_count=19, literal_blank_detail_count=0,
+                scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY", unqualified_operational_compliance_asserted=False,
+                independent_dispositions={"source": disposition, "runtime": disposition},
+                saved_completion_utc="2026-12-12T01:02:00Z", output_pins={n: {"sha256": sha(n.encode())} for n in named})
+    case["operational_exception"] = dict(
+        kind="FOUR_SED_IN_PLACE_SUBSTITUTIONS_AFTER_TWO_FAILED_COMPARISONS", command_count=4,
+        affected_artifact_basenames=named, source_artifacts_modified=False, exact_observed_substitutions_explain_final_bytes=True,
+        scientific_axes_unchanged=True, scientific_context_objects_unchanged=True, final_persisted_rows_equal_sources=True,
+        final_row_comparison_results_zero=10, unqualified_operational_compliance=False, waiver_or_repair_by_checker=False,
+        initial_literal_pins={n: {"sha256": sha(("initial " + n).encode()), "bytes": 20} for n in named}, result_utc=edited_at)
+    case["source_operational_qualification"] = dict(failed_source_row_comparisons=2, assessor_editor_operation_observed=True,
+        editor_result_utc=edited_at, source_row_comparison_results_exit_zero_after_correction=10,
+        unqualified_operational_compliance=False)
+    case["actual_reader_extent"] = dict(M1="M1 read Cibrario in an earlier review",
+        preparation=dict(abstract_text_read=False, article_body_read=False),
+        assessor=dict(source_GET=False, numeric_exit_metadata_in_source_results=False,
+                      external_article_abstract_or_full_upstream_reads=False, last_whole_source_result_utc="2026-12-12T01:00:00Z"))
+    case["self_readback"] = dict(whole_assessment_model_visible_json_equals_saved=False,
+        eight_of_nine_assessment_top_level_values_model_visible_equal_saved=True, unredisplayed_top_level_component="exact_tsv",
+        all_nineteen_detail_values_model_visible=True, original_exclusive_literal_artifacts_unchanged=False,
+        native_final_links_completion_path=True, native_final_has_completion_hash=False)
+    editor_readback(case)
+    case[section][field] = replacement
+    with pytest.raises(ValueError):
+        editor_readback(case)
 
 
 @pytest.mark.parametrize(("section", "field", "value"), [
