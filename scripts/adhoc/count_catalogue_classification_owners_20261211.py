@@ -24,6 +24,7 @@ from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, req
 CONTROL = 3059063
 PILOT_SHA = "1e95e4e9850aac323cb7024421f2d811c81589fee2f98a5dd8bb5965b8edf22b"
 SIZE = 24229
+SETTLED = {"unique_source_field", "alternative_fields_same_numbered_source"}
 COHORT = (b"biolink:has_attribute", b"METPO:1001102", b"RO:0002200", b"infores:bacdive")
 PREFIX = b"kgmicrobe.strain:bacdive_"
 PRODUCER = "94ad93a5f610338a9eaf6df4cfd5114779e54d9b9a82197fd9b029c94f3e0591"
@@ -209,7 +210,7 @@ def numbered_owner(path, item, refs):
     )
 
 
-def run(root, repo, pilot):
+def run(root, repo, pilot, *, settled_rows=None):
     mapping_inputs(repo)
     wanted, signatures = physical(root, repo, pilot)
     records = {rid: [] for _, _, rid, _ in wanted.values()}
@@ -247,6 +248,8 @@ def run(root, repo, pilot):
         group_hashes.setdefault(state, hashlib.sha256()).update(
             encoded([n, urn, sha, sources, positions, roles, doi_keys])
         )
+        if settled_rows is not None and state in SETTLED:
+            settled_rows[n] = (urn, sha, rid)
         if n == CONTROL:
             require(
                 (urn, sha) == (control["occurrence_id"], control["row_sha256"])
@@ -272,7 +275,7 @@ def run(root, repo, pilot):
                 positions=positions,
                 source_roles=roles,
             )
-    settled = {"unique_source_field", "alternative_fields_same_numbered_source"}
+    settled = SETTLED
     mapped = sum(counts[state] for state in settled)
     doi_keys = set().union(*(keys_by_status[state] for state in settled))
     all_keys = set().union(*keys_by_status.values())

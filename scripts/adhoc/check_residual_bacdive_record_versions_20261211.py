@@ -49,7 +49,7 @@ def version_identity(record_id, value):
     return "same_record_version_doi", f"{parsed.isoformat()} / {revision}"
 
 
-def select_physical(root, path, pilot, control_ordinal):
+def select_physical(root, path, pilot, control_ordinal, *, physical_rows=None):
     table = root / "bacdive-residual-record-role-depth-20261211/physical-record-roles.tsv.gz"
     census_path = root / "task111-census-243-20261211/handoff/exact-734.tsv"
     census = {int(n): (oid, sha, role) for n, oid, sha, role in
@@ -83,6 +83,8 @@ def select_physical(root, path, pilot, control_ordinal):
                    if (m := RECORD_URL.fullmatch(token.strip()))}
             require(len(ids) == 1, "Missing or ambiguous literal publication record locator")
             rid = ids.pop()
+            if physical_rows is not None:
+                physical_rows[n] = (oid, sha, rid)
             grouped[rid] += 1
             if n in census:
                 require(census[n][:2] == (oid, sha), "Census physical identity differs")
