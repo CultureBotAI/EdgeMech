@@ -10,9 +10,9 @@ from pathlib import Path
 
 import duckdb
 import pyarrow as pa
+import pyarrow.parquet as pq
 from append_pubmed_doi_spellings_20261211 import as_tsv
 from bacdive_private_report_20261210 import publish
-from check_release_bacdive_bridge_20261209 import fingerprint
 from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
 from join_portable_doi_census_20261211 import tsv_rows
 from update_work_occurrence_census_20261212 import PINS, encoded, ledger
@@ -34,16 +34,21 @@ COLUMNS = (
 )
 
 
-def bridge_rows(db, filename, ordinals):
+def verified_bridge(filename, expected):
+    return pq.ParquetFile(pa.BufferReader(checked_file(filename, expected)))
+
+
+def bridge_rows(db, bridge, ordinals):
+    columns = ["row_number", "bacdive_id", "occurrence_id"]
+    schema = pa.schema([bridge.schema_arrow.field(name) for name in columns])
+    batches = pa.RecordBatchReader.from_batches(schema, bridge.iter_batches(columns=columns))
+    db.register("record_bridge", batches)
     selected = pa.table({"ordinal": pa.array(sorted(ordinals), type=pa.int64())})
     db.register("chosen_ordinals", selected)
-    rows = db.execute(
-        """
-        SELECT DISTINCT row_number, bacdive_id, occurrence_id FROM read_parquet(?)
+    rows = db.execute("""
+        SELECT DISTINCT row_number, bacdive_id, occurrence_id FROM record_bridge
         JOIN chosen_ordinals ON row_number = ordinal
-    """,
-        [str(filename)],
-    ).fetchall()
+    """).fetchall()
     result = {ordinal: (record, occurrence) for ordinal, record, occurrence in rows}
     require(len(rows) == len(result), "Multiple BacDive or occurrence identities for one ordinal")
     return result
@@ -118,15 +123,14 @@ def measure(root, pilot_only):
         keys == {d: len(rs) for d, rs in membership.items()}, "DOI roster or source counts differ"
     )
 
-    bridge = root / "bridge-full/locators.parquet"
-    require(fingerprint(bridge) == PINS["bridge"], "Locator bridge digest differs")
+    bridge = verified_bridge(root / "bridge-full/locators.parquet", PINS["bridge"])
     existing = {}
     with duckdb.connect(config={"threads": 2}) as db:
         for n, (record, occurrence) in sorted(bridge_rows(db, bridge, census).items()):
             require(census[n][0] == occurrence, "Census and bridge occurrence differ")
             if record in outside:
                 existing.setdefault(record, n)
-        _, _, all_counts, _ = select_records(membership, set())
+        _, _, all_counts, all_packed = select_records(membership, set())
         required, greedy, counts, packed = select_records(membership, set(existing))
         chosen = list(sorted(existing, key=existing.get)) + required + greedy
         order = {record: rank for rank, record in enumerate(chosen)}
@@ -150,10 +154,17 @@ def measure(root, pilot_only):
         rows.append(
             (doi, status[selected], selected, n, physical[n][1], len(records), records[selected])
         )
-    disjoint_records = [(doi, record) for doi in packed for record in sorted(membership[doi])]
+    certificates = {}
+    for filename, selected_keys in (
+        ("disjoint-residual-records.tsv.gz", packed),
+        ("all-keys-disjoint-residual-records.tsv.gz", all_packed),
+    ):
+        certificates[filename] = [
+            (doi, record) for doi in selected_keys for record in sorted(membership[doi])
+        ]
     return (
         rows,
-        disjoint_records,
+        certificates,
         {
             "census_originals": len(census),
             "doi_keys": len(keys),
@@ -190,18 +201,19 @@ def main():
         publish(args.out / "pilot.tsv", control, allow_identical=True)
         return
     require((args.out / "pilot.tsv").read_bytes() == control, "Saved physical control differs")
-    rows, disjoint_records, summary = measure(args.root, False)
+    rows, certificates, summary = measure(args.root, False)
     require(pilot[0] in rows, "Full witness table lost its singleton control")
     publish(
         args.out / "doi-record-witnesses.tsv.gz",
         gzip_bytes(as_tsv(COLUMNS, rows)),
         allow_identical=True,
     )
-    publish(
-        args.out / "disjoint-residual-records.tsv.gz",
-        gzip_bytes(as_tsv(("doi", "bacdive_id"), disjoint_records)),
-        allow_identical=True,
-    )
+    for filename, disjoint_records in certificates.items():
+        publish(
+            args.out / filename,
+            gzip_bytes(as_tsv(("doi", "bacdive_id"), disjoint_records)),
+            allow_identical=True,
+        )
     publish(args.out / "summary.json", encoded(summary), allow_identical=True)
 
 

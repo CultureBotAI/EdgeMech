@@ -1,8 +1,12 @@
 """Regression checks for cited-record witnesses and compulsory-record bounds."""
 
+import hashlib
 import importlib
 from pathlib import Path
 
+import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 
@@ -46,3 +50,23 @@ def test_ties_use_numeric_record_and_remove_all_shared_keys(select_records):
     assert counts["constructive_additional_record_upper_bound"] == 2
     assert set(packing) == {"a", "c"}
     assert select_records({"a": {31, 7}}, {31})[:2] == ([], [])
+
+
+def test_bridge_replacement_cannot_change_verified_witnesses(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+    reader = importlib.import_module("cover_bacdive_citation_records_20261212")
+    path = tmp_path / "bridge.parquet"
+
+    def write(occurrence):
+        data = {"row_number": [21], "bacdive_id": [7], "occurrence_id": [occurrence]}
+        pq.write_table(pa.table(data), path)
+
+    write("original")
+    expected = hashlib.sha256(path.read_bytes()).hexdigest()
+    bridge = reader.verified_bridge(path, expected)
+    with duckdb.connect() as db:
+        assert reader.bridge_rows(db, bridge, [21]) == {21: (7, "original")}
+        write("replacement")
+        assert reader.bridge_rows(db, bridge, [21]) == {21: (7, "original")}
+    with pytest.raises(ValueError):
+        reader.verified_bridge(path, expected)

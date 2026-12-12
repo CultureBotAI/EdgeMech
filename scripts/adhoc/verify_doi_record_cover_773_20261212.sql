@@ -1,6 +1,6 @@
 -- Independently verify BacDive DOI-to-record cover arithmetic for EdgeMech, 2026-12-12.
 -- Inputs are the corrected v10 tables, explicit-locator bridge, exact-773, and saved
--- pilot, complete witness table, and disjoint-key certificate in the verified cover packet.
+-- pilot, witness table, two disjoint-key certificates, and summary in the verified packet.
 -- From doi-and-scope-20261209, run the following with W set to this checkout.
 -- (cd bacdive-work-occurrence-index-20261212/verified && shasum -a 256 -c HANDOFF.sha256)
 -- (cd task169-census-282-20261212 && shasum -a 256 -c HANDOFF.sha256)
@@ -8,8 +8,8 @@
 -- duckdb -bail -csv :memory: < "$W/scripts/adhoc/verify_doi_record_cover_773_20261212.sql"
 -- Output goes to stdout. Results count contextual DOI keys and records, before and after
 -- crediting every indexed record explicitly linked to a census original. A greedy result
--- supplies an upper bound. Singleton records plus the disjoint-key certificate supply
--- the separate lower bound for the records needed after census credit.
+-- supplies an upper bound. Singleton records plus each mode's disjoint-key certificate
+-- supply its lower bound.
 
 CREATE TEMP VIEW key_rows AS
 SELECT doi, bacdive_records, eligible_originals, first_outside_bacdive_id, first_outside_ordinal
@@ -100,7 +100,7 @@ SELECT mode,step,chosen,gain,len(left_keys) AS count_left FROM greedy;
 SELECT CASE WHEN count(DISTINCT mode)=2 AND count(*) FILTER (WHERE count_left=0)=2
     THEN 'verified' ELSE error('Incomplete residual cover') END AS greedy_completion FROM selections;
 
-SELECT t.mode, count(DISTINCT t.doi) AS target_keys,
+CREATE TEMP TABLE cover_totals AS SELECT t.mode, count(DISTINCT t.doi) AS target_keys,
        (SELECT count(*) FROM singleton s WHERE s.mode=t.mode) AS singleton_keys,
        (SELECT count(*) FROM required r WHERE r.mode=t.mode) AS required_records,
        (SELECT count(*) FROM forced_coverage f WHERE f.mode=t.mode) AS keys_on_required_records,
@@ -108,7 +108,8 @@ SELECT t.mode, count(DISTINCT t.doi) AS target_keys,
        (SELECT max(step) FROM selections s WHERE s.mode=t.mode) AS greedy_extra_records,
        (SELECT count(*) FROM required r WHERE r.mode=t.mode)
          + (SELECT max(step) FROM selections s WHERE s.mode=t.mode) AS total_selected_records
-FROM target t GROUP BY t.mode ORDER BY t.mode;
+FROM target t GROUP BY t.mode;
+SELECT * FROM cover_totals ORDER BY mode;
 
 -- Ordered trace permits comparison of every tie break and gain independently of counts.
 SELECT mode, sha256(string_agg(chosen::VARCHAR || ':' || gain::VARCHAR, ',' ORDER BY step)) AS ordered_id_gain_sha256
@@ -163,17 +164,66 @@ FROM reported_witnesses;
 
 -- A disjoint certificate contributes one unavoidable extra record for every key it
 -- contains. Include all native records for each key or the bound could be overstated.
-CREATE TEMP TABLE certificate AS SELECT doi,bacdive_id::BIGINT AS record_id
-FROM 'citation-record-cover-773-20261212/verified/disjoint-residual-records.tsv.gz';
-CREATE TEMP TABLE certificate_expected AS SELECT e.doi,e.record_id FROM edges e
-SEMI JOIN certificate c USING (doi);
-SELECT CASE WHEN count(*)>0 AND count(*)=count(DISTINCT record_id) AND count(DISTINCT doi)=340
+CREATE TEMP TABLE certificate AS SELECT 'after_census' AS mode,doi,bacdive_id::BIGINT AS record_id
+FROM 'citation-record-cover-773-20261212/verified/disjoint-residual-records.tsv.gz'
+UNION ALL SELECT 'all',doi,bacdive_id::BIGINT
+FROM 'citation-record-cover-773-20261212/verified/all-keys-disjoint-residual-records.tsv.gz';
+CREATE TEMP TABLE certificate_expected AS SELECT k.mode,e.doi,e.record_id FROM edges e
+JOIN (SELECT DISTINCT mode,doi FROM certificate) k USING (doi);
+CREATE TEMP TABLE packing AS
+SELECT mode,count(*) AS rows_read,count(DISTINCT doi) AS disjoint_keys,
+       count(DISTINCT record_id) AS disjoint_native_records
+FROM certificate GROUP BY mode;
+SELECT CASE WHEN count(*)=2 AND bool_and(rows_read=disjoint_native_records)
+    AND min(disjoint_keys) FILTER (WHERE mode='after_census')=340
+    AND min(disjoint_keys) FILTER (WHERE mode='all')=344
     AND NOT EXISTS (SELECT * FROM certificate_expected EXCEPT SELECT * FROM certificate)
     AND NOT EXISTS (SELECT * FROM certificate EXCEPT SELECT * FROM certificate_expected)
-    AND NOT EXISTS (SELECT 1 FROM certificate JOIN reached USING (record_id))
-    AND NOT EXISTS (SELECT 1 FROM certificate c JOIN required r USING (record_id) WHERE r.mode='after_census')
-    THEN 'verified' ELSE error('Incomplete, overlapping, reached, or compulsory certificate record set') END AS certificate,
-    count(DISTINCT doi) AS disjoint_keys, count(*) AS disjoint_native_records,
-    (SELECT count(*) FROM required WHERE mode='after_census') + count(DISTINCT doi) AS lower_bound,
-    (SELECT count(*) FROM chosen_records WHERE status<>'census') AS upper_bound
-FROM certificate;
+    AND NOT EXISTS (SELECT 1 FROM certificate ANTI JOIN remainder USING (mode,doi,record_id))
+    THEN 'verified' ELSE error('Incomplete, overlapping, or nonresidual certificate record set') END AS both_certificates
+FROM packing;
+SELECT c.mode,p.disjoint_keys,p.disjoint_native_records,
+       c.required_records+p.disjoint_keys AS lower_bound,c.total_selected_records AS upper_bound
+FROM cover_totals c JOIN packing p USING (mode) ORDER BY mode;
+
+-- Rebuild the saved summary from independent arithmetic. JSON containment in both
+-- directions allows a different field order while enforcing integer types and values.
+CREATE TEMP TABLE mode_counts AS
+SELECT c.mode,struct_pack(
+    additional_greedy_records_beyond_required := c.greedy_extra_records,
+    additional_record_lower_bound := c.required_records+p.disjoint_keys,
+    constructive_additional_record_upper_bound := c.total_selected_records,
+    disjoint_residual_keys := p.disjoint_keys,
+    keys_already_represented := (SELECT count(*) FROM key_rows)-c.target_keys,
+    keys_without_existing_record := c.target_keys,
+    remaining_keys_after_required_records := c.residual_keys,
+    required_additional_records := c.required_records,
+    single_record_keys_still_outside := c.singleton_keys) AS counts
+FROM cover_totals c JOIN packing p USING (mode);
+
+WITH expected AS (
+    SELECT to_json(struct_pack(
+        all_keys_with_no_prior_credit := (SELECT counts FROM mode_counts WHERE mode='all'),
+        after_773_census_credit := (SELECT counts FROM mode_counts WHERE mode='after_census'),
+        census_originals := (SELECT count(*) FROM census),
+        cited_records_in_census := (SELECT count(DISTINCT record_id) FROM reached),
+        doi_keys := (SELECT count(*) FROM key_rows),
+        doi_record_links := (SELECT count(*) FROM edges),
+        native_records := (SELECT count(DISTINCT record_id) FROM edges),
+        witness_keys_by_status := struct_pack(
+            census := count(*) FILTER (WHERE record_status='census'),
+            required := count(*) FILTER (WHERE record_status='required'),
+            greedy := count(*) FILTER (WHERE record_status='greedy')),
+        input_sha256 := struct_pack(
+            keys := '3f51a4758997e7d8d78238db14c57c0bb93664e4d69dc7035db2b47cb254a652',
+            records := '7838f9dee02536ab9b6a80574209e07fb10b909533c3aad1d94ba4a959d69dba',
+            bridge := '802ffc64ff19a39f94a0dfc0a1294f0e708be6f85360f0d2319b4c48baffda1b',
+            census := '7d558783949bac2514f71cc1cfad3758e3ed98ce012143b886c32772f7d25013'))) AS document
+    FROM expected_witnesses
+), reported AS (
+    SELECT json AS document FROM read_json_objects(
+        'citation-record-cover-773-20261212/verified/summary.json',format='unstructured')
+)
+SELECT CASE WHEN count(*)=1 AND bool_and(json_contains(r.document,e.document) AND json_contains(e.document,r.document))
+    THEN 'verified' ELSE error('Saved summary differs from independently verified counts or input pins') END AS saved_summary
+FROM expected e CROSS JOIN reported r;
