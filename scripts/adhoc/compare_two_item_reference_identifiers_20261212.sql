@@ -12,7 +12,7 @@ SET threads = 1;
 WITH originals AS (
     SELECT ordinal, doi, matched
     FROM owners
-    WHERE len(list_distinct(list_transform(matched, x -> x.item))) = 2
+    WHERE len(matched) > 1
 ), numbered AS (
     SELECT DISTINCT ordinal, doi, ref.item AS item, ref.ref AS number
     FROM originals, unnest(matched) AS u(ref)
@@ -20,6 +20,7 @@ WITH originals AS (
     SELECT ordinal, doi, list(struct_pack(item := item, number := number) ORDER BY item) AS pair
     FROM numbered
     GROUP BY ordinal, doi
+    HAVING count(DISTINCT item) = 2
 ), pairs AS (
     SELECT doi, pair, list(ordinal ORDER BY ordinal) AS ordinals
     FROM paired
@@ -44,11 +45,12 @@ SELECT ordinals, doi, idx AS record_index,
        json_extract_string(a, '/ID_cross_reference') AS cross_reference_a,
        json_extract_string(b, '/ID_cross_reference') AS cross_reference_b,
        list_sort(list_distinct(list_concat(json_keys(a), json_keys(b)))) AS native_fields,
-       list_sort(list_filter(list_distinct(list_concat(json_keys(a), json_keys(b))), k ->
-           json_extract(a, concat('/', replace(replace(k, '~', '~0'), '/', '~1')))
-           IS DISTINCT FROM
-           json_extract(b, concat('/', replace(replace(k, '~', '~0'), '/', '~1')))
-       )) AS unequal_fields,
+       ARRAY(SELECT k FROM unnest(list_distinct(list_concat(json_keys(a), json_keys(b)))) AS keys(k)
+             WHERE list_contains(json_keys(a), k) <> list_contains(json_keys(b), k)
+                OR json_extract(a, concat('/', replace(replace(k, '~', '~0'), '/', '~1')))
+                   IS DISTINCT FROM
+                   json_extract(b, concat('/', replace(replace(k, '~', '~0'), '/', '~1')))
+             ORDER BY k) AS unequal_fields,
        CASE WHEN len(pair) = 2 AND a IS NOT NULL AND b IS NOT NULL
                       AND json_extract_string(a, '/@id') = pair[1].number
                       AND json_extract_string(b, '/@id') = pair[2].number
