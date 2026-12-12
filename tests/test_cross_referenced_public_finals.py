@@ -9,8 +9,33 @@ from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     check_locator,
     current_members,
     independent_pair,
+    qualified_registration_pairs,
     sha,
 )
+
+
+@pytest.mark.parametrize("fault", ["swapped_readbacks", "repeated_pin", "credited_registration", "wrong_pin_index"])
+def test_qualified_registration_and_readback_pairs(fault):
+    entries = []
+    for i in range(3):
+        pin = {"path": f"registration-{i}", "bytes": 21, "sha256": sha(str(i).encode())}
+        amounts = dict.fromkeys(["scientific_assessments", "scientific_credit", "census", "live_scheduler_edits", "new_acquisition"], 0)
+        entries.append({"pin": pin, "receipt": {"increments": amounts}})
+        target = dict(file=pin["path"], bytes=pin["bytes"], sha256=pin["sha256"])
+        proof = dict(status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", whole_bytes_and_JSON_reopened=True, target=target)
+        entries.append({"pin": {"sha256": sha(str(i + 3).encode())}, "receipt": proof})
+    owner = {"operator_registrations": entries, "operator_receipt_pins": [e["pin"] for e in entries]}
+    qualified_registration_pairs(owner)
+    if fault == "swapped_readbacks":
+        entries[1]["receipt"], entries[3]["receipt"] = entries[3]["receipt"], entries[1]["receipt"]
+    elif fault == "repeated_pin":
+        entries[1]["pin"] = entries[0]["pin"]
+    elif fault == "credited_registration":
+        entries[0]["receipt"]["increments"]["census"] = 1
+    else:
+        owner["operator_receipt_pins"] = owner["operator_receipt_pins"][::-1]
+    with pytest.raises(ValueError):
+        qualified_registration_pairs(owner)
 
 
 @pytest.mark.parametrize("change", ["equal-size", "missing", "extra", "different-name"])
