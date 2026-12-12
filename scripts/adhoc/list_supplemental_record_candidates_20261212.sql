@@ -17,6 +17,11 @@ SELECT CASE WHEN count(*) > 0 AND count(*) = count(DISTINCT (scope,doi))
             THEN true ELSE error('Empty or invalid supplemental selection') END
 FROM selected_keys;
 
+SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM prior_plan p JOIN selected_keys k USING (scope, doi)
+    GROUP BY p.scope, p.doi HAVING count(*) <> 1
+) THEN true ELSE error('Conflicting prior routes for a selected key') END;
+
 CREATE TEMP TABLE native_candidates AS
 SELECT DISTINCT m.normalized_doi AS doi, m.bacdive_id, m.record_index,
        m.release_ordinal, m.occurrence_id, m.row_sha256, m.locator_role,

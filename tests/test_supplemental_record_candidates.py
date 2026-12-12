@@ -5,7 +5,6 @@ from pathlib import Path
 import duckdb
 import pytest
 
-
 QUERY = (
     Path(__file__).resolve().parents[1]
     / "scripts/adhoc/list_supplemental_record_candidates_20261212.sql"
@@ -58,4 +57,14 @@ def test_returns_prior_and_alternative_records_once(db):
 def test_rejects_unverified_alternatives_and_invalid_baseline(db, change, expected):
     db.execute(change)
     with pytest.raises(duckdb.Error, match=expected):
+        db.execute(QUERY)
+
+
+@pytest.mark.parametrize("conflict", ["in_census", "required_record"])
+def test_rejects_second_classification_on_another_record(db, conflict):
+    db.execute(
+        """INSERT INTO prior_plan SELECT scope, doi, 3, ?, 13, 'occ3', 'row3' FROM prior_plan""",
+        [conflict],
+    )
+    with pytest.raises(duckdb.Error, match="Conflicting prior routes"):
         db.execute(QUERY)
