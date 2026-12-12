@@ -46,8 +46,13 @@ def check_locator(locator, case, owner, raw):
                    scientific_start_utc=case["scientific_start_utc"], exact_outer_exit_utc="UNKNOWN")
 
 
-def current_case(owner, row, count, size, registrations):
+def current_members(case, files):
+    require_fields(case, input_sha256={Path(name).name: sha(data) for name, data in files.items()})
+
+
+def current_case(owner, row, files, registrations):
     n = row["ordinal"]
+    count, size = len(files), sum(map(len, files.values()))
     require_fields(owner, visibility="PUBLIC", state="SOLE_CASE_AND_SOURCE_OPERATOR_REGISTRATIONS_COMPLETE",
                    new_scientific_originals_completed=1, new_formal_credit=0, new_census_or_scheduler_mutation=False)
     require(len(owner["operator_registrations"]) == registrations, "Different registration count")
@@ -55,6 +60,7 @@ def current_case(owner, row, count, size, registrations):
         require_fields(item["receipt"], visibility="PUBLIC", task=owner["task"])
         public_readback(item["receipt"], item["pin"])
     case = owner["case"]
+    current_members(case, files)
     require_fields(case, ordinal=n, physical_release_line=n+1, ordinary_assessments_completed_this_intake=1,
                    scientific_categories_and_reasoning="PRIVATE_NOT_EXPORTED", six_axis_count=6, required_detail_count=19,
                    formal_calibration_production_credit=0,
@@ -123,7 +129,9 @@ def inspect_case(out, spec, row):
     files = {}
     for line in pinned(base / "NEUTRAL.sha256", spec["manifest"]).decode().splitlines():
         digest, path = line.split("  ")
-        require(Path(path).parent == Path("neutral") and path not in files, "Unexpected neutral member")
+        member = Path(path)
+        require(member.parent == Path("neutral") and member.as_posix() == path and path not in files,
+                "Unexpected neutral member")
         files[path] = pinned(base / path, digest)
     h = spec["separate_header"]
     require((files[h] == header and files[spec["release"]] == raw) if h else files[spec["release"]] == header + raw,
@@ -136,7 +144,7 @@ def inspect_case(out, spec, row):
              "primary_knowledge_source": fields[b"primary_knowledge_source"].decode(),
              "predicate": fields[b"predicate"].decode(), "native_task": owner["task"],
              "public_final_sha256": sha(owner_raw), "neutral_manifest_sha256": spec["manifest"], "public_case": owner["case"]}
-    return owner, owner_raw, facts, len(files), sum(map(len, files.values())), raw
+    return owner, owner_raw, facts, files, raw
 
 
 def enroll(opts):
@@ -146,8 +154,8 @@ def enroll(opts):
     pilot_bytes = pinned(out / "physical-pilot.json", config["pilot"])
     pilot, = json.loads(pilot_bytes)["rows"]
     now, old = config["current"], config["historical"]
-    owner, current_bytes, facts, count, size, current_row = inspect_case(out, now, pilot)
-    current_case(owner, pilot, count, size, config["registrations"])
+    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot)
+    current_case(owner, pilot, members, config["registrations"])
     control = encoded(facts)
     path = out / "enrollment-pilot.json"
     if opts.phase == "pilot":
@@ -161,8 +169,10 @@ def enroll(opts):
     require(len(rows) == 2 and [r for r in rows if r["ordinal"] == now["ordinal"]] == [pilot]
             and old["ordinal"] != now["ordinal"], "Different two-case pilot or group")
     other, = [r for r in rows if r["ordinal"] == old["ordinal"]]
-    prior_owner, prior_bytes, other_facts, count, size, old_row = inspect_case(out, old, other)
-    historical_case(prior_owner, owner[config["locator"]], other, count, size, prior_bytes)
+    prior_owner, prior_bytes, other_facts, old_members, old_row = inspect_case(out, old, other)
+    # The historical final reports group sizes and whole-source counts, with no per-member hash map.
+    historical_case(prior_owner, owner[config["locator"]], other, len(old_members),
+                    sum(map(len, old_members.values())), prior_bytes)
     base = Path(config["prior"])
     prior_seal = pinned(base / "HANDOFF.sha256", config["prior_sha256"])
     pins = {name: token for token, name in (line.split("  ") for line in prior_seal.decode().splitlines())}

@@ -7,9 +7,27 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
     check_locator,
+    current_members,
     independent_pair,
     sha,
 )
+
+
+@pytest.mark.parametrize("change", ["equal-size", "missing", "extra", "different-name"])
+def test_current_public_input_map_binds_exactly_the_staged_source_contents(change):
+    staged = {"neutral/source.tsv": b"one", "neutral/header.tsv": b"name"}
+    case = {"input_sha256": {"source.tsv": sha(b"one"), "header.tsv": sha(b"name")}}
+    current_members(case, staged)
+    if change == "equal-size":
+        staged["neutral/source.tsv"] = b"two"
+    elif change == "missing":
+        del case["input_sha256"]["source.tsv"]
+    elif change == "extra":
+        case["input_sha256"]["additional.tsv"] = sha(b"unused")
+    else:
+        staged["neutral/renamed.tsv"] = staged.pop("neutral/source.tsv")
+    with pytest.raises(ValueError, match="input_sha256"):
+        current_members(case, staged)
 
 
 def test_independent_descriptors_cannot_collapse_or_use_boolean_byte_count():
