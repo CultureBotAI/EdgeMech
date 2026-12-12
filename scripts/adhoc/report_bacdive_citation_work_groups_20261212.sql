@@ -2,10 +2,26 @@
 -- September EdgeMech review campaign (#321), 2026-12-12. Output is one TSV row
 -- per acquisition DOI. Open lookup.sqlite with sqlite3 -readonly and set
 -- :witness_file to the published six-witness JSON before reading this file.
+-- Verify the source manifest for the lookup before running this report.
 -- Set :ordinal to one physical original for a pilot; leave it NULL for all.
 .bail on
 .headers on
 .mode tabs
+
+-- Full and one-original lookups share the same schema. Refuse to report a
+-- subset as the complete frozen population, or an absent ordinal as a pilot.
+CREATE TEMP TABLE requested_scope (
+    valid INTEGER NOT NULL CONSTRAINT expected_population_or_present_ordinal CHECK (valid = 1)
+);
+INSERT INTO requested_scope
+SELECT CASE WHEN :ordinal IS NULL THEN
+    (SELECT count(*) FROM originals) = 371453 AND
+    (SELECT count(*) FROM pairs) = 372312 AND
+    (SELECT count(DISTINCT doi) FROM pairs) = 3390
+ELSE
+    typeof(:ordinal) = 'integer' AND :ordinal > 0 AND
+    EXISTS (SELECT 1 FROM lookup WHERE ordinal = :ordinal)
+END;
 
 CREATE TEMP TABLE alias_evidence (
     document BLOB NOT NULL CHECK (
@@ -42,6 +58,6 @@ SELECT
     ) AS qualified_census_originals
 FROM lookup AS l
 LEFT JOIN acquisition_aliases AS a ON a.literal_doi = l.doi
-WHERE :ordinal IS NULL OR l.ordinal = :ordinal
+WHERE l.ordinal BETWEEN coalesce(:ordinal, 1) AND coalesce(:ordinal, 9223372036854775807)
 GROUP BY coalesce(a.acquisition_doi, l.doi)
 ORDER BY acquisition_doi;
