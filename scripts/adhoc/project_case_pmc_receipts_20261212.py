@@ -36,7 +36,9 @@ def project(position, actual, planned, directory):
             planned["pmcid"] != position["coverage"]["pmc_plan"]["pmcid"]):
         raise ValueError("Different planned case or native bibliography position")
     prior = position["coverage"]["pmc_plan"]
-    if any(prior[k] != planned[k] for k in ("converter_response_sha256", "converter_result_index")):
+    indices = (prior["converter_result_index"], planned["converter_result_index"])
+    if (any(type(i) is not int or i < 0 for i in indices) or indices[0] != indices[1] or
+            prior["converter_response_sha256"] != planned["converter_response_sha256"]):
         raise ValueError("Different prior identifier-converter source")
     observed = source(directory, uid, planned["pmcid"], offline=True)
     if json_bytes(row(uid, planned, observed, "PMC front matter")) != json_bytes(actual):

@@ -37,3 +37,12 @@ def test_mismatched_position_fails_before_access(change, tmp_path):
     case, actual, plan, _ = inputs()
     with pytest.raises(ValueError,match="planned case"):
         comparison.project({**case,**change},actual,plan,tmp_path)
+
+
+@pytest.mark.parametrize("left,right", [(True, 1), (1, True), (1.0, 1), (1, 1.0), (-1, -1)])
+def test_converter_coordinates_must_be_nonnegative_integers(left, right, tmp_path):
+    case, actual, plan, _ = inputs()
+    case["coverage"]["pmc_plan"]["converter_result_index"] = left
+    plan["converter_result_index"] = right
+    with pytest.raises(ValueError, match="identifier-converter"):
+        comparison.project(case, actual, plan, tmp_path)
