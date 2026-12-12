@@ -1,4 +1,5 @@
 """Protect a previously completed source from reassignment at redelivery, 2026-12-12."""
+import json
 import sys
 from pathlib import Path
 
@@ -6,33 +7,81 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_cross_referenced_public_finals_20261212 import (  # noqa: E402
+    CASE_RECEIPT_NAMES,
+    REGISTRATION_IDENTITIES,
     check_locator,
     current_members,
     independent_pair,
+    qualified_case_receipts,
     qualified_registration_pairs,
     sha,
 )
 
 
-@pytest.mark.parametrize("fault", ["swapped_readbacks", "repeated_pin", "credited_registration", "wrong_pin_index"])
-def test_qualified_registration_and_readback_pairs(fault):
+@pytest.mark.parametrize("fault", ["swapped", "path_missing", "wrong_ordinal", "duplicate_hash"])
+def test_qualified_case_receipts_bind_five_distinct_public_roles(fault):
+    case = {role: dict(path=f"PUBLIC-TASK164-{label}-01.json", sha256=sha(role.encode()), bytes=30)
+            for role, label in CASE_RECEIPT_NAMES.items()}
+    qualified_case_receipts(case)
+    caller, prep = case["caller_admission"], case["preparation_independent"]
+    if fault == "swapped":
+        case["caller_admission"], case["preparation_independent"] = prep, caller
+    elif fault == "path_missing":
+        del caller["path"]
+    elif fault == "wrong_ordinal":
+        caller["path"] = caller["path"].replace("649141", "649142")
+    else:
+        caller["sha256"] = prep["sha256"]
+    with pytest.raises(ValueError):
+        qualified_case_receipts(case)
+
+
+def registration_pin(name, value):
+    data = (json.dumps(value, indent=2) + "\n").encode()
+    return dict(path=name, bytes=len(data), sha256=sha(data))
+
+
+def registration_owner(fault=None):
     entries = []
-    for i in range(3):
-        pin = {"path": f"registration-{i}", "bytes": 21, "sha256": sha(str(i).encode())}
+    for i, (series, revision, scope, status) in enumerate(REGISTRATION_IDENTITIES):
+        base = f"PUBLIC-TASK164-MICROBEDECODER-{series}-321"
         amounts = dict.fromkeys(["scientific_assessments", "scientific_credit", "census", "live_scheduler_edits", "new_acquisition"], 0)
-        entries.append({"pin": pin, "receipt": {"increments": amounts}})
+        reg = dict(status=status, owner="incumbent source-accounting #321", manifest=dict(scope=scope, file="HANDOFF.sha256"),
+                   increments=amounts, actual_opened_utc=dict(first="2026-12-12T04:50:00Z", last="2026-12-12T04:51:00Z"),
+                   registration_utc="2026-12-12T04:57:00Z")
+        if i == 0 and fault == "credited_registration":
+            reg["increments"]["census"] = 1
+        elif fault == "rejected_registrations":
+            reg["status"] = "REJECTED"
+        elif i == 0 and fault == "wrong_scope":
+            reg["manifest"]["scope"] = "overlap"
+        pin = registration_pin(f"{base}-UPTAKE-{revision}.json", reg)
+        entries.append({"pin": pin, "receipt": reg})
         target = dict(file=pin["path"], bytes=pin["bytes"], sha256=pin["sha256"])
-        proof = dict(status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", whole_bytes_and_JSON_reopened=True, target=target)
-        entries.append({"pin": {"sha256": sha(str(i + 3).encode())}, "receipt": proof})
-    owner = {"operator_registrations": entries, "operator_receipt_pins": [e["pin"] for e in entries]}
-    qualified_registration_pairs(owner)
+        proof = dict(status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", owner="same incumbent #321",
+                     whole_bytes_and_JSON_reopened=True, target=target, readback_utc="2026-12-12T04:58:00Z")
+        if i == 0 and fault == "early_readback":
+            proof["readback_utc"] = "2026-12-12T04:56:00Z"
+        entries.append({"pin": registration_pin(f"{base}-OWNER-READBACK-{revision}.json", proof), "receipt": proof})
+    return dict(operator_registrations=entries, operator_receipt_pins=[e["pin"] for e in entries],
+                recorded_utc="2026-12-12T05:18:00Z")
+
+
+@pytest.mark.parametrize("fault", ["swapped_readbacks", "repeated_pin", "credited_registration", "wrong_pin_index",
+                                   "rejected_registrations", "wrong_scope", "early_readback", "substituted_pairs"])
+def test_qualified_registration_and_readback_pairs(fault):
+    qualified_registration_pairs(registration_owner())
+    owner = registration_owner(fault)
+    entries = owner["operator_registrations"]
     if fault == "swapped_readbacks":
-        entries[1]["receipt"], entries[3]["receipt"] = entries[3]["receipt"], entries[1]["receipt"]
+        entries[1], entries[3] = entries[3], entries[1]
+        owner["operator_receipt_pins"] = [e["pin"] for e in entries]
     elif fault == "repeated_pin":
         entries[1]["pin"] = entries[0]["pin"]
-    elif fault == "credited_registration":
-        entries[0]["receipt"]["increments"]["census"] = 1
-    else:
+    elif fault == "substituted_pairs":
+        entries[:4] = entries[2:4] + entries[:2]
+        owner["operator_receipt_pins"] = [e["pin"] for e in entries]
+    elif fault == "wrong_pin_index":
         owner["operator_receipt_pins"] = owner["operator_receipt_pins"][::-1]
     with pytest.raises(ValueError):
         qualified_registration_pairs(owner)

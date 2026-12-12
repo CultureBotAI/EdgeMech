@@ -102,8 +102,7 @@ def qualified_single_evidence(owner):
                    scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY")
     require_fields(case["independent_dispositions"], source="BOUNDED_OPERATIONAL_EXCEPTION",
                    runtime="BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_DISCLOSED_EDITOR_OPERATION")
-    for key in ("caller_admission", "preparation_independent", "startup_independent"):
-        receipt(case[key])
+    qualified_case_receipts(case)
     require_fields(case["self_readback"], raw_exit_metadata_not_returned=True,
                    whole_assessment_model_visible_json_equals_saved=True,
                    whole_report_model_visible_bytes_equal_saved=True, source_truncation_observed=False,
@@ -116,16 +115,56 @@ def qualified_single_evidence(owner):
     qualified_registration_pairs(owner)
 
 
+CASE_RECEIPT_NAMES = {
+    "caller_admission": "PACKET-CALLER-649141-ADMISSION-INDEPENDENT",
+    "preparation_independent": "PREPARATION-TERMINAL-INDEPENDENT",
+    "startup_independent": "ACTUAL-STARTUP-649141-INDEPENDENT",
+    "source_independent": "SOURCE-ARTIFACT-COMPLETION-649141",
+    "runtime_independent": "ACTUAL-TERMINAL-649141-INDEPENDENT",
+}
+
+REGISTRATION_IDENTITIES = (
+    ("BASELINE-INDEX", "02", "baseline", "REGISTERED_SAVED_POPULATION_AND_ROLE_TABLES"),
+    ("ROSTER-OVERLAP", "01", "overlap", "REGISTERED_DATED_SAVED_OVERLAP_WITH_TRANSITIVE_LIMIT"),
+    ("RECORD-CITATION-OVERLAY", "01", "overlay", "REGISTERED_SAVED_CONTEXTUAL_OVERLAY"),
+)
+
+
+def named_receipt(pin, basename):
+    receipt(pin)
+    require(isinstance(pin.get("path"), str) and Path(pin["path"]).name == basename,
+            f"Different public receipt identity: {basename}")
+
+
+def qualified_case_receipts(case):
+    for role, label in CASE_RECEIPT_NAMES.items():
+        named_receipt(case[role], f"PUBLIC-TASK164-{label}-01.json")
+    require(len({case[role]["sha256"] for role in CASE_RECEIPT_NAMES}) == len(CASE_RECEIPT_NAMES),
+            "The five independent roles require distinct receipts")
+
+
 def qualified_registration_pairs(owner):
     entries = owner["operator_registrations"]
     require(len(entries) == len({e["pin"]["sha256"] for e in entries}) == 6, "Different registration pairs")
     require_fields(owner, operator_receipt_pins=[e["pin"] for e in entries])
-    for reg, check in zip(entries[::2], entries[1::2], strict=True):
-        require_fields(reg["receipt"]["increments"], scientific_assessments=0, scientific_credit=0, census=0,
+    for reg, check, identity in zip(entries[::2], entries[1::2], REGISTRATION_IDENTITIES, strict=True):
+        series, version, scope, status = identity
+        prefix = f"PUBLIC-TASK164-MICROBEDECODER-{series}-321"
+        name = f"{prefix}-UPTAKE-{version}.json"
+        named_receipt(reg["pin"], name)
+        named_receipt(check["pin"], f"{prefix}-OWNER-READBACK-{version}.json")
+        registration, readback = reg["receipt"], check["receipt"]
+        require_fields(registration, status=status, owner="incumbent source-accounting #321")
+        require_fields(registration["manifest"], scope=scope, file="HANDOFF.sha256")
+        require_fields(registration["increments"], scientific_assessments=0, scientific_credit=0, census=0,
                        live_scheduler_edits=0, new_acquisition=0)
-        require_fields(check["receipt"], status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", whole_bytes_and_JSON_reopened=True)
+        require_fields(readback, status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", owner="same incumbent #321",
+                       whole_bytes_and_JSON_reopened=True)
         pin = reg["pin"]
-        require_fields(check["receipt"]["target"], file=Path(pin["path"]).name, bytes=pin["bytes"], sha256=pin["sha256"])
+        require_fields(readback["target"], file=name, bytes=pin["bytes"], sha256=pin["sha256"])
+        opened = registration["actual_opened_utc"]
+        chronology(opened["first"], opened["last"], registration["registration_utc"],
+                   readback["readback_utc"], owner["recorded_utc"])
 
 
 def historical_case(owner, locator, row, count, size, raw):
