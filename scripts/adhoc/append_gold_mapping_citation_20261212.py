@@ -82,10 +82,17 @@ def gold_context(members, identity):
     }
     require(
         len(selected) == len(expected)
+        and set(selected.attrib) == {"{" + ns["rdf"] + "}about"}
+        and not (selected.text or "").strip()
         and {child.tag for child in selected} == expected
-        and len(target) == 0
-        and not (target.text or "").strip()
-        and set(target.attrib) == {"{" + ns["rdf"] + "}resource"},
+        and all(len(child) == 0 and not (child.tail or "").strip() for child in selected)
+        and all(
+            not child.attrib
+            if child.tag == "{" + ns["rdfs"] + "}label"
+            else set(child.attrib) == {"{" + ns["rdf"] + "}resource"}
+            and not (child.text or "").strip()
+            for child in selected
+        ),
         "Mapping excerpt has additional annotations",
     )
     return dict(

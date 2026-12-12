@@ -46,12 +46,13 @@ def check_registration_pairs(administrative):
         )
 
 
-def check_dated_registrations(owner, ordinal):
+def check_dated_registrations(owner, ordinal, expected_scopes):
     """Distinguish the earlier census enrollment from this ordinary completion."""
     scopes = owner["operator_scopes_by_owner"]
     require_fields(scopes, **{"224": 3, "321": 7})
     registrations = owner["operator_registrations"]
     require(len(registrations) == 2 * sum(scopes.values()), "Incorrect dated receipt count")
+    require(len(expected_scopes) == sum(scopes.values()), "Incomplete registered scope profile")
     require(
         len({r["pin"]["path"] for r in registrations}) == len(registrations),
         "Repeated dated registration receipt",
@@ -65,9 +66,17 @@ def check_dated_registrations(owner, ordinal):
     )
     for i, (saved, read) in enumerate(zip(registrations[::2], registrations[1::2], strict=True)):
         registered, reopened = saved["receipt"], read["receipt"]
+        expected = expected_scopes[i]
+        require_fields(
+            registered, owner=expected["owner"], scope=expected["scope"], status=expected["status"]
+        )
         visibility = "PUBLIC_STATUS_ONLY" if i < scopes["224"] else "PUBLIC"
         require_fields(registered, visibility=visibility)
         require_fields(reopened, visibility=visibility)
+        stamp = reopened["read_utc"] if i < scopes["224"] else reopened["readback_utc"]
+        require(
+            utc(registered["registered_utc"]) <= utc(stamp), "Owner readback predates registration"
+        )
         if i < scopes["224"]:
             require_fields(registered, status=census_scopes[i])
             require_fields(
@@ -97,6 +106,18 @@ def check_dated_registrations(owner, ordinal):
             require_fields(
                 reopened["uptake"], **{**saved["pin"], "path": Path(saved["pin"]["path"]).name}
             )
+    manifest_hashes = {entry["receipt"]["manifest"]["sha256"] for entry in registrations[::2]}
+    require_fields(owner, operator_packet_count=len(manifest_hashes))
+    citations = registrations[2 * scopes["224"]]["receipt"]["counts"]
+    require_fields(
+        citations,
+        physical=snapshot["census"],
+        authored=snapshot["authored"],
+        direct_originals=snapshot["direct_originals"],
+        direct_bindings=snapshot["direct_bindings"],
+        literal_keys=snapshot["literal_keys"],
+        works=snapshot["indexed_works"],
+    )
     earlier = registrations[0]["receipt"]
     require_fields(earlier, status="REGISTERED_TASK142_CENSUS757_SNAPSHOT")
     require_fields(
@@ -110,7 +131,7 @@ def check_dated_registrations(owner, ordinal):
     return previous
 
 
-def checked_receipts(owner, task, ordinal, *, command=False, combined=False):
+def checked_receipts(owner, task, ordinal, *, command=False, combined=False, expected_scopes=None):
     case = owner["case"]
     evidence = owner["case_public_evidence"]
     names = ("preparation", "admission", "startup", "source_artifact", "runtime")
@@ -131,7 +152,7 @@ def checked_receipts(owner, task, ordinal, *, command=False, combined=False):
         field = "original_ordinal" if position == 3 else "original"
         require_fields(item["receipt"], task=task, **{field: ordinal})
     if combined:
-        check_dated_registrations(owner, ordinal)
+        check_dated_registrations(owner, ordinal, expected_scopes)
     elif command:
         check_registration_pairs(administrative)
     else:
@@ -299,6 +320,32 @@ def check_runtime_inputs(case, runtime, members, *, combined=False):
     )
 
 
+def verify_earlier_enrollment(registered, dated_members, prior_authored):
+    task = registered["source_task"]
+    public = dated_members[f"handoff/PUBLIC-TASK{task}-RETURN.json"]
+    physical = dated_members["physical-pilot.json"]
+    for record, descriptor in (
+        (public, registered["existing_PUBLIC_completion"]),
+        (physical, registered["pilot"]),
+    ):
+        require_fields(descriptor, bytes=len(record), sha256=sha(record))
+    earlier = json.loads(public)
+    require_fields(earlier, task=task)
+    case = earlier["case"]
+    ordinal = registered["counts"]["newly_enrolled_existing_completion"]
+    require_fields(case, original=ordinal)
+    identity = dict(
+        ordinal=ordinal, occurrence_id=case["occurrence"], row_sha256=case["release_row_sha256"]
+    )
+    (physical_row,) = json.loads(physical)["rows"]
+    require_fields(physical_row, **identity, eligible=True)
+    line = f"{ordinal}\t{identity['occurrence_id']}\t{identity['row_sha256']}".encode()
+    require(
+        prior_authored.splitlines().count(line) == 1,
+        "Earlier physical identity missing from authored predecessor",
+    )
+
+
 def checked_case(root, public_path, profile):
     task, ordinal = profile["task"], profile["ordinal"]
     public = pinned(public_path, profile["public_sha256"])
@@ -318,7 +365,14 @@ def checked_case(root, public_path, profile):
     case = owner["case"]
     require_fields(case, original=ordinal, physical_release_line=ordinal + 1)
     command = profile["format"] in {COMMAND_FORMAT, COMBINED_FORMAT}
-    source, runtime = checked_receipts(owner, task, ordinal, command=command, combined=combined)
+    source, runtime = checked_receipts(
+        owner,
+        task,
+        ordinal,
+        command=command,
+        combined=combined,
+        expected_scopes=profile.get("operator_scope_profile"),
+    )
     check_completion(case, source, runtime, command=command, combined=combined)
 
     directory = root / profile["source_directory"]
@@ -411,14 +465,12 @@ def checked_case(root, public_path, profile):
             previous, pinned(previous / "HANDOFF.sha256", profile["previous_physical_sha256"])
         )
         prior_authored = members[f"handoff/authored-{profile['previous_authored_count']}.tsv"]
-        require(
-            sum(
-                line.split(b"\t")[0] == str(earlier).encode()
-                for line in prior_authored.splitlines()
-            )
-            == 1,
-            "Earlier operator enrollment missing from local authored predecessor",
+        registration = owner["operator_registrations"][0]["receipt"]
+        dated = root / profile["dated_physical_directory"]
+        earlier_members = manifest_members(
+            dated, pinned(dated / "HANDOFF.sha256", registration["manifest"]["sha256"])
         )
+        verify_earlier_enrollment(registration, earlier_members, prior_authored)
         pilot["dated_operator_enrollment"] = {
             "existing_ordinal": earlier,
             "snapshot": owner["dated_operator_snapshot"],
