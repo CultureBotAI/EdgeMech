@@ -24,3 +24,10 @@ def test_all_weak_or_already_in_census_costs_zero(planner):
     result, proof = planner.cover({"a": {2}, "b": set()}, {2})
     assert result == {"a": 2}
     assert proof["exact"] and proof["additional_originals"] == 0
+
+
+@pytest.mark.parametrize("label, ordinal", [("other", "7"), ("gained", "8"), ("retained", "")])
+def test_fixed_classification_must_agree_with_source(planner, label, ordinal):
+    roster = {"a": {"field_coverage": label, "chosen_ordinal": ordinal}}
+    with pytest.raises(ValueError, match="field evidence for a"):
+        planner.fixed_field_keys(roster, {"a": {7}})

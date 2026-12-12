@@ -108,6 +108,19 @@ def read_census(stream):
     return rows
 
 
+def fixed_field_keys(roster, strong):
+    fixed = set()
+    for doi, row in roster.items():
+        label_qualifies = row["field_coverage"] in {"gained", "retained"}
+        ordinal = row["chosen_ordinal"]
+        source_qualifies = bool(ordinal) and int(ordinal) in strong.get(doi, ())
+        if label_qualifies != source_qualifies:
+            raise ValueError(f"Fixed choice disagrees with the field evidence for {doi}")
+        if source_qualifies:
+            fixed.add(doi)
+    return fixed
+
+
 def run(root, manifest, expected, target):
     pins = json.loads(checked_path(root, {"file": manifest, "sha256": expected}).read_bytes())
     paths = {k: checked_path(root, v) for k, v in pins.items()}
@@ -172,11 +185,10 @@ def run(root, manifest, expected, target):
             "witness_in_census",
         )
     )
+    prior_field_keys = fixed_field_keys(roster, strong)
     for name, keys in scopes.items():
         assigned, proof = cover({k: strong[k] for k in keys}, census.keys())
-        fixed = {k for k in keys if roster[k]["field_coverage"] in {"gained", "retained"}}
-        if any(int(roster[k]["chosen_ordinal"]) not in strong[k] for k in fixed):
-            raise ValueError("A previously qualified choice is missing from the same-source lookup")
+        fixed = prior_field_keys & keys
         summaries[name] = dict(
             keys=len(keys),
             mapped_keys=sum(bool(counts[k]) for k in keys),
