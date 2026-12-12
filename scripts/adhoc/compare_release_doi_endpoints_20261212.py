@@ -9,21 +9,19 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
 COHORTS = ("authored", "historical_only", "reported_only")
 
 
-def sha256(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def coverage_sets(path, summary):
+def coverage_sets(compressed, summary):
     roster = set()
     linked = set()
-    with gzip.open(path, "rt", newline="", encoding="utf-8") as handle:
+    with gzip.open(io.BytesIO(compressed), "rt", newline="", encoding="utf-8") as handle:
         rows = csv.DictReader(handle, delimiter="\t")
         for row in rows:
             key = row["doi"]
@@ -68,29 +66,36 @@ def main():
     cli.add_argument("coverage", type=Path)
     cli.add_argument("summary", type=Path)
     cli.add_argument("--coverage-sha256", required=True)
+    cli.add_argument("--summary-sha256", required=True)
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot-ordinal", type=int)
     mode.add_argument("--verified-pilot", type=Path)
     args = cli.parse_args()
 
-    summary = json.loads(args.summary.read_bytes())
-    pins = {"case_index": sha256(args.index), "coverage": sha256(args.coverage), "summary": sha256(args.summary)}
-    if pins["case_index"] != summary["source_sha256"]["cases"] or pins["coverage"] != args.coverage_sha256:
-        raise ValueError("Input files differ from the supplied pins")
-    cases = json.loads(args.index.read_bytes())["originals"]
+    inputs = {"case_index": args.index.read_bytes(), "coverage": args.coverage.read_bytes(),
+              "summary": args.summary.read_bytes()}
+    pins = {name: hashlib.sha256(data).hexdigest() for name, data in inputs.items()}
+    if pins["summary"] != args.summary_sha256 or pins["coverage"] != args.coverage_sha256:
+        raise ValueError("Coverage or summary differs from its sealed digest")
+    summary = json.loads(inputs["summary"])
+    if pins["case_index"] != summary["source_sha256"]["cases"]:
+        raise ValueError("Case index differs from its pinned summary")
+    cases = json.loads(inputs["case_index"])["originals"]
     by_ordinal = {case["ordinal"]: case for case in cases}
     if len(by_ordinal) != len(cases) or len(cases) != summary["documented_originals"]:
         raise ValueError("Census size or ordinal uniqueness differs")
-    roster, linked = coverage_sets(args.coverage, summary)
-    saved = json.loads(args.verified_pilot.read_bytes()) if args.verified_pilot else None
-    ordinal = saved["pilot_ordinal"] if saved is not None else args.pilot_ordinal
+    roster, linked = coverage_sets(inputs["coverage"], summary)
+    pilot_bytes = args.verified_pilot.read_bytes() if args.verified_pilot else None
+    ordinal = json.loads(pilot_bytes)["pilot_ordinal"] if pilot_bytes is not None else args.pilot_ordinal
+    if type(ordinal) is not int or ordinal not in by_ordinal:
+        raise ValueError("Pilot ordinal is not an integer in this census")
     pilot_rows = projection([by_ordinal[ordinal]], roster, linked)
     if not pilot_rows:
         raise ValueError("The chosen positive control has no release endpoint DOI")
     pilot = {"pilot_ordinal": ordinal, "inputs": pins, "rows": pilot_rows}
     if args.verified_pilot is None:
         return pilot
-    if saved != pilot:
+    if pilot_bytes != encode_report(pilot):
         raise ValueError("The saved pilot differs from the current input projection")
 
     rows = projection(cases, roster, linked)
@@ -98,7 +103,7 @@ def main():
     endpoint_originals = {(row["census_role"], row["ordinal"]) for row in rows}
     return {
         "inputs": pins,
-        "verified_pilot_sha256": sha256(args.verified_pilot),
+        "verified_pilot_sha256": hashlib.sha256(pilot_bytes).hexdigest(),
         "originals_examined": len(cases),
         "endpoint_originals_by_role": dict(sorted(Counter(role for role, _ in endpoint_originals).items())),
         "endpoint_mentions": len(rows),
@@ -112,5 +117,9 @@ def main():
     }
 
 
+def encode_report(report):
+    return (json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
 if __name__ == "__main__":
-    print(json.dumps(main(), indent=2, ensure_ascii=False))
+    sys.stdout.buffer.write(encode_report(main()))
