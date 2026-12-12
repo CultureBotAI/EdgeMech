@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+import compare_crossref_bibliographic_search_20261212 as comparison  # noqa: E402
 from compare_crossref_bibliographic_search_20261212 import evaluate  # noqa: E402
 from crossref_bibliographic_search_page_20261212 import (  # noqa: E402
     ENDPOINT,
@@ -75,6 +76,74 @@ def test_compare_only_unambiguous_standalone_part():
     assert evaluate(row, work, 0)["fields"]["issue_part_format_agrees"]
     row["efetch"]["issue"] = "1 Pt 3"
     assert evaluate(row, work, 0)["state"] == "unresolved_registration_candidate"
+
+
+@pytest.mark.parametrize("change", [
+    {"page": "410"}, {"page": "410-14"}, {"issue": ""}, {"container-title": ["Another Journal"]},
+])
+def test_recurrent_citation_with_missing_or_conflicting_coordinates_is_held(change):
+    row, work = fixture()
+    row["pii"]["article_ids"] = []
+    assert evaluate(row, work, 0)["state"] == "strong_bibliographic_corroboration"
+    assert evaluate(row, {**work, **change}, 0)["state"] == "unresolved_registration_candidate"
+
+
+def test_recurrent_control_and_full_replay_follow_plan_order(tmp_path, monkeypatch):
+    # Two enrolled PMIDs in the order of their frozen plan, with synthetic test metadata.
+    rows = []
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    for uid, positions in (("1303324", 3), ("9345789", 6)):
+        row, item = fixture()
+        row["pii"]["article_ids"] = []
+        request = {"method": "GET", "parameters": {"query.bibliographic": uid, "rows": "5"},
+                   "url": f"{ENDPOINT}?query.bibliographic={uid}&rows=5"}
+        rows.append({**row, "pmid": uid, "request": request, "native_items": list(range(positions)),
+                     "esummary_sha256": "a" * 64, "efetch_sha256": "b" * 64,
+                     "esummary_pointer": "/result/" + uid, "efetch_article_zero_based": 0})
+        url = request_url(request)
+        # The non-control row has two plausible registrations and must remain unresolved.
+        items = [item] if uid == "9345789" else [item, {**item, "DOI": "10.1234/other"}]
+        body = {"status": "ok", "message-type": "work-list", "message": {"items": items,
+                "items-per-page": 5, "total-results": len(items),
+                "query": {"start-index": 0, "search-terms": uid}}}
+        raw = json.dumps(body).encode()
+        envelope = {"effective_url": url, "requested_url": url, "planned_url": request["url"],
+                    "http_status": 200, "method": "GET", "size_bytes": len(raw), "sha256": digest(raw),
+                    "started_utc": "2026-12-12T00:01:00Z", "finished_utc": "2026-12-12T00:01:01Z",
+                    "body_b64": base64.b64encode(raw).decode()}
+        (cache / (digest(url.encode()) + ".json")).write_text(json.dumps(envelope))
+
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"rows": rows}))
+    out = tmp_path / "out"
+    args = ["--cohort", "recurrent", "--plan", str(plan), "--out", str(out), "--responses", str(cache)]
+    monkeypatch.setattr(sys, "argv", ["compare", "pilot", *args])
+    with pytest.raises(ValueError, match="enrolled digest"):
+        comparison.main()
+    test_pin = digest(plan.read_bytes())
+    monkeypatch.setitem(comparison.PLANS, "recurrent", (test_pin, 2, 9, "9345789"))
+    comparison.main()
+    pilot_bytes = (out / "pilot.json").read_bytes()
+    pilot = json.loads(pilot_bytes)
+    assert (pilot["plan_sha256"], pilot["row"]["pmid"]) == (test_pin, "9345789")
+    assert pilot["row"]["confirmed_doi"] is None
+    monkeypatch.setattr(sys, "argv", ["compare", "full", *args, "--pilot-sha256", "0" * 64])
+    with pytest.raises(ValueError, match="enrolled digest"):
+        comparison.main()
+    assert not (out / "full.json").exists()
+    monkeypatch.setattr(sys, "argv", ["compare", "full", *args, "--pilot-sha256", digest(pilot_bytes)])
+    comparison.main()
+    result = json.loads((out / "full.json").read_bytes())
+    assert [r["pmid"] for r in result["rows"]] == ["1303324", "9345789"]
+    assert result["rows"][1] == pilot["row"]
+    assert all(r["confirmed_doi"] is None for r in result["rows"])
+    assert result["native_position_states"] == {
+        "multiple_registration_candidates": 3, "strong_bibliographic_corroboration": 6}
+    manifest = (out / "source-manifest.json").read_bytes()
+    with zipfile.ZipFile(out / "crossref-bibliographic-responses.zip") as archive:
+        assert archive.namelist() == ["responses/1303324.json", "responses/9345789.json", "manifest.json"]
+        assert archive.read("manifest.json") == manifest
 
 
 def test_replay_validates_receipt_and_archive_members(tmp_path):
