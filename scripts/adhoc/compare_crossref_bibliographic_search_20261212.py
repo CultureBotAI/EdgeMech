@@ -68,7 +68,7 @@ def ordered_byline(pub, cross):
     return "agree" if expected == actual else "differ"
 
 
-def evaluate(row, item, index):
+def evaluate(row, item, index, *, additional_native_issns=()):
     native = row["efetch"]
     doi = item["DOI"]
     require(isinstance(doi, str) and DOI.fullmatch(doi), "Missing work-owned DOI")
@@ -87,7 +87,7 @@ def evaluate(row, item, index):
         "literal_alternative_id": compare(row["pii"]["article_ids"], item.get("alternative-id", []), lambda s: s),
         "original_title": compare([native["title"], native["vernacular_title"]], item.get("original-title", [])),
         "alternative_id": compare(row["pii"]["article_ids"], item.get("alternative-id", []), pii_key),
-        "issn": compare([native["issn"], row["esummary"]["essn"]], item.get("ISSN", [])),
+        "issn": compare([native["issn"], row["esummary"]["essn"], *additional_native_issns], item.get("ISSN", [])),
         "venue": compare([native["journal"]], item.get("container-title", [])),
         "year": compare([native["date"]["Year"]], dates),
         "volume": compare([native["volume"]], [item.get("volume")]),
