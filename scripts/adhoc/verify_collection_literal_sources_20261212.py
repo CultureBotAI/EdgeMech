@@ -85,6 +85,10 @@ def witness(record, idx, entry, row):
                                        "doi_pointer", "token")}, "literal_spans": spans}
 
 
+def verify_saved_pilot(previous, pins, pilot):
+    require(previous == encode(dict(inputs=pins, rows=[pilot])), "Full replay inputs or pilot row differ")
+
+
 def check(index, index_sha, data, output, pilot_sha):
     previous = protected(output / "pilot.json") if pilot_sha is not None else None
     if previous is not None:
@@ -146,7 +150,7 @@ def check(index, index_sha, data, output, pilot_sha):
     pins = dict(release=MEMBER, release_manifest=RELEASE, producer=PRODUCER, bacdive=RAW_SHA,
                 taxdump=ARCHIVE, citations=CITATIONS, index=index_sha)
     if previous is not None:
-        require(json.loads(previous)["rows"] == [pilot], "Full replay differs from the saved pilot")
+        verify_saved_pilot(previous, pins, pilot)
     output.mkdir(mode=0o700, parents=True, exist_ok=True)
     dest = output / ("full.json" if previous is not None else "pilot.json")
     publish(dest, encode(dict(inputs=pins, rows=rows)), allow_identical=True)

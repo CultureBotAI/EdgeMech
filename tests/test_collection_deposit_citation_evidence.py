@@ -10,6 +10,16 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 import check_collection_deposit_article_identifiers_20261212 as article  # noqa: E402
 import compare_collection_deposit_taxon_citations_20261212 as collection  # noqa: E402
+import verify_collection_literal_sources_20261212 as replay  # noqa: E402
+
+
+def test_physical_replay_binds_unchanged_pilot_to_index():
+    row = {"ordinal": 4}
+    pins = {"release": "a" * 64, "index": "b" * 64}
+    previous = replay.encode({"inputs": pins, "rows": [row]})
+    replay.verify_saved_pilot(previous, pins, row)
+    with pytest.raises(ValueError, match="inputs or pilot"):
+        replay.verify_saved_pilot(previous, {**pins, "index": "c" * 64}, row)
 
 
 def test_abstract_spans_distinguish_longer_deposits_and_preserve_inline_markup():
