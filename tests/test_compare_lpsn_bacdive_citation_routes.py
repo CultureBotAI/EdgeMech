@@ -49,7 +49,7 @@ def fixture(tmp_path):
                     "external_doi_evidence",
                     "numbered_title_evidence",
                 ),
-                (a, "literal_only", 1, 1, "literal", "", "", "", "", "", "", ""),
+                (a, "literal_only", 3, 1, "literal", "", "", "", "", "", "", ""),
                 (
                     b,
                     "external_only",
@@ -161,6 +161,11 @@ def fixture(tmp_path):
             ]
         ),
     }
+    # The same raw DOI field may contain two tokens at distinct character offsets.
+    item_rows = list(routes.table(raw["items"]))
+    second_token = list(item_rows[1])
+    second_token[8:10] = ["20", str(20 + len(a))]
+    raw["items"] = tsv([*item_rows, second_token])
     raw["selectors"] = json.dumps(
         {
             "table_sha256": hashlib.sha256(raw["roster"]).hexdigest(),
@@ -209,7 +214,11 @@ def test_pilot_and_full_cli(fixture, tmp_path):
     assert rows[0]["pairs"]["10.1234/a"]["same_taxon_ordinals"] == ["3", "4"]
     assert rows[1]["pairs"]["10.1234/a"]["same_taxon_ordinals"] == []
     witness = report["pmid_witnesses"]["12"]
-    assert [s["item_pointer"] for s in witness["items_by_doi"]["10.1234/a"]] == ["/0/r/3", "/0/l/1"]
+    assert [(s["item_pointer"], s["start_char"]) for s in witness["items_by_doi"]["10.1234/a"]] == [
+        ("/0/r/3", "0"),
+        ("/0/l/1", "0"),
+        ("/0/r/3", "20"),
+    ]
     assert witness["selectors_by_doi"]["10.1234/b"]["source_spellings"] == {
         "med_doi_as_reported": "10.1234/B"
     }
@@ -243,6 +252,32 @@ def test_selectors_must_name_same_roster(fixture):
     pins["roster"] = "different"
     with pytest.raises(ValueError, match="another roster"):
         routes.compare(data, pins)
+
+
+@pytest.mark.parametrize(
+    "change,error",
+    [
+        ("drop_paired", "counts differ"),
+        ("drop_unpaired", "counts differ"),
+        ("duplicate", "Repeated native DOI token position"),
+        ("role", "counts differ"),
+    ],
+)
+def test_incomplete_or_duplicate_native_items(fixture, change, error):
+    data, pins = routes.snapshot(fixture)
+    rows = list(routes.table(data["items"]))
+    if change == "drop_paired":
+        del rows[1]
+    elif change == "drop_unpaired":
+        del rows[3]
+    elif change == "role":
+        rows[1][1] = "bibliography_doi"
+    else:
+        # Same DOI and role counts, with a duplicate replacing a distinct token.
+        rows[-1] = list(rows[1])
+    data["items"] = tsv(rows)
+    with pytest.raises(ValueError, match=error):
+        routes.compare(data, pins, selected="1")
 
 
 @pytest.mark.parametrize("change", ["pmid", "missing", "route", "spelling"])

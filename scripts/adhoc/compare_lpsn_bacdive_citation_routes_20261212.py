@@ -100,16 +100,16 @@ def index_med(raw, records):
 
 def index_works(raw):
     works, expected = {}, {}
+    mentions = Counter()
     for row in table(raw, header=True):
         doi = row["doi"]
         require(doi not in works, "Repeated roster DOI")
-        works[doi] = {
-            "literal": bool(
-                int(row["literal_numbered_reference_mentions"])
-                or int(row["literal_bibliography_mentions"])
-            ),
-            "membership": row["membership"],
-        }
+        numbered = int(row["literal_numbered_reference_mentions"])
+        bibliography = int(row["literal_bibliography_mentions"])
+        require(min(numbered, bibliography) >= 0, "Negative literal mention count")
+        mentions[doi, "reference_doi"] = numbered
+        mentions[doi, "bibliography_doi"] = bibliography
+        works[doi] = {"literal": bool(numbered or bibliography), "membership": row["membership"]}
         routes = row["v10_source_routes"].split("+")
         literal = "literal" in routes
         require(literal == works[doi]["literal"], "Roster routes contradict literal mentions")
@@ -128,15 +128,21 @@ def index_works(raw):
             "external_doi_evidence": row["external_doi_evidence"],
             "numbered_title_evidence": row["numbered_title_evidence"],
         }
-    return works, expected
+    return works, expected, mentions
 
 
-def index_items(raw, works, wanted):
+def index_items(raw, expected_mentions, wanted):
     owned = defaultdict(lambda: defaultdict(list))
+    seen, observed = set(), Counter()
     for row in table(raw, header=True):
         doi = row["doi"]
+        role = row["role"]
+        require(expected_mentions[doi, role] > 0, "Unexpected native DOI/role")
+        position = (row["doi_pointer"], int(row["start_char"]), int(row["end_char"]))
+        require(position not in seen, "Repeated native DOI token position")
+        seen.add(position)
+        observed[doi, role] += 1
         pmids = json.loads(row["valid_pmids_json"])
-        require(works[doi]["literal"], "Item absent from literal roster")
         if row["pair_status"] != "paired":
             require(row["pair_status"] == "missing_pmid" and not pmids, "Unexpected PMID status")
             continue
@@ -162,6 +168,7 @@ def index_items(raw, works, wanted):
                     )
                 }
             )
+    require(observed == expected_mentions, "Native DOI/role counts differ from the v10 roster")
     return owned
 
 
@@ -204,10 +211,10 @@ def med_relation(keys, prior):
 def compare(data, pins, selected=None):
     records, taxa = index_endpoints(data["endpoints"])
     prior = index_med(data["med"], records)
-    works, expected = index_works(data["roster"])
+    works, expected, mentions = index_works(data["roster"])
     chosen = records if selected is None else {selected: records[selected]}
     wanted = {row[5] for row in chosen.values() if row[4] == "pmid"}
-    owned = index_items(data["items"], works, wanted)
+    owned = index_items(data["items"], mentions, wanted)
     selectors = index_selectors(data["selectors"], expected, pins["roster"])
     output, witnesses, counts = [], {}, defaultdict(Counter)
     for ordinal, (literal, occurrence, digest, taxon, kind, key) in chosen.items():
