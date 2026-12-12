@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/verify_doi_record_cover_773_20261212.sql
 recursive-include conf *.yaml
