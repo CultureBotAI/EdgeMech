@@ -24,11 +24,14 @@ PINS = {
 }
 
 
-def check_digest(path, expected):
+def check_digest(path, expected, *, require_private=False):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+        mode = os.fstat(stream.fileno()).st_mode
+        if not stat.S_ISREG(mode):
             raise ValueError(f"Expected a regular file: {path}")
+        if require_private and stat.S_IMODE(mode) != 0o600:
+            raise ValueError(f"Expected private mode 0600: {path}")
         if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
             raise ValueError(f"Output SHA-256 differs: {path.name}")
 
@@ -41,13 +44,13 @@ def install_verified(stage, out, pins):
         (stage / name).chmod(0o600)
 
     # Serialize the preflight and install across concurrent runs for this directory.
-    directory = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
+    directory = os.open(out, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(directory, fcntl.LOCK_EX)
         missing = []
         for name, expected in pins.items():
             try:
-                check_digest(out / name, expected)
+                check_digest(out / name, expected, require_private=True)
             except FileNotFoundError:
                 missing.append(name)
         installed = []
@@ -69,8 +72,10 @@ def install_verified(stage, out, pins):
 
 
 def export(phase):
-    out = OUTPUT.resolve()
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    out = Path.cwd() / OUTPUT
+    out.mkdir(mode=0o700, exist_ok=True)
+    if not stat.S_ISDIR(out.lstat().st_mode):
+        raise ValueError("Expected a non-symlink output directory")
     sql = Path(__file__).with_name(f"{phase}_occurrence_v10_items_20261212.sql")
     with tempfile.TemporaryDirectory(prefix=".v10-stage-", dir=out) as temporary:
         stage = Path(temporary)
