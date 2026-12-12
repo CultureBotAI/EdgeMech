@@ -104,6 +104,10 @@ COPY (SELECT s.*,d.body AS direct_body_evidence,d.abstract AS direct_abstract_ev
       AND d.occurrence_id=s.occurrence_id AND d.row_sha256=s.row_sha256
       WHERE s.role IS NOT NULL ORDER BY s.doi,s.ordinal)
  TO 'enrolled-strict.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
+COPY (SELECT s.doi,s.ordinal,s.occurrence_id,s.row_sha256,s.family,s.qualification
+      FROM strict_pairs s JOIN witnesses w ON s.doi=w.doi AND s.ordinal=w.first_outside
+      ORDER BY s.doi)
+ TO 'first-outside-witness.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
 COPY (SELECT doi,assessor_host,on_strict_pair,body,abstract,count(*) AS pairs
       FROM measured GROUP BY ALL ORDER BY ALL)
  TO 'reading-categories.tsv' (FORMAT CSV, DELIMITER '\t', HEADER);
