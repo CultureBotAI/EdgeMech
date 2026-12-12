@@ -207,7 +207,8 @@ def journal_issue_assignments(raw, later, lookup, seal):
             and isinstance(key, str) and re.fullmatch(r"10\.[0-9]{4,9}/[^\s]+", key) and key == key.casefold()
             and note["schema"] == "edgemech-bibliographic-identity-observation/v1"
             and note["disposition"] == "confirmed_external_bibliography_work_identity"
-            and uid == note["pubmed"]["pmid"] and key == note["publisher"]["doi"] == note["crossref"]["doi"]
+            and uid == note["pubmed"]["pmid"] and note["pubmed"].get("typed_doi") == []
+            and key == note["publisher"]["doi"] == note["crossref"]["doi"]
             and note["native_role"] == "bibliography", "Unconfirmed publisher issue identity")
     pins = [note["crossref"]["member_sha256"], note["pubmed"]["member_sha256"]]
     require(all(isinstance(p, str) and re.fullmatch("[a-f0-9]{64}", p) for p in pins), "Invalid article source digest")
