@@ -6,10 +6,12 @@ DOI witnesses and auditable per-occurrence scores to a new private directory.
 """
 
 import argparse
+import copy
 import csv
 import gzip
 import json
 import sqlite3
+import tempfile
 from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
@@ -40,21 +42,36 @@ def choose(local, supplied):
 def read_physical_census(args):
     cols = ["ordinal", "occurrence_id", "row_sha256", "census_role"]
     ledger, reached = {}, defaultdict(set)
+    ledger_roles = {}
     for row in tsv(args.ledger, cols):
         ordinal = int(row["ordinal"])
         require(ordinal not in ledger, "Duplicate ledger ordinal")
         record_identity(ledger, ordinal, row["occurrence_id"], row["row_sha256"])
+        ledger_roles[ordinal] = row["census_role"]
     for row in tsv(args.census_records, ["record_id", *cols]):
         ordinal = int(row["ordinal"])
         require(
             ledger.get(ordinal) == (row["occurrence_id"], row["row_sha256"]),
             "Unenrolled census witness",
         )
+        require(ledger_roles[ordinal] == row["census_role"], "Inconsistent census role")
         reached[int(row["record_id"])].add(ordinal)
     return ledger, reached
 
 
 def solve(args):
+    if args.out.exists() or args.out.is_symlink():
+        raise FileExistsError(args.out)
+    with tempfile.TemporaryDirectory(dir=args.out.parent, prefix=".doi-plan-") as staging:
+        staged = copy.copy(args)
+        staged.out = Path(staging) / "completed"
+        solve_at(staged)
+        if args.out.exists() or args.out.is_symlink():
+            raise FileExistsError(args.out)
+        staged.out.rename(args.out)
+
+
+def solve_at(args):
     ledger, reached = read_physical_census(args)
     groups, roles, raw_ids, records, original, physical = defaultdict(set), {}, {}, {}, {}, {}
     supplied = defaultdict(set)
@@ -129,6 +146,7 @@ def solve(args):
             by_ordinal[o].add(r)
     all_ordinals = set(by_ordinal) | {o for o, _ in alt_evidence}
     qualifying, positive_sources, verified_alts = set(), {}, set()
+    seven_pairs = set()
     with closing(sqlite3.connect(args.lookup.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.execute("CREATE TEMP TABLE wanted(ordinal INTEGER PRIMARY KEY)")
         db.executemany("INSERT INTO wanted VALUES (?)", ((o,) for o in all_ordinals))
@@ -144,10 +162,13 @@ def solve(args):
                     "Nonliteral qualification mismatch",
                 )
                 verified_alts.add((o, k))
+            if k in records:
+                seven_pairs.add((o, k))
             if k in records and strong:
                 qualifying.add((o, k))
                 positive_sources[o, k] = family
     require(verified_alts == alt_evidence.keys(), "Missing independent nonliteral qualification")
+    catalogue_seen = set()
     for row in tsv(args.catalogue):
         o, k = int(row["ordinal"]), row["doi"]
         require(
@@ -155,6 +176,8 @@ def solve(args):
             in {"unique_source_field", "alternative_fields_different_numbered_sources"},
             "Unknown catalogue qualification",
         )
+        require((o, k) not in catalogue_seen, "Duplicate catalogue pair")
+        catalogue_seen.add((o, k))
         if o not in all_ordinals or k not in records:
             continue
         require(
@@ -162,7 +185,7 @@ def solve(args):
             "Catalogue physical identity mismatch",
         )
         require(
-            row["pair_in_seven"] == "0" and (o, k) not in qualifying,
+            row["pair_in_seven"] == "0" and (o, k) not in seven_pairs,
             "Overlapping catalogue evidence",
         )
         if row["attribution"] == "unique_source_field":

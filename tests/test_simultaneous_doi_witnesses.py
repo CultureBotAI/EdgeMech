@@ -106,6 +106,44 @@ def test_all_alternatives_are_scored_and_existing_records_are_restricted(tmp_pat
         and choices["b"]["with_existing_ordinal"] == "202"
     )
     assert "203" not in {r["ordinal"] for r in mod.tsv(a.out / "record-candidates.tsv")}
+    with pytest.raises(FileExistsError):
+        mod.solve(a)
+    a.out = tmp_path / "retry"
+    census_before = a.census_records.read_bytes()
+    a.census_records.write_bytes(census_before.replace(b"authored", b"historical_only", 1))
+    with pytest.raises(ValueError, match="Inconsistent census role"):
+        mod.solve(a)
+    assert not a.out.exists()
+    a.census_records.write_bytes(census_before)
+    with sqlite3.connect(a.lookup) as db:
+        db.execute("INSERT INTO qualities VALUES (2,'possible',0)")
+        db.execute("INSERT INTO pairs VALUES (103,'w',2,2)")
+    with pytest.raises(ValueError, match="Overlapping catalogue"):
+        mod.solve(a)
+    assert not a.out.exists()
+    with sqlite3.connect(a.lookup) as db:
+        db.execute("DELETE FROM pairs WHERE doi='w'")
+    catalogue_before = a.catalogue.read_bytes()
+    with a.catalogue.open("ab") as stream:
+        stream.write(catalogue_before.splitlines(keepends=True)[1])
+    with pytest.raises(ValueError, match="Duplicate catalogue"):
+        mod.solve(a)
+    a.catalogue.write_bytes(catalogue_before)
+    write_text = Path.write_text
+
+    def fail_summary(path, *args, **kwargs):
+        if path.name == "summary.json":
+            raise OSError("temporary write failure")
+        return write_text(path, *args, **kwargs)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(Path, "write_text", fail_summary)
+        with pytest.raises(OSError, match="temporary write failure"):
+            mod.solve(a)
+    assert not a.out.exists() and not list(tmp_path.glob(".doi-plan-*"))
+    mod.solve(a)
+    assert (a.out / "summary.json").read_bytes() == (tmp_path / "out" / "summary.json").read_bytes()
+    a.out = tmp_path / "bad-membership"
     a.work_records.write_text(a.work_records.read_text().replace("x\t7\t70", "x\t7\t71"))
     with pytest.raises(ValueError, match="Invalid native membership"):
         mod.solve(a)
