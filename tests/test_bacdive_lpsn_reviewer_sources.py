@@ -12,6 +12,18 @@ import build_bacdive_reviewer_work_index_20261212 as reviewer  # noqa: E402
 import index_bacdive_lpsn_reviewer_sources_20261212 as index  # noqa: E402
 
 
+def test_known_body_must_have_verified_local_bytes():
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript(index.SCHEMA)
+        db.execute("INSERT INTO works VALUES(?,NULL,1,'native_08_utc',0)", (index.DATABASE_WORK,))
+        record = (index.DATABASE_WORK, index.CONTROL_RECORD, "fulltext", index.CONTROL_OBJECT, 34642)
+        db.execute("INSERT INTO m1_records VALUES(?,?,?,?,?,0)", record)
+        with pytest.raises(ValueError, match="body control failed"):
+            index.verify_m1_body_control(db)
+        db.execute("UPDATE m1_records SET verified_bytes=1")
+        index.verify_m1_body_control(db)
+
+
 def original(route, target):
     parent = "/18/Name and taxonomic classification/LPSN"
     pointer = "/18/Reference/2"

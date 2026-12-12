@@ -31,6 +31,8 @@ INPUTS = {
     CENSUS: PINS[CENSUS],
 }
 DATABASE_WORK = "10.1099/ijsem.0.004332"
+CONTROL_RECORD = "f665f101c78e24dc539ac612103524ed46ad10572fed7e1d60166ab7662938cb"
+CONTROL_OBJECT = "c32760ab6eae2a79b4e65a28565f5aacca4d4d9b8379dd888854b94fdd71149d"
 CANARY = 3059059
 SCHEMA = """
 PRAGMA foreign_keys=ON;
@@ -150,6 +152,14 @@ def add_works(db, parent, catalogue, library):
                        record["size_bytes"], int(present)))
 
 
+def verify_m1_body_control(db):
+    control = db.execute(
+        "SELECT kind,object_sha256,size_bytes,verified_bytes FROM m1_records WHERE doi=? AND record_sha256=?",
+        (DATABASE_WORK, CONTROL_RECORD),
+    ).fetchone()
+    require(control == ("fulltext", CONTROL_OBJECT, 34642, 1), "M1 database-paper body control failed")
+
+
 def projection(db):
     output = {}
     for table, sql in {
@@ -183,6 +193,7 @@ def build(root, library, out, pilot_sha=None):
             add_original(db, parent, census, row, {"raw_digest": report["inputs"]["raw"],
                          "lpsn": report["lpsn_sources"][row["target"]]})
         add_works(db, parent, catalogue, library)
+        verify_m1_body_control(db)
         db.execute("CREATE INDEX roles_by_doi ON roles(doi,ordinal)")
         db.commit()
         sample = projection(db)
