@@ -10,6 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_one_public_ordinary_20261211 import (  # noqa: E402
     check_operator_registrations,
+    check_partial_redisplay,
     check_qualified_start,
     check_whole_source_times,
     public_readback,
@@ -78,6 +79,13 @@ def test_registrations_keep_two_owners_for_the_shared_coverage_scope():
              "operator_source_uptakes": notes}
     with pytest.raises(ValueError, match="Different operator scopes"):
         check_operator_registrations(owner, 153)
+
+
+@pytest.mark.parametrize("first,last,total", [(-1, 3, 5), (2, True, 5), (2, 1.0, 5), (0, 0, 5), (2, 3, 5)])
+def test_partial_redisplay_rejects_invalid_character_counts(first, last, total):
+    excerpt = dict(first_characters=first, last_characters=last, total_characters_reported=total)
+    with pytest.raises(ValueError, match="excerpted assessment redisplay"):
+        check_partial_redisplay(excerpt, {})
 
 
 def digest(data):

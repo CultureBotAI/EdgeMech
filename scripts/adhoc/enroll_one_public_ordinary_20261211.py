@@ -774,6 +774,16 @@ def check_operator_registrations(owner, task):
                    new_scientific_reviews=0, formal_credit=0, production_credit=0)
 
 
+def check_partial_redisplay(excerpt, source_readback):
+    """Check the two visible parts and their independent source-examiner observations."""
+    first, last, total = (excerpt[key] for key in ("first_characters", "last_characters", "total_characters_reported"))
+    require(all(type(count) is int and count >= 0 for count in (first, last, total))
+            and 0 < first + last < total, "Expected an excerpted assessment redisplay")
+    require_fields(source_readback, assessor_model_visible_full_assessment_redisplay_established=False,
+                   assessor_command_level_full_assessment_parse=True, assessor_model_visible_full_report_equal=True,
+                   assessment_model_visible_prefix_characters=first, assessment_model_visible_suffix_characters=last)
+
+
 def whole_source_runtime(case, src, runtime, fields, saved, *, selected=False):
     """Verify acceptance before content and distinguish assessor display from the examiner’s whole-file read."""
     clocks = case["native_clocks"]
@@ -804,13 +814,7 @@ def whole_source_runtime(case, src, runtime, fields, saved, *, selected=False):
         require_fields(case["self_readback"], whole_assessment_command_succeeded=True, whole_assessment_model_visible=False,
                        whole_axes_model_visible_json_equals_saved=True, source_truncation_observed=False,
                        whole_selected_source_instances_and_three_interpretation_objects_and_rights_equal_saved=True)
-        excerpt = case["self_readback"]["assessment_wrapper_excerpt"]
-        require(0 < excerpt["first_characters"] + excerpt["last_characters"] < excerpt["total_characters_reported"],
-                "Expected an excerpted assessment redisplay")
-        require_fields(src["saved_artifact_readback"], assessor_model_visible_full_assessment_redisplay_established=False,
-                       assessor_command_level_full_assessment_parse=True, assessor_model_visible_full_report_equal=True,
-                       assessment_model_visible_prefix_characters=excerpt["first_characters"],
-                       assessment_model_visible_suffix_characters=excerpt["last_characters"])
+        check_partial_redisplay(case["self_readback"]["assessment_wrapper_excerpt"], src["saved_artifact_readback"])
     else:
         require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=True, truncation_observed=False)
         require_fields(src["saved_artifact_readback"], assessor_model_visible_full_assessment_report_redisplay_established=True)
