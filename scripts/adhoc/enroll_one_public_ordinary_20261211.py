@@ -770,12 +770,14 @@ def check_whole_source_times(case, src, saved):
                    measured_completion_utc=case["saved_completion_utc"], exact_outer_exit_utc="UNKNOWN",
                    exact_acceptance_file_write_utc="UNKNOWN")
     require_fields(case["scientific_startup_chronology"], native_task_started_utc=clocks["native_task_started_utc"],
+                   literal_acceptance_write_call_utc=clocks["literal_acceptance_write_call_utc"],
                    acceptance_write_result_utc=clocks["acceptance_write_result_utc"],
                    acceptance_reopen_result_utc=clocks["acceptance_reopen_result_utc"],
                    first_full_source_call_utc=clocks["first_full_source_call_utc"], source_results_utc=results)
     require_fields(src["process"], native_terminal_utc=case["native_completion_utc"], outer_exit_code=0,
                    exact_outer_finish_utc="UNKNOWN", outer_receipt_recorded_utc=clocks["root_outer_receipt_utc"])
-    times = [case["reservation_utc"], clocks["native_task_started_utc"], clocks["acceptance_write_result_utc"],
+    times = [case["reservation_utc"], clocks["native_task_started_utc"], clocks["literal_acceptance_write_call_utc"],
+             clocks["acceptance_write_result_utc"],
              clocks["acceptance_reopen_result_utc"], clocks["first_full_source_call_utc"], *results,
              clocks["whole_assessment_self_readback_result_utc"], clocks["measured_completion_utc"],
              clocks["completion_write_result_utc"], clocks["whole_completion_reopen_result_utc"],
