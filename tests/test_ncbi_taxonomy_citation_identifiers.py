@@ -1,6 +1,7 @@
 """Verify the boundaries between article identifiers and citation text."""
 
 import io
+import os
 import sys
 from pathlib import Path
 
@@ -39,6 +40,7 @@ def test_identifier_match_does_not_require_doi_and_title_needs_a_whole_word():
 def test_modified_pilot_rejected_before_sources(tmp_path, monkeypatch):
     saved = tmp_path / "pilot.json"
     saved.write_bytes(b"{}")
+    saved.chmod(0o600)
     monkeypatch.setattr(audit, "measure", lambda *args: pytest.fail("Population opened"))
     monkeypatch.setattr(
         sys,
@@ -57,3 +59,39 @@ def test_modified_pilot_rejected_before_sources(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="digest"):
         audit.main()
+
+
+@pytest.mark.parametrize(
+    ("locator", "accepted"),
+    [
+        ("doi:10.1234/x", True),
+        ("https://doi.org/10.123456789/y", True),
+        ("110.1234/x", False),
+        ("a10.1234/x", False),
+        ("10.1234567890/x", False),
+        ("10.１２３４/x", False),
+        ("10.123/x", False),
+    ],
+)
+def test_doi_prefix_boundary(locator, accepted):
+    assert bool(audit.PREFIX.search(locator)) == accepted
+
+
+def test_rejected_pilot_file_types(tmp_path, monkeypatch):
+    data = b"{}"
+    monkeypatch.setattr(audit, "PILOT_SHA", audit.digest(data))
+    path = tmp_path / "pilot"
+    path.write_bytes(data)
+    path.chmod(0o600)
+    assert audit.read_pilot(path) == data
+    link = tmp_path / "symlink"
+    link.symlink_to(path)
+    with pytest.raises(OSError):
+        audit.read_pilot(link)
+    path.chmod(0o644)
+    with pytest.raises(ValueError, match="private regular"):
+        audit.read_pilot(path)
+    fifo = tmp_path / "fifo"
+    os.mkfifo(fifo, 0o600)
+    with pytest.raises(ValueError, match="private regular"):
+        audit.read_pilot(fifo)

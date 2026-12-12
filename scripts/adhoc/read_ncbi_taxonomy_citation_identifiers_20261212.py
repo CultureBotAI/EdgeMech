@@ -9,7 +9,9 @@ import csv
 import gzip
 import io
 import json
+import os
 import re
+import stat
 import tarfile
 import zipfile
 from collections import defaultdict
@@ -30,10 +32,10 @@ PINS = {
     "taxdump.tar.gz": "2e9675bdb2c353aae185316319c23c06955eec1bbf9efed4e39875661ee8d2d1",
     "citations.dmp": "483ec9a0fd096a684f4d05ea45e619898f4fd47655d5ad4e1b35563455be373b",
 }
-PILOT_SHA = "7340c29d70ad550a96ec49802c58b61a21dd053e57cac251f9e52833028998cf"
+PILOT_SHA = "90d018acb8e9157d7d38af7f2d5ac0600434a540644744fba88296d4733b2e0e"
 CONTROL_ID = "2111872"
 DOI = "10.1111/j.1348-0421.1990.tb00996.x"
-PREFIX = re.compile(r"10\.[0-9]{4,}/")
+PREFIX = re.compile(r"(?<![A-Za-z0-9])10\.[0-9]{4,9}/")
 SEPARATOR = re.compile(r"[\W_]+", re.UNICODE)
 
 
@@ -46,6 +48,28 @@ def checked(data, sha):
 def title_key(value):
     words = SEPARATOR.sub(" ", value.lower()).strip()
     return f" {words} " if words else ""
+
+
+def read_pilot(path):
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if (
+            not stat.S_ISREG(opened.st_mode)
+            or opened.st_uid != os.getuid()
+            or stat.S_IMODE(opened.st_mode) & 0o077
+            or opened.st_size > 16384
+        ):
+            raise ValueError("Expected a private regular pilot")
+        data = stream.read(16385)
+        end = path.lstat()
+        if (
+            not os.path.samestat(opened, end)
+            or opened.st_mode != end.st_mode
+            or opened.st_uid != end.st_uid
+        ):
+            raise ValueError("Pilot changed while reading")
+        return checked(data, PILOT_SHA)
 
 
 def targets(root):
@@ -175,7 +199,7 @@ def main():
     phase.add_argument("--pilot", action="store_true")
     phase.add_argument("--verified-pilot", type=Path)
     args = parser.parse_args()
-    saved = None if args.pilot else checked(args.verified_pilot.read_bytes(), PILOT_SHA)
+    saved = None if args.pilot else read_pilot(args.verified_pilot)
     result = measure(args.root, args.taxdump, args.pilot)
     if saved is not None and saved != encoded(result["control"]):
         raise ValueError("Persisted control differs from full")
