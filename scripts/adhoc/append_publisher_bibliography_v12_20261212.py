@@ -40,14 +40,17 @@ class PublisherArticle(JournalPage):
 
     def __init__(self, content):
         self.author_tags = {}
+        self.titles_by_language = {}
         super().__init__(content)
 
     def handle_starttag(self, tag, attrs):
         super().handle_starttag(tag, attrs)
         fields = dict(attrs)
         name = fields.get("name")
+        language = (fields.get("xml:lang") or fields.get("lang") or "").casefold().split("-")[0]
+        if tag == "meta" and name == "citation_title":
+            self.titles_by_language.setdefault(language, []).append(fields.get("content") or "")
         if tag == "meta" and name in {"citation_authors", "citation_author"} and fields.get("content"):
-            language = (fields.get("xml:lang") or fields.get("lang") or "").casefold().split("-")[0]
             self.author_tags.setdefault(language, {}).setdefault(name, []).append(fields["content"])
 
     def verify_authors(self, authors):

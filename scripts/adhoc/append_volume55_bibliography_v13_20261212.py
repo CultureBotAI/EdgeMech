@@ -33,6 +33,12 @@ from verify_bacdive_med_completeness_20261210 import digest, require
 
 WORK13 = tuple(col.replace("v12_", "v13_", 1) for col in WORK)
 ITEM13 = ("v13_effective_doi", "v13_assignment_role", "v13_publisher_source_sha256")
+EXPECTED_POSITIONS = {
+    "26762029": {"/23448/External links/literature/2", "/23462/External links/literature/4",
+                 "/91288/External links/literature/1"},
+    "26710613": {"/5079/External links/literature/82"},
+    "26915224": {"/2797/External links/literature/12"},
+}
 
 
 def json_bytes(data):
@@ -42,6 +48,20 @@ def json_bytes(data):
 def native_title_words(title):
     """The archive also spells the Greek letter delta as the word Delta."""
     return title_words(title.replace("Δ", "Delta").replace("δ", "delta"))
+
+
+def verify_titles_and_year(tags, title, year):
+    english = tags.titles_by_language.get("en", [])
+    require(english and all(title_words(t) == title_words(title) for t in english),
+            "English publisher and PubMed titles differ")
+    dates = tags.metadata.get("citation_date", [])
+    require(dates and all(re.fullmatch(rf"{year}(?:[-/]\d{{1,2}}){{0,2}}", d) for d in dates),
+            "Publisher article and PubMed years differ")
+
+
+def verify_cohort(specs):
+    require([spec["pmid"] for spec in specs] == list(EXPECTED_POSITIONS),
+            "Expected the fixed three-PMID cohort in pilot order")
 
 
 def verify_publication(root, spec, record):
@@ -62,14 +82,13 @@ def verify_publication(root, spec, record):
                for a in article.findall("AuthorList/Author")]
     tags.verify_authors(authors)
     title = "".join(article.find("ArticleTitle").itertext())
-    require(any(title_words(t) == title_words(title) for t in tags.metadata["citation_title"]),
-            "Publisher and PubMed titles differ")
     journal = article.find("Journal")
     issue = journal.find("JournalIssue")
     year, volume, number = (issue.findtext(k) for k in ("PubDate/Year", "Volume", "Issue"))
     first, last = (article.findtext(f"Pagination/{k}") for k in ("StartPage", "EndPage"))
     issn = journal.findtext("ISSN")
     require(all((year, volume, number, first, last, issn)), "Incomplete journal coordinates")
+    verify_titles_and_year(tags, title, year)
     origin = "https://actamicro.ijournals.cn/actamicrocn/article"
     require(spec["url"] == f"{origin}/abstract/{article_id}"
             and spec["issue_url"] == f"{origin}/issue/{year}_{number}",
@@ -120,7 +139,7 @@ def verify_positions(raw_path, publications, items):
     return verified
 
 
-def project(work_bytes, item_bytes, publications, positions):
+def project(work_bytes, item_bytes, publications, positions, pilot_pmid=None):
     works = indexed(rows_of(work_bytes), "doi")
     items = indexed(rows_of(item_bytes), "item_pointer")
     by_doi = {pub["doi"]: pub for pub in publications.values()}
@@ -140,6 +159,7 @@ def project(work_bytes, item_bytes, publications, positions):
     require(set(work_header).isdisjoint(WORK13) and set(item_header).isdisjoint(ITEM13),
             "Successor columns already exist")
     work_rows = []
+    pilot_works = []
     for doi in sorted(works.keys() | by_doi.keys()):
         if doi in works:
             old = works[doi]
@@ -153,7 +173,10 @@ def project(work_bytes, item_bytes, publications, positions):
             extra = ["external_only", pub["pmid"], "0", str(totals[doi]),
                      "publisher_article_identity", digest(json_bytes(pub))]
         work_rows.append([*old.values(), *extra])
+        if doi in by_doi and by_doi[doi]["pmid"] == pilot_pmid:
+            pilot_works.append(work_rows[-1])
     item_rows = []
+    pilot_items = []
     for pointer, old in items.items():
         extra = [old["v12_effective_doi"], old["v12_assignment_role"], old["v12_publisher_source_sha256"]]
         if pointer in additions:
@@ -163,6 +186,8 @@ def project(work_bytes, item_bytes, publications, positions):
                     "Conflicting predecessor item")
             extra = [a["doi"], "publisher_attested_bibliography", digest(json_bytes(by_doi[a["doi"]]))]
         item_rows.append([*old.values(), *extra])
+        if pointer in additions and old["pmid"] == pilot_pmid:
+            pilot_items.append(item_rows[-1])
     wt = as_tsv((*work_header, *WORK13), work_rows)
     it = as_tsv((*item_header, *ITEM13), item_rows)
     require(restore(wt, work_header, works) == work_bytes and restore(it, item_header) == item_bytes,
@@ -172,13 +197,20 @@ def project(work_bytes, item_bytes, publications, positions):
                    assigned_by_role=assigned, unassigned=len(item_rows)-assigned.total(),
                    new_bibliography_positions=len(additions), new_doi_keys=len(by_doi),
                    predecessor_work_stream_sha256=digest(work_bytes), predecessor_item_stream_sha256=digest(item_bytes))
-    return {"doi-lookup-v13.tsv.gz": gzip_bytes(wt), "item-attributions-v13.tsv.gz": gzip_bytes(it),
-            "readback.json": json_bytes(summary)}
+    output = {"doi-lookup-v13.tsv.gz": gzip_bytes(wt), "item-attributions-v13.tsv.gz": gzip_bytes(it),
+              "readback.json": json_bytes(summary)}
+    if pilot_pmid is not None:
+        require(len(pilot_works) == 1 and pilot_items, "Missing projected pilot rows")
+        output["verified-table-pilot.json"] = json_bytes(dict(
+            predecessor_work_sha256=digest(work_bytes), predecessor_item_sha256=digest(item_bytes),
+            work_tsv=as_tsv((*work_header, *WORK13), pilot_works).decode(),
+            items_tsv=as_tsv((*item_header, *ITEM13), pilot_items).decode()))
+    return output
 
 
 def run(root, config, raw, out, phase):
     specs = config["articles"]
-    require(len({s["pmid"] for s in specs}) == len(specs), "Duplicate configured PMID")
+    verify_cohort(specs)
     selected = specs[:1] if phase == "pilot" else specs
     xml = checked(root, config["archive"])
     publications = {}
@@ -192,15 +224,22 @@ def run(root, config, raw, out, phase):
             publications[spec["pmid"]] = verify_publication(root, spec, hits[0])
     work_bytes, item_bytes = [gzip.decompress(checked(root, config[label])) for label in ("works", "items")]
     positions = verify_positions(raw, publications, indexed(rows_of(item_bytes), "item_pointer"))
+    for pmid in publications:
+        require({r["pointer"] for r in positions if r["pmid"] == pmid} == EXPECTED_POSITIONS[pmid],
+                "Native positions differ from the volume 55 cohort")
     pilot_pmid = specs[0]["pmid"]
     control = json_bytes(dict(article=publications[pilot_pmid],
                               positions=[r for r in positions if r["pmid"] == pilot_pmid]))
     result = {"verified-pilot.json": control, "publisher-identifiers.json": json_bytes(list(publications.values())),
               "native-position-attributions.json": json_bytes(positions)}
+    projected = project(work_bytes, item_bytes, publications, positions, pilot_pmid)
+    result["verified-table-pilot.json"] = projected["verified-table-pilot.json"]
     if phase == "full":
         require((out / "pilot" / "verified-pilot.json").read_bytes() == control,
                 "Full comparison did not reproduce verified pilot")
-        result.update(project(work_bytes, item_bytes, publications, positions))
+        require((out / "pilot" / "verified-table-pilot.json").read_bytes() == result["verified-table-pilot.json"],
+                "Full projection differs from the verified table pilot")
+        result.update(projected)
     target = out / phase
     require(not target.exists(), "Output exists")
     with tempfile.TemporaryDirectory(dir=out) as temp:

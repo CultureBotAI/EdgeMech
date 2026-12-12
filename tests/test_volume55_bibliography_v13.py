@@ -1,6 +1,7 @@
 """Test the EdgeMech v13 publisher overlay with synthetic citation streams, 2026-12-12."""
 
 import gzip
+import json
 import sys
 from pathlib import Path
 
@@ -8,11 +9,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from append_volume55_bibliography_v13_20261212 import (  # noqa: E402
+    EXPECTED_POSITIONS,
     WORK,
+    PublisherArticle,
     as_tsv,
     native_title_words,
     project,
     rows_of,
+    verify_cohort,
+    verify_titles_and_year,
 )
 
 
@@ -58,3 +63,34 @@ def test_existing_pmid_on_another_work_is_rejected(inputs):
 def test_indexed_delta_spelling_keeps_adjacent_words():
     assert native_title_words("The Δword") == native_title_words("[The Deltaword].")
     assert native_title_words("The Δword") != native_title_words("The word")
+
+
+def test_omitted_configured_work_is_rejected():
+    specs = [{"pmid": p} for p in EXPECTED_POSITIONS]
+    verify_cohort(specs)
+    with pytest.raises(ValueError, match="fixed three-PMID cohort"):
+        verify_cohort(specs[:2])
+
+
+def test_table_pilot_pins_unrelated_predecessor_bytes_and_all_target_rows(inputs):
+    works, items, pubs, positions = inputs
+    control = json.loads(project(works, items, pubs, positions, "73")["verified-table-pilot.json"])
+    changed = works.replace(b"10.5555/previous", b"10.5555/other")
+    substituted = json.loads(project(changed, items, pubs, positions, "73")["verified-table-pilot.json"])
+    assert control["work_tsv"] == substituted["work_tsv"]
+    assert control["predecessor_work_sha256"] != substituted["predecessor_work_sha256"]
+    assert len(rows_of(control["work_tsv"].encode())) == 1
+    assert [r["item_pointer"] for r in rows_of(control["items_tsv"].encode())] == [
+        p["pointer"] for p in positions]
+
+
+def test_translated_title_can_differ_but_english_title_and_year_must_agree():
+    source = (b'<meta name="citation_title" xml:lang="en" content="Indexed title">'
+              b'<meta name="citation_title" xml:lang="cn" content="Translation">'
+              b'<meta name="citation_date" content="2015-07-15">')
+    verify_titles_and_year(PublisherArticle(source), "Indexed title", "2015")
+    extra = b'<meta name="citation_title" xml:lang="en" content="Other">'
+    with pytest.raises(ValueError, match="titles differ"):
+        verify_titles_and_year(PublisherArticle(source + extra), "Indexed title", "2015")
+    with pytest.raises(ValueError, match="years differ"):
+        verify_titles_and_year(PublisherArticle(source), "Indexed title", "2016")
