@@ -1,6 +1,6 @@
 -- Compare chosen DOI witnesses to field evidence for EdgeMech #321, 2026-12-12.
 -- Run in SQLite with main.lookup, main.originals, comp.works and comp.originals.
--- Import the sealed TSV headers as temp.roster and temp.catalogue. Bind :target
+-- Import sealed TSVs as temp.roster, temp.work_records and temp.catalogue. Bind :target
 -- to a single pilot DOI or NULL for the full run. Output is one row per DOI.
 CREATE TEMP TABLE requested AS
 SELECT doi, CAST(bacdive_id AS INTEGER) AS record_id,
@@ -12,10 +12,12 @@ CREATE UNIQUE INDEX requested_key ON requested(doi);
 CREATE TEMP TABLE proof (
     nonempty INTEGER NOT NULL CHECK(nonempty = 1),
     identities INTEGER NOT NULL CHECK(identities = 1),
+    record_matches INTEGER NOT NULL CHECK(record_matches = 1),
     catalogue_disjoint INTEGER NOT NULL CHECK(catalogue_disjoint = 1),
     catalogue_qualifications INTEGER NOT NULL CHECK(catalogue_qualifications = 1)
 );
 CREATE UNIQUE INDEX temp.catalogue_pair ON catalogue(ordinal,doi);
+CREATE UNIQUE INDEX temp.work_record_pair ON work_records(doi,bacdive_id);
 INSERT INTO proof SELECT
     EXISTS(SELECT 1 FROM requested),
     NOT EXISTS (
@@ -24,6 +26,15 @@ INSERT INTO proof SELECT
     ) AND NOT EXISTS (
         SELECT 1 FROM requested r JOIN catalogue c ON r.ordinal = CAST(c.ordinal AS INTEGER)
         WHERE r.occurrence_id IS NOT c.occurrence_id OR r.row_sha256 IS NOT c.row_sha256
+    ),
+    NOT EXISTS (
+        SELECT 1 FROM requested r LEFT JOIN work_records w
+          ON w.doi=r.doi AND w.bacdive_id=CAST(r.record_id AS TEXT)
+        WHERE w.raw_record_index IS NOT CAST(r.record_index AS TEXT)
+    ) AND NOT EXISTS (
+        SELECT 1 FROM requested r JOIN comp.originals o USING(ordinal)
+        WHERE r.record_index IS NOT o.record_index OR r.occurrence_id IS NOT o.occurrence_id
+           OR r.row_sha256 IS NOT o.row_sha256
     ),
     NOT EXISTS (SELECT 1 FROM catalogue c JOIN main.originals o
                 ON o.ordinal = CAST(c.ordinal AS INTEGER)),

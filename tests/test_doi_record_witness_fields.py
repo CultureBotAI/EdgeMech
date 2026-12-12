@@ -34,6 +34,8 @@ def db():
             CREATE TEMP TABLE roster(doi, bacdive_id, raw_record_index, route, physical_ordinal,
                                      occurrence_id,row_sha256);
             CREATE TEMP TABLE catalogue(ordinal TEXT,doi,attribution,occurrence_id,row_sha256);
+            CREATE TEMP TABLE work_records(doi TEXT,bacdive_id TEXT,raw_record_index TEXT);
+            INSERT INTO work_records VALUES('a','1','0'),('b','1','0'),('c','2','1');
             INSERT INTO roster VALUES('a','1','0','required_record','1','occ1','hash1'),
                 ('b','1','0','required_record','1','occ1','hash1'),
                 ('c','2','1','required_record','5','occ5','hash5');
@@ -66,6 +68,9 @@ def test_keeps_the_same_doi_and_record_and_checks_exact_position(db):
     "change",
     [
         "UPDATE roster SET row_sha256='wrong' WHERE doi='a'",
+        "UPDATE roster SET raw_record_index='1' WHERE doi='b'",
+        "UPDATE comp.originals SET record_index=1 WHERE ordinal=1",
+        "DELETE FROM work_records WHERE doi='c'",
         "UPDATE comp.originals SET occurrence_id='wrong' WHERE ordinal=3",
         "UPDATE catalogue SET attribution='unrecognized'",
         "INSERT INTO originals VALUES(5,'occ5','hash5')",
