@@ -20,6 +20,9 @@ def test_predicate_or_exact_triple_with_source_in_column_five(tmp_path, driver):
     pattern = re.compile(driver.edge_pattern(driver.selections(selectors)))
     for subject, predicate, obj, source, expected in [
         ("s", "term:p", "x", "infores:bacdive", True),
+        ("", "term:p", "x", "infores:bacdive", True),
+        ("s", "term:p", "", "infores:bacdive", True),
+        ("", "term:q", "C:1", "infores:bacdive", False),
         ("S.1", "term:q", "C:1", "infores:bacdive", True),
         ("SX1", "term:q", "C:1", "infores:bacdive", False),
         ("S.1", "term:q", "C:10", "infores:bacdive", False),

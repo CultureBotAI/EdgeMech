@@ -68,7 +68,7 @@ def rg(path, pattern, numbered=False):
 
 def edge_pattern(rows):
     triples = [
-        "\t".join(r"[^\t]+" if cell == "*" else re.escape(cell) for cell in row)
+        "\t".join(r"[^\t]*" if cell == "*" else re.escape(cell) for cell in row)
         for row in sorted(rows)
     ]
     return "^(?:" + "|".join(triples) + r")\t[^\t]*\tinfores:bacdive\t"
