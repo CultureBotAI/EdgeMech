@@ -1,13 +1,14 @@
 """Join selected BacDive DOI keys to physical originals for EdgeMech #321 (2026-12-12).
 
 Inputs are a headerless work-key list, the released-DOI and nonliteral field SQLite
-indexes, a headerless ordinal/occurrence/hash/role census, source/predicate coverage
+indexes, a citation census JSON, its full source/predicate coverage
 JSON and a verified MED abstract TSV. Emit one TSV row per original and selected DOI
 to stdout. Record-level bibliography alone does not qualify an original for this join.
 """
 
 import argparse
 import csv
+import hashlib
 import json
 import sqlite3
 import sys
@@ -50,19 +51,30 @@ def select_rows(path, query, keys):
         yield from db.execute(query)
 
 
+def census_at_cutoff(path, coverage):
+    data = path.read_bytes()
+    if coverage["phase"] != "full" or hashlib.sha256(data).hexdigest() != coverage["census_sha256"]:
+        raise ValueError("Group coverage must identify the full, exact citation census")
+    census = {}
+    for row in json.loads(data)["originals"]:
+        n = row["ordinal"]
+        if type(n) is not int or n < 1 or n in census or not row["census_role"]:
+            raise ValueError(f"Invalid census identity or role at {n}")
+        census[n] = row["occurrence_id"], row["row_sha256"], row["census_role"]
+    if len(census) != coverage["totals"]["documented_or_reported"]:
+        raise ValueError("Census and group coverage totals differ")
+    return census
+
+
 def cohort(args):
     keys = args.keys.read_text().splitlines()
     if not keys or len(keys) != len(set(keys)) or any(not k or k != k.strip().lower() for k in keys):
         raise ValueError("Expected distinct, normalized, nonempty DOI keys")
 
-    with args.census.open() as stream:
-        census = {}
-        for n, occurrence, digest, role in csv.reader(stream, delimiter="\t"):
-            if int(n) in census or not role:
-                raise ValueError(f"Repeated ordinal or empty census role at {n}")
-            census[int(n)] = occurrence, digest, role
+    coverage = json.loads(args.groups.read_bytes())
+    census = census_at_cutoff(args.census, coverage)
     groups = {}
-    for row in json.loads(args.groups.read_bytes())["groups"]:
+    for row in coverage["groups"]:
         if row["source"] == "infores:bacdive":
             predicate = row["predicate"]
             if predicate in groups:
