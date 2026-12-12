@@ -27,6 +27,9 @@ PLANS = {
     "pii": ("f36e36e3c9d9324b59b1a2e203ddfc90a32c9a9c68b45f123632a20684986021", 73, 95, "6502004"),
     "recurrent": ("03f890e74fd0af1a59ccf1c7aea2bdd8e6c0caf68a4ed8decdbae3ac4bd6b93d", 127, 311, "9345789"),
 }
+RECOVERY_PMID = "2463459"
+# SHA-256 of the filename-sorted sha256sum list of the eleven saved transfer envelopes.
+RECOVERY_PREFIX_SHA256 = "d7cedc94c53816d4f53bbd31eb042e5281dced9a5140dc8a7dcbeac672ca3826"
 DOI = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
 ELSEVIER = re.compile(r"S?([0-9]{7}[0-9X](?:[0-9]{2}|\([0-9]{2}\))[0-9]{5}-?[0-9X])")
 
@@ -130,9 +133,11 @@ def evaluate(row, item, index):
             "source_fields": item}
 
 
-def measure(row, directory, fetch):
-    receipt, raw, items = read_page(directory, row["request"], fetch)
-    query = json.loads(raw)["message"]["query"]
+def measure(row, directory, fetch, *, allow_short_page=False, envelope_hashes=None):
+    receipt, raw, items = read_page(directory, row["request"], fetch, allow_short_page=allow_short_page,
+                                    envelope_hashes=envelope_hashes)
+    message = json.loads(raw)["message"]
+    query = message["query"]
     query_terms = row["request"]["parameters"]["query.bibliographic"]
     require(type(query["start-index"]) is int and query["start-index"] == 0 and
             query["search-terms"] in (None, query_terms) and
@@ -148,7 +153,21 @@ def measure(row, directory, fetch):
         state = potential[0]["state"]
     else:
         state = "no_supported_hit_in_returned_page"
-    return ({"pmid": row["pmid"], "state": state,
+    scope = {}
+    if allow_short_page and len(items) < message["items-per-page"]:
+        total = message["total-results"]
+        expected = min(total, message["items-per-page"])
+        missing = expected - len(items)
+        status = "short_first_page" if missing else ("reported_zero_results" if total == 0 else "all_reported_results_returned")
+        scope = {"page_scope": {"status": status, "requested_rows": int(row["request"]["parameters"]["rows"]),
+                 "reported_items_per_page": message["items-per-page"], "reported_total_results": total,
+                 "expected_first_page_items": expected, "actual_returned_items": len(items),
+                 "first_page_items_unaccounted_for": missing}}
+        if missing and not potential:
+            state = "no_supported_hit_in_incomplete_first_page"
+        elif total == 0:
+            state = "provider_reported_zero_results"
+    return ({"pmid": row["pmid"], "state": state, **scope,
              "confirmed_doi": potential[0]["doi"] if state == "confirmed_by_work_owned_pii" else None,
              "native_items": row["native_items"], "native_pii": row["pii"], "esummary_sha256": row["esummary_sha256"],
              "esummary_pointer": row["esummary_pointer"], "efetch_sha256": row["efetch_sha256"],
@@ -159,22 +178,31 @@ def measure(row, directory, fetch):
 def report_rows(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, dialect="excel-tab", lineterminator="\n")
-    writer.writerow(["pmid", "native_items", "status", "confirmed_doi", "candidate_dois", "source_sha256"])
+    scope_columns = ("status", "expected_first_page_items", "actual_returned_items") if any("page_scope" in r for r in rows) else ()
+    writer.writerow(["pmid", "native_items", "status", "confirmed_doi", "candidate_dois", "source_sha256",
+                     *("page_" + key for key in scope_columns)])
     for r in rows:
         candidates = [c["doi"] for c in r["candidates"] if c["state"] != "rejected_search_hit"]
         writer.writerow([r["pmid"], len(r["native_items"]), r["state"], r["confirmed_doi"],
-                         "|".join(candidates), r["page"]["sha256"]])
+                         "|".join(candidates), r["page"]["sha256"], *(r.get("page_scope", {}).get(k) for k in scope_columns)])
     return stream.getvalue().encode()
+
+
+def check_recovery_prefix(envelope_hashes):
+    manifest = "".join(f"{envelope_hashes[name]}  {name}\n" for name in sorted(envelope_hashes))
+    require(digest(manifest.encode()) == RECOVERY_PREFIX_SHA256, "Different retained recovery envelopes")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("phase", choices=("pilot", "full"))
+    p.add_argument("phase", choices=("pilot", "canary", "full"))
     p.add_argument("--cohort", choices=PLANS, default="pii")
     p.add_argument("--plan", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--responses", type=Path, help="Existing response cache; reused offline")
     p.add_argument("--pilot-sha256")
+    p.add_argument("--canary-pmid", help="One explicit frozen-plan PMID for a single recovery canary")
+    p.add_argument("--canary-sha256", help="Verify the persisted recovery canary before resuming full")
     p.add_argument("--fetch", action="store_true")
     args = p.parse_args()
     plan_sha, works, positions_count, pilot_pmid = PLANS[args.cohort]
@@ -183,25 +211,56 @@ def main():
     by_pmid = {r["pmid"]: r for r in rows}
     require(len(rows) == len(by_pmid) == works and pilot_pmid in by_pmid
             and sum(len(r["native_items"]) for r in rows) == positions_count, "Different planned cohort")
+    recurrent = args.cohort == "recurrent"
+    canary = args.canary_pmid
+    if recurrent and args.fetch and args.phase != "pilot":
+        require(canary == RECOVERY_PMID, "Live recovery requires the designated next PMID")
+    if args.phase == "full" and canary is not None:
+        require(canary == RECOVERY_PMID, "Full recovery requires the designated next PMID")
+    if args.phase == "canary" or canary is not None or args.canary_sha256 is not None:
+        require(recurrent and canary in by_pmid and canary != pilot_pmid and
+                ((args.phase == "canary" and args.canary_sha256 is None) or
+                 (args.phase == "full" and args.canary_sha256)), "Specify one planned recovery canary")
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     directory = args.responses or args.out / "responses"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    pilot, pilot_raw = measure(by_pmid[pilot_pmid], directory, args.fetch and args.phase == "pilot")
+    prefix_hashes = {} if canary == RECOVERY_PMID else None
+    pilot, pilot_raw = measure(by_pmid[pilot_pmid], directory, args.fetch and args.phase == "pilot",
+                               allow_short_page=recurrent, envelope_hashes=prefix_hashes)
     control = encoded({"plan_sha256": plan_sha, "row": pilot})
     if args.phase == "pilot":
         publish(args.out / "pilot.json", control, allow_identical=True)
         return
     require(args.pilot_sha256 and checked_file(args.out / "pilot.json", args.pilot_sha256) == control,
             "Missing or different verified pilot")
+    replayed = {pilot_pmid: (pilot, pilot_raw)}
+    if canary is not None:
+        # Reopen the complete frozen-plan prefix offline. Only the explicitly named
+        # work may create a cache entry in the single-unit phase, even on a retry.
+        for row in rows:
+            if row["pmid"] == canary:
+                break
+            if row["pmid"] != pilot_pmid:
+                replayed[row["pmid"]] = measure(row, directory, False, allow_short_page=True, envelope_hashes=prefix_hashes)
+        if canary == RECOVERY_PMID:
+            check_recovery_prefix(prefix_hashes)
+        replayed[canary] = measure(by_pmid[canary], directory, args.fetch and args.phase == "canary", allow_short_page=True)
+        observed, _ = replayed[canary]
+        snapshot = encoded({"plan_sha256": plan_sha, "pilot_sha256": digest(control), "row": observed})
+        checkpoint = args.out / f"canary-{canary}.json"
+        if args.phase == "canary":
+            publish(checkpoint, snapshot, allow_identical=True)
+            return
+        require(checked_file(checkpoint, args.canary_sha256) == snapshot, "Recovery canary differs")
     results = []
     pages = []
     for row in rows:
-        if row["pmid"] == pilot_pmid:
-            result, raw = pilot, pilot_raw
+        if row["pmid"] in replayed:
+            result, raw = replayed[row["pmid"]]
         else:
             if args.fetch:
                 time.sleep(1.2)
-            result, raw = measure(row, directory, args.fetch)
+            result, raw = measure(row, directory, args.fetch, allow_short_page=recurrent)
         results.append(result)
         pages.append((result["pmid"], result["page"], raw))
     states = Counter(r["state"] for r in results)
@@ -214,6 +273,12 @@ def main():
     full = {"archive_sha256": digest(archive), "source_manifest_sha256": digest(manifest), "plan_sha256": plan_sha, "pilot_sha256": digest(control), "work_states": dict(states),
             "native_position_states": dict(positions), "rows": results,
             "scope": "Crossref registration metadata; native bibliography positions; zero field-owned DOI assignments."}
+    if recurrent and any("page_scope" in r for r in results):
+        full["page_scope_note"] = ("Comparison uses actual returned registrations only. A short first page leaves omitted "
+                                   "registrations and their ranks unknown. A reported zero describes this provider query.")
+    if canary is not None:
+        full["recovery_canary"] = {"pmid": canary, "sha256": args.canary_sha256,
+                                   "prior_envelopes_manifest_sha256": RECOVERY_PREFIX_SHA256}
     publish(args.out / "full.json", encoded(full), allow_identical=True)
     publish(args.out / "roles.tsv", report_rows(results), allow_identical=True)
 

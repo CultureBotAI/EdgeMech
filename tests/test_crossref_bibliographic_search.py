@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 import compare_crossref_bibliographic_search_20261212 as comparison  # noqa: E402
+import crossref_bibliographic_search_page_20261212 as transport  # noqa: E402
 from compare_crossref_bibliographic_search_20261212 import evaluate  # noqa: E402
 from crossref_bibliographic_search_page_20261212 import (  # noqa: E402
     ENDPOINT,
@@ -132,9 +133,50 @@ def test_recurrent_control_and_full_replay_follow_plan_order(tmp_path, monkeypat
     with pytest.raises(ValueError, match="enrolled digest"):
         comparison.main()
     assert not (out / "full.json").exists()
-    monkeypatch.setattr(sys, "argv", ["compare", "full", *args, "--pilot-sha256", digest(pilot_bytes)])
+    pilot_arg = ["--pilot-sha256", digest(pilot_bytes)]
+    target = rows[0]
+    uid = target["pmid"]
+    monkeypatch.setattr(comparison, "RECOVERY_PMID", uid)
+    url = request_url(target["request"])
+    target_file = cache / (digest(url.encode()) + ".json")
+    held = json.loads(target_file.read_bytes())
+    target_file.unlink()
+    previous, = cache.iterdir()
+    prefix = f"{digest(previous.read_bytes())}  {previous.name}\n"
+    monkeypatch.setattr(comparison, "RECOVERY_PREFIX_SHA256", digest(prefix.encode()))
+    calls = []
+
+    class Response(io.BytesIO):
+        status = 200
+
+        def geturl(self):
+            return url
+
+    class Opener:
+        def open(self, request, timeout):
+            calls.append(request.full_url)
+            return Response(base64.b64decode(held["body_b64"]))
+
+    monkeypatch.setattr(transport, "build_opener", lambda *_: Opener())
+    for extra in ([], ["--canary-pmid", "9345789"]):
+        monkeypatch.setattr(sys, "argv", ["compare", "full", *args, *pilot_arg, "--fetch", *extra])
+        with pytest.raises(ValueError, match="designated next PMID"):
+            comparison.main()
+    monkeypatch.setattr(sys, "argv", ["compare", "canary", *args, *pilot_arg, "--canary-pmid", uid, "--fetch"])
+    comparison.main()
+    checkpoint = (out / f"canary-{uid}.json").read_bytes()
+    comparison.main()  # Retry reopens the same work.
+    assert json.loads(checkpoint)["row"]["page"]["sha256"] == held["sha256"]
+    assert calls == [url] and (out / f"canary-{uid}.json").read_bytes() == checkpoint
+    full_args = ["compare", "full", *args, *pilot_arg, "--canary-pmid", uid, "--canary-sha256"]
+    monkeypatch.setattr(sys, "argv", [*full_args, "0" * 64, "--fetch"])
+    with pytest.raises(ValueError, match="enrolled digest"):
+        comparison.main()
+    monkeypatch.setattr(sys, "argv", [*full_args, digest(checkpoint), "--fetch"])
     comparison.main()
     result = json.loads((out / "full.json").read_bytes())
+    assert calls == [url] and result["recovery_canary"]["sha256"] == digest(checkpoint)
+    assert result["recovery_canary"]["pmid"] == uid
     assert [r["pmid"] for r in result["rows"]] == ["1303324", "9345789"]
     assert result["rows"][1] == pilot["row"]
     assert all(r["confirmed_doi"] is None for r in result["rows"])
@@ -146,7 +188,7 @@ def test_recurrent_control_and_full_replay_follow_plan_order(tmp_path, monkeypat
         assert archive.read("manifest.json") == manifest
 
 
-def test_replay_validates_receipt_and_archive_members(tmp_path):
+def test_replay_validates_receipt_and_archive_members(tmp_path, monkeypatch):
     plan = {"method":"GET", "parameters":{"query.bibliographic":"A & B", "rows":"5"},
             "url":ENDPOINT+"?query.bibliographic=A+%26+B&rows=5"}
     url = request_url(plan)
@@ -160,7 +202,17 @@ def test_replay_validates_receipt_and_archive_members(tmp_path):
     def save(r):
         path.write_text(json.dumps({**r, "body_b64":base64.b64encode(raw).decode()}))
     save(receipt)
-    assert read_page(tmp_path, plan) == (receipt, raw, [])
+    prefix = {}
+    same_bytes = path.read_bytes()
+    assert read_page(tmp_path, plan, envelope_hashes=prefix) == (receipt, raw, [])
+    # A later rewrite cannot authenticate, or invalidate, bytes already selected for comparison.
+    save(dict(receipt, started_utc="2026-12-11T00:00:00Z"))
+    assert digest(path.read_bytes()) != digest(same_bytes)
+    assert prefix == {path.name: digest(same_bytes)}
+    monkeypatch.setattr(comparison, "RECOVERY_PREFIX_SHA256", digest(f"{digest(same_bytes)}  {path.name}\n".encode()))
+    comparison.check_recovery_prefix(prefix)
+    with pytest.raises(ValueError, match="retained recovery envelopes"):
+        comparison.check_recovery_prefix({path.name: digest(path.read_bytes())})
     archived, manifest = source_archive([("1", receipt, raw)])
     with zipfile.ZipFile(io.BytesIO(archived)) as z:
         assert z.read("responses/1.json") == raw
@@ -187,7 +239,46 @@ def test_replay_validates_receipt_and_archive_members(tmp_path):
         save({**receipt, "sha256":digest(raw), "size_bytes":len(raw)})
         with pytest.raises(ValueError, match="Incomplete first result page"):
             read_page(tmp_path, plan)
+        if change != {"total-results": 10}:
+            with pytest.raises(ValueError, match="Incomplete first result page"):
+                read_page(tmp_path, plan, allow_short_page=True)
     raw = json.dumps({**body, "message":{**body["message"], "total-results":2,
                      "items":[{"DOI":"10.1234/a"}, {"DOI":"10.1234/b"}]}}).encode()
     save({**receipt, "sha256":digest(raw), "size_bytes":len(raw)})
     assert len(read_page(tmp_path, plan)[2]) == 2
+
+
+@pytest.mark.parametrize("actual,total,status,decision", [
+    (4, 158105, "short_first_page", "no_supported_hit_in_incomplete_first_page"),
+    (0, 7, "short_first_page", "no_supported_hit_in_incomplete_first_page"),
+    (0, 0, "reported_zero_results", "provider_reported_zero_results"),
+    (2, 2, "all_reported_results_returned", "no_supported_hit_in_returned_page"),
+    (5, 20, None, "no_supported_hit_in_returned_page"),
+    (2, 1, None, None), (6, 20, None, None),
+])
+def test_measure_actual_registration_page(tmp_path, actual, total, status, decision):
+    row, _ = fixture()
+    request = {"method": "GET", "parameters": {"query.bibliographic": "test", "rows": "5"},
+               "url": f"{ENDPOINT}?query.bibliographic=test&rows=5"}
+    row.update(request=request, pmid="123", native_items=[], esummary_sha256="a"*64, esummary_pointer="/result/123",
+               efetch_sha256="b"*64, efetch_article_zero_based=0, pii={"article_ids": []})
+    body = {"status": "ok", "message-type": "work-list", "message": {"total-results": total, "items-per-page": 5,
+            "query": {"start-index": 0, "search-terms": None}, "items": [{"DOI": f"10.1234/{i}"} for i in range(actual)]}}
+    raw = json.dumps(body).encode()
+    url = request_url(request)
+    receipt = {"effective_url": url, "requested_url": url, "planned_url": request["url"],
+               "method": "GET", "http_status": 200, "size_bytes": len(raw), "sha256": digest(raw),
+               "started_utc": "2026-12-12T00:01:00Z", "finished_utc": "2026-12-12T00:01:01Z"}
+    (tmp_path / (digest(url.encode()) + ".json")).write_text(json.dumps({**receipt, "body_b64": base64.b64encode(raw).decode()}))
+    if decision is None:
+        with pytest.raises(ValueError, match="first result page"):
+            comparison.measure(row, tmp_path, False, allow_short_page=True)
+        return
+    result, returned = comparison.measure(row, tmp_path, False, allow_short_page=True)
+    assert returned == raw and len(result["candidates"]) == actual and result["state"] == decision
+    if status:
+        assert result["page_scope"] == dict(status=status, expected_first_page_items=min(5, total), actual_returned_items=actual,
+                reported_total_results=total, reported_items_per_page=5, requested_rows=5,
+                first_page_items_unaccounted_for=min(5, total)-actual)
+    else:
+        assert "page_scope" not in result

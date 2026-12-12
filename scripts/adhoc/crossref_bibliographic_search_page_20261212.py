@@ -45,7 +45,7 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def read_page(directory, request, fetch=False):
+def read_page(directory, request, fetch=False, *, allow_short_page=False, envelope_hashes=None):
     url = request_url(request)
     name = digest(url.encode()) + ".json"
     target = directory / name
@@ -64,7 +64,8 @@ def read_page(directory, request, fetch=False):
                     "size_bytes": len(raw), "sha256": digest(raw), "planned_url": request["url"]}
         require(len(raw) <= MAX_BYTES, "Selected source page exceeds size limit")
         publish(target, encoded({**meta, "body_b64": base64.b64encode(raw).decode("ascii")}))
-    stored = json.loads(target.read_bytes())
+    payload = target.read_bytes()
+    stored = json.loads(payload)
     require(isinstance(stored, dict) and set(stored) == RECEIPT_FIELDS | {"body_b64"},
             "Unexpected transfer receipt fields")
     raw = base64.b64decode(stored.pop("body_b64"), validate=True)
@@ -83,10 +84,13 @@ def read_page(directory, request, fetch=False):
     start = msg["query"]["start-index"]
     require(type(start) is int and start == 0 and type(total) is int and total >= 0 and
             type(page_size) is int and page_size == int(request["parameters"]["rows"]) and
-            isinstance(items, list) and len(items) == min(total, page_size), "Incomplete first result page")
+            isinstance(items, list) and len(items) <= min(total, page_size) and
+            (allow_short_page or len(items) == min(total, page_size)), "Incomplete first result page")
     require(
             all(isinstance(i, dict) and set(i) <= set(FIELDS) for i in items),
             "Unexpected count or fields in returned works")
+    if envelope_hashes is not None:
+        envelope_hashes[name] = digest(payload)
     return stored, raw, items
 
 
