@@ -30,7 +30,8 @@ AUTHOR.update({"authenticated-orcid": bool, "role": [{"role": str, "vocabulary":
                "affiliation": [{"name": str, "place": [str], "department": str,
                                 "id": [{"id": str, "id-type": str, "asserted-by": str}]}]})
 DATE = {"date-parts": [[(int, type(None))]], "date-time": str, "timestamp": int}
-IDENTITY_SHAPE = {**dict.fromkeys(("DOI", "volume", "issue", "page", "type", "article-number"), str),
+IDENTITY_SHAPE = {"DOI": (str, int, float, bool, type(None)),
+                  **dict.fromkeys(("volume", "issue", "page", "type", "article-number"), str),
                   **dict.fromkeys(("alternative-id", "title", "original-title", "container-title", "ISSN"), [str]),
                   **dict.fromkeys(("issued", "published-print", "published-online"), DATE), "author": [AUTHOR]}
 MAX_BYTES = 2_000_000
@@ -137,7 +138,7 @@ def read_page(directory, request, fetch=False, *, allow_short_page=False, envelo
                 "Unexpected nested registration fields")
         ids = [item.get("DOI", "") for item in items]
         reason = None
-        if not all(DOI.fullmatch(v) for v in ids):
+        if not all(isinstance(v, str) and DOI.fullmatch(v) for v in ids):
             reason = "missing-or-malformed-doi"
         elif len({v.lower() for v in ids}) != len(ids):
             reason = "repeated-doi"

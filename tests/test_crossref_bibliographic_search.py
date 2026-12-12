@@ -407,6 +407,7 @@ def test_ordinary_selected_nested_bibliographic_metadata():
 
 @pytest.mark.parametrize(("first", "reason"), [
     ([{"DOI": "unusable"}], "missing-or-malformed-doi"), ([{}], "missing-or-malformed-doi"),
+    ([{"DOI": None}], "missing-or-malformed-doi"), ([{"DOI": 123}], "missing-or-malformed-doi"),
     ([{"DOI": "10.1234/A"}, {"DOI": "10.1234/a"}], "repeated-doi"),
 ])
 def test_scoped_rejected_bytes_survive_corrected_doi_retry(tmp_path, monkeypatch, first, reason):
