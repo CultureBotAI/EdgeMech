@@ -12,7 +12,9 @@ import io
 import json
 import re
 from collections import defaultdict
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from edge_recanary_20261113.source_extract import array_records
 from prepare_bacdive_citation_20261208 import RAW_SHA, digest, save_once
@@ -20,6 +22,8 @@ from verify_bacdive_citation_sidecars_20261208 import require
 
 BYLINE = "Jieni Wang, Qinzhi Su, Xue Zhang, Chenyi Li, Shiqi Luo, Xin Zhou, Hao Zheng"
 QM_DOI = "10.1099/ijsem.0.003723"
+REVERSE_DOI = "10.1099/ijsem.0.003731"
+MATCHES = {"full_ordered_name_match", "ordered_surnames_initials_match"}
 PILOT = (
     "qm202-release-abstract-779-20261212/pilot.tsv",
     "90e7ef878dbc2994c33812b0b3f4cf8bc95ab13037450898ee55a58089074ed4",
@@ -51,6 +55,21 @@ def checked(path, pin):
     return raw
 
 
+@contextmanager
+def verified_native_archive(source, pin):
+    """Use the exact bytes digested here for all subsequent native passes."""
+    with TemporaryDirectory(prefix="edgemech-byline-") as folder:
+        snapshot = Path(folder) / "native.json"
+        checksum = hashlib.sha256()
+        with source.open("rb") as original, snapshot.open("xb") as target:
+            while chunk := original.read(1024 * 1024):
+                checksum.update(chunk)
+                target.write(chunk)
+        require(checksum.hexdigest() == pin, "Native release differs")
+        snapshot.chmod(0o400)
+        yield snapshot
+
+
 def doi_key(value):
     if not isinstance(value, str):
         return None
@@ -72,8 +91,9 @@ def objects(value, parent):
 def native_items(records, pilot, work_filter=None):
     numbered, bibliographies = defaultdict(list), {}
     counts = {"records": 0, "numbered_items": 0, "numbered_with_author_text": 0}
+    case, position = (90241, 4) if work_filter is None else (91554, 3)
     for i, record in enumerate(records):
-        if pilot and i != 90241:
+        if pilot and i != case:
             continue
         record_ptr = f"/{i}"
         counts["records"] += 1
@@ -87,7 +107,7 @@ def native_items(records, pilot, work_filter=None):
                 if work_filter is None
                 else doi_key(ref.get("doi/url")) in work_filter
             )
-            if not selected or (pilot and ptr != "/90241/Reference/4"):
+            if not selected or (pilot and ptr != f"/{case}/Reference/{position}"):
                 continue
             item = {
                 "pointer": ptr,
@@ -166,7 +186,7 @@ def med_items(root, targets, pilot):
                 if doi in targets:
                     results[doi].append(art)
                 comparison = med_agreement(art)
-                if comparison in {"full_ordered_name_match", "ordered_surnames_initials_match"}:
+                if comparison in MATCHES:
                     reverse[doi].append({**art, "qm_byline_comparison": comparison})
     return (
         results,
@@ -200,11 +220,27 @@ def native_agreement(value):
 
 
 def med_agreement(article):
-    if article["names"] and all(a.get("firstName") and a.get("lastName") for a in article["names"]):
-        full = ", ".join(a["firstName"] + " " + a["lastName"] for a in article["names"])
-        if display(full) == display(BYLINE):
-            return "full_ordered_name_match"
-    return native_agreement(article["authors"])
+    displayed = native_agreement(article["authors"])
+    people = article["names"]
+    if not people:
+        return displayed
+    if all(a.get("firstName") and a.get("lastName") for a in people):
+        structured = native_agreement(
+            ", ".join(a["firstName"] + " " + a["lastName"] for a in people)
+        )
+    elif all(a.get("lastName") and a.get("initials") for a in people):
+        structured = native_agreement(
+            ", ".join(a["lastName"] + " " + a["initials"] for a in people)
+        )
+    else:
+        return displayed
+    if displayed == "missing_byline":
+        return structured if structured in MATCHES else "different_structured_names"
+    if (structured in MATCHES) != (displayed in MATCHES):
+        return "conflicting_structured_and_displayed_byline"
+    if "full_ordered_name_match" in (structured, displayed):
+        return "full_ordered_name_match"
+    return displayed
 
 
 def work_row(doi, items, bibliographies, articles):
@@ -215,18 +251,27 @@ def work_row(doi, items, bibliographies, articles):
     for record in sorted({r["record"] for r in items}):
         for entry in bibliographies[record]:
             raw = entry["doi_raw"]
-            same_pmid = str(entry["pmid_raw"]) in pmids
+            pmid = str(entry["pmid_raw"]) if entry["pmid_raw"] else ""
+            same_pmid = pmid in pmids
             if doi and doi_key(raw) == doi:
-                role = "same_doi"
+                role = (
+                    "doi_with_conflicting_pmid" if pmid and pmids and not same_pmid else "same_doi"
+                )
             elif same_pmid and not raw:
                 role = "same_verified_pmid_only"
             elif same_pmid:
                 role = "pmid_with_conflicting_or_unparsed_doi"
             else:
                 continue
-            same_display = [
+            compatible = [
                 a
                 for a in articles
+                if role in {"same_doi", "same_verified_pmid_only"}
+                and (not pmid or a["pmid"] == pmid)
+            ]
+            same_display = [
+                a
+                for a in compatible
                 if a["authors"]
                 and entry["authors"]
                 and display(a["authors"]) == display(entry["authors"])
@@ -238,11 +283,11 @@ def work_row(doi, items, bibliographies, articles):
                     "identity_basis": role,
                     "numbered_comparison": native_agreement(entry["authors"]),
                     "matches_med_display": bool(same_display)
-                    if entry["authors"] and any(a["authors"] for a in articles)
+                    if entry["authors"] and any(a["authors"] for a in compatible)
                     else None,
                 }
             )
-    admitted = [x for x in bib if x["identity_basis"] != "pmid_with_conflicting_or_unparsed_doi"]
+    admitted = [x for x in bib if x["identity_basis"] in {"same_doi", "same_verified_pmid_only"}]
     return {
         "doi": doi or "",
         "numbered_items": len(items),
@@ -275,6 +320,30 @@ def encode(rows):
     return out.getvalue().encode()
 
 
+def check_reverse_pilot(rows):
+    require(len(rows) == 1 and rows[0]["med_doi"] == REVERSE_DOI, "Reverse pilot work differs")
+    row = rows[0]
+    (article,) = row["retained_med_evidence"]
+    (ref,) = row["native_numbered_items"]
+    (bib,) = row["same_record_bibliography"]
+    require(
+        article["page_sha256"] == QM_RESPONSE
+        and article["pointer"] == "/resultList/result/52"
+        and article["pmid"] == "31560340"
+        and doi_key(article["doi_raw"]) == REVERSE_DOI
+        and article["qm_byline_comparison"] == "full_ordered_name_match"
+        and ref["pointer"] == "/91554/Reference/3"
+        and ref["number"] == 69503
+        and doi_key(ref["doi_raw"]) == REVERSE_DOI
+        and bib["pointer"] == "/91554/External links/literature/0"
+        and doi_key(bib["doi_raw"]) == REVERSE_DOI
+        and str(bib["pmid_raw"]) == article["pmid"]
+        and bib["identity_basis"] == "same_doi"
+        and bib["matches_med_display"] is True,
+        "Reverse pilot evidence differs",
+    )
+
+
 def run(root, path, pilot):
     numbered, bib, native_scope = native_items(array_records(path), pilot)
     med, reverse, med_scope = med_items(root, numbered, pilot)
@@ -300,8 +369,7 @@ def run(root, path, pilot):
             and article["numbered_comparison"] == "different_display",
             "QM202 pilot evidence differs",
         )
-        return {"pilot.tsv": encode(rows)}
-    other_refs, other_bib, _ = native_items(array_records(path), False, set(reverse))
+    other_refs, other_bib, _ = native_items(array_records(path), pilot, set(reverse))
     reverse_rows = []
     for doi, articles in sorted(reverse.items()):
         native = other_refs.get(doi, [])
@@ -319,11 +387,13 @@ def run(root, path, pilot):
                 "same_record_bibliography": related,
             }
         )
+    reverse_json = (json.dumps(reverse_rows, ensure_ascii=False, indent=2) + "\n").encode()
+    if pilot:
+        check_reverse_pilot(reverse_rows)
+        return {"pilot.tsv": encode(rows), "pilot-reverse.json": reverse_json}
     return {
         "works.tsv": encode(rows),
-        "reverse-matches.json": (
-            json.dumps(reverse_rows, ensure_ascii=False, indent=2) + "\n"
-        ).encode(),
+        "reverse-matches.json": reverse_json,
         "scope.json": (
             json.dumps({"native": native_scope, "med": med_scope}, indent=2) + "\n"
         ).encode(),
@@ -336,17 +406,27 @@ def main():
     for key in ("root", "raw", "out"):
         cli.add_argument("--" + key, type=Path, required=True)
     args = cli.parse_args()
-    with args.raw.open("rb") as file:
-        require(
-            hashlib.file_digest(file, "sha256").hexdigest() == RAW_SHA, "Native release differs"
+    with verified_native_archive(args.raw, RAW_SHA) as snapshot:
+        pilot = run(args.root, snapshot, True)
+        if args.phase == "pilot":
+            for name, content in pilot.items():
+                save_once(args.out / name, content)
+            return
+        for name, content in pilot.items():
+            require((args.out / name).read_bytes() == content, f"Saved pilot differs: {name}")
+        full = run(args.root, snapshot, False)
+        (control,) = json.loads(pilot["pilot-reverse.json"])
+        (work,) = (
+            r
+            for r in json.loads(full["reverse-matches.json"])
+            if r["med_doi"] == control["med_doi"]
         )
-    pilot = run(args.root, args.raw, True)["pilot.tsv"]
-    path = args.out / "pilot.tsv"
-    if args.phase == "pilot":
-        save_once(path, pilot)
-    else:
-        require(path.read_bytes() == pilot, "Saved pilot differs")
-        for name, content in run(args.root, args.raw, False).items():
+        for field in ("retained_med_evidence", "native_numbered_items", "same_record_bibliography"):
+            require(
+                all(item in work[field] for item in control[field]),
+                f"Full result lost control: {field}",
+            )
+        for name, content in full.items():
             save_once(args.out / name, content)
 
 
