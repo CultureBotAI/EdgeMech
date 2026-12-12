@@ -1,4 +1,4 @@
-"""Compare article-owned registration fields to a fixed 73-work PubMed search plan.
+"""Compare article-owned registration fields to a frozen PubMed search plan.
 
 EdgeMech #321, 2026-12-12. Use pilot first, then full with the digest of the
 reopened pilot report. --fetch permits anonymous serial requests only for
@@ -22,7 +22,11 @@ from compare_residual_openalex_bibliography_20261211 import folded, page_range
 from crossref_bibliographic_search_page_20261212 import read_page, source_archive
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
-PLAN = "f36e36e3c9d9324b59b1a2e203ddfc90a32c9a9c68b45f123632a20684986021"
+PLANS = {
+    # SHA-256, distinct works, native bibliography positions, pilot PMID.
+    "pii": ("f36e36e3c9d9324b59b1a2e203ddfc90a32c9a9c68b45f123632a20684986021", 73, 95, "6502004"),
+    "recurrent": ("03f890e74fd0af1a59ccf1c7aea2bdd8e6c0caf68a4ed8decdbae3ac4bd6b93d", 127, 311, "9345789"),
+}
 DOI = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
 ELSEVIER = re.compile(r"S?([0-9]{7}[0-9X](?:[0-9]{2}|\([0-9]{2}\))[0-9]{5}-?[0-9X])")
 
@@ -109,6 +113,11 @@ def evaluate(row, item, index):
     strong = (item.get("type") == "journal-article" and not alternate and venue and pages
               and fields["title"] == fields["ordered_byline"] == fields["year"] == fields["volume"] == "agree"
               and "differ" not in coords)
+    if not row["pii"]["article_ids"]:
+        # The recurrent plan has no identifier to corroborate a partial citation.
+        strong = (strong and fields["venue"] != "differ" and fields["first_page"] == "agree"
+                  and fields["last_page"] == "agree"
+                  and (not native["issue"] or fields["issue"] == "agree" or part_format))
     if strong:
         state = ("confirmed_by_work_owned_pii" if fields["alternative_id"] == "agree"
                  else "strong_bibliographic_corroboration")
@@ -161,32 +170,38 @@ def report_rows(rows):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("phase", choices=("pilot", "full"))
+    p.add_argument("--cohort", choices=PLANS, default="pii")
     p.add_argument("--plan", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--responses", type=Path, help="Existing response cache; reused offline")
     p.add_argument("--pilot-sha256")
     p.add_argument("--fetch", action="store_true")
     args = p.parse_args()
-    plan = json.loads(checked_file(args.plan, PLAN))
+    plan_sha, works, positions_count, pilot_pmid = PLANS[args.cohort]
+    plan = json.loads(checked_file(args.plan, plan_sha))
     rows = plan["rows"]
-    require(len(rows) == len({r["pmid"] for r in rows}) == 73 and rows[0]["pmid"] == "6502004"
-            and sum(len(r["native_items"]) for r in rows) == 95, "Different planned cohort")
+    by_pmid = {r["pmid"]: r for r in rows}
+    require(len(rows) == len(by_pmid) == works and pilot_pmid in by_pmid
+            and sum(len(r["native_items"]) for r in rows) == positions_count, "Different planned cohort")
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     directory = args.responses or args.out / "responses"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    pilot, pilot_raw = measure(rows[0], directory, args.fetch and args.phase == "pilot")
-    control = encoded({"plan_sha256": PLAN, "row": pilot})
+    pilot, pilot_raw = measure(by_pmid[pilot_pmid], directory, args.fetch and args.phase == "pilot")
+    control = encoded({"plan_sha256": plan_sha, "row": pilot})
     if args.phase == "pilot":
         publish(args.out / "pilot.json", control, allow_identical=True)
         return
     require(args.pilot_sha256 and checked_file(args.out / "pilot.json", args.pilot_sha256) == control,
             "Missing or different verified pilot")
-    results = [pilot]
-    pages = [(pilot["pmid"], pilot["page"], pilot_raw)]
-    for row in rows[1:]:
-        if args.fetch:
-            time.sleep(1.2)
-        result, raw = measure(row, directory, args.fetch)
+    results = []
+    pages = []
+    for row in rows:
+        if row["pmid"] == pilot_pmid:
+            result, raw = pilot, pilot_raw
+        else:
+            if args.fetch:
+                time.sleep(1.2)
+            result, raw = measure(row, directory, args.fetch)
         results.append(result)
         pages.append((result["pmid"], result["page"], raw))
     states = Counter(r["state"] for r in results)
@@ -196,7 +211,7 @@ def main():
     archive, manifest = source_archive(pages)
     publish(args.out / "crossref-bibliographic-responses.zip", archive, allow_identical=True)
     publish(args.out / "source-manifest.json", manifest, allow_identical=True)
-    full = {"archive_sha256": digest(archive), "source_manifest_sha256": digest(manifest), "plan_sha256": PLAN, "pilot_sha256": digest(control), "work_states": dict(states),
+    full = {"archive_sha256": digest(archive), "source_manifest_sha256": digest(manifest), "plan_sha256": plan_sha, "pilot_sha256": digest(control), "work_states": dict(states),
             "native_position_states": dict(positions), "rows": results,
             "scope": "Crossref registration metadata; native bibliography positions; zero field-owned DOI assignments."}
     publish(args.out / "full.json", encoded(full), allow_identical=True)
