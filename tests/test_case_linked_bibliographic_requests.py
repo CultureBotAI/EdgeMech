@@ -5,6 +5,7 @@ import gzip
 import io
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 
@@ -37,3 +38,20 @@ def test_duplicate_native_key_cannot_overwrite_portable_doi_state():
     writer.writerow({**row, "v10_confirmed_doi": "10.1234/example"})
     with pytest.raises(ValueError, match="Repeated portable citation position"):
         plan.portable_items(gzip.compress(stream.getvalue().encode()))
+
+
+def test_only_registration_identity_fields_enter_the_planned_wire_url():
+    params = {"query.bibliographic": "A Work Smith 1992 1 2", "rows": "5"}
+    url = plan.ENDPOINT + "?" + urlencode(params)
+    source = {"method": "GET", "parameters": params, "url": url}
+    request = plan.restricted_request(source)
+    actual = parse_qs(urlsplit(request["url"]).query)
+    fields = actual["select"][0].split(",")
+    assert fields == list(plan.SELECT)
+    assert {"abstract", "reference", "link", "resource", "relation"}.isdisjoint(fields)
+    assert set(actual) == {"query.bibliographic", "rows", "select"}
+    assert source["url"] == url and "select" not in params
+    with pytest.raises(ValueError, match="Invalid bibliographic request"):
+        plan.restricted_request({**source, "parameters": {**params, "mailto": "redacted"}})
+    with pytest.raises(ValueError, match="Different source URL"):
+        plan.restricted_request({**source, "url": url + "&select=abstract"})

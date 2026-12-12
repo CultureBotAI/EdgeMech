@@ -11,6 +11,7 @@ import io
 import json
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlencode
 from zipfile import ZipFile
 
 from authored_publication_worklist_20261210 import encoded
@@ -18,6 +19,23 @@ from bacdive_private_report_20261210 import publish
 from plan_pubmed_pii_bibliographic_queries_20261211 import measure, response_index
 from plan_recurrent_pubmed_work_queries_20261211 import INPUTS
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
+
+ENDPOINT = "https://api.crossref.org/works"
+SELECT = ("DOI", "alternative-id", "title", "original-title", "container-title", "author", "ISSN",
+          "issued", "published-print", "published-online", "volume", "issue", "page", "type", "article-number")
+TARGET_STATES = ("planned", "native_edition_only", "distinct_native_work_only")
+
+
+def restricted_request(original):
+    params = original["parameters"]
+    require(original["method"] == "GET" and set(params) == {"query.bibliographic", "rows"}
+            and params["rows"] == "5" and isinstance(params["query.bibliographic"], str)
+            and params["query.bibliographic"].strip() and "@" not in params["query.bibliographic"],
+            "Invalid bibliographic request fields")
+    terms = {"query.bibliographic": params["query.bibliographic"], "rows": "5"}
+    require(original["url"] == ENDPOINT + "?" + urlencode(terms), "Different source URL")
+    terms["select"] = ",".join(SELECT)
+    return {"method": "GET", "parameters": terms, "url": ENDPOINT + "?" + urlencode(terms)}
 
 
 def outside(worklist):
@@ -91,13 +109,12 @@ def build(rows, cfg, sources):
         require(local["esummary_sha256"] == portable["pubmed_response_sha256"], "Different PubMed source")
         exact_page = uid in preceding or local.get("request", {}).get("url") in prior_urls
         decision = status(uid, cfg["lane_holds"], note, resolved, exact_page, uid in xml_rows)
-        if decision in ("planned", "native_edition_only", "distinct_native_work_only"):
-            request = local["request"]
-            require("@" not in request["parameters"]["query.bibliographic"], "Contact in public request")
+        if decision in TARGET_STATES:
+            request = restricted_request(local["request"])
             require(not any(v["idtype"] == "doi" for v in local["esummary"]["articleids"])
                     and not any(v["type"] == "doi" for k in ("elocations", "article_ids")
                                 for v in local["efetch"][k]), "Existing primary DOI in PubMed fields")
-            targets.append({**local, "request_scope": decision})
+            targets.append({**local, "request_scope": decision, "request": request})
         for case in entry["cases"]:
             pair = (case["ordinal"], item)
             require(type(case["ordinal"]) is int and pair not in cases and
@@ -109,6 +126,7 @@ def build(rows, cfg, sources):
                           "prior_single_work_evidence": note,
                           "pubmed": {k: v for k, v in local.items() if k.startswith(("esummary", "efetch"))}})
     return {"inventory": inventory, "rows": targets, "source_scope": "Offline planning only",
+            "selected_registration_fields": list(SELECT),
             "works": len(targets), "native_items": sum(len(r["native_items"]) for r in targets),
             "case_linked_positions": len(inventory), "case_item_pairs": len(cases),
             "case_linked_status_counts": dict(Counter(r["status"] for r in inventory)),
@@ -140,6 +158,19 @@ def run(phase, root, config, sha, out):
         publish(path, blob, allow_identical=True)
         return
     require(path.read_bytes() == blob, "Saved one-work control differs")
+    request_uid = cfg["request_pilot"]
+    request_one = [r for r in selected if r["pmid"] == request_uid]
+    require(len(request_one) == 1 and request_uid != uid, "Missing separate request control")
+    first_request = build(request_one, cfg, sources)
+    require(first_request["works"] == 1 and len(first_request["rows"]) == 1
+            and first_request["rows"][0]["pmid"] == request_uid, "Request control did not produce a request")
+    first_request.update(provenance, pilot_sha256=digest(blob))
+    first_bytes = encoded(first_request)
+    first_path = out / "request-pilot.json"
+    if phase == "request-pilot":
+        publish(first_path, first_bytes, allow_identical=True)
+        return
+    require(first_path.read_bytes() == first_bytes, "Saved one-request control differs")
     require(set(cfg["observations"]) | set(cfg["lane_holds"]) <= {r["pmid"] for r in selected},
             "Operator scope names a work outside this worklist")
     require(all(note["note"] in sources for note in cfg["observations"].values()), "Missing cited source note")
@@ -147,13 +178,15 @@ def run(phase, root, config, sha, out):
     require(result["case_linked_positions"] == 43 and result["case_item_pairs"] == 57
             and [r for r in result["inventory"] if r["pmid"] == uid] == pilot["inventory"],
             "Different case population or stored control")
-    result.update(provenance, pilot_sha256=digest(blob))
+    require([r for r in result["rows"] if r["pmid"] == request_uid] == first_request["rows"],
+            "Different request in full scope")
+    result.update(provenance, pilot_sha256=digest(blob), request_pilot_sha256=digest(first_bytes))
     publish(out / "query-plan-full.json", encoded(result), allow_identical=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("pilot", "full"))
+    parser.add_argument("phase", choices=("pilot", "request-pilot", "full"))
     parser.add_argument("root", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("manifest_sha256")
