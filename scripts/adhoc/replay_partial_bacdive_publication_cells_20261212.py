@@ -25,6 +25,7 @@ from verify_bacdive_doi_catalog_20261209 import reference_id
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 PILOT = 3207421
+PILOT_SHA = "a36542e8a80c4ce1c227deab6fab76becc34937b05884f77a36803f354d778fb"
 INDEX = "92bd65c0045c8824f324f7c38e8ba99413f214fafb622927aecb6236a9733030"
 PARTIAL = "276460337a5ddd1275cd21f4a4a6e36881b556bcd601c863295faf3b1d2966da"
 MODULES = {
@@ -142,6 +143,8 @@ def candidate_cells(record, index, saved, edge, selectors):
 
 def compare(n, saved, release, produced, candidates, prior):
     cell = release["publications"]
+    doi_tokens = [token for token in cell.split("|") if token.startswith("doi:")]
+    require(doi_tokens == ["doi:" + saved["doi"]], f"Released DOI label differs from the physical cell at {n}")
     matches = [r for r in candidates if r["cell"] == cell]
     require((prior["row_sha256"], prior["doi"], prior["candidate_positions"], prior["doi_matched_positions"]) ==
             (saved["row_sha256"], saved["doi"], [r["position"] for r in candidates], [r["position"] for r in matches]),
@@ -194,9 +197,9 @@ def main():
     args = parser.parse_args()
     pilot = args.output / "pilot.json"
     if args.phase == "full":
-        prior = json.loads(protected(pilot))
-        require(prior["phase"] == "pilot" and [r["ordinal"] for r in prior["rows"]] == [PILOT],
-                "Incomplete control")
+        pilot_bytes = protected(pilot)
+        require(digest(pilot_bytes) == PILOT_SHA, "Saved control does not match the complete verified pilot")
+        prior = json.loads(pilot_bytes)
     report = replay(args.root, args.kg, args.phase)
     control, = [r for r in report["rows"] if r["ordinal"] == PILOT]
     require(len(control["candidates"]) == 4 and len(control["matching_positions"]) == 2
