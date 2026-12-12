@@ -52,6 +52,8 @@ def current_members(case, files):
 
 CONDITIONAL_PROFILE = "conditional_single_165"
 CONDITIONAL_RETURN = "6c55a01a241908f908994f959bc54dead6e852a799080e386e13fa92d3e0cc22"
+COMPONENT_PROFILE = "component_single_166"
+COMPONENT_RETURN = "09cf92f9f0ee52e1e434f92ed0e88a9f573512b3fc32b9ccd069177a6f6e1c57"
 
 
 def conditional_slot(owner):
@@ -76,7 +78,27 @@ def conditional_slot(owner):
                    publisher_abstract_text_supplied=False)
 
 
-def current_case(owner, row, files, registrations, *, qualified_single=False, conditional=False):
+def component_readback(case):
+    """Keep the saved assessment, component redisplays and preparation-only reading distinct."""
+    require_fields(case, ordinal=7094954, nonempty_detail_count=19, literal_blank_detail_count=0,
+                   unqualified_operational_compliance_asserted=False,
+                   scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY")
+    require_fields(case["independent_dispositions"], source="PASS_WITH_DISCLOSED_NODE_SUMMARIES_AND_COMPONENT_READBACK",
+                   runtime="PASS_ACTUAL_TERMINAL_PERSISTED_CONTRACT_AND_COMPLETE_COMPONENT_READBACK")
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=False,
+                   all_eight_assessment_top_level_values_model_visible_equal_saved=True,
+                   all_nineteen_detail_values_model_visible=True, complete_report_model_visible_equal_saved=True,
+                   whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
+                   native_final_links_completion_path=False, native_final_has_completion_hash=True)
+    require_fields(case["actual_reader_extent"]["assessor"], source_call_count=5, source_command_result_count=13,
+                   numeric_exit_metadata_in_source_results=True, observed_source_truncation=False, source_GET=False)
+    require_fields(case["operator_only_cached_paper_access"], reader="preparation-worker-01", physical_page_read=2,
+                   printed_page=1483, context_line_count=20, text_layer_only=True, rendered_view=False,
+                   whole_article_read=False, not_in_assessor_inputs=True, no_reading_depth_transfer=True)
+
+
+def current_case(owner, row, files, registrations, *, qualified_single=False, conditional=False,
+                 component=False):
     n = row["ordinal"]
     count, size = len(files), sum(map(len, files.values()))
     require_fields(owner, visibility="PUBLIC",
@@ -118,6 +140,8 @@ def current_case(owner, row, files, registrations, *, qualified_single=False, co
     require_fields(case["self_readback"], native_final_matches_saved=True, seven_saved_hash_links_verified=True)
     if qualified_single:
         qualified_single_evidence(owner)
+    elif component:
+        component_readback(case)
     elif not conditional:
         require_fields(case["self_readback"], raw_string_exit_code_metadata_not_returned=True, compact_exit_codes_all_zero=True)
     chronology(case["preparation_start_utc"], case["reservation_utc"], case["ready_utc"], case["preparation_terminal_utc"],
@@ -263,20 +287,26 @@ def enroll(opts):
     pilot, = json.loads(pilot_bytes)["rows"]
     now = config["current"]
     profile = config.get("profile")
-    single = profile in ("qualified_single_164", CONDITIONAL_PROFILE)
+    single = profile in ("qualified_single_164", CONDITIONAL_PROFILE, COMPONENT_PROFILE)
     if profile == CONDITIONAL_PROFILE:
         require_fields(now, task=165, ordinal=16814951, sha256=CONDITIONAL_RETURN)
+    if profile == COMPONENT_PROFILE or now["task"] == 166:
+        require_fields(config, profile=COMPONENT_PROFILE, registrations=10)
+        require_fields(now, task=166, ordinal=7094954, sha256=COMPONENT_RETURN)
     if single:
         require(not {"historical", "pair", "locator"}.intersection(config), "Unexpected historical companion")
     else:
         old = config["historical"]
     owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot)
+    if profile == COMPONENT_PROFILE:
+        require_fields(owner, new_source_GET=False, other_case_allocation=False,
+                       operator_receipt_pins=[entry["pin"] for entry in owner["operator_registrations"]])
     if profile == CONDITIONAL_PROFILE:
         acceptance = owner["file_acceptance"]
         require_fields(acceptance["neutral_manifest"], sha256=now["manifest"])
         require_fields(acceptance, verified_members=len(members), verified_bytes=sum(map(len, members.values())))
     current_case(owner, pilot, members, config["registrations"], qualified_single=profile == "qualified_single_164",
-                 conditional=profile == CONDITIONAL_PROFILE)
+                 conditional=profile == CONDITIONAL_PROFILE, component=profile == COMPONENT_PROFILE)
     control = encoded(facts)
     path = out / "enrollment-pilot.json"
     if opts.phase == "pilot":
