@@ -2,12 +2,21 @@
 -- Input: items.tsv from trace_bibliography_field_context_20261212.py.
 -- Output: field, source-record and physical-original counts by DOI attribution.
 -- Counts for different item classes can refer to the same original.
-WITH items AS (
+WITH source AS MATERIALIZED (
+    SELECT * FROM read_csv('items.tsv', delim = '\t', header = true, all_varchar = true)
+), proof AS (
+    -- Bind the aggregate to the independently replayed multiset, allowing a change in row order.
+    SELECT sha256(string_agg(row_hash, '' ORDER BY row_hash)) AS digest
+    FROM (SELECT sha256(CAST(to_json(source) AS VARCHAR)) AS row_hash FROM source) AS hashes
+), items AS (
     SELECT *, CASE WHEN v10_attributed_doi IS NULL THEN 'unassigned'
                    ELSE 'attributed' END AS attribution
-    FROM read_csv('items.tsv', delim = '\t', header = true, all_varchar = true)
+    FROM source
 )
-SELECT coalesce(attribution, 'all') AS doi_attribution,
+SELECT CASE WHEN (SELECT digest FROM proof) IS DISTINCT FROM
+                     '0de7f1a670ee946930df05514b96f728221a15cbc9f248317ad2cf3873260a94'
+            THEN error('Expected the complete dated bibliography context export')
+            ELSE coalesce(attribution, 'all') END AS doi_attribution,
        count(DISTINCT item_pointer) AS item_positions,
        count(DISTINCT bid) AS bacdive_records,
        count(DISTINCT pmid) AS pmids,

@@ -3,6 +3,7 @@
 import runpy
 from pathlib import Path
 
+import duckdb
 import pyarrow as pa
 import pytest
 
@@ -30,3 +31,14 @@ def test_record_context_is_separate_from_field_work_match():
     ]
     with pytest.raises(ValueError, match="Occurrence identity differs at 45"):
         list(read(items, locators, {45: ("wrong", "authored")}, set()))
+
+
+def test_summary_rejects_an_incomplete_export(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    reader = Path(READER["__file__"])
+    summary = reader.with_name("summarize_bibliography_field_context_20261212.sql")
+    header = "\t".join(READER["OUTPUT_COLUMNS"])
+    (tmp_path / "items.tsv").write_text(header + "\n", encoding="utf-8")
+    with duckdb.connect() as database:
+        with pytest.raises(duckdb.Error, match="Expected the complete dated"):
+            database.execute(summary.read_text()).fetchall()
