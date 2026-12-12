@@ -356,8 +356,12 @@ def test_case_linked_metadata_pilot_and_interrupted_resume(tmp_path, monkeypatch
     assert len(calls) == 4
 
 
-@pytest.mark.parametrize("bad", ["relation", "abstract", "link"])
-def test_explicit_selection_rejects_unrequested_fields_before_storage(tmp_path, monkeypatch, bad):
+@pytest.mark.parametrize(("extra", "message"), [
+    ({"relation": {}}, "fields in returned works"), ({"abstract": "unselected"}, "fields in returned works"),
+    ({"link": []}, "fields in returned works"),
+    ({"author": [{"family": "Example", "abstract": "unselected"}]}, "nested registration fields"),
+])
+def test_explicit_selection_rejects_unrequested_fields_before_storage(tmp_path, monkeypatch, extra, message):
     params = {"query.bibliographic": "Synthetic title", "rows": "5", "select": ",".join(transport.IDENTITY_FIELDS)}
     request = {"url": ENDPOINT + "?" + urlencode(params), "method": "GET", "parameters": params}
     with pytest.raises(ValueError, match="Unexpected query plan"):
@@ -373,11 +377,11 @@ def test_explicit_selection_rejects_unrequested_fields_before_storage(tmp_path, 
         def open(self, req, timeout):
             assert req.full_url == request["url"]
             return Response(json.dumps({"status": "ok", "message-type": "work-list", "message": {
-                "items": [{"DOI": "10.1234/example", bad: "unexpected"}], "total-results": 1,
+                "items": [{"DOI": "10.1234/example", **extra}], "total-results": 1,
                 "items-per-page": 5, "query": {"start-index": 0, "search-terms": None}}}).encode())
 
     monkeypatch.setattr(transport, "build_opener", lambda *_: Opener())
-    with pytest.raises(ValueError, match="fields in returned works"):
+    with pytest.raises(ValueError, match=message):
         read_page(tmp_path, request, True, allow_short_page=True, explicit_identity=True)
     assert not list(tmp_path.iterdir())
 
@@ -394,7 +398,8 @@ def test_explicit_selection_rejects_unexpected_nested_fields(component):
 
 def test_ordinary_selected_nested_bibliographic_metadata():
     row = {"DOI": "10.1234/test", "author": [{"given": "A", "family": "Example", "sequence": "first",
-           "affiliation": [{"name": "Institute", "id": [{"id": "ROR example", "id-type": "ROR"}]}],
+           "affiliation": [{"name": "Institute", "place": ["City"],
+                            "id": [{"id": "ROR example", "id-type": "ROR"}]}],
            "role": [{"role": "author", "vocabulary": "example"}]}], "issued": {"date-parts": [[2001, 5]]}}
     assert set(transport.IDENTITY_SHAPE) == set(transport.IDENTITY_FIELDS)
     assert transport.matches_shape(row, transport.IDENTITY_SHAPE)

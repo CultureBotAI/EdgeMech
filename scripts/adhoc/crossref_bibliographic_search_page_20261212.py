@@ -26,7 +26,7 @@ IDENTITY_FIELDS = ("DOI", "alternative-id", "title", "original-title", "containe
                    "page", "type", "article-number")
 AUTHOR = {k: str for k in ("given", "family", "name", "prefix", "suffix", "sequence", "ORCID")}
 AUTHOR.update({"authenticated-orcid": bool, "role": [{"role": str, "vocabulary": str}],
-               "affiliation": [{"name": str, "place": str, "department": str,
+               "affiliation": [{"name": str, "place": [str], "department": str,
                                 "id": [{"id": str, "id-type": str, "asserted-by": str}]}]})
 DATE = {"date-parts": [[(int, type(None))]], "date-time": str, "timestamp": int}
 IDENTITY_SHAPE = {**dict.fromkeys(("DOI", "volume", "issue", "page", "type", "article-number"), str),
