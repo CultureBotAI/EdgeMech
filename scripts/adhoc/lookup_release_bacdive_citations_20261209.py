@@ -7,7 +7,10 @@ snapshot for the lifetime of a reviewer session.
 """
 
 import argparse
+import csv
+import gzip
 import hashlib
+import io
 import json
 import re
 import sqlite3
@@ -28,6 +31,8 @@ from summarize_bacdive_locator_join_20261209 import CATALOG, CATALOG_READBACK, M
 CENSUS = "a2b8353349816fd067ab3a7112fd1c2f5ee9c02971591ea52f31e9b981cbdd2e"
 SCOPE = "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8"
 RULE = "exclude_all_exact_admitted_ontology_tuples"
+V10_ITEM_SHA256 = "5108d4a3421db84a5a0667f6aad07f4e05b47465bf0917d3210586b34736c085"
+V10_PORTABLE_SHA256 = "c2d534781dd2c93cd33e6bda79d2dab2240400555da65a2dd420c08fcce7c421"
 PATTERNS = {role: re.compile(PUBLICATION if role == "publications" else ENDPOINT) for role in ROLES}
 
 
@@ -40,6 +45,33 @@ def checked(path, expected):
     if digest(data) != expected:
         raise ValueError(f"Unexpected SHA-256 for {path.name}")
     return data
+
+
+def load_v10_items(path):
+    """Index the 1,827 PMID-only and three numbered-title items by native record."""
+    by_record = defaultdict(list)
+    data = path.read_bytes()
+    pin = digest(data)
+    if pin == V10_ITEM_SHA256:
+        stream = gzip.open(io.BytesIO(data), "rt", encoding="utf-8", newline="")
+    elif pin == V10_PORTABLE_SHA256:
+        stream = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8", newline="")
+    else:
+        raise ValueError(f"Unexpected SHA-256 for {path.name}")
+    with stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            if row["route"] in ("reference_doi", "bibliography_doi"):
+                continue
+            record = "/" + row["item_pointer"].split("/")[1]
+            by_record[int(row["bacdive_id"]), record].append({
+                "item_pointer": row["item_pointer"],
+                "role": row["route"],
+                "native_pmid_fields": json.loads(row["native_pmid_fields"] or "{}"),
+                "attributed_pmid": row["attributed_pmid"] or None,
+                "attributed_doi": row["doi"] or None,
+                "reference_id": row["reference_id"] or None,
+            })
+    return pin, by_record
 
 
 def locate(raw, header):
@@ -121,13 +153,14 @@ def strain_records(db, locators, malformed):
 
 
 class ReleaseLookup:
-    def __init__(self, census_directory, scope_directory, census, scope, db, malformed):
+    def __init__(self, census_directory, scope_directory, census, scope, db, malformed, v10_items=None):
         self.census_directory = census_directory
         self.scope_directory = scope_directory
         self.census = census
         self.scope = scope
         self.db = db
         self.malformed = malformed
+        self.v10_items = v10_items
         self.ends = [p["last_row"] for p in census["partitions"]]
         self.cached = None
 
@@ -163,16 +196,25 @@ class ReleaseLookup:
         locators, unresolved = locate(raw, self.census["source"]["header"])
         resolution, strains = strain_records(self.db, locators, self.malformed)
         eligible = bool(bits[offset // 8] & (1 << (offset % 8)))
-        return dict(ordinal=ordinal, occurrence_id=oid, row_sha256=row_sha, census_partition_sha256=part["sha256"],
+        report = dict(ordinal=ordinal, occurrence_id=oid, row_sha256=row_sha, census_partition_sha256=part["sha256"],
                     release_manifest_sha256=RELEASE, edge_member_sha256=MEMBER, census_manifest_sha256=CENSUS,
                     scope_manifest_sha256=SCOPE, scope_disposition="eligible" if eligible else "excluded_ontology_tuple",
                     catalog_sha256=CATALOG, raw_bacdive_sha256=RAW, catalog_verifier_sha256=CATALOG_READBACK,
                     release_locators=locators, unresolved_release_inputs=unresolved, record_resolution=resolution,
                     strains=strains, evidence_extent="record_level_citation_leads", scientific_review_credit=0)
+        if self.v10_items is not None:
+            pin, by_record = self.v10_items
+            report["v10_item_index_sha256"] = pin
+            if eligible:
+                for strain in strains:
+                    for record in strain["records"]:
+                        key = (strain["bacdive_id"], record["record_pointer"])
+                        record["v10_citation_items"] = deepcopy(by_record.get(key, []))
+        return report
 
 
 @contextmanager
-def open_lookup(census_directory, scope_directory, catalog, verifier_receipt):
+def open_lookup(census_directory, scope_directory, catalog, verifier_receipt, *, v10_items=None):
     census = json.loads(checked(census_directory / "census-manifest.json", CENSUS))
     scope = json.loads(checked(scope_directory / "selected-scope-manifest.json", SCOPE))
     proof = json.loads(checked(verifier_receipt, CATALOG_READBACK))
@@ -192,7 +234,8 @@ def open_lookup(census_directory, scope_directory, catalog, verifier_receipt):
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(checked(catalog, CATALOG))
         db.execute("PRAGMA query_only=ON")
-        yield ReleaseLookup(census_directory, scope_directory, census, scope, db, exceptions)
+        positions = load_v10_items(v10_items) if v10_items is not None else None
+        yield ReleaseLookup(census_directory, scope_directory, census, scope, db, exceptions, positions)
 
 
 if __name__ == "__main__":
@@ -201,8 +244,9 @@ if __name__ == "__main__":
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--ordinal", type=int, required=True)
     parser.add_argument("--occurrence-id")
+    parser.add_argument("--v10-items", type=Path, help="Include the frozen v10 PMID-only and numbered-title items")
     args = parser.parse_args()
-    with open_lookup(args.census, args.scope, args.catalog, args.verifier_receipt) as reader:
+    with open_lookup(args.census, args.scope, args.catalog, args.verifier_receipt, v10_items=args.v10_items) as reader:
         report = reader.lookup(args.ordinal, args.occurrence_id)
     data = (json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
     save_once(args.out, data)

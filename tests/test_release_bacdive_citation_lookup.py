@@ -1,5 +1,6 @@
 """Verify single-ordinal private citation lookup, integrity boundaries and source roles, 2026-12-09."""
 
+import gzip
 import importlib
 import json
 import sqlite3
@@ -84,6 +85,57 @@ def snapshot(monkeypatch, tmp_path):
                                          sha256=lookup.digest(bitmap.read_bytes()), bitmap_sha256=lookup.digest(bits))])))
     monkeypatch.setattr(lookup, "SCOPE", lookup.digest(scope.read_bytes()))
     return lookup, (tmp_path, tmp_path, catalog, proof), [entry["occurrence_id"] for entry in objects]
+
+
+@pytest.mark.parametrize("compressed", [True, False])
+def test_v10_items_use_record_pointer_native_roles_and_eligibility(snapshot, monkeypatch, tmp_path, compressed):
+    lookup, inputs, ids = snapshot
+    table = tmp_path / "positions.tsv.gz"
+    header = "bacdive_id\titem_pointer\troute\tnative_pmid_fields\tattributed_pmid\tdoi\treference_id\n"
+    rows = [
+        '12\t/0/External links/literature/1\trecord_pmid_only_bibliography\t{"Pubmed-ID":31}\t31\t10.1234/first\t',
+        '12\t/1/External links/literature\trecord_pmid_only_bibliography\t{"pubmed":"32"}\t\t\t',
+        '12\t/1/Reference/0\trecord_numbered_title\t\t33\t10.1234/title\t35',
+        '23\t/2/Reference/0\treference_doi\t\t\t10.1234/literal\t36',
+    ]
+    source = (header + "\n".join(rows) + "\n").encode()
+    table.write_bytes(gzip.compress(source) if compressed else source)
+    source_sha = lookup.digest(table.read_bytes())
+    monkeypatch.setattr(lookup, "V10_ITEM_SHA256" if compressed else "V10_PORTABLE_SHA256", source_sha)
+    with lookup.open_lookup(*inputs) as base, lookup.open_lookup(*inputs, v10_items=table) as reader:
+        report = reader.lookup(1, ids[0])
+        assert report["v10_item_index_sha256"] == source_sha
+        first, second = report["strains"][0]["records"]
+        assert len(first["v10_citation_items"]) == 1
+        assert first["v10_citation_items"][0]["native_pmid_fields"] == {"Pubmed-ID": 31}
+        unresolved, title = second["v10_citation_items"]
+        assert unresolved["attributed_doi"] is None and unresolved["native_pmid_fields"] == {"pubmed": "32"}
+        assert title["attributed_pmid"] == "33" and title["reference_id"] == "35" and not title["native_pmid_fields"]
+        assert report["strains"][1]["records"][0]["v10_citation_items"] == []
+        assert report["strains"][2]["records"] == []
+        original = base.lookup(1)
+        for strain in report["strains"]:
+            for record in strain["records"]:
+                record.pop("v10_citation_items")
+        report.pop("v10_item_index_sha256")
+        assert report == original
+        first_lookup = reader.lookup(1)
+        first_lookup["strains"][0]["records"][0]["v10_citation_items"][0]["native_pmid_fields"].clear()
+        assert reader.lookup(1)["strains"][0]["records"][0]["v10_citation_items"][0]["native_pmid_fields"]
+    bitmap = tmp_path / "bits"
+    bitmap.write_bytes(zlib.compress(bytes([0b1100])))
+    manifest = tmp_path / "selected-scope-manifest.json"
+    scope = json.loads(manifest.read_bytes())
+    scope["partitions"][0].update(sha256=lookup.digest(bitmap.read_bytes()), bitmap_sha256=lookup.digest(bytes([0b1100])))
+    manifest.write_text(json.dumps(scope))
+    monkeypatch.setattr(lookup, "SCOPE", lookup.digest(manifest.read_bytes()))
+    with lookup.open_lookup(*inputs, v10_items=table) as reader:
+        excluded = reader.lookup(1, ids[0])
+        assert excluded["scope_disposition"] == "excluded_ontology_tuple"
+        assert "v10_citation_items" not in excluded["strains"][0]["records"][0]
+    table.write_bytes(table.read_bytes() + b"X")
+    with pytest.raises(ValueError, match="Unexpected SHA-256"), lookup.open_lookup(*inputs, v10_items=table):
+        pass
 
 
 def test_multiple_locators_raw_records_and_ambiguous_references(snapshot):
