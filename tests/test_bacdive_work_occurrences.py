@@ -80,7 +80,7 @@ def test_damaged_pilot_stops_before_unrestricted_queries(tmp_path, monkeypatch, 
         ],
     )
     monkeypatch.setattr(index, "read_snapshot", lambda *args: None)
-    monkeypatch.setattr(index, "data_inputs", lambda *args: ([], [], [], {}, {}))
+    monkeypatch.setattr(index, "data_inputs", lambda *args: ([index.CONTROL], [], [], {}, {}))
     monkeypatch.setattr(index, "sources", lambda *args: ("mentions", "witnesses", "bridge", {}))
     calls = []
 
@@ -93,6 +93,50 @@ def test_damaged_pilot_stops_before_unrestricted_queries(tmp_path, monkeypatch, 
     with pytest.raises(ValueError, match="Persisted journal pilot differs"):
         index.main()
     assert calls == [index.CONTROL]
+
+
+def test_other_pilot_uses_its_own_records_and_cutoff(monkeypatch):
+    seen = []
+    ids = {5: 17, 7: 23}
+    links = {"example": {7: {"record_pmid_only_bibliography"}}, "second": {5: {"reference_doi"}}}
+    monkeypatch.setattr(index, "work_records", lambda *args: (ids, links))
+
+    def populations(db, bridge, entries, subset):
+        seen.append(subset)
+        return {23: (5, 1, 12, 15)}
+
+    monkeypatch.setattr(index, "populations", populations)
+    pilot = index.collect(None, None, None, None, [], {}, "example")
+    works, records = index.control_bytes(*pilot, "example", 3)
+    assert seen == [[23]]
+    assert b"in_census3\toutside_census3" in works.splitlines()[0]
+    assert b"in_census3" in records.splitlines()[0]
+    assert works.splitlines()[1].split(b"\t")[:5] == [b"example", b"1", b"5", b"1", b"4"]
+    assert records.splitlines()[1].split(b"\t")[:3] == [b"example", b"7", b"23"]
+    assert len(works.splitlines()) == len(records.splitlines()) == 2
+    with pytest.raises(ValueError, match="Pilot DOI has no source records"):
+        index.collect(None, None, None, None, [], {}, "absent")
+    assert seen == [[23]]
+
+
+@pytest.mark.parametrize("replace_member", [False, True])
+def test_valid_alternate_pilot_does_not_mask_changed_journal_control(monkeypatch, replace_member):
+    control = {i: {"record_pmid_only_bibliography"} for i in (5080, 12588, 14416, 60524)}
+    if replace_member:
+        control[999] = control.pop(5080)
+    else:
+        control[5080] = {"reference_doi"}
+    links = {index.CONTROL: control, "alternate": {42: {"bibliography_doi"}}}
+    ids = {i: i for i in (*control, 42)}
+
+    def work_records(db, mentions, witnesses, external, selected):
+        return ids, links if selected is None else {selected: links[selected]}
+
+    monkeypatch.setattr(index, "work_records", work_records)
+    monkeypatch.setattr(index, "populations", lambda *args: {})
+    index.collect(None, None, None, None, [], {}, "alternate")
+    with pytest.raises(ValueError, match="Journal control changed"):
+        index.collect(None, None, None, None, [], {}, None)
 
 
 def test_verified_parquet_reopen_survives_source_replacement(tmp_path):

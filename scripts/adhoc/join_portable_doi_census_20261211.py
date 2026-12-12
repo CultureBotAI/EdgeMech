@@ -304,11 +304,26 @@ def case_records(report):
     return {m[0] for row in report["raw_mentions"] if (m := re.match(r"^/\d+(?=/|$)", row["pointer"]))}
 
 
+def read_bindings(data, index_counts, authored_ordinals):
+    bindings = [(int(n), literal, work) for n, literal, work in csv.reader(
+        io.StringIO(data.decode()), delimiter="\t")]
+    originals = {n for n, _, _ in bindings}
+    literal_keys = {literal for _, literal, _ in bindings}
+    works = {work for _, _, work in bindings}
+    observed = {"direct_originals": str(len(originals)), "field_bindings": str(len(bindings)),
+                "literal_doi_keys": str(len(literal_keys)), "acquisition_works": str(len(works))}
+    require(len(set(bindings)) == len(bindings) and originals <= authored_ordinals
+            and "" not in literal_keys and "" not in works and observed == index_counts,
+            "Authored binding table and case index differ")
+    return bindings
+
+
 def data_inputs(root, snapshot):
     blobs = {name: checked_source(root, pin) for name, pin in snapshot.inputs.items()}
     keys = [row["doi"] for row in tsv_rows(blobs["lookup"])]
     require(len(keys) == snapshot.doi_keys and keys == sorted(set(keys)), "Portable DOI order or count differs")
-    entries = json.loads(blobs["cases"])["originals"]
+    case_index = json.loads(blobs["cases"])
+    entries = case_index["originals"]
     exact = [line.split("\t") for line in blobs["physical"].decode().splitlines()]
     case_ids = [(r["ordinal"], r["occurrence_id"], r["row_sha256"], r["census_role"]) for r in entries]
     require(all(type(n) is int for n, *_ in case_ids), "Invalid ordinal type")
@@ -317,11 +332,8 @@ def data_inputs(root, snapshot):
             "Physical identities or census roles differ")
     require(Counter(r[-1] for r in case_ids) == {"authored": snapshot.authored - 1, "authored_and_historical": 1,
                                                  "historical_only": 487, "reported_only": 4}, "Cohort differs")
-    bindings = [(int(n), literal, work) for n, literal, work in csv.reader(
-        io.StringIO(blobs["bindings"].decode()), delimiter="\t")]
-    require(len(bindings) == len(set(bindings)) == 146 and len({n for n, _, _ in bindings}) == 144
-            and len({literal for _, literal, _ in bindings}) == 44 and len({work for _, _, work in bindings}) == 43,
-            "Authored binding table differs")
+    authored = {r["ordinal"] for r in entries if r["census_role"] in {"authored", "authored_and_historical"}}
+    bindings = read_bindings(blobs["bindings"], case_index["direct_field_counts"], authored)
     annales = {name.removeprefix("annales_"): (snapshot.inputs[name][1], data)
                for name, data in blobs.items() if name.startswith("annales_")}
     external, pmids = external_identifiers(tsv_rows(blobs["lookup"]),
