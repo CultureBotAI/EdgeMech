@@ -13,6 +13,7 @@ import gzip
 import json
 import os
 import re
+from functools import partial
 from pathlib import Path
 
 from append_task104_citation_indexes_20261211 import indexed, read_tsv, require
@@ -37,8 +38,10 @@ from compendium_bibliography_evidence_20261211 import evidence as compendium_evi
 from compiled_row_citation_evidence_20261211 import SCHEMA as COMPILED_ROW_SCHEMA
 from compiled_row_citation_evidence_20261211 import evidence as compiled_row_evidence
 from compiled_row_citation_evidence_20261211 import identity as compiled_row_identity
+from deposit_field_citation_evidence_20261211 import ORDINARY_SCHEMA as ORDINARY_DEPOSIT_SCHEMA
 from deposit_field_citation_evidence_20261211 import SCHEMA as DEPOSIT_SCHEMA
 from deposit_field_citation_evidence_20261211 import evidence as deposit_evidence
+from deposit_field_citation_evidence_20261211 import ordinary_identity as ordinary_deposit_identity
 from entry_field_citation_evidence_20261211 import SCHEMA as ENTRY_SCHEMA
 from entry_field_citation_evidence_20261211 import entry_evidence
 from gtdb_catalogue_citation_evidence_20261211 import SCHEMA as GTDB_SCHEMA
@@ -82,7 +85,7 @@ CATALOGUE_READERS = {COMPENDIUM_SCHEMA: compendium_evidence, COMPILED_ROW_SCHEMA
                      NATIVE_TAXONOMY_SCHEMA: native_taxonomy_evidence,
                      METATRAITS_TAXON_SCHEMA: metatraits_taxon_evidence,
                      GTDB_SCHEMA: gtdb_evidence, ASSAY_SCHEMA: assay_evidence, DEPOSIT_SCHEMA: deposit_evidence,
-                     LPSN_PUBLICATION_SCHEMA: publication_evidence}
+                     ORDINARY_DEPOSIT_SCHEMA: partial(deposit_evidence, ordinary=True), LPSN_PUBLICATION_SCHEMA: publication_evidence}
 CATALOGUE_SCHEMAS = tuple(CATALOGUE_READERS)
 
 
@@ -361,7 +364,9 @@ def produce_pilot(root, census, doc, out):
     files = doc["files"]
     case = select(json.loads(pinned(root, files["public_final"])), doc["public_case_path"])
     prior = doc.get("schema") == PRIOR_SCHEMA
-    if doc.get("schema") in (COMPILED_ROW_SCHEMA, COMPENDIUM_SCHEMA, NATIVE_TAXONOMY_SCHEMA):
+    if doc.get("schema") == ORDINARY_DEPOSIT_SCHEMA:
+        ident = ordinary_deposit_identity(case, doc["task"])
+    elif doc.get("schema") in (COMPILED_ROW_SCHEMA, COMPENDIUM_SCHEMA, NATIVE_TAXONOMY_SCHEMA):
         ident = compiled_row_identity(case, doc["task"])
     elif doc.get("schema") in (COLLECTION_EXCERPT_SCHEMA, METATRAITS_TAXON_SCHEMA):
         ident = collection_excerpt_identity(case, doc["task"])
