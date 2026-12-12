@@ -1,11 +1,14 @@
 -- Verify the BacDive v10 citation lookup at release-occurrence scope, EdgeMech, 2026-12-12.
 -- From the private doi-and-scope root, set S to this checkout's scripts/adhoc directory:
---   duckdb -batch -bail :memory: < "$S/prepare_occurrence_v10_items_20261212.sql"
+--   python "$S/export_occurrence_v10_items_20261212.py" prepare
 --   shasum -a 256 -c bacdive-work-occurrence-index-20261212/verified/SOURCES.sha256
---   duckdb -batch -bail :memory: < "$S/verify_occurrence_v10_items_20261212.sql"
+--   python "$S/export_occurrence_v10_items_20261212.py" verify
 -- Reads the independent portable table, exact-774, the explicit-locator bridge and
 -- its eligibility comparison. Writes a true pilot, positive case/item pairs, all
 -- case counts including zeroes, and inclusive/exclusive population counts to TSV.
+SELECT CASE WHEN getvariable('export_stage') IS NULL
+            THEN error('Run export_occurrence_v10_items_20261212.py to stage the outputs')
+            ELSE 'verified' END AS staging_directory;
 SET threads = 2;
 SET memory_limit = '768MB';
 
@@ -62,10 +65,10 @@ JOIN verified_items i USING (bacdive_id)
 ORDER BY c.ordinal, i.bacdive_id, i.record_pointer, i.item_pointer;
 
 COPY (SELECT * FROM named_v10_items(true))
-TO 'occurrence-citation-item-lookup-774-20261212/independent-pilot.tsv' (HEADER, DELIMITER '\t');
+TO (getvariable('export_stage') || '/independent-pilot.tsv') (HEADER, DELIMITER '\t');
 SELECT CASE WHEN sha256(content)='ea81827f143510e93aa7c893de0c3321a8f4a55ae5d3ee3beb400ec72ee99b37'
             THEN 'verified' ELSE error('Saved physical pilot differs') END AS physical_pilot
-FROM read_text('occurrence-citation-item-lookup-774-20261212/independent-pilot.tsv');
+FROM read_text(getvariable('export_stage') || '/independent-pilot.tsv');
 
 CREATE TEMP TABLE census_items AS SELECT * FROM named_v10_items(false);
 CREATE TEMP VIEW case_item_counts AS
@@ -90,8 +93,8 @@ SELECT bits, category, count(*) FILTER (WHERE (role_mask & bits)=bits) AS inclus
 FROM masks CROSS JOIN original_roles GROUP BY bits, category ORDER BY bits;
 
 COPY (SELECT * FROM census_items ORDER BY ordinal, bacdive_id, record_pointer, item_pointer)
-TO 'occurrence-citation-item-lookup-774-20261212/independent-case-items.tsv' (HEADER, DELIMITER '\t');
+TO (getvariable('export_stage') || '/independent-case-items.tsv') (HEADER, DELIMITER '\t');
 COPY (SELECT * FROM case_item_counts ORDER BY ordinal)
-TO 'occurrence-citation-item-lookup-774-20261212/independent-case-counts.tsv' (HEADER, DELIMITER '\t');
+TO (getvariable('export_stage') || '/independent-case-counts.tsv') (HEADER, DELIMITER '\t');
 COPY (SELECT * FROM population_overlap ORDER BY bits)
-TO 'occurrence-citation-item-lookup-774-20261212/independent-population.tsv' (HEADER, DELIMITER '\t');
+TO (getvariable('export_stage') || '/independent-population.tsv') (HEADER, DELIMITER '\t');

@@ -1,9 +1,11 @@
 -- Build the portable BacDive v10 record-level citation table for EdgeMech, 2026-12-12.
 -- Inputs are the frozen PMID-only native source crosswalk, v10 DOI lookup and
 -- item sidecar, and the three no-identifier numbered-title source records.
--- The current directory is the private doi-and-scope root. Create the named output
--- directory first, then run duckdb -batch -bail :memory: < "$S/prepare_occurrence_v10_items_20261212.sql".
+-- From the evidence root run: python "$S/export_occurrence_v10_items_20261212.py" prepare
 -- Output is seven metadata columns, one row per source item. No census or bridge is used.
+SELECT CASE WHEN getvariable('export_stage') IS NULL
+            THEN error('Run export_occurrence_v10_items_20261212.py to stage the outputs')
+            ELSE 'verified' END AS staging_directory;
 SET threads = 2;
 SET memory_limit = '768MB';
 
@@ -12,8 +14,8 @@ SELECT (item->>'bacdive_id')::BIGINT AS bacdive_id,
        item->>'raw_record_pointer' AS record_pointer,
        item->>'item_pointer' AS item_pointer, item->>'source_role' AS source_role,
        item->'native_pmid_fields' AS native_pmid_fields, item->>'pmid' AS pmid
-FROM read_json_objects('pmid-only-item-source-crosswalk-20261211/full.json.gz', format='auto') src,
-     unnest(json_extract(src.json, '$.rows[*]')) AS rows(item);
+FROM (SELECT unnest(json_extract(src.json, '$.rows[*]')) AS item
+      FROM read_json_objects('pmid-only-item-source-crosswalk-20261211/full.json.gz', format='auto') src);
 
 CREATE TEMP VIEW work_lookup AS
 SELECT * FROM read_csv('portable-journal-issue-v10-20261212/doi-lookup-v10.tsv.gz',
@@ -76,4 +78,4 @@ COPY (SELECT bacdive_id, item_pointer, role AS route,
              CASE WHEN role_bit<>4 THEN native_pmid_fields END AS native_pmid_fields,
              attributed_pmid, attributed_doi AS doi, reference_id
       FROM verified_items ORDER BY bacdive_id, item_pointer)
-TO 'occurrence-citation-item-lookup-774-20261212/portable-items.tsv' (HEADER, DELIMITER '\t');
+TO (getvariable('export_stage') || '/portable-items.tsv') (HEADER, DELIMITER '\t');
