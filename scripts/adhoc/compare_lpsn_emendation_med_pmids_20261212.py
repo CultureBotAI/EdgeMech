@@ -16,6 +16,8 @@ from pathlib import Path
 from prepare_bacdive_citation_20261208 import digest, save_once
 from verify_bacdive_citation_sidecars_20261208 import require
 
+DOI_PREFIX = re.compile(r"(?<![a-zA-Z0-9])10\.[0-9]{4,9}/")
+
 ROSTER = (
     "v10-unresolved-position-source-partition-20261212/positions.tsv",
     "bab2215a34108fc5ce92ba1561e3fc7e286a58e0bcb1ec13d3ba01896e5c90bf",
@@ -136,8 +138,8 @@ def compare(args, targets, control):
                     sha256=entry["sha256"],
                     doi=doi,
                     prior=is_prior,
-                    citation_has_doi=bool(
-                        re.search(r"10\.\d{4,9}/", doc.get("publication_text") or "", re.I)
+                    citation_has_doi_prefix=bool(
+                        DOI_PREFIX.search(doc.get("publication_text") or "")
                     ),
                 )
             )

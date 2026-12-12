@@ -19,6 +19,13 @@ def test_publication_and_emendation_identifiers_keep_separate_owners():
     assert comparison.source_fields(source["emendations"][0]) == ("200", "10.1234/amendment")
 
 
+def test_prefix_is_bounded_and_does_not_require_a_doi_suffix():
+    assert comparison.DOI_PREFIX.search("DOI: 10.1234/")
+    assert comparison.DOI_PREFIX.search("https://doi.org/10.1234/article")
+    assert not comparison.DOI_PREFIX.search("910.1234/")
+    assert not comparison.DOI_PREFIX.search("x10.1234/")
+
+
 def test_med_result_needs_its_own_matching_identifiers():
     payload = {
         "resultList": {
