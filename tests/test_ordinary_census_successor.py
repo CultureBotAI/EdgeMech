@@ -89,3 +89,13 @@ def test_boolean_index_ordinal_is_rejected(tmp_path):
     current[2].write_text(json.dumps(value))
     with pytest.raises(ValueError, match="must be an integer"):
         MODULE.verify(tmp_path, 2, prior, current)
+
+
+def test_nested_retained_flag_preserves_its_json_type(tmp_path):
+    prior, current = snapshots(tmp_path)
+    for snapshot, flag in [(prior, False), (current, 0)]:
+        value = json.loads(snapshot[2].read_bytes())
+        value["originals"][0]["counts"] = {"has_report": flag}
+        snapshot[2].write_text(json.dumps(value))
+    with pytest.raises(ValueError, match="Predecessor index differs"):
+        MODULE.verify(tmp_path, 2, prior, current)

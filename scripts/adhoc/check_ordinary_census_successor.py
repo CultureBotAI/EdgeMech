@@ -60,8 +60,10 @@ def verify(root, ordinal, previous, current):
         recovered = [line for n, (_, line) in new.items() if n != ordinal]
         require(recovered == [line for _, line in old.values()], "Predecessor ledger bytes differ")
     require(after[ordinal][0][3] == "authored", "New original lacks the ordinary authored role")
+    recovered_index = [e for e in new_index if e["ordinal"] != ordinal]
     require(
-        [e for e in new_index if e["ordinal"] != ordinal] == old_index, "Predecessor index differs"
+        json.dumps(recovered_index, sort_keys=True) == json.dumps(old_index, sort_keys=True),
+        "Predecessor index differs",
     )
 
     root = root.resolve(strict=True)
