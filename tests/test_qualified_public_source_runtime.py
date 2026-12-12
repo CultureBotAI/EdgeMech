@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from enroll_one_public_ordinary_20261211 import (  # noqa: E402
+    check_operator_registrations,
     check_qualified_start,
     check_whole_source_times,
     public_readback,
@@ -25,9 +26,10 @@ def test_runtime_receipt_uses_the_original_character_escaping():
         public_readback(record, receipt)
 
 
+@pytest.mark.parametrize("selected", [False, True])
 @pytest.mark.parametrize("change", [None, "swapped", "duplicate_start", "terminal", "early_source",
                                     "different_write_call", "call_after_result"])
-def test_whole_readback_source_and_native_clocks_agree(change):
+def test_whole_readback_source_and_native_clocks_agree(change, selected):
     clocks = {key: f"2026-01-01T00:00:{i:02}Z" for i, key in enumerate((
         "native_task_started_utc", "literal_acceptance_write_call_utc", "acceptance_write_result_utc", "acceptance_reopen_result_utc",
         "first_full_source_call_utc", "first_result", "last_result", "whole_assessment_self_readback_result_utc",
@@ -55,11 +57,27 @@ def test_whole_readback_source_and_native_clocks_agree(change):
         start["literal_acceptance_write_call_utc"] = clocks["acceptance_write_result_utc"]
     elif change == "call_after_result":
         clocks["literal_acceptance_write_call_utc"] = start["literal_acceptance_write_call_utc"] = clocks["acceptance_reopen_result_utc"]
+    if selected:
+        delivery = case["actual_source_delivery"]
+        delivery["remaining_nine_result_utc"] = delivery.pop("remaining_eleven_result_utc")
+        clocks["whole_numbered_report_and_excerpted_assessment_result_utc"] = clocks.pop("whole_assessment_self_readback_result_utc")
+        clocks["whole_axes_and_selected_assessment_objects_result_utc"] = "2026-01-01T00:00:07.500Z"
     if change:
         with pytest.raises(ValueError):
-            check_whole_source_times(case, src, "2026-01-01T00:00:13Z")
+            check_whole_source_times(case, src, "2026-01-01T00:00:13Z", selected=selected)
     else:
-        check_whole_source_times(case, src, "2026-01-01T00:00:13Z")
+        check_whole_source_times(case, src, "2026-01-01T00:00:13Z", selected=selected)
+
+
+def test_registrations_keep_two_owners_for_the_shared_coverage_scope():
+    notes = [{"owner": k, "scope": s} for k, s in (("224", "census"), ("224", "scheduling"), ("224", "coverage"),
+                                                    ("321", "citation"), ("321", "siblings"), ("224", "coverage"))]
+    owner = {"disposition": "ONE_ORDINARY_SIX_AXIS_COMPLETION_AND_SIX_DATED_OPERATOR_REGISTRATIONS",
+             "boundaries": {"operator_registrations": 6, "distinct_operator_packet_scopes": 5,
+                            "shared_coverage_registered_in_two_owner_lanes": True, "live_scheduler_mutation": False},
+             "operator_source_uptakes": notes}
+    with pytest.raises(ValueError, match="Different operator scopes"):
+        check_operator_registrations(owner, 153)
 
 
 def digest(data):
