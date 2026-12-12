@@ -75,3 +75,18 @@ def test_only_full_registry_record_can_supply_the_cross_database_backlink():
     attrs["url"] = "https://straininfo.dsmz.de/strain/1001"
     with pytest.raises(ValueError, match="identifier fields"):
         si.rich_control({"bacdive_id": 8}, citation, document)
+
+
+def test_full_scan_authenticates_control_before_reading_population(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        si, "assemble", lambda *args: pytest.fail("opened population before control")
+    )
+    output = tmp_path / "out"
+    with pytest.raises(FileNotFoundError):
+        si.run(tmp_path, tmp_path / "raw", output, "0" * 64)
+    data = si.encode({"inputs": si.PINS, "rows": [{"bacdive_id": 0, "citations": []}]})
+    si.publish(output / "pilot.json", data)
+    with pytest.raises(ValueError, match="digest differs"):
+        si.run(tmp_path, tmp_path / "raw", output, "0" * 64)
+    with pytest.raises(ValueError, match="different source"):
+        si.run(tmp_path, tmp_path / "raw", output, si.digest(data))

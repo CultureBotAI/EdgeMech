@@ -256,6 +256,18 @@ def summary(rows):
 def run(root, raw, output, previous_sha):
     full = previous_sha is not None
     output.mkdir(mode=0o700, parents=True, exist_ok=True)
+    pins = dict(PINS, raw=RAW_SHA)
+    if full:
+        saved = protected(output / "pilot.json")
+        require(digest(saved) == previous_sha, "Control digest differs")
+        control_data = json.loads(saved)
+        (record,) = control_data["rows"]
+        require(
+            control_data["inputs"] == pins
+            and record["bacdive_id"] == 144235
+            and [c["doi"] for c in record["citations"]] == [CONTROL],
+            "Saved control has different source inputs or identifiers",
+        )
     rows = assemble(root, raw, full)
     positives = [r for r in rows if any(c["doi"] == CONTROL for c in r["citations"])]
     require(len(positives) == 1, "Expected one control record")
@@ -268,15 +280,11 @@ def run(root, raw, output, previous_sha):
         and control["eligible_record_context"] > 0,
         "Control field or physical context differs",
     )
-    pins = dict(PINS, raw=RAW_SHA)
     pilot = encode({"inputs": pins, "rows": positives})
     if not full:
         publish(output / "pilot.json", pilot, allow_identical=True)
         return
-    saved = protected(output / "pilot.json")
-    require(
-        digest(saved) == previous_sha and saved == pilot, "Full lookup changed the pinned pilot"
-    )
+    require(saved == pilot, "Full lookup changed the pinned pilot")
     data = packed(encode({"inputs": pins, "rows": rows}), 6)
     publish(output / "full.json.gz", data, allow_identical=True)
     publish(
