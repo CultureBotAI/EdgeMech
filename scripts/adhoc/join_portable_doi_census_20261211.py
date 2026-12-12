@@ -229,8 +229,8 @@ def journal_issue_assignments(raw, later, lookup, seal):
     return dict.fromkeys(pointers, key)
 
 
-def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decision=None, annales_decisions=None,
-                         journal_decision=None):
+def external_item_decisions(lookup, native_rows, later_rows, snapshot, serial_decision=None, annales_decisions=None,
+                            journal_decision=None):
     """Resolve native items by exact pointer and PMID, retaining only confirmed work DOIs."""
     by_pmid = {}
     titles = []
@@ -260,17 +260,14 @@ def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decis
             serial.update(journal_issue_assignments(journal_decision, later, lookup,
                                                     snapshot.inputs["journal_issue_decision"][1]))
         column = "v7_confirmed_doi"
-    by_record = defaultdict(set)
-    assigned_pmids = defaultdict(set)
-    seen = set()
+    decisions = {}
     prior_counts = Counter()
     role_counts = Counter()
     for row in native_rows:
         ptr, record, role, pmid = (row[k] for k in ("item_pointer", "raw_record_pointer", "source_role", "pmid"))
         suffix = {"reference": r"/Reference/\d+", "bibliography": r"/External links/literature(?:/\d+)?"}[role]
-        require(ptr not in seen and re.fullmatch(r"/\d+", record) and re.fullmatch(record + suffix, ptr),
+        require(ptr not in decisions and re.fullmatch(r"/\d+", record) and re.fullmatch(record + suffix, ptr),
                 "Duplicate or mismatched native pointer")
-        seen.add(ptr)
         if ptr in later:
             item = later[ptr]
             require((record, role, pmid) == (item["record_pointer"], item["native_role"], item["pmid"])
@@ -280,19 +277,32 @@ def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decis
         else:
             key = by_pmid[pmid]
             prior_counts[key, role] += 1
+        decisions[ptr] = (record, key, f"record_pmid_only_{role}", pmid)
         if key:
             role_counts[role] += 1
-            by_record[record].add((key, f"record_pmid_only_{role}"))
-            assigned_pmids[pmid].add(key)
-    require(len(seen) == 1827 and later.keys() <= seen and prior_counts == expected_early
+    require(len(decisions) == 1827 and later.keys() <= decisions.keys() and prior_counts == expected_early
             and role_counts == {"reference": 1, "bibliography": snapshot.assigned_bibliography},
             "External DOI item census differs")
     require(len(titles) == len({ptr for _, _, ptr in titles}) == 3, "Title attribution population differs")
     for key, pmid, ptr in titles:
-        require(ptr not in seen and pmid.isdecimal(), "Title pointer overlaps native PMID-only items")
-        by_record[ptr.rsplit("/", 2)[0]].add((key, "record_numbered_title"))
-        assigned_pmids[pmid].add(key)
+        require(ptr not in decisions and pmid.isdecimal(), "Title pointer overlaps native PMID-only items")
+        decisions[ptr] = (ptr.rsplit("/", 2)[0], key, "record_numbered_title", pmid)
+    assigned_pmids = defaultdict(set)
+    for _, key, _, pmid in decisions.values():
+        if key:
+            assigned_pmids[pmid].add(key)
     require(all(len(keys) == 1 for keys in assigned_pmids.values()), "Ambiguous confirmed work for PMID")
+    return decisions, assigned_pmids
+
+
+def external_identifiers(lookup, native_rows, later_rows, snapshot, serial_decision=None, annales_decisions=None,
+                         journal_decision=None):
+    decisions, assigned_pmids = external_item_decisions(lookup, native_rows, later_rows, snapshot, serial_decision,
+                                                       annales_decisions, journal_decision)
+    by_record = defaultdict(set)
+    for record, key, role, _ in decisions.values():
+        if key:
+            by_record[record].add((key, role))
     return by_record, assigned_pmids
 
 
