@@ -380,3 +380,21 @@ def test_explicit_selection_rejects_unrequested_fields_before_storage(tmp_path, 
     with pytest.raises(ValueError, match="fields in returned works"):
         read_page(tmp_path, request, True, allow_short_page=True, explicit_identity=True)
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("component", [
+    {"author": [{"given": "A", "abstract": "unselected"}]},
+    {"author": [{"affiliation": [{"name": "Institute", "id": [{"id": "A", "link": "unselected"}]}]}]},
+    {"issued": {"date-parts": [[2001]], "reference": []}},
+    {"title": [{"given": "unselected"}]},
+])
+def test_explicit_selection_rejects_unexpected_nested_fields(component):
+    assert not transport.matches_shape({"DOI": "10.1234/test", **component}, transport.IDENTITY_SHAPE)
+
+
+def test_ordinary_selected_nested_bibliographic_metadata():
+    row = {"DOI": "10.1234/test", "author": [{"given": "A", "family": "Example", "sequence": "first",
+           "affiliation": [{"name": "Institute", "id": [{"id": "ROR example", "id-type": "ROR"}]}],
+           "role": [{"role": "author", "vocabulary": "example"}]}], "issued": {"date-parts": [[2001, 5]]}}
+    assert set(transport.IDENTITY_SHAPE) == set(transport.IDENTITY_FIELDS)
+    assert transport.matches_shape(row, transport.IDENTITY_SHAPE)

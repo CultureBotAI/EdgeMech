@@ -24,6 +24,14 @@ FIELDS = ("DOI", "alternative-id", "title", "original-title", "type", "author", 
 IDENTITY_FIELDS = ("DOI", "alternative-id", "title", "original-title", "container-title", "author",
                    "ISSN", "issued", "published-print", "published-online", "volume", "issue",
                    "page", "type", "article-number")
+AUTHOR = {k: str for k in ("given", "family", "name", "prefix", "suffix", "sequence", "ORCID")}
+AUTHOR.update({"authenticated-orcid": bool, "role": [{"role": str, "vocabulary": str}],
+               "affiliation": [{"name": str, "place": str, "department": str,
+                                "id": [{"id": str, "id-type": str, "asserted-by": str}]}]})
+DATE = {"date-parts": [[(int, type(None))]], "date-time": str, "timestamp": int}
+IDENTITY_SHAPE = {**dict.fromkeys(("DOI", "volume", "issue", "page", "type", "article-number"), str),
+                  **dict.fromkeys(("alternative-id", "title", "original-title", "container-title", "ISSN"), [str]),
+                  **dict.fromkeys(("issued", "published-print", "published-online"), DATE), "author": [AUTHOR]}
 MAX_BYTES = 2_000_000
 RECEIPT_FIELDS = {"requested_url", "effective_url", "method", "http_status", "started_utc",
                   "finished_utc", "size_bytes", "sha256", "planned_url"}
@@ -32,6 +40,17 @@ RECEIPT_FIELDS = {"requested_url", "effective_url", "method", "http_status", "st
 class DirectRequest(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+def matches_shape(value, shape):
+    """Permit only the selected bibliography fields, including their nested structures."""
+    if isinstance(shape, dict):
+        return isinstance(value, dict) and all(k in shape and matches_shape(v, shape[k]) for k, v in value.items())
+    if isinstance(shape, list):
+        return isinstance(value, list) and all(matches_shape(v, shape[0]) for v in value)
+    if isinstance(shape, tuple):
+        return type(value) in shape
+    return type(value) is shape
 
 
 def request_url(request, *, explicit_identity=False):
@@ -107,10 +126,13 @@ def read_page(directory, request, fetch=False, *, allow_short_page=False, envelo
             "Unexpected count or fields in returned works")
     if explicit_identity:
         require(set(body) <= {"status", "message-type", "message-version", "message"}
+                and isinstance(body.get("message-version", ""), str)
                 and set(msg) <= {"items", "total-results", "items-per-page", "query", "facets"}
                 and msg.get("facets", {}) == {} and set(msg["query"]) == {"start-index", "search-terms"}
                 and msg["query"]["search-terms"] in (None, request["parameters"]["query.bibliographic"]),
                 "Unexpected response metadata or query echo")
+        require(all("DOI" in item and matches_shape(item, IDENTITY_SHAPE) for item in items),
+                "Unexpected nested registration fields")
     if pending is not None:
         publish(target, pending, allow_identical=True)
     if envelope_hashes is not None:
