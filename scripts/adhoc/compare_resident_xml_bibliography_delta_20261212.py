@@ -51,7 +51,9 @@ def read_json(root, pin):
 def delta(root):
     old, new = read_json(root, OLD), read_json(root, NEW)
     require(
-        len(old) == 703 and len(new) == 847 and all(new.get(k) == v for k, v in old.items()),
+        len(old) == 703
+        and len(new) == 847
+        and all(key in new and encoded(new[key]) == encoded(row) for key, row in old.items()),
         "Catalogue continuity differs",
     )
     prior_objects = {
@@ -140,9 +142,11 @@ def citation_fields(el):
 def inspect(library, obj, records, target, pmcs):
     blob = checked_file(library / "objects/sha256" / obj[:2] / obj, obj)
     for key, record in records.items():
+        canonical = json.loads(checked_file(library / "records" / (key + ".json"), key))
         require(
-            json.loads(checked_file(library / "records" / (key + ".json"), key)) == record
+            encoded(canonical) == encoded(record)
             and obj == record["object_sha256"]
+            and type(record["size_bytes"]) is int
             and len(blob) == record["size_bytes"],
             "Canonical record or object size differs",
         )

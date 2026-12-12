@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+import compare_resident_xml_bibliography_delta_20261212 as reader  # noqa: E402
 from compare_resident_xml_bibliography_delta_20261212 import inspect  # noqa: E402
 
 
@@ -73,3 +74,25 @@ def test_raw_source_hash_is_checked_before_comparison(library):
     (root / "objects/sha256" / obj[:2] / obj).write_bytes(b"<article/>")
     with pytest.raises(ValueError):
         inspect(root, obj, records, {}, {})
+
+
+def test_changed_json_number_type_fails_catalogue_continuity(tmp_path, monkeypatch):
+    old = {str(i): {"size_bytes": 1} for i in range(703)}
+    new = {str(i): {"size_bytes": 1} for i in range(847)}
+    new["0"]["size_bytes"] = 1.0
+    monkeypatch.setattr(reader, "read_json", lambda _, pin: {reader.OLD: old, reader.NEW: new}[pin])
+    with pytest.raises(ValueError, match="Catalogue continuity"):
+        reader.delta(tmp_path)
+
+
+@pytest.mark.parametrize("rebind", [False, True])
+def test_float_size_rejected_even_in_an_independently_hashed_record(library, rebind):
+    root, obj, records = library
+    key, record = next(iter(records.items()))
+    projected = dict(record, size_bytes=float(record["size_bytes"]))
+    if rebind:
+        raw = json.dumps(projected).encode()
+        key = hashlib.sha256(raw).hexdigest()
+        (root / "records" / (key + ".json")).write_bytes(raw)
+    with pytest.raises(ValueError, match="Canonical record or object size"):
+        inspect(root, obj, {key: projected}, {}, {})
