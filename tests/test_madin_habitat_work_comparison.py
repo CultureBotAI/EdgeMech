@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 
+import duckdb
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,3 +81,26 @@ def test_separate_accounting_when_publication_supplied(case):
     case["release"]["publications"] = "doi:10.1234/else"
     with pytest.raises(ValueError, match="publication"):
         list(module.citation_rows(case, {}))
+
+
+@pytest.mark.parametrize(
+    "column", ["bacdive_numbered_mentions", "bacdive_bibliography_mentions", "work_comparison"]
+)
+def test_sql_rejects_missing_native_evidence(column):
+    query = (SCRIPT.parent / "verify_madin_habitat_citations_20261212.sql").read_text()
+    with duckdb.connect() as con:
+        con.execute("CREATE TABLE unissued AS SELECT 1 AS ordinal")
+        con.execute("""
+            CREATE TABLE native_mentions AS
+            SELECT '10.1234/test' AS normalized_doi, 'bibliography_doi' AS role
+        """)
+        con.execute("""
+            CREATE TABLE crosswalk AS SELECT 1 AS ordinal, 2 AS matching_records,
+                   'doi' AS ref_type, '10.1234/test' AS doi_key,
+                   'literal_bacdive' AS work_comparison,
+                   0 AS bacdive_numbered_mentions, 1 AS bacdive_bibliography_mentions
+        """)
+        assert all(row[-1] == 1 for row in con.execute(query).fetchall())
+        con.execute(f'UPDATE crosswalk SET "{column}" = NULL')
+        with pytest.raises(duckdb.Error, match="disagrees with native DOI positions"):
+            con.execute(query).fetchall()

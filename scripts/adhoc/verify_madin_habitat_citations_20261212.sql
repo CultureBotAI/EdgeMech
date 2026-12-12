@@ -10,9 +10,9 @@ WITH native_counts AS (
     GROUP BY normalized_doi
 ), checked AS (
     SELECT c.*, CASE
-        WHEN c.bacdive_numbered_mentions <> coalesce(n.numbered, 0)
-          OR c.bacdive_bibliography_mentions <> coalesce(n.bibliography, 0)
-          OR (c.work_comparison = 'literal_bacdive') <> (n.doi IS NOT NULL)
+        WHEN c.bacdive_numbered_mentions IS DISTINCT FROM coalesce(n.numbered, 0)
+          OR c.bacdive_bibliography_mentions IS DISTINCT FROM coalesce(n.bibliography, 0)
+          OR (c.work_comparison = 'literal_bacdive') IS DISTINCT FROM (n.doi IS NOT NULL)
           OR n.mentions <> n.numbered + n.bibliography
         THEN error('Crosswalk disagrees with native DOI positions')
         ELSE true END AS matches_native
