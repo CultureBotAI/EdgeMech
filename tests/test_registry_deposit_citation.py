@@ -9,7 +9,25 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from append_registry_deposit_citation_20261212 import registry_context  # noqa: E402
-from enroll_bounded_public_metadata_20261212 import check_registration_pairs  # noqa: E402
+from enroll_bounded_public_metadata_20261212 import (  # noqa: E402
+    check_outer_receipt,
+    check_registration_pairs,
+)
+
+
+def test_saved_exit_time_agrees_across_receipts_and_follows_observation():
+    observed = "2026-12-12T10:20:09Z"
+    saved = "2026-12-12T10:20:16.541169+00:00"
+    outer = dict(observed_utc=observed, receipt_saved_utc=saved)
+    source = dict(outer_observed_utc=observed, outer_receipt_saved_utc=saved)
+    runtime = dict(root_observed_outer_exit_utc=observed, root_outer_receipt_utc=saved)
+    check_outer_receipt(outer, source, runtime)
+    earlier = "2026-12-12T10:20:08.999999Z"
+    outer["receipt_saved_utc"] = earlier
+    source["outer_receipt_saved_utc"] = earlier
+    runtime["root_outer_receipt_utc"] = earlier
+    with pytest.raises(ValueError, match="predates observed"):
+        check_outer_receipt(outer, source, runtime)
 
 
 def test_readbacks_must_reference_their_own_registration():

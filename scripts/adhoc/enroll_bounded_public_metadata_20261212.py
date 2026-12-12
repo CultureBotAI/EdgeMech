@@ -157,11 +157,7 @@ def check_completion(case, source, runtime, *, command=False):
             assessor_model_visible_full_report_redisplay_established=False,
             assessor_model_visible_all_nineteen_details_established=False,
         )
-        require_fields(runtime["chronology"], root_observed_outer_exit_utc=outer)
-        require_fields(
-            source["actual_terminal"],
-            outer_receipt_saved_utc=case["outer_exit"]["receipt_saved_utc"],
-        )
+        check_outer_receipt(case["outer_exit"], source["actual_terminal"], runtime["chronology"])
     require_fields(
         runtime["chronology"],
         native_task_started_utc=case["native_start_utc"],
@@ -177,6 +173,13 @@ def check_completion(case, source, runtime, *, command=False):
         outer,
     )
     require(sorted(map(utc, clocks)) == list(map(utc, clocks)), "Reader and terminal clocks differ")
+
+
+def check_outer_receipt(outer, source, runtime):
+    observed, saved = outer["observed_utc"], outer["receipt_saved_utc"]
+    require_fields(source, outer_observed_utc=observed, outer_receipt_saved_utc=saved)
+    require_fields(runtime, root_observed_outer_exit_utc=observed, root_outer_receipt_utc=saved)
+    require(utc(observed) <= utc(saved), "Exit receipt predates observed outer exit")
 
 
 def check_runtime_inputs(case, runtime, members):
