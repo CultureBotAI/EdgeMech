@@ -15,6 +15,12 @@ claimed. Open review branches are not incorporated. Inherited rule labels such a
 into scientific approval. Original triples and recorded curated changes remain
 distinct. Assessments retain their own recorded claim targets.
 
+The content strip shows whether the published occurrence has a separately recorded
+curated change, historical assessment notes, and an applicability explanation in
+those notes. Each state is filterable. The change is assessed against every
+published sample row. Review-related features are unassessed outside the two
+retained cohorts. A recorded applicability explanation can accompany any verdict.
+
 A separate dated section summarizes the November 7 native-overlap census of
 17,637,435 occurrences in the September 29 snapshot. Its zero `exact_eligible`
 count means no exact inherited-scope transfers in that census. It does not mean

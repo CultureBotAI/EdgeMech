@@ -5,6 +5,8 @@
   const verdictLabels = {SUPPORTED: "Supported", CONTRADICTED: "Contradicted", NOT_FOUND: "Not found",
     NOT_ASSESSABLE: "Not assessable", NOT_APPLICABLE: "Not applicable", UNREVIEWED: "Outside retained cohorts"};
   const stateKeys = ["q", "transform", "disposition", "cohort", "source", "science", "id", "page"];
+  const facetControls = typeof document === "undefined" ? [] : Array.from(document.querySelectorAll("[data-content-filter]"));
+  stateKeys.push(...facetControls.map(control => control.name));
   function verdict(row, axis) { return row.review?.[axis]?.verdict || "UNREVIEWED"; }
   function matches(row, state) {
     const query = (state.q || "").trim().toLowerCase();
@@ -50,9 +52,18 @@
     return element;
   };
   function link(text, href) { const a = node("a", text); a.href = href; return a; }
-  let data, filtered = [], state = readState(location.search);
+  let data, facets, filtered = [], state = readState(location.search);
   const controls = {q: "query", transform: "transform", disposition: "disposition", cohort: "cohort", source: "source", science: "science"};
   function syncControls() {
+    const zeroLabels = {unassessed: "Not assessed (0)", inapplicable: "Inapplicable (0)"};
+    for (const control of facetControls) {
+      const saved = state[control.name];
+      if (Object.hasOwn(zeroLabels, saved) && !Array.from(control.options).some(option => option.value === saved)) {
+        control.add(new Option(zeroLabels[saved], saved));
+      }
+      control.value = saved;
+      if (control.selectedIndex < 0) { control.value = ""; state[control.name] = ""; }
+    }
     for (const [key, id] of Object.entries(controls)) {
       const control = byId(id);
       control.value = state[key];
@@ -130,7 +141,9 @@
     if (focus) { byId("detail-title").focus(); section.scrollIntoView({block: "start"}); }
   }
   function render() {
-    filtered = data.records.filter(row => matches(row, state));
+    const contentMatches = facets.matching(Object.fromEntries(facetControls.map(control =>
+      [control.dataset.contentFilter, state[control.name]])));
+    filtered = data.records.filter(row => matches(row, state) && contentMatches(row.content));
     const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
     state.page = Math.min(state.page, pages);
     const tbody = byId("results").querySelector("tbody");
@@ -148,6 +161,7 @@
           }); td.append(a);
         } else td.append(node("span", row[`${key}_label`] || row[key]));
         if (row[`${key}_label`]) td.append(node("small", row[key]));
+        if (key === "subject") td.insertAdjacentHTML("beforeend", facets.strip(row.content));
         tr.append(td);
       }
       const origin = node("td", row.origin_transform.replace("/edges.tsv", ""));
@@ -173,10 +187,13 @@
       data = JSON.parse(payload);
       if (data.schema !== "edgemech-public-sample-browser/v1" || !Array.isArray(data.records)
           || data.records.length !== data.counts.published_occurrences) throw new Error("Unexpected public sample schema");
+      facets = globalThis.MechContentFacets.create(data.content_profile);
+      facets.counts(data.records.map(row => row.content));
       for (const transform of Object.keys(data.counts.transforms)) byId("transform").append(new Option(transform.replace("/edges.tsv", ""), transform));
       for (const id of ["source", "science"]) for (const [value, label] of Object.entries(verdictLabels)) byId(id).append(new Option(label, value));
       byId("filters").querySelectorAll("input,select,button").forEach(control => { control.disabled = false; });
       syncControls(); render();
+      byId("content-controls").hidden = false;
       const list = node("dl");
       for (const [key, value] of Object.entries(data.census.counts)) { list.append(node("dt", key.replaceAll("_", " ")), node("dd", value.toLocaleString())); }
       byId("census-counts").append(list);
@@ -194,6 +211,9 @@
   byId("filters").addEventListener("submit", event => event.preventDefault());
   for (const [key, id] of Object.entries(controls)) byId(id).addEventListener(key === "q" ? "input" : "change", () => {
     state[key] = byId(id).value; state.page = 1; updateUrl(key === "q"); render();
+  });
+  for (const control of facetControls) control.addEventListener("change", () => {
+    state[control.name] = control.value; state.page = 1; updateUrl(); render();
   });
   byId("filters").addEventListener("reset", event => { event.preventDefault(); state = readState(""); syncControls(); updateUrl(); render(); });
   byId("previous").addEventListener("click", () => { state.page--; updateUrl(); render(); });

@@ -42,6 +42,25 @@ def test_original_claim_is_not_replaced_by_curated_change(inputs):
     assert changed["occurrence_id"] in {row["occurrence_id"] for row in inputs[0][site.SAMPLE]}
 
 
+def test_content_describes_only_published_sample_documentation(inputs):
+    from edgemech.claw_facets.facets import verify
+
+    assert len(verify(ROOT / "src/edgemech/claw_facets")) == 40
+    rows = site.project(*inputs)["records"]
+    counts = site.CONTENT.counts(row["content"] for row in rows)
+    assert [counts["change"][key] for key in ("present", "missing")] == [1559, 8441]
+    assert [counts["review"][key] for key in ("present", "unassessed")] == [100, 9900]
+    assert [counts["applicability"][key] for key in ("present", "missing", "unassessed")] == [50, 50, 9900]
+    for row in rows:
+        assert (row["content"][0] == "+") == ("curated_change" in row)
+        if "review" not in row:
+            assert row["content"][1:] == "??"
+        else:
+            note = any(axis.get("scientific_applicability") and axis.get("applicability_reason")
+                       for axis in (row["review"]["source_fidelity"], row["review"]["scientific_support"]))
+            assert row["content"][1:] == ("++" if note else "+-")
+
+
 def test_public_projection_excludes_quotes_private_paths_and_source_rows(inputs):
     raw = site.encode(site.project(*inputs))
     assert b'"quote"' not in raw

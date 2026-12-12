@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import threading
+from datetime import UTC, datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -54,6 +55,32 @@ def main():
             assert f"/ {expected:,} published sample occurrences" in page.locator(
                 "#result-count").inner_text()
             assert page.locator("#results tbody tr").count() == min(expected, 50)
+            codes = {"+": "present", "-": "missing", "?": "unassessed", "/": "inapplicable"}
+            strips = page.locator("#results .mech-content-strip")
+            assert strips.count() == min(expected, 50)
+            first_vector = data["records"][0]["content"]
+            assert strips.first.locator(":scope > span").evaluate_all(
+                "cells => cells.map(cell => cell.dataset.state)") == [codes[code] for code in first_vector]
+            selects = page.locator("[data-content-filter]")
+            assert selects.count() == 3
+            for index in (0, 2):
+                selects.nth(index).select_option(codes[first_vector[index]])
+            mixed = sum(row["content"][0] == first_vector[0] and row["content"][2] == first_vector[2]
+                        for row in data["records"])
+            assert page.locator("#result-count").inner_text().startswith(f"{mixed:,} matching")
+            page.reload()
+            page.wait_for_selector("#content-controls:not([hidden])")
+            assert page.locator("#result-count").inner_text().startswith(f"{mixed:,} matching")
+            page.locator("button[type=reset]").click()
+            page.goto(url + "?content-change=unassessed")
+            page.wait_for_selector("#content-controls:not([hidden])")
+            assert page.locator("#empty").is_visible() and selects.first.input_value() == "unassessed"
+            page.locator("button[type=reset]").click()
+            if not args.canary:
+                selects.nth(1).select_option("unassessed")
+                assert page.locator("#result-count").inner_text().startswith("9,900 matching")
+                page.locator("button[type=reset]").click()
+            checks.append("shared content strip, combined filters, cold bookmarks and reset")
             checks.append("persisted outputs and sample counts")
             page.locator("#results tbody a").first.click()
             assert page.locator("#detail").is_visible()
@@ -121,6 +148,9 @@ def main():
             fallback = nojs.new_page()
             fallback.goto(url + "catalogue/1.html")
             assert fallback.locator("tbody tr").count() == min(expected, 100)
+            assert fallback.locator("tbody .mech-content-strip").count() == min(expected, 100)
+            assert "Historical assessment notes:" in fallback.locator(
+                "tbody .mech-content-strip").first.get_attribute("aria-label")
             source_links = fallback.get_by_role("link", name="Full source manifest (JSONL)")
             assert source_links.count() == min(expected, 100)
             assert source_links.first.get_attribute("href") == manifest["download_url"]
@@ -141,7 +171,7 @@ def main():
         server.shutdown()
         server.server_close()
     assert not errors, errors
-    result = {"date": "2026-11-19", "source_commit": data["source_commit"],
+    result = {"date": datetime.now(UTC).date().isoformat(), "source_commit": data["source_commit"],
               "canary": args.canary, "records": expected, "checks": checks,
               "browser_errors": errors, "sample_bytes": len(raw),
               "sample_gzip_bytes": len(gzip.compress(raw, mtime=0)),

@@ -6,6 +6,8 @@
   <meta name="description" content="Browse EdgeMech's public 10,000-occurrence sample, historical assessment records, and dated release-accounting summaries.">
   <title>EdgeMech · occurrence sample browser</title>
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="record-facets.css">
+  <script defer src="record-facets.js"></script>
   <script defer src="browser.js"></script>
 </head>
 <body>
@@ -35,10 +37,12 @@
         <label>Source fidelity<select id="source" name="source" disabled><option value="">Any recorded state</option></select></label>
         <label>Scientific support<select id="science" name="science" disabled><option value="">Any recorded state</option></select></label>
       </div>
+      <div id="content-controls" hidden><p>Content counts cover the published sample. An unassessed occurrence is outside both retained review cohorts.</p>CONTENT_CONTROLS</div>
       <div class="toolbar"><button type="reset" disabled>Reset filters</button><button id="download-filtered" type="button" disabled>Download filtered CSV</button><span id="result-count" role="status" aria-live="polite">Loading public sample…</span></div>
     </form>
     <div id="load-error" class="notice" role="alert" hidden></div>
     <noscript><p class="notice">JavaScript is disabled. The <a href="catalogue/1.html">paginated catalogue</a> and <a href="sample.csv">CSV download</a> contain every published sample occurrence.</p></noscript>
+    CONTENT_LEGEND
     <div class="table-scroll" tabindex="0" aria-label="Scrollable sample results"><table id="results"><caption class="sr-only">Original sample claims and independent historical assessment axes</caption><thead><tr><th>Original subject</th><th>Original predicate</th><th>Original object</th><th>Transform / disposition</th><th>Source fidelity</th><th>Scientific support</th></tr></thead><tbody></tbody></table></div>
     <p id="empty" class="notice" hidden>No sample occurrences match these filters. Try a broader term or reset the filters.</p>
     <nav class="pager" aria-label="Search result pages"><button id="previous" disabled>← Previous</button><span id="page-label"></span><button id="next" disabled>Next →</button></nav>
