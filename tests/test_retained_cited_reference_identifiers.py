@@ -28,6 +28,16 @@ def test_pubmed_cited_pmid_with_textual_doi_keeps_roles_separate():
     <ArticleId IdType="doi">10.1234/sibling</ArticleId></ArticleIdList></Reference></ReferenceList>
     </PubmedData></PubmedArticle></PubmedArticleSet>"""
     first, second = check.pubmed(raw)
+    assert first["citation_container"] == "Reference"
     assert first["host_pmids"] == ["1"] and first["pmids"] == ["2"] and not first["dois"]
     assert first["citation_doi_strings"] == ["10.1234/text."]
     assert second["dois"] == ["10.1234/sibling"] and not second["pmids"]
+
+
+def test_count_unit_is_recognized_citation_container():
+    raw = b"""<article><back><ref-list><ref><label>1</label><mixed-citation/><element-citation/>
+    </ref><ref><label>2</label><note/></ref></ref-list></back></article>"""
+    records = list(check.jats(raw))
+    assert [(r["citation_container"], r["locator"]) for r in records] == [
+        ("mixed-citation", [0, 0, 0, 1]), ("element-citation", [0, 0, 0, 2]),
+    ]

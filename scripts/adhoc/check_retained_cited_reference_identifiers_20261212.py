@@ -65,6 +65,7 @@ def jats(data):
                         continue
                     ids = cit.findall("./{*}pub-id")
                     yield {
+                        "citation_container": tag(cit),
                         "host_pmids": owner, "ref_id": ref.get("id"), "locator": [i, j, k, c],
                         "pmids": identity(ids, "pub-id-type", "pmid"),
                         "dois": identity(ids, "pub-id-type", "doi"),
@@ -87,6 +88,7 @@ def pubmed(data):
             for k, ref in enumerate(group.findall("Reference")):
                 ids = ref.findall("./ArticleIdList/ArticleId")
                 yield {
+                    "citation_container": ref.tag,
                     "host_pmids": [owner], "locator": [i, j, k], "ref_id": None,
                     "pmids": identity(ids, "IdType", "pubmed"), "dois": identity(ids, "IdType", "doi"),
                     "citation_doi_strings": standalone_dois(ref.findtext("Citation") or ""),
@@ -140,7 +142,7 @@ def full(root, spec):
     def compare(source, name, data, reader):
         n = Counter()
         for r in reader(data):
-            n["references"] += 1
+            n["examined_citation_containers"] += 1
             if r["pmids"]:
                 n["with_typed_pmid"] += 1
             if r["pmids"] and r["dois"]:
@@ -148,7 +150,7 @@ def full(root, spec):
             matching = sorted(set(r["pmids"]) & targets.keys())
             if matching:
                 reached.update(matching)
-                n["matching_pmid_references"] += 1
+                n["matching_pmid_containers"] += 1
                 hits.append({"source": source, "member": name, "sha256": digest(data), **r,
                              "unresolved_native_items": {p: targets[p] for p in matching}})
         stats.append({"source": source, "member": name, "sha256": digest(data), **n})
