@@ -25,8 +25,8 @@ from edgemech.literature_probe import identifier
 
 MEMBER_NAME = "merged-kg_edges.tsv"
 INDEX = {
-    "pilot": ("flat.sqlite", "05c793c043ef4c21a16c9b4389447207ca3aefe46bd2124c676b8b466ffeba46"),
-    "full": ("full.sqlite", "58633425f93e81738cd334b2db560e09733bac4c9e404c81d3ac5d74a530a93c"),
+    "pilot": ("flat.sqlite", "3022bc9ff0f774126ad8a8cbce7bbc4e0c1c75ec1503bc3df1a0938b2743a332"),
+    "full": ("full.sqlite", "a667c2d78427cd005f4ff153f79494b19c0ad85b1e4e367e23e3c71a11a5b4d5"),
 }
 PILOT_ORDINAL = 4391464
 PILOT_WORK = "10.1099/ijsem.0.001930"

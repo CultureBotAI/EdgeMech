@@ -54,4 +54,12 @@ def flat_bindings(row):
             require(row["field_status"] in doi_statuses, "Field status does not qualify the DOI")
             bindings.append((doi, field, item))
     require(sorted({doi for doi, _, _ in bindings}) == row["direct_dois"], "Qualified direct DOI set differs")
+    if bindings:
+        record_index = bindings[0][1].split("/")[1]
+        fields = row["field_pointers"]
+        require(
+            all(isinstance(p, str) and re.fullmatch(rf"/{record_index}/{field_pattern}", p)
+                for p in fields) and len(set(fields)) == len(fields),
+            "Wrong or repeated matching field in the position denominator",
+        )
     yield from bindings

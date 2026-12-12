@@ -17,8 +17,8 @@ from bacdive_private_report_20261210 import publish
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 INDEX = (
-    "bacdive-field-dois-outside-release-cell-20261212/full.sqlite",
-    "58633425f93e81738cd334b2db560e09733bac4c9e404c81d3ac5d74a530a93c",
+    "bacdive-field-dois-outside-release-cell-20261212/position-extent/full.sqlite",
+    "a667c2d78427cd005f4ff153f79494b19c0ad85b1e4e367e23e3c71a11a5b4d5",
 )
 CENSUS = (
     "task171-citation-attachment-284-20261212/index-775.json",
@@ -58,8 +58,9 @@ def comparison(root, full):
                 and case["primary_knowledge_source"] == "infores:bacdive",
                 f"Different dated original {n}",
             )
-            for doi, support in db.execute(
-                "SELECT doi,support FROM works WHERE ordinal=? ORDER BY doi", (n,)
+            for doi, support, extent in db.execute(
+                "SELECT doi,support,json_extract(witnesses,'$.position_extent') "
+                "FROM works WHERE ordinal=? ORDER BY doi", (n,)
             ):
                 rows.append(
                     dict(
@@ -69,6 +70,7 @@ def comparison(root, full):
                         census_role=case["census_role"],
                         doi=doi,
                         support=support,
+                        position_extent=extent if extent is not None else support,
                         in_prior_minimum=(str(n), doi) in prior,
                     )
                 )

@@ -63,3 +63,9 @@ def test_contradictory_direct_set_fails_before_first_result(direct):
 def test_repeated_position_fails_before_first_result():
     with pytest.raises(ValueError, match="Repeated"):
         next(flat_bindings(deposit(field_to_reference_item_and_doi=[[FIELD, OWNER, DOI], [FIELD, OWNER, DOI]])))
+
+
+@pytest.mark.parametrize("extra", [FIELD, "/6/External links/culture collection no.", "/5/Reference/3"])
+def test_matching_field_denominator_includes_only_unique_fields_on_source_record(extra):
+    with pytest.raises(ValueError, match="position denominator"):
+        next(flat_bindings(deposit(field_pointers=[FIELD, extra])))

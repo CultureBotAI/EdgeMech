@@ -7,7 +7,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from index_bacdive_field_dois_outside_release_20261212 import catalogue_reader, mapped_works
+from index_bacdive_field_dois_outside_release_20261212 import (
+    catalogue_reader,
+    flattened_works,
+    mapped_works,
+)
 
 ITEM = "/17/Reference/2"
 KEY = "10.1234/letter"
@@ -89,3 +93,38 @@ def test_same_key_on_wrong_numbered_reference_is_rejected(fields):
 def test_record_bibliography_cannot_substitute_for_numbered_reference(fields):
     with pytest.raises(ValueError, match="Expected one typed native citation"):
         project([matching_position(3, key=OTHER, ref="32")], fields, key=OTHER)
+
+
+def test_direct_dois_keep_work_specific_coverage_of_all_matching_fields():
+    positions = [f"/17/Morphology/cell morphology/{i}/motility" for i in (0, 1)]
+    other_item = "/17/Reference/3"
+    row = dict(
+        transform="motility",
+        field_status="matching_field_with_doi",
+        field_pointers=positions,
+        direct_dois=sorted([KEY, OTHER]),
+        field_to_reference_item_and_doi=[
+            [positions[0], ITEM, KEY],
+            [positions[1], ITEM, KEY],
+            [positions[1], other_item, OTHER],
+        ],
+    )
+    native = {
+        (ITEM, KEY): {("31", ITEM + "/doi~1url")},
+        (other_item, OTHER): {("32", other_item + "/doi~1url")},
+    }
+    result = {key: evidence for key, _, evidence in flattened_works(row, None, lambda _: native)}
+    assert result[KEY]["position_extent"] == "all_matching_fields"
+    assert result[OTHER]["position_extent"] == "some_matching_fields"
+    assert result[OTHER]["candidate_positions"] == positions
+    assert [b["position"] for b in result[OTHER]["bindings"]] == [positions[1]]
+
+    row["field_to_reference_item_and_doi"] = [
+        [positions[0], ITEM, KEY],
+        [positions[1], other_item, None],
+    ]
+    row["direct_dois"] = [KEY]
+    [(_, _, partial)] = flattened_works(row, None, lambda _: native)
+    assert partial["position_extent"] == "some_matching_fields"
+    assert partial["candidate_positions"] == positions
+    assert [b["position"] for b in partial["bindings"]] == positions[:1]

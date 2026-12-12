@@ -128,7 +128,19 @@ def flattened_works(row, released, fields):
             require(position.split("/")[1] == str(index), "Field and numbered item cross records")
             by_key[key].append(native_witness(fields(index), key, owner, position))
     for key, bindings in sorted(by_key.items()):
-        yield key, "direct_field", dict(bindings=bindings)
+        positions = row["field_pointers"]
+        covered = {binding["position"] for binding in bindings}
+        if len(positions) == 1:
+            extent = "single_matching_field"
+        elif covered == set(positions):
+            extent = "all_matching_fields"
+        else:
+            extent = "some_matching_fields"
+        yield (
+            key,
+            "direct_field",
+            dict(candidate_positions=positions, position_extent=extent, bindings=bindings),
+        )
 
 
 def control(db, mode):
@@ -262,6 +274,12 @@ def build(root, mode):
             "Index membership differs",
         )
         support = dict(out.execute("SELECT support,count(*) FROM works GROUP BY support"))
+        direct_extent = dict(
+            out.execute(
+                "SELECT json_extract(witnesses,'$.position_extent') AS extent,count(*) "
+                "FROM works WHERE support='direct_field' GROUP BY extent"
+            )
+        )
         out.commit()
         image = out.serialize()
     return image, dict(
@@ -273,6 +291,7 @@ def build(root, mode):
         controls=controls,
         counts=counts,
         work_pairs_by_support=support,
+        direct_field_pairs_by_position_extent=direct_extent,
         index_sha256=digest(image),
     )
 
