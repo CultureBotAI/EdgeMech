@@ -1,7 +1,7 @@
 -- Count field and holdings outcomes in the Task208 joined TSV for #321 (2026-12-12).
--- Input variable: holdings_tsv. Output: one row per field-coverage category and a total.
+-- Run in the directory containing holdings.tsv. Returns counts by field coverage and a total.
 WITH h AS (
-    SELECT * FROM read_csv(getvariable('holdings_tsv'), delim = '\t', header = true,
+    SELECT * FROM read_csv('holdings.tsv', delim = '\t', header = true,
         types = {'m1_bytes':'INTEGER', 'm5_bytes':'INTEGER',
                  'm1_body':'INTEGER', 'm5_body':'INTEGER'})
 )
