@@ -10,11 +10,32 @@ from pathlib import Path
 
 from enroll_bounded_public_metadata_20261212 import check_runtime_inputs
 from enroll_madin_public_projection_20261212 import manifest_members, publish_enrollment
-from enroll_one_public_ordinary_20261211 import public_readback, require_fields, utc
+from enroll_one_public_ordinary_20261211 import public_readback, require_fields, utc, valid_digest
 from nonblind_six_axis_coverage_20261209 import pinned, require, sha
 
 QUALIFIED = "BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_DISCLOSED_SOURCE_OMISSION"
 SCOPES = ("journal", "portable", "coverage", "comparison", "worklist", "primary", "historical")
+OUTPUTS = {
+    "ACCEPTANCE.json",
+    "ASSESSMENT.json",
+    "REPORT.md",
+    "READBACK.json",
+    "COMPLETION.json",
+    "ISSUANCE.md",
+    "NATIVE-FINAL.md",
+    "events.jsonl",
+    "cli.stderr",
+}
+
+
+def census_alias(manifests, census_manifest):
+    require(
+        len({m["sha256"] for m in manifests.values()}) == len(SCOPES), "Repeated source manifest"
+    )
+    primary = manifests["primary"]
+    require_fields(
+        census_manifest, sha256=primary["sha256"], members_verified=primary["sealed_members"]
+    )
 
 
 def registrations(owner):
@@ -26,7 +47,7 @@ def registrations(owner):
     )
     require(len(regs) == 2 * (len(SCOPES) + 1), "Unexpected administrative count")
     require(len({r["pin"]["path"] for r in regs}) == len(regs), "Repeated registration path")
-    manifests = set()
+    manifests = {}
     for item in regs:
         public_readback(item["receipt"], item["pin"])
         require_fields(item["receipt"], task=owner["task"])
@@ -47,7 +68,13 @@ def registrations(owner):
             new_direct_field_bindings=0,
         )
         digest = reg["input_manifest"]["sha256"]
-        manifests.add(digest)
+        require(valid_digest(digest), "Invalid source manifest digest")
+        require_fields(reg["input_manifest"], sealed_members=reg["counts"]["members"])
+        require(
+            type(reg["counts"]["members"]) is int and reg["counts"]["members"] > 0,
+            "Empty source manifest",
+        )
+        manifests[scope] = reg["input_manifest"]
         require_fields(
             back,
             scope=scope,
@@ -91,7 +118,7 @@ def registrations(owner):
         utc(reg["registered_utc"]) <= utc(back["read_utc"]) <= utc(owner["recorded_utc"]),
         "Census registration/readback clocks differ",
     )
-    manifests.add(reg["manifest"]["sha256"])
+    census_alias(manifests, reg["manifest"])
     require_fields(owner, operator_packet_count=len(manifests))
     counts = regs[2 * SCOPES.index("coverage")]["receipt"]["counts"]
     require_fields(
@@ -111,7 +138,91 @@ def registrations(owner):
     )
 
 
+def named_pins(case, source):
+    ordinal = case["original"]
+    controls = {"INPUTS.sha256", f"REGISTRATION-{ordinal}-01.json", f"TASK-{ordinal}-01.md"}
+    require(
+        set(case["artifact_pins"]) == OUTPUTS and set(case["control_sha256"]) == controls,
+        "Incomplete artifact or control names",
+    )
+    for pin in [*case["artifact_pins"].values(), *source["control_pins"]]:
+        require(
+            type(pin["bytes"]) is int and pin["bytes"] > 0 and valid_digest(pin["sha256"]),
+            "Invalid named evidence digest or size",
+        )
+
+
+def initial_phases(evidence, case, digests, total):
+    require(
+        len({item["pin"]["path"] for item in evidence}) == 5
+        and len({item["pin"]["sha256"] for item in evidence}) == 5,
+        "Duplicate public phase receipt",
+    )
+    prep, admission, startup, _, runtime = (e["receipt"] for e in evidence)
+    require_fields(
+        prep,
+        disposition="PASS_ACTUAL_PREPARATION_TERMINAL_AND_EXACT_EIGHT_INPUT_BOUNDARY",
+        owner="existing independent179",
+        classification="PUBLIC_STATUS_ONLY",
+        scientific_completion_increment=0,
+        input_sha256=digests,
+        control_sha256=case["control_sha256"],
+    )
+    require_fields(
+        admission,
+        disposition="PASS_EXACT_INDIVIDUAL_PACKET_CALLER_AND_QUALIFIED_NATIVE_BOUNDARY",
+        owner=runtime["owner"],
+        classification="PUBLIC_STATUS_ONLY",
+        scientific_completion_increment=0,
+        input_hashes=digests,
+        control_hashes=case["control_sha256"],
+    )
+    require_fields(
+        startup,
+        disposition="PASS_ACTUAL_STARTUP_ACCEPTANCE_REOPEN_BEFORE_SOURCE_CONTENT",
+        classification="PUBLIC_STATUS_ONLY",
+        owner=runtime["owner"],
+        scientific_terminal_claimed=False,
+    )
+    acceptance = case["artifact_pins"]["ACCEPTANCE.json"]
+    require_fields(
+        startup["acceptance"],
+        sha256=acceptance["sha256"],
+        bytes=acceptance["bytes"],
+        parsed_and_hashed_reopen_before_source_content=True,
+    )
+    require_fields(runtime, acceptance_reopen_before_source_content=True)
+    chrono = startup["chronology"]
+    require_fields(
+        chrono,
+        native_task_started_utc=case["native_start_utc"],
+        source_results_utc=runtime["chronology"]["source_results_utc"],
+    )
+    require_fields(runtime["chronology"], **chrono)
+    require(
+        utc(chrono["acceptance_reopen_result_utc"]) <= utc(chrono["first_source_content_call_utc"]),
+        "Source access predates startup acceptance",
+    )
+    delivery = startup["source_delivery"]
+    require_fields(
+        delivery,
+        whole_file_count=len(digests),
+        positive_bytes=total,
+        all_original_results_exact=True,
+        truncation_observed=False,
+        original_source_calls=case["reading_extent"]["assessor"]["source_call_count"],
+        original_source_result_segments=case["reading_extent"]["assessor"][
+            "source_command_result_count"
+        ],
+    )
+    require(
+        sorted((r["name"], r["sha256"]) for r in delivery["files"]) == sorted(digests.items()),
+        "Startup neutral roster differs",
+    )
+
+
 def terminal(case, source, runtime):
+    named_pins(case, source)
     require_fields(
         case,
         status="ORDINARY_COMPLETION_WITH_RECORDED_SOURCE_AND_RUNTIME_LIMITS",
@@ -220,7 +331,7 @@ def terminal(case, source, runtime):
     require(clocks == sorted(clocks), "Source/terminal clocks are out of order")
 
 
-def source_omission(case, source, nodes):
+def source_omission(case, source, nodes, object_id):
     representation = case["source_representation"]
     require_fields(
         representation,
@@ -247,8 +358,23 @@ def source_omission(case, source, nodes):
     lines = nodes.decode().splitlines()
     header = lines[0].split("\t")
     row = dict(zip(header, lines[1].split("\t"), strict=True))
+    require_fields(row, id=object_id)
     require(
         token in row["xref"].split("|"), "Reported omission missing from the neutral object xref"
+    )
+
+
+def require_separate_output(root, output, *inputs):
+    """Protect both ancestor and descendant input paths after resolving directory aliases."""
+    root, output = root.resolve(), output.resolve()
+    paths = [path.resolve() for path in inputs]
+    require(
+        all(path != root and path.is_relative_to(root) for path in [output, *paths]),
+        "Packet directory escapes or equals the evidence root",
+    )
+    require(
+        all(not output.is_relative_to(path) and not path.is_relative_to(output) for path in paths),
+        "Output overlaps a protected input",
     )
 
 
@@ -295,6 +421,7 @@ def checked_case(root, public_path, profile):
     order = prep["files_in_actual_order"]
     require(sorted(order) == sorted(names), "Preparer input roster differs")
     total = sum(map(len, names.values()))
+    initial_phases(evidence, case, digests, total)
     require_fields(
         prep,
         joined_source_sha256=sha(b"".join(names[name] for name in order)),
@@ -318,11 +445,11 @@ def checked_case(root, public_path, profile):
         source_GET=False,
         external_article_abstract_or_full_upstream_reads=False,
     )
-    source_omission(case, source, names["NODES.tsv"])
     (header,) = names["RELEASE-HEADER.tsv"].splitlines(keepends=True)
     (row,) = names["RELEASE.tsv"].splitlines(keepends=True)
     cols = header.decode().rstrip("\n").split("\t")
     release = dict(zip(cols, row.decode().rstrip("\n").split("\t"), strict=True))
+    source_omission(case, source, names["NODES.tsv"], release["object"])
     require_fields(
         release, primary_knowledge_source=profile["producer"], predicate=profile["predicate"]
     )
@@ -384,6 +511,17 @@ def main():
     parser.add_argument("--profile-sha256", required=True)
     args = parser.parse_args()
     profile = json.loads(pinned(args.profile, args.profile_sha256))
+    output = (args.root / profile["physical_directory"]).resolve()
+    require_separate_output(
+        args.root,
+        output,
+        args.root / profile["source_directory"],
+        args.root / profile["previous_physical_directory"],
+    )
+    require(
+        all(not path.resolve().is_relative_to(output) for path in (args.profile, args.public)),
+        "Output contains the private profile or public receipt",
+    )
     pilot, files = checked_case(args.root, args.public, profile)
     publish_enrollment(args.root, args.phase == "full", profile, pilot, files)
 
