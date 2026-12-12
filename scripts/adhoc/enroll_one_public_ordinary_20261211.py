@@ -208,7 +208,7 @@ def enroll(args):
     owner = json.loads(final_bytes)
     profile = control.get("public_return_profile", "text")
     if getattr(args, "source_pilot_only", False) or getattr(args, "verified_source_pilot_sha256", None):
-        require(profile == "single_json_source_runtime", "Unexpected source pilot options")
+        require(profile in {"single_json_source_runtime", "catalogue_deposit_terminal"}, "Unexpected source pilot options")
     pilot = pinned(args.out / "physical-pilot.json", control["physical_pilot_sha256"])
     (row,) = json.loads(pilot)["rows"]
     require(
@@ -250,9 +250,12 @@ def enroll(args):
             require_fields(details["source_roles"], selected_subject=fields[b"subject"].decode(),
                            target=fields[b"object"].decode(),
                            literal_release_and_producer_publications=fields[b"publications"].decode())
-    elif profile == "single_json_source_runtime":
-        require(args.public_addendum is None and args.case_source, "One public case source required")
-        details = single_json_source_runtime(owner, control, row, fields, args.case_source)
+    elif profile in {"single_json_source_runtime", "catalogue_deposit_terminal"}:
+        require(args.public_addendum is None and args.case_source, "Public case source required")
+        if profile == "catalogue_deposit_terminal":
+            details = catalogue_deposit_terminal(owner, control, row, header, raw, fields, args.case_source)
+        else:
+            details = single_json_source_runtime(owner, control, row, fields, args.case_source)
         report = (json.dumps(details, indent=2) + "\n").encode()
         pilot_path = args.out / "enrollment-pilot.json"
         if args.source_pilot_only:
@@ -666,6 +669,100 @@ def single_json_source_runtime(owner, control, row, fields, source_path):
                    observed_source_truncation=False, source_recovery_required=False, source_GET=False,
                    external_article_abstract_or_full_upstream_reads=False)
     structured_source_clocks(case, reader, owner["recorded_utc"])
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=False,
+                   all_other_assessment_top_level_fields_model_visible_equal_saved=True,
+                   embedded_supplied_case_sorted_json_cmp_exit0=True, embedded_supplied_case_independent_object_equality=True,
+                   all_nineteen_detail_values_model_visible=True, whole_report_model_visible_bytes_equal_saved=True,
+                   whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
+                   seven_saved_hash_links_verified=True, native_final_matches_saved=True,
+                   native_final_links_completion_path=True, native_final_has_completion_hash=False,
+                   source_truncation_observed=False)
+    indexed_terminal_evidence(case, task, ordinal)
+    registrations = owner["operator_registrations"]
+    require(type(control["registration_count"]) is int and len(registrations) == len({r["pin"]["sha256"] for r in registrations})
+            == control["registration_count"], "Different administrative registration count")
+    for entry in registrations:
+        require_fields(entry["receipt"], task=task)
+        public_readback(entry["receipt"], entry["pin"])
+    follow = owner["conditional_followons"]
+    require(all(type(n) is int and n > 0 and n != ordinal for n in control["unissued"])
+            and len(set(control["unissued"])) == len(control["unissued"]), "Invalid conditional original identities")
+    require_fields(follow, pilot=ordinal, no_whole_group_assignment=True, unissued_originals=control["unissued"],
+                   state="AVAILABLE_FOR_SEPARATE_FUTURE_INTAKE_CHECKS_NOT_RESERVED_OR_DISPATCHED")
+    return dict(case, physical_identity={k: row[k] for k in IDENTITY},
+                primary_knowledge_source=fields[b"primary_knowledge_source"].decode())
+
+
+def catalogue_deposit_terminal(owner, control, row, header, raw, fields, source_dir):
+    """Reopen the supplied catalogue files and check the public ordinary assessment receipt."""
+    task, ordinal = control["task"], row["ordinal"]
+    require_fields(owner, task=task, visibility="PUBLIC", state="SOLE_CASE_AND_THREE_OPERATOR_REGISTRATIONS_COMPLETE",
+                   new_scientific_originals_completed=1, new_formal_credit=0, new_source_GET=False,
+                   new_census_or_scheduler_mutation=False, other_case_allocation=False)
+    case = owner["case"]
+    ident = dict(occurrence_id=row["occurrence_id"], release_row_sha256=row["row_sha256"])
+    require_fields(case, ordinal=ordinal, physical_release_line=ordinal + 1, identity=ident, six_axis_count=6,
+                   required_detail_count=19, ordinary_assessments_completed_this_intake=1,
+                   formal_calibration_production_credit=0, scientific_categories_and_reasoning="PRIVATE_NOT_EXPORTED",
+                   scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY",
+                   status="ORDINARY_SIX_AXIS_COMPLETED_WITH_INDEPENDENT_SOURCE_AND_RUNTIME_READBACKS")
+    require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
+    expected = {"ENDPOINTS.tsv", "FIELD-SOURCE.json", "IDENTITY.json", "NATIVE-LOCATORS.json",
+                "PRODUCER.tsv", "PUBLISHER-CONCORDANCE.json", "RECORD-DOI-ROLES.tsv", "RELEASE.tsv", "SOURCE-LOCATORS.md"}
+    require(set(case["input_sha256"]) == expected, "Different catalogue source inventory")
+    files = {name: pinned(source_dir / name, case["input_sha256"][name]) for name in expected}
+    total = sum(map(len, files.values()))
+    require(files["RELEASE.tsv"] == header + raw, "Release wrapper differs")
+    ph, p = files["PRODUCER.tsv"].splitlines()
+    projection = [fields[k] for k in ph.split(b"\t")]
+    require(len(projection) == 13 and p == b"\t".join(projection), "Producer projection differs")
+    eh, *endpoints = files["ENDPOINTS.tsv"].splitlines()
+    require(len(eh.split(b"\t")) == 13 and len(endpoints) == 2
+            and {line.split(b"\t")[0] for line in endpoints} == {fields[b"subject"], fields[b"object"]},
+            "Different release endpoints")
+    require_fields(json.loads(files["IDENTITY.json"]), ordinal=ordinal, **ident)
+    link = json.loads(files["FIELD-SOURCE.json"])
+    require_fields(link, ordinal=ordinal, occurrence_id=row["occurrence_id"], row_sha256=row["row_sha256"], direct_dois=[])
+    require(fields[b"publications"] == f'https://bacdive.dsmz.de/strain/{link["bacdive_id"]}'.encode(),
+            "Different record URL")
+    require_fields(case["source_contract"], allowed_positive_files=len(files), bytes=total,
+                   collection_reference_role="Immediate DSMZ catalogue source, no direct paper DOI",
+                   separate_paper_DOI=json.loads(files["PUBLISHER-CONCORDANCE.json"])["doi"])
+    prep, reader = (case["actual_reader_extent"][key] for key in ("preparation", "assessor"))
+    require_fields(prep, whole_files=len(files), source_bytes=total, original_calls_delivering_sources=1,
+                   original_groups=1, ordered_cat_commands=2, all_exact=True, original_source_truncation=False)
+    require_fields(reader, files_read_in_full=len(files), total_original_bytes=total, source_call_count=2,
+                   source_command_result_count=2, all_whole_deliveries_equal_frozen_bytes=True,
+                   observed_source_truncation=False, source_recovery_required=False, source_GET=False,
+                   external_article_abstract_or_full_upstream_reads=False)
+    stamps = [case[k] for k in ("preparation_start_utc", "reservation_utc", "ready_utc",
+                                "preparation_terminal_utc", "actual_start_utc")]
+    stamps.extend([reader["first_whole_source_result_utc"], reader["last_whole_source_result_utc"],
+                   case["saved_completion_utc"], case["native_completion_utc"], case["outer"]["recorded_utc"],
+                   owner["recorded_utc"]])
+    require(list(map(utc, stamps)) == sorted(map(utc, stamps)), "Unordered catalogue assessment chronology")
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=True,
+                   whole_report_model_visible_bytes_equal_saved=True, all_nineteen_detail_values_model_visible=True,
+                   whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
+                   seven_saved_hash_links_verified=True, native_final_matches_saved=True,
+                   native_final_links_completion_path=True, native_final_has_completion_hash=True, source_truncation_observed=False)
+    indexed_terminal_evidence(case, task, ordinal)
+    registrations = owner["operator_registrations"]
+    pins = [r["pin"] for r in registrations]
+    require(pins == owner["operator_receipt_pins"] and len(pins) == len({p["sha256"] for p in pins}) == 6,
+            "Different operator receipt index")
+    require_fields(owner["operator_summary"], registrations=3)
+    for uptake, readback in zip(registrations[::2], registrations[1::2], strict=True):
+        for entry in (uptake, readback):
+            require_fields(entry["receipt"], task=task)
+            public_readback(entry["receipt"], entry["pin"])
+        require_fields(readback["receipt"]["uptake"], sha256=uptake["pin"]["sha256"], bytes=uptake["pin"]["bytes"])
+    return dict(case, physical_identity={k: row[k] for k in IDENTITY},
+                primary_knowledge_source=fields[b"primary_knowledge_source"].decode())
+
+
+def indexed_terminal_evidence(case, task, ordinal):
+    """Bind indexed receipts to the author, terminal and preserved reading limits."""
     expected = {"ASSESSMENT.json", "NATIVE-FINAL.md", "COMPLETION.json", "ACCEPTANCE.json", "REPORT.md",
                 "ISSUANCE.md", "READBACK.json", "events.jsonl", "cli.stderr"}
     outputs = case["output_pins"]
@@ -683,14 +780,6 @@ def single_json_source_runtime(owner, control, row, fields, source_path):
             and Path(case["runtime_independent"]["path"]).name == f"PUBLIC-TASK{task}-ACTUAL-TERMINAL-{ordinal}-INDEPENDENT-01.json"
             and len({case["owners"][k] for k in ("preparation", "source_and_artifacts", "runtime", "dispatch")}) == 4,
             "Independent receipt roles differ")
-    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=False,
-                   all_other_assessment_top_level_fields_model_visible_equal_saved=True,
-                   embedded_supplied_case_sorted_json_cmp_exit0=True, embedded_supplied_case_independent_object_equality=True,
-                   all_nineteen_detail_values_model_visible=True, whole_report_model_visible_bytes_equal_saved=True,
-                   whole_readback_model_visible_json_equals_saved=True, whole_completion_model_visible_json_equals_saved=True,
-                   seven_saved_hash_links_verified=True, native_final_matches_saved=True,
-                   native_final_links_completion_path=True, native_final_has_completion_hash=False,
-                   source_truncation_observed=False)
     ordinary = evidence(ordinal, {"assessment_sha256": outputs["ASSESSMENT.json"]["sha256"],
                                  "native_final_sha256": outputs["NATIVE-FINAL.md"]["sha256"],
                                  "source": case["source_independent"]["sha256"],
@@ -699,19 +788,6 @@ def single_json_source_runtime(owner, control, row, fields, source_path):
                         "SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_LIMITS")
     require_fields(case, ordinary_evidence=ordinary)
     require(case["retained_source_limits"] and case["retained_runtime_limits"], "Missing original limits")
-    registrations = owner["operator_registrations"]
-    require(type(control["registration_count"]) is int and len(registrations) == len({r["pin"]["sha256"] for r in registrations})
-            == control["registration_count"], "Different administrative registration count")
-    for entry in registrations:
-        require_fields(entry["receipt"], task=task)
-        public_readback(entry["receipt"], entry["pin"])
-    follow = owner["conditional_followons"]
-    require(all(type(n) is int and n > 0 and n != ordinal for n in control["unissued"])
-            and len(set(control["unissued"])) == len(control["unissued"]), "Invalid conditional original identities")
-    require_fields(follow, pilot=ordinal, no_whole_group_assignment=True, unissued_originals=control["unissued"],
-                   state="AVAILABLE_FOR_SEPARATE_FUTURE_INTAKE_CHECKS_NOT_RESERVED_OR_DISPATCHED")
-    return dict(case, physical_identity={k: row[k] for k in IDENTITY},
-                primary_knowledge_source=fields[b"primary_knowledge_source"].decode())
 
 
 def qualified_file_roster(files, src, runtime, case, release_name, header, raw):
