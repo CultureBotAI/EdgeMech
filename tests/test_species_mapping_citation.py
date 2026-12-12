@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 
-from append_species_mapping_citation_20261212 import species_mapping_context
+from append_species_mapping_citation_20261212 import SUMMARY_LOCATOR, species_mapping_context
 
 
 def table(row):
@@ -19,12 +19,9 @@ def table(row):
 @pytest.fixture
 def inputs():
     native = {
+        **SUMMARY_LOCATOR,
         "tax_name": "Example species",
         "record_keys": ["tax_name", "summaries"],
-        "physical_jsonl_line": 9,
-        "raw_line_sha256": "a" * 64,
-        "within_record_pointer": "/summaries/2",
-        "archive": {"name": "source"},
         "source_item": {
             "name": "utilizes: example",
             "is_discrete": True,
@@ -40,6 +37,7 @@ def inputs():
         predicate="P:1",
         object="FOOD:2",
         publications="",
+        has_percentage="100.0",
     )
     citation_columns = dict.fromkeys(
         (
@@ -88,7 +86,7 @@ def test_taxon_publication_is_recorded_separately(inputs):
     result = species_mapping_context(*inputs)
     assert result["cited_taxon_catalogue"]["reference"] == "type paper"
     assert result["immediate_publication_identifiers"] == []
-    assert result["summary_pointer"] == "/summaries/2"
+    assert result["summary_pointer"] == SUMMARY_LOCATOR["within_record_pointer"]
 
 
 def test_summary_with_own_identifier_cannot_use_empty_citation_route(inputs):
@@ -106,4 +104,52 @@ def test_mapping_cannot_substitute_a_different_endpoint(inputs):
         b"FOOD:2", b"FOOD:7"
     )
     with pytest.raises(ValueError, match="object"):
+        species_mapping_context(files, identity)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("majority_label", "false: (100%)"),
+        ("majority_label", "true: (75%)"),
+        ("percentages", {"true": 50.0, "false": 50.0}),
+        ("num_observations", 3),
+        ("unique_databases", 2),
+    ],
+)
+def test_native_observation_must_support_the_positive_release(inputs, field, value):
+    files, identity = inputs
+    native = json.loads(files["neutral/NATIVE-SUMMARY.json"])
+    native["source_item"][field] = value
+    files["neutral/NATIVE-SUMMARY.json"] = json.dumps(native).encode()
+    with pytest.raises(ValueError, match=field):
+        species_mapping_context(files, identity)
+
+
+def test_matching_release_and_producer_can_still_conflict_with_source_percentage(inputs):
+    files, identity = inputs
+    for name in ("neutral/PRODUCER.tsv", "neutral/RELEASE.tsv"):
+        files[name] = files[name].replace(b"100.0", b"75.0")
+    row = files["neutral/RELEASE.tsv"].splitlines(keepends=True)[1]
+    identity["row_sha256"] = hashlib.sha256(row).hexdigest()
+    with pytest.raises(ValueError, match="has_percentage"):
+        species_mapping_context(files, identity)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("physical_jsonl_line", 15082),
+        ("raw_line_sha256", "a" * 64),
+        ("within_record_pointer", "/summaries/131"),
+        ("archive", {**SUMMARY_LOCATOR["archive"], "name": "other.jsonl.gz"}),
+        ("archive", {**SUMMARY_LOCATOR["archive"], "sha256": "b" * 64}),
+    ],
+)
+def test_native_source_coordinates_must_identify_the_selected_record(inputs, field, value):
+    files, identity = inputs
+    native = json.loads(files["neutral/NATIVE-SUMMARY.json"])
+    native[field] = value
+    files["neutral/NATIVE-SUMMARY.json"] = json.dumps(native).encode()
+    with pytest.raises(ValueError, match=field):
         species_mapping_context(files, identity)
