@@ -81,7 +81,9 @@ def test_replay_validates_receipt_and_archive_members(tmp_path):
     plan = {"method":"GET", "parameters":{"query.bibliographic":"A & B", "rows":"5"},
             "url":ENDPOINT+"?query.bibliographic=A+%26+B&rows=5"}
     url = request_url(plan)
-    raw = b'{"status":"ok","message-type":"work-list","message":{"items":[]}}'
+    body = {"status":"ok", "message-type":"work-list", "message":{"items":[], "total-results":0,
+            "items-per-page":5, "query":{"start-index":0}}}
+    raw = json.dumps(body).encode()
     receipt = {"effective_url":url, "planned_url":plan["url"], "requested_url":url,
                "method":"GET", "http_status":200, "size_bytes":len(raw), "sha256":digest(raw),
                "started_utc":"2026-12-12T00:01:00Z", "finished_utc":"2026-12-12T00:01:01Z"}
@@ -101,3 +103,22 @@ def test_replay_validates_receipt_and_archive_members(tmp_path):
             read_page(tmp_path, plan)
     with pytest.raises(ValueError, match="member or acquisition"):
         source_archive([("1", receipt, raw), ("1", receipt, raw)])
+
+    for key in ("member", "requested_pmid", "unplanned"):
+        changed = {**receipt, key:"unexpected"}
+        save(changed)
+        with pytest.raises(ValueError, match="receipt fields"):
+            read_page(tmp_path, plan)
+        with pytest.raises(ValueError, match="member or acquisition"):
+            source_archive([("1", changed, raw)])
+
+    for change in ({"total-results":10}, {"total-results":False}, {"items-per-page":5.0},
+                   {"query":{"start-index":1}}, {"query":{"start-index":False}}):
+        raw = json.dumps({**body, "message":{**body["message"], **change}}).encode()
+        save({**receipt, "sha256":digest(raw), "size_bytes":len(raw)})
+        with pytest.raises(ValueError, match="Incomplete first result page"):
+            read_page(tmp_path, plan)
+    raw = json.dumps({**body, "message":{**body["message"], "total-results":2,
+                     "items":[{"DOI":"10.1234/a"}, {"DOI":"10.1234/b"}]}}).encode()
+    save({**receipt, "sha256":digest(raw), "size_bytes":len(raw)})
+    assert len(read_page(tmp_path, plan)[2]) == 2

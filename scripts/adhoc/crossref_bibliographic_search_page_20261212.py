@@ -22,6 +22,8 @@ FIELDS = ("DOI", "alternative-id", "title", "original-title", "type", "author", 
           "ISSN", "issued", "published-print", "published-online", "volume", "issue", "page",
           "article-number", "relation")
 MAX_BYTES = 2_000_000
+RECEIPT_FIELDS = {"requested_url", "effective_url", "method", "http_status", "started_utc",
+                  "finished_utc", "size_bytes", "sha256", "planned_url"}
 
 
 class DirectRequest(HTTPRedirectHandler):
@@ -63,6 +65,8 @@ def read_page(directory, request, fetch=False):
         require(len(raw) <= MAX_BYTES, "Selected source page exceeds size limit")
         publish(target, encoded({**meta, "body_b64": base64.b64encode(raw).decode("ascii")}))
     stored = json.loads(target.read_bytes())
+    require(isinstance(stored, dict) and set(stored) == RECEIPT_FIELDS | {"body_b64"},
+            "Unexpected transfer receipt fields")
     raw = base64.b64decode(stored.pop("body_b64"), validate=True)
     require(stored["requested_url"] == stored["effective_url"] == url and stored["method"] == "GET"
             and stored["planned_url"] == request["url"] and type(stored["http_status"]) is int
@@ -74,11 +78,17 @@ def read_page(directory, request, fetch=False):
             "Acquisition timestamps differ")
     body = json.loads(raw)
     require(body["status"] == "ok" and body["message-type"] == "work-list", "Unexpected provider response")
-    items = body["message"]["items"]
-    require(isinstance(items, list) and len(items) <= 5 and
+    msg = body["message"]
+    items, total, page_size = msg["items"], msg["total-results"], msg["items-per-page"]
+    start = msg["query"]["start-index"]
+    require(type(start) is int and start == 0 and type(total) is int and total >= 0 and
+            type(page_size) is int and page_size == int(request["parameters"]["rows"]) and
+            isinstance(items, list) and len(items) == min(total, page_size), "Incomplete first result page")
+    require(
             all(isinstance(i, dict) and set(i) <= set(FIELDS) for i in items),
             "Unexpected count or fields in returned works")
     return stored, raw, items
+
 
 def source_archive(pages):
     """Store each original body and its transfer receipt with a stable ZIP timestamp."""
@@ -86,11 +96,11 @@ def source_archive(pages):
     receipts = []
     for uid, receipt, raw in pages:
         name = "responses/" + uid + ".json"
-        require(uid.isascii() and uid.isdecimal() and name not in members and
+        require(set(receipt) == RECEIPT_FIELDS and uid.isascii() and uid.isdecimal() and name not in members and
                 len(raw) == receipt["size_bytes"] and digest(raw) == receipt["sha256"],
                 "Archive member or acquisition receipt differs")
         members[name] = raw
-        receipts.append({"requested_pmid": uid, "member": name, **receipt})
+        receipts.append({**receipt, "requested_pmid": uid, "member": name})
     manifest = encoded({"provider": "Crossref", "scope": "Field-selected public work metadata",
                         "pages": receipts})
     members["manifest.json"] = manifest
