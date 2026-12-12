@@ -119,8 +119,19 @@ def ordinary_reading(case, roles, sizes):
     extent = case["actual_reader_extent"]
     prep, assessor = extent["preparation"], extent["assessor"]
     contract = case["source_contract"]
+    witness = case["ordinary_evidence"]
+    completion = case["native_completion_utc"]
     require(
-        encoded(extent) == encoded(case["ordinary_evidence"]["source_extent"])
+        type(case["ordinal"]) is type(witness["ordinal"]) is int
+        and case["ordinal"] == witness["ordinal"]
+        and isinstance(completion, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z", completion)
+        and witness["native_completion_utc"] == completion
+        and encoded(extent) == encoded(witness["source_extent"])
+        and isinstance(extent.get("M1"), str)
+        and extent["M1"].startswith("Earlier complete publisher abstract reading remains M1-attributed.")
+        and "No M5 abstract/body opened," in extent["M1"]
+        and any(line.startswith("M1 publisher-abstract reading/concordance remains attributed metadata only.")
+                and "No actual abstract/body bytes were read here;" in line for line in prep["limits"])
         and encoded([contract["allowed_positive_files"], contract["bytes"], contract["collection_reference"],
                      contract["separate_numbered_paper_reference"], contract["separate_paper_DOI"]])
         == encoded([len(sizes), sum(sizes), roles["immediate_reference_id"], roles["sibling_reference_id"], roles["sibling_doi"]])

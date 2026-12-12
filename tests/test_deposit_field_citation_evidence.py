@@ -95,16 +95,33 @@ def test_valid_normalized_digests_and_counts_must_agree():
 
 def test_ordinary_reading_checks_owners_and_actual_file_counts():
     roles = {"immediate_reference_id": 2, "sibling_reference_id": 8, "sibling_doi": "10.1234/sibling"}
-    scope = {"preparation": {"whole_files": 2, "source_bytes": 5, "all_exact": True,
+    m1 = "Earlier complete publisher abstract reading remains M1-attributed. No M5 abstract/body opened, status is local."
+    scope = {"M1": m1, "preparation": {"whole_files": 2, "source_bytes": 5, "all_exact": True,
+                             "limits": ["M1 publisher-abstract reading/concordance remains attributed metadata only. "
+                                        "No actual abstract/body bytes were read here; metadata only."],
                              "original_source_truncation": False},
              "assessor": {"files_read_in_full": 2, "total_original_bytes": 5,
                           "observed_source_truncation": False, "external_article_abstract_or_full_upstream_reads": False,
                           "all_whole_deliveries_equal_frozen_bytes": True, "source_GET": False}}
-    case = {"actual_reader_extent": scope, "ordinary_evidence": {"source_extent": scope},
+    completed = "2026-12-12T01:23:45.678Z"
+    case = {"ordinal": 44, "native_completion_utc": completed, "actual_reader_extent": scope,
+            "ordinary_evidence": {"ordinal": 44, "native_completion_utc": completed, "source_extent": scope},
             "source_contract": {"allowed_positive_files": 2, "bytes": 5, "collection_reference": 2,
                                 "separate_numbered_paper_reference": 8, "separate_paper_DOI": "10.1234/sibling",
                                 "collection_reference_role": "Immediate DSMZ catalogue source, no direct paper DOI"}}
     assert evidence.ordinary_reading(case, roles, [2, 3]) == scope
+    for field, value in (("ordinal", 45), ("ordinal", 44.0), ("native_completion_utc", "2026-12-12T01:23:45.000Z")):
+        wrong = {**case, "ordinary_evidence": {**case["ordinary_evidence"], field: value}}
+        with pytest.raises(ValueError):
+            evidence.ordinary_reading(wrong, roles, [2, 3])
+    for attribution in (None, "Only the current assessor read the complete abstract."):
+        altered = {**scope, "M1": attribution}
+        if attribution is None:
+            del altered["M1"]
+        wrong = {**case, "actual_reader_extent": altered,
+                 "ordinary_evidence": {**case["ordinary_evidence"], "source_extent": altered}}
+        with pytest.raises(ValueError):
+            evidence.ordinary_reading(wrong, roles, [2, 3])
     for field, value in (("collection_reference", 8), ("separate_numbered_paper_reference", 2),
                          ("allowed_positive_files", 2.0)):
         wrong = {**case, "source_contract": {**case["source_contract"], field: value}}
