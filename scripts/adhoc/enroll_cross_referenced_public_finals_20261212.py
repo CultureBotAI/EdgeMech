@@ -54,6 +54,65 @@ CONDITIONAL_PROFILE = "conditional_single_165"
 CONDITIONAL_RETURN = "6c55a01a241908f908994f959bc54dead6e852a799080e386e13fa92d3e0cc22"
 COMPONENT_PROFILE = "component_single_166"
 COMPONENT_RETURN = "09cf92f9f0ee52e1e434f92ed0e88a9f573512b3fc32b9ccd069177a6f6e1c57"
+EDITOR_PROFILE = "editor_qualified_single_169"
+EDITOR_RETURN = "5f31e90a7986fa368c3320a6187d72ffd9795002321b7116f8d97c7dafcee184"
+EDITOR_INPUT_MANIFEST = "328e7b29f4161e06b6aea644d07dd28a5a4a234cfd494fd72264f6e820366bec"
+
+
+def editor_readback(case):
+    """Retain Task169's corrected initial outputs and qualified independent conclusions."""
+    require_fields(case, nonempty_detail_count=19, literal_blank_detail_count=0,
+                   scientific_approval="NOT_INFERRED_FROM_PROCESS_VALIDITY", unqualified_operational_compliance_asserted=False)
+    disposition = "BOUNDED_COMPLETION_PERSISTED_CONTRACT_WITH_DISCLOSED_EDITOR_OPERATION"
+    require_fields(case["independent_dispositions"], source=disposition, runtime=disposition)
+    edit = case["operational_exception"]
+    require_fields(edit, kind="FOUR_SED_IN_PLACE_SUBSTITUTIONS_AFTER_TWO_FAILED_COMPARISONS", command_count=4,
+                   affected_artifact_basenames=["ASSESSMENT.json", "REPORT.md"], source_artifacts_modified=False,
+                   exact_observed_substitutions_explain_final_bytes=True, scientific_axes_unchanged=True,
+                   scientific_context_objects_unchanged=True, final_persisted_rows_equal_sources=True,
+                   final_row_comparison_results_zero=10, unqualified_operational_compliance=False, waiver_or_repair_by_checker=False)
+    for name in edit["affected_artifact_basenames"]:
+        receipt(edit["initial_literal_pins"][name])
+        require(edit["initial_literal_pins"][name]["sha256"] != case["output_pins"][name]["sha256"],
+                "Initial and corrected artifact have identical digests")
+    require_fields(case["source_operational_qualification"], failed_source_row_comparisons=2,
+                   assessor_editor_operation_observed=True, editor_result_utc=edit["result_utc"],
+                   source_row_comparison_results_exit_zero_after_correction=10, unqualified_operational_compliance=False)
+    extent = case["actual_reader_extent"]
+    require_fields(extent["preparation"], abstract_text_read=False, article_body_read=False)
+    require_fields(extent["assessor"], source_GET=False, numeric_exit_metadata_in_source_results=False,
+                   external_article_abstract_or_full_upstream_reads=False)
+    require(isinstance(extent.get("M1"), str) and "M1 read Cibrario" in extent["M1"], "Missing M1-only paper attribution")
+    require_fields(case["self_readback"], whole_assessment_model_visible_json_equals_saved=False,
+                   eight_of_nine_assessment_top_level_values_model_visible_equal_saved=True,
+                   unredisplayed_top_level_component="exact_tsv", all_nineteen_detail_values_model_visible=True,
+                   original_exclusive_literal_artifacts_unchanged=False, native_final_links_completion_path=True,
+                   native_final_has_completion_hash=False)
+    chronology(extent["assessor"]["last_whole_source_result_utc"], edit["result_utc"], case["saved_completion_utc"])
+
+
+def editor_registrations(owner):
+    entries = owner["operator_registrations"]
+    require_fields(owner, state="SOLE_CASE_AND_OPERATOR_DISPOSITIONS_COMPLETE_WITH_ATTRIBUTED_HOLDINGS_LIMITS",
+                   live_scheduler_mutated=False, other_case_allocation=False, new_source_GET=False,
+                   operator_receipt_pins=[entry["pin"] for entry in entries])
+    require(len(entries) == len({e["pin"]["sha256"] for e in entries}) == 18, "Different administrative receipt count")
+    for index in range(0, len(entries), 2):
+        reg, check = entries[index:index + 2]
+        record, readback = reg["receipt"], check["receipt"]
+        visibility = "PUBLIC" if index < 12 else "PUBLIC_STATUS_ONLY"
+        for entry in (reg, check):
+            require_fields(entry["receipt"], task=169, visibility=visibility)
+            public_readback(entry["receipt"], entry["pin"])
+        if index < 12:
+            require_fields(readback, scope=record["scope"], status=record["status"], whole_saved_bytes_and_JSON="PASS")
+            pin = reg["pin"]
+            require_fields(readback["uptake"], basename=Path(pin["path"]).name, bytes=pin["bytes"], sha256=pin["sha256"])
+            observed = readback["readback_utc"]
+        else:
+            require_fields(readback, owner=record["owner"], status="WHOLE_SAVED_PUBLIC_UPTAKE_REOPENED", target=reg["pin"])
+            observed = readback["read_utc"]
+        chronology(record["registered_utc"], observed, owner["recorded_utc"])
 
 
 def conditional_slot(owner):
@@ -98,12 +157,15 @@ def component_readback(case):
 
 
 def current_case(owner, row, files, registrations, *, qualified_single=False, conditional=False,
-                 component=False):
+                 component=False, editor=False):
     n = row["ordinal"]
     count, size = len(files), sum(map(len, files.values()))
-    require_fields(owner, visibility="PUBLIC",
-                   new_scientific_originals_completed=1, new_formal_credit=0, new_census_or_scheduler_mutation=False)
-    if conditional:
+    require_fields(owner, visibility="PUBLIC", new_scientific_originals_completed=1, new_formal_credit=0)
+    if not editor:
+        require_fields(owner, new_census_or_scheduler_mutation=False)
+    if editor:
+        editor_registrations(owner)
+    elif conditional:
         require(type(registrations) is int and registrations == 0 and "operator_registrations" not in owner,
                 "Unexpected operator registrations")
         conditional_slot(owner)
@@ -118,7 +180,8 @@ def current_case(owner, row, files, registrations, *, qualified_single=False, co
     require_fields(case, ordinal=n, physical_release_line=n+1, ordinary_assessments_completed_this_intake=1,
                    scientific_categories_and_reasoning="PRIVATE_NOT_EXPORTED", six_axis_count=6, required_detail_count=19,
                    formal_calibration_production_credit=0,
-                   status="ORDINARY_SIX_AXIS_COMPLETED_WITH_INDEPENDENT_SOURCE_AND_RUNTIME_READBACKS")
+                   status=("ORDINARY_SIX_AXIS_COMPLETED_WITH_DISCLOSED_OPERATIONAL_EXCEPTION" if editor
+                           else "ORDINARY_SIX_AXIS_COMPLETED_WITH_INDEPENDENT_SOURCE_AND_RUNTIME_READBACKS"))
     require_fields(case["identity"], occurrence_id=row["occurrence_id"], release_row_sha256=row["row_sha256"])
     independent_pair(case["source_independent"], case["runtime_independent"])
     for pin in case["output_pins"].values():
@@ -138,7 +201,9 @@ def current_case(owner, row, files, registrations, *, qualified_single=False, co
                    all_whole_deliveries_equal_frozen_bytes=True, external_article_abstract_or_full_upstream_reads=False)
     require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
     require_fields(case["self_readback"], native_final_matches_saved=True, seven_saved_hash_links_verified=True)
-    if qualified_single:
+    if editor:
+        editor_readback(case)
+    elif qualified_single:
         qualified_single_evidence(owner)
     elif component:
         component_readback(case)
@@ -251,7 +316,7 @@ def historical_case(owner, locator, row, count, size, raw):
                c["root_accepted_utc"], owner["saved_utc"])
 
 
-def inspect_case(out, spec, row):
+def inspect_case(out, spec, row, *, mixed=False):
     n = spec["ordinal"]
     require_fields(row, ordinal=n, eligible=True, already_observed=False, frozen_overlap=False, historical_overlap=False)
     header = pinned(out / "workflow/release-header.tsv", HEADER)
@@ -259,10 +324,14 @@ def inspect_case(out, spec, row):
     fields = dict(zip(header.rstrip(b"\n").split(b"\t"), raw.rstrip(b"\n").split(b"\t"), strict=True))
     base = Path(spec["neutral"])
     files = {}
-    for line in pinned(base / "NEUTRAL.sha256", spec["manifest"]).decode().splitlines():
+    manifest_name = "HANDOFF.sha256" if mixed else "NEUTRAL.sha256"
+    section = "case" if mixed else "neutral"
+    for line in pinned(base / manifest_name, spec["manifest"]).decode().splitlines():
         digest, path = line.split("  ")
         member = Path(path)
-        require(member.parent == Path("neutral") and member.as_posix() == path and path not in files,
+        if mixed and member.parent == Path("operator") and member.as_posix() == path:
+            continue
+        require(member.parent == Path(section) and member.as_posix() == path and path not in files,
                 "Unexpected neutral member")
         files[path] = pinned(base / path, digest)
     h = spec["separate_header"]
@@ -275,7 +344,8 @@ def inspect_case(out, spec, row):
     facts = {"physical_identity": {key: row[key] for key in IDENTITY},
              "primary_knowledge_source": fields[b"primary_knowledge_source"].decode(),
              "predicate": fields[b"predicate"].decode(), "native_task": owner["task"],
-             "public_final_sha256": sha(owner_raw), "neutral_manifest_sha256": spec["manifest"], "public_case": owner["case"]}
+             "public_final_sha256": sha(owner_raw), "public_case": owner["case"]}
+    facts["mixed_input_manifest_sha256" if mixed else "neutral_manifest_sha256"] = spec["manifest"]
     return owner, owner_raw, facts, files, raw
 
 
@@ -287,7 +357,11 @@ def enroll(opts):
     pilot, = json.loads(pilot_bytes)["rows"]
     now = config["current"]
     profile = config.get("profile")
-    single = profile in ("qualified_single_164", CONDITIONAL_PROFILE, COMPONENT_PROFILE)
+    editor = profile == EDITOR_PROFILE
+    single = editor or profile in ("qualified_single_164", CONDITIONAL_PROFILE, COMPONENT_PROFILE)
+    if editor or now["task"] == 169:
+        require_fields(config, profile=EDITOR_PROFILE, registrations=18, exact=772, authored=281)
+        require_fields(now, task=169, ordinal=295269, sha256=EDITOR_RETURN, manifest=EDITOR_INPUT_MANIFEST)
     if profile == CONDITIONAL_PROFILE:
         require_fields(now, task=165, ordinal=16814951, sha256=CONDITIONAL_RETURN)
     if profile == COMPONENT_PROFILE or now["task"] == 166:
@@ -297,7 +371,7 @@ def enroll(opts):
         require(not {"historical", "pair", "locator"}.intersection(config), "Unexpected historical companion")
     else:
         old = config["historical"]
-    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot)
+    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot, mixed=editor)
     if profile == COMPONENT_PROFILE:
         require_fields(owner, new_source_GET=False, other_case_allocation=False,
                        operator_receipt_pins=[entry["pin"] for entry in owner["operator_registrations"]])
@@ -306,7 +380,7 @@ def enroll(opts):
         require_fields(acceptance["neutral_manifest"], sha256=now["manifest"])
         require_fields(acceptance, verified_members=len(members), verified_bytes=sum(map(len, members.values())))
     current_case(owner, pilot, members, config["registrations"], qualified_single=profile == "qualified_single_164",
-                 conditional=profile == CONDITIONAL_PROFILE, component=profile == COMPONENT_PROFILE)
+                 conditional=profile == CONDITIONAL_PROFILE, component=profile == COMPONENT_PROFILE, editor=editor)
     control = encoded(facts)
     path = out / "enrollment-pilot.json"
     if opts.phase == "pilot":
