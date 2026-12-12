@@ -291,12 +291,16 @@ def check_pilot(directory, name, result, full):
 
 
 def enroll(root, public_path, full, profile):
+    pilot, files = checked_case(root, public_path, profile)
+    publish_enrollment(root, full, profile, pilot, files)
+
+
+def publish_enrollment(root, full, profile, pilot, files):
     number = profile["ordinal"]
     prior_count, prior_authored = (
         profile["previous_exact_count"],
         profile["previous_authored_count"],
     )
-    pilot, files = checked_case(root, public_path, profile)
     out = root / profile["physical_directory"]
     files["enrollment-pilot.json"] = check_pilot(out, "enrollment-pilot.json", pilot, full)
     if not full:
@@ -335,6 +339,11 @@ def enroll(root, public_path, full, profile):
 
 
 def citations(root, public_path, full, profile, readers):
+    pilot, _ = checked_case(root, public_path, profile)
+    citation_indexes(root, full, profile, readers, pilot)
+
+
+def citation_indexes(root, full, profile, readers, pilot, *, source_context=None):
     number = profile["ordinal"]
     prior_count, prior_authored = (
         profile["previous_exact_count"],
@@ -343,7 +352,6 @@ def citations(root, public_path, full, profile, readers):
     raw_mentions, role_summary, group_indexes = readers
     physical_seal = profile["enrolled_physical_sha256"]
 
-    pilot, _ = checked_case(root, public_path, profile)
     physdir = root / profile["physical_directory"]
     physical = manifest_members(physdir, pinned(physdir / "HANDOFF.sha256", physical_seal))
     require(physical["enrollment-pilot.json"] == encoded(pilot), "Physical enrollment differs")
@@ -397,6 +405,8 @@ def citations(root, public_path, full, profile, readers):
             record_resolution=lookup["record_resolution"],
         ),
     )
+    if source_context is not None:
+        addition["source_context"] = source_context
     p = check_pilot(out, "pilot.json", addition, full)
     if not full:
         return
