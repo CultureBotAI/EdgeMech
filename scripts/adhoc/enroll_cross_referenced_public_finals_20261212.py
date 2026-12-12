@@ -1,0 +1,217 @@
+"""Enroll a current and separately returned historical ordinary completion, EdgeMech #321.
+
+2026-12-12. A pinned private contract identifies two public finals, the current
+return's historical locator, September rows, neutral files and previous ledgers.
+The one-current-case enrollment must be reproduced before reading the second.
+"""
+import argparse
+import json
+from pathlib import Path
+
+from enroll_historical_public_group_20261211 import encoded
+from enroll_one_public_ordinary_20261211 import public_readback, require_fields, utc, valid_digest
+from extend_task104_physical_census_20261211 import check_authored_projection, insert_original
+from extend_task105_physical_census_20261211 import save_packet
+from extend_task110_physical_census_20261211 import HEADER
+from nonblind_six_axis_coverage_20261209 import pinned, private_readback, require, sha
+from prepare_bacdive_citation_20261208 import save_once
+from review_coverage_by_source_20261211 import IDENTITY
+
+
+def chronology(*values):
+    times = list(map(utc, values))
+    require(times == sorted(times), "Out-of-order terminal evidence")
+
+
+def receipt(pin):
+    require(valid_digest(pin["sha256"]) and type(pin["bytes"]) is int and pin["bytes"] > 0,
+            "Malformed public receipt descriptor")
+
+
+def independent_pair(source, runtime):
+    receipt(source)
+    receipt(runtime)
+    require(source["sha256"] != runtime["sha256"], "Source and runtime share one receipt")
+
+
+def check_locator(locator, case, owner, raw):
+    """Tie an administrative redelivery to the historical file and its own case."""
+    require_fields(locator["delivered_public_final"], bytes=len(raw), sha256=sha(raw))
+    receipt(locator["locator_authentication"])
+    require_fields(locator, original=case["original"], reissued=False, status=case["status"],
+                   source_artifact_readback=case["source_artifact_readback"], runtime_readback=case["independent_runtime_readback"],
+                   actual_source_delivery=case["actual_source_delivery"], limits=case["source_limits"])
+    require_fields(locator["published_dates"], final_saved_utc=owner["saved_utc"], native_terminal_utc=case["native_completion_utc"],
+                   root_accepted_utc=case["root_accepted_utc"], saved_completion_utc=case["saved_completion_utc"],
+                   scientific_start_utc=case["scientific_start_utc"], exact_outer_exit_utc="UNKNOWN")
+
+
+def current_members(case, files):
+    require_fields(case, input_sha256={Path(name).name: sha(data) for name, data in files.items()})
+
+
+def current_case(owner, row, files, registrations):
+    n = row["ordinal"]
+    count, size = len(files), sum(map(len, files.values()))
+    require_fields(owner, visibility="PUBLIC", state="SOLE_CASE_AND_SOURCE_OPERATOR_REGISTRATIONS_COMPLETE",
+                   new_scientific_originals_completed=1, new_formal_credit=0, new_census_or_scheduler_mutation=False)
+    require(len(owner["operator_registrations"]) == registrations, "Different registration count")
+    for item in owner["operator_registrations"]:
+        require_fields(item["receipt"], visibility="PUBLIC", task=owner["task"])
+        public_readback(item["receipt"], item["pin"])
+    case = owner["case"]
+    current_members(case, files)
+    require_fields(case, ordinal=n, physical_release_line=n+1, ordinary_assessments_completed_this_intake=1,
+                   scientific_categories_and_reasoning="PRIVATE_NOT_EXPORTED", six_axis_count=6, required_detail_count=19,
+                   formal_calibration_production_credit=0,
+                   status="ORDINARY_SIX_AXIS_COMPLETED_WITH_INDEPENDENT_SOURCE_AND_RUNTIME_READBACKS")
+    require_fields(case["identity"], occurrence_id=row["occurrence_id"], release_row_sha256=row["row_sha256"])
+    independent_pair(case["source_independent"], case["runtime_independent"])
+    for pin in case["output_pins"].values():
+        receipt(pin)
+    ev = case["ordinary_evidence"]
+    require_fields(ev, ordinal=n, native_completion_utc=case["native_completion_utc"],
+                   independent_source_artifact_sha256=case["source_independent"]["sha256"],
+                   independent_native_linkage_sha256=case["runtime_independent"]["sha256"],
+                   assessment_sha256=case["output_pins"]["ASSESSMENT.json"]["sha256"],
+                   native_final_sha256=case["output_pins"]["NATIVE-FINAL.md"]["sha256"],
+                   process="SIX_AXIS_ORDINARY_ASSESSMENT_COMPLETE_WITH_RECORDED_SOURCE_LIMITS",
+                   source_extent=case["actual_reader_extent"])
+    require_fields(case["source_contract"], allowed_positive_files=count, bytes=size)
+    reader = case["actual_reader_extent"]
+    require_fields(reader["preparation"], whole_files=count, source_bytes=size, all_exact=True)
+    require_fields(reader["assessor"], files_read_in_full=count, total_original_bytes=size,
+                   all_whole_deliveries_equal_frozen_bytes=True, external_article_abstract_or_full_upstream_reads=False)
+    require_fields(case["outer"], exit_code=0, exact_process_exit_utc="UNKNOWN")
+    require_fields(case["self_readback"], raw_string_exit_code_metadata_not_returned=True, compact_exit_codes_all_zero=True,
+                   native_final_matches_saved=True, seven_saved_hash_links_verified=True)
+    chronology(case["preparation_start_utc"], case["reservation_utc"], case["ready_utc"], case["preparation_terminal_utc"],
+               case["actual_start_utc"], reader["assessor"]["first_whole_source_result_utc"],
+               reader["assessor"]["last_whole_source_result_utc"], case["saved_completion_utc"],
+               case["native_completion_utc"], case["outer"]["recorded_utc"], owner["recorded_utc"])
+
+
+def historical_case(owner, locator, row, count, size, raw):
+    n = row["ordinal"]
+    require_fields(owner, visibility="PUBLIC_STATUS_ONLY", exact_new_scientific_originals=[n])
+    c = owner["case"]
+    require_fields(c, original=n, physical_line=n+1, row_sha256=row["row_sha256"], scientific_terminal="COMPLETE",
+                   status="ACCEPTED_ORDINARY_SIX_AXIS_COMPLETION_WITH_SOURCE_LIMITS", ordinary_original_delta=1,
+                   formal_credit_delta=0, production_credit_delta=0, scientific_verdict_categories_or_prose_exported=False,
+                   outer_exit_code=0, exact_outer_exit_utc="UNKNOWN")
+    require_fields(c["six_axis_contract"], axes=6, required_details=19, all_required_detail_keys_present=True,
+                   reasons_evidence_and_uncertainty_present=True)
+    independent_pair(c["source_artifact_readback"], c["independent_runtime_readback"])
+    receipt(c["root_acceptance_pin"])
+    check_locator(locator, c, owner, raw)
+    d = c["actual_source_delivery"]
+    require_fields(d, text_originals_delivered_whole=count, exact_group_bytes_compared=True, rendered_page_read=False,
+                   full_text_of_selected_pages_delivered=True, whole_paper_read=False)
+    require(all(type(v) is int and v > 0 for v in d["group_bytes"]) and sum(d["group_bytes"]) == size,
+            "Different source groups")
+    clocks = c["native_clocks"]
+    require_fields(clocks, native_task_started_utc=c["scientific_start_utc"], native_task_complete=c["native_completion_utc"],
+                   saved_completion=c["saved_completion_utc"], first_scientific_source_result_utc=d["first_source_result_utc"],
+                   paper_result_utc=d["paper_result_utc"], exact_outer_process_exit_utc="UNKNOWN")
+    chronology(c["reservation_utc"], c["scientific_start_utc"], clocks["actual_prompt_utc"], clocks["acceptance_save_call_utc"],
+               clocks["acceptance_saved_result_utc"], clocks["acceptance_reopen_result_utc"], d["first_source_result_utc"],
+               d["paper_result_utc"], c["saved_completion_utc"], c["native_completion_utc"], clocks["root_outer_receipt_recorded"],
+               c["root_accepted_utc"], owner["saved_utc"])
+
+
+def inspect_case(out, spec, row):
+    n = spec["ordinal"]
+    require_fields(row, ordinal=n, eligible=True, already_observed=False, frozen_overlap=False, historical_overlap=False)
+    header = pinned(out / "workflow/release-header.tsv", HEADER)
+    raw = pinned(out / f"workflow/release-{n}.tsv", row["row_sha256"])
+    fields = dict(zip(header.rstrip(b"\n").split(b"\t"), raw.rstrip(b"\n").split(b"\t"), strict=True))
+    base = Path(spec["neutral"])
+    files = {}
+    for line in pinned(base / "NEUTRAL.sha256", spec["manifest"]).decode().splitlines():
+        digest, path = line.split("  ")
+        member = Path(path)
+        require(member.parent == Path("neutral") and member.as_posix() == path and path not in files,
+                "Unexpected neutral member")
+        files[path] = pinned(base / path, digest)
+    h = spec["separate_header"]
+    require((files[h] == header and files[spec["release"]] == raw) if h else files[spec["release"]] == header + raw,
+            "Neutral row differs from the physical release")
+    owner_raw = pinned(Path(spec["file"]), spec["sha256"])
+    require(len(owner_raw) == spec["size"], "Different public return size")
+    owner = json.loads(owner_raw)
+    require_fields(owner, task=spec["task"])
+    facts = {"physical_identity": {key: row[key] for key in IDENTITY},
+             "primary_knowledge_source": fields[b"primary_knowledge_source"].decode(),
+             "predicate": fields[b"predicate"].decode(), "native_task": owner["task"],
+             "public_final_sha256": sha(owner_raw), "neutral_manifest_sha256": spec["manifest"], "public_case": owner["case"]}
+    return owner, owner_raw, facts, files, raw
+
+
+def enroll(opts):
+    out = opts.out
+    config_bytes = pinned(opts.contract, opts.contract_sha256)
+    config = json.loads(config_bytes)
+    pilot_bytes = pinned(out / "physical-pilot.json", config["pilot"])
+    pilot, = json.loads(pilot_bytes)["rows"]
+    now, old = config["current"], config["historical"]
+    owner, current_bytes, facts, members, current_row = inspect_case(out, now, pilot)
+    current_case(owner, pilot, members, config["registrations"])
+    control = encoded(facts)
+    path = out / "enrollment-pilot.json"
+    if opts.phase == "pilot":
+        save_once(path, control)
+        private_readback(path, control)
+        print(sha(control))
+        return
+    require(pinned(path, opts.pilot_sha256) == control, "Different saved enrollment pilot")
+    both_bytes = pinned(out / "physical-two.json", config["pair"])
+    rows = json.loads(both_bytes)["rows"]
+    require(len(rows) == 2 and [r for r in rows if r["ordinal"] == now["ordinal"]] == [pilot]
+            and old["ordinal"] != now["ordinal"], "Different two-case pilot or group")
+    other, = [r for r in rows if r["ordinal"] == old["ordinal"]]
+    prior_owner, prior_bytes, other_facts, old_members, old_row = inspect_case(out, old, other)
+    # The historical final reports group sizes and whole-source counts, with no per-member hash map.
+    historical_case(prior_owner, owner[config["locator"]], other, len(old_members),
+                    sum(map(len, old_members.values())), prior_bytes)
+    base = Path(config["prior"])
+    prior_seal = pinned(base / "HANDOFF.sha256", config["prior_sha256"])
+    pins = {name: token for token, name in (line.split("  ") for line in prior_seal.decode().splitlines())}
+    files = {"handoff/enrollment-contract.json": config_bytes, "predecessor/HANDOFF.sha256": prior_seal,
+             "physical-pilot.json": pilot_bytes, "enrollment-pilot.json": control, "physical-two.json": both_bytes,
+             f"handoff/PUBLIC-TASK{now['task']}-RETURN.json": current_bytes, f"handoff/PUBLIC-TASK{old['task']}-RETURN.json": prior_bytes,
+             f"release-{now['ordinal']}.tsv": current_row, f"release-{old['ordinal']}.tsv": old_row}
+    by_original = {str(now["ordinal"]): facts, str(old["ordinal"]): other_facts}
+    files["handoff/public-source-runtime.json"] = encoded({"by_original": by_original})
+    files["handoff/added-two.tsv"] = "".join("\t".join([*(str(r[k]) for k in IDENTITY), by_original[str(r["ordinal"])]["primary_knowledge_source"]])
+                                            + "\n" for r in rows).encode()
+    for name, role in (("exact", b"authored"), ("authored", None)):
+        total = config[name]
+        filename = f"{name}-{total}.tsv"
+        previous = pinned(base / "handoff" / filename, pins["handoff/" + filename])
+        files["predecessor/" + filename] = previous
+        result = previous
+        for i, row in enumerate(rows):
+            result = insert_original(result, row, total+i, role)
+        require(b"".join(line for line in result.splitlines(keepends=True)
+                         if int(line.split(b"\t", 1)[0]) not in (old["ordinal"], now["ordinal"])) == previous,
+                "Prior ledger did not restore byte-for-byte")
+        files[f"handoff/{name}-{total+2}.tsv"] = result
+    check_authored_projection(files[f"predecessor/exact-{config['exact']}.tsv"], files[f"predecessor/authored-{config['authored']}.tsv"])
+    check_authored_projection(files[f"handoff/exact-{config['exact']+2}.tsv"], files[f"handoff/authored-{config['authored']+2}.tsv"])
+    files["handoff/READBACK.md"] = pinned(opts.note, opts.note_sha256)
+    save_packet(out, files)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("phase", choices=("pilot", "full"))
+    for name in ("contract", "out", "note"):
+        cli.add_argument("--"+name, type=Path, required=name != "note")
+    cli.add_argument("--contract-sha256", required=True)
+    cli.add_argument("--pilot-sha256")
+    cli.add_argument("--note-sha256")
+    arguments = cli.parse_args()
+    if arguments.phase == "full":
+        require(arguments.note and valid_digest(arguments.note_sha256) and valid_digest(arguments.pilot_sha256),
+                "Provide pinned note and completed control")
+    enroll(arguments)
