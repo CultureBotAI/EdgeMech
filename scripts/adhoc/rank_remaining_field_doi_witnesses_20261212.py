@@ -10,6 +10,7 @@ import gzip
 import hashlib
 import json
 import sqlite3
+import tempfile
 from collections import Counter, defaultdict
 from contextlib import ExitStack
 from pathlib import Path
@@ -222,6 +223,21 @@ def write_table(path, rows):
         writer.writerows(rows)
 
 
+def publish(out, records, choices, inputs):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        raise FileExistsError(out)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp) / "complete"
+        stage.mkdir()
+        write_table(stage / "per-key.tsv", records)
+        write_table(stage / "representatives.tsv", choices)
+        (stage / "inputs.sha256").write_text(
+            "".join(f"{sha}  {path}\n" for path, sha in sorted(inputs.items()))
+        )
+        stage.rename(out)
+
+
 def native_titles(raw_path, records, locators):
     """Inspect titles on numbered items whose DOI cell has a single indexed work."""
     examples = {}
@@ -263,10 +279,11 @@ def run(root, raw_path, pin_file, out, target):
         source_pins[name] = sha256
 
     def pinned(path, expected=None):
-        expected = expected or source_pins[path]
+        independent = source_pins[path]
+        check(expected is None or expected == independent, f"Conflicting checksums for {path}")
         path = root / path
         value = digest(path)
-        check(value == expected, f"Input checksum {path}")
+        check(value == independent, f"Input checksum {path}")
         inputs[str(path.relative_to(root))] = value
         return path
 
@@ -466,12 +483,10 @@ def run(root, raw_path, pin_file, out, target):
                     MED_abstract_sha=row["abstract_sha256"],
                 )
             )
+    check(source_pins[str(raw_path.resolve())] == RAW_SHA, "Frozen raw source pin differs")
     native_titles(raw_path, records, title_locators)
     inputs[str(raw_path.resolve())] = RAW_SHA
-    out.mkdir(parents=True, exist_ok=False)
-    write_table(out / "per-key.tsv", records)
-    write_table(out / "representatives.tsv", choices)
-    (out / "inputs.sha256").write_text("".join(f"{s}  {k}\n" for k, s in sorted(inputs.items())))
+    publish(out, records, choices, inputs)
 
 
 if __name__ == "__main__":
