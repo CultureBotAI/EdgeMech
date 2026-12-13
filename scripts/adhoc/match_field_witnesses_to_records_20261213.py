@@ -275,14 +275,7 @@ def read_bridge(args, identities):
     return found
 
 
-def run(args, out):
-    member = sealed_inputs(args.census, args.handoff_sha256)
-    field = json.loads(member("field/inputs.json").read_text())
-    database, supplement, ledger = (
-        pinned(args.root, field[k]) for k in ("map", "supplement", "census")
-    )
-    member(str(ledger.resolve().relative_to(args.census.resolve())))
-    _, census = census_rows(ledger)
+def position_input_paths(args, member, ledger, census):
     source_specs = json.loads(member(f"inputs-{len(census)}.json").read_text())
     source_paths = {}
     for name in (
@@ -305,6 +298,19 @@ def run(args, out):
     choice_path = member("chosen.tsv")
     require(source_paths["chosen"].resolve() == choice_path.resolve(), "Inconsistent field choices")
     member(str(source_paths["case_records"].resolve().relative_to(args.census.resolve())))
+    return source_paths
+
+
+def run(args, out):
+    member = sealed_inputs(args.census, args.handoff_sha256)
+    field = json.loads(member("field/inputs.json").read_text())
+    database, supplement, ledger = (
+        pinned(args.root, field[k]) for k in ("map", "supplement", "census")
+    )
+    member(str(ledger.resolve().relative_to(args.census.resolve())))
+    _, census = census_rows(ledger)
+    source_paths = position_input_paths(args, member, ledger, census)
+    choice_path = source_paths["chosen"]
     chosen, expected = read_plan(
         choice_path, member("field/full/work-witnesses.tsv.gz"), args.only_doi
     )
