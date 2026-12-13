@@ -3,7 +3,8 @@
 EdgeMech citation-coverage review, 2026-12-13. Inputs are the three frozen
 portable TSV streams and an authenticated JSON projection of the article and
 native pointers. Outputs are successor streams and a count/digest receipt.
-Historical work and item columns keep their original values.
+The first registration appends provenance columns. Later registrations reuse
+them for the new work and its previously unassigned items.
 """
 
 import argparse
@@ -12,6 +13,11 @@ import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+WORK_COLUMNS = ["registered_article_pmid", "registered_bibliography_items",
+                "registered_attribution_role", "registered_source_sha256"]
+ITEM_COLUMNS = ["registered_article_doi", "registered_attribution_role",
+                "registered_source_sha256", "effective_doi_after_registration"]
 
 
 def require(condition, message):
@@ -39,6 +45,13 @@ def write_table(directory, name, header, rows):
             out.write((line + "\n").encode())
 
 
+def has_registration_columns(header, columns):
+    if set(header).isdisjoint(columns):
+        return False
+    require(header[-len(columns):] == columns, "incomplete or misplaced registration columns")
+    return True
+
+
 def extend_works(path, expected_sha256, directory, doi, pmid, role, digest, count):
     header, rows = read_table(path, expected_sha256)
     require(header[0] == "doi", "expected DOI as the work key")
@@ -47,30 +60,36 @@ def extend_works(path, expected_sha256, directory, doi, pmid, role, digest, coun
     keys = [row.partition("\t")[0] for row in rows]
     require(keys == sorted(set(keys)), "work keys must be unique and sorted")
     require(doi not in keys, "registered work already occurs in predecessor")
-    extra = ["registered_article_pmid", "registered_bibliography_items",
-             "registered_attribution_role", "registered_source_sha256"]
-    require(set(header).isdisjoint(extra), "registered work columns already present")
-    prior = [row + "\t" * len(extra) for row in rows]
-    addition = "\t".join([doi] + [""] * (len(header) - 1) + [pmid, str(count), role, digest])
-    prior.append(addition)
-    prior.sort(key=lambda line: line.partition("\t")[0])
-    write_table(directory, "work-keys.tsv.gz", header + extra, prior)
-    return len(prior)
+    registered = has_registration_columns(header, WORK_COLUMNS)
+    if not registered:
+        header.extend(WORK_COLUMNS)
+        rows = [row + "\t" * len(WORK_COLUMNS) for row in rows]
+    new_row = [""] * len(header)
+    new_row[0] = doi
+    new_row[-len(WORK_COLUMNS):] = [pmid, str(count), role, digest]
+    rows.append("\t".join(new_row))
+    rows.sort(key=lambda line: line.partition("\t")[0])
+    write_table(directory, "work-keys.tsv.gz", header, rows)
+    return len(rows), registered
 
 
-def extend_positions(path, expected_sha256, directory, targets, doi, pmid, role, digest, *, typed):
+def extend_positions(path, expected_sha256, directory, targets, doi, pmid, role, digest,
+                     *, typed, registered):
     header, rows = read_table(path, expected_sha256)
     pointer_col = header.index("pointer" if typed else "item_pointer")
     record_col = header.index("bacdive_id" if typed else "v11_bacdive_id")
     role_col = header.index("source_role" if typed else "native_role")
     pmid_col = header.index("pmid")
-    doi_col = header.index("doi" if typed else "effective_doi_after_three_acta")
+    doi_name = "doi"
+    if not typed:
+        require(has_registration_columns(header, ITEM_COLUMNS) == registered,
+                "work and item registration schemas disagree")
+        doi_name = "effective_doi_after_registration" if registered else "effective_doi_after_three_acta"
+    doi_col = header.index(doi_name)
     series_col = header.index("series") if typed else None
     spelling_col = header.index("raw_doi_spelling") if typed else None
     record_pointer_col = header.index("raw_index" if typed else "record_pointer")
-    extra = [] if typed else ["registered_article_doi", "registered_attribution_role",
-                              "registered_source_sha256", "effective_doi_after_registration"]
-    require(set(header).isdisjoint(extra), "registered item columns already present")
+    extra = [] if typed or registered else ITEM_COLUMNS
     seen = set()
     inherited = {}
     same_work = {}
@@ -103,9 +122,12 @@ def extend_positions(path, expected_sha256, directory, targets, doi, pmid, role,
             effective = doi
             if typed:
                 cells[doi_col] = doi
+            elif registered:
+                require(not any(cells[-len(ITEM_COLUMNS):]), f"target has existing provenance at {pointer}")
+                cells[-len(ITEM_COLUMNS):] = [doi, role, digest, effective]
             else:
                 cells.extend([doi, role, digest, effective])
-        elif not typed:
+        elif extra:
             cells.extend(["", "", "", effective])
         assigned += bool(effective)
         rows[i] = "\t".join(cells)
@@ -145,11 +167,11 @@ def main():
     with TemporaryDirectory(dir=args.output.parent) as temp:
         staging = Path(temp) / "successor"
         staging.mkdir()
-        keys = extend_works(args.works, work_pin, staging, doi, pmid, role, digest, len(selected))
+        keys, registered = extend_works(args.works, work_pin, staging, doi, pmid, role, digest, len(selected))
         items, assigned, item_index, expected = extend_positions(
-            args.items, item_pin, staging, selected, doi, pmid, role, digest, typed=False)
+            args.items, item_pin, staging, selected, doi, pmid, role, digest, typed=False, registered=registered)
         typed_rows, typed_assigned, typed_index, typed_expected = extend_positions(
-            args.typed, typed_pin, staging, selected, doi, pmid, role, digest, typed=True)
+            args.typed, typed_pin, staging, selected, doi, pmid, role, digest, typed=True, registered=registered)
         require(item_index == typed_index, "inherited PMID-only positions disagree across streams")
         require(expected == targets == typed_expected, "source omits or changes native positions")
         require(assigned == typed_assigned, "effective DOI counts disagree across streams")

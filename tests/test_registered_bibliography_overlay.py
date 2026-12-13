@@ -17,7 +17,8 @@ def replay(tmp_path, defect="", pilot=False):
     item = ["item_pointer\tv11_bacdive_id\tnative_role\tpmid\teffective_doi_after_three_acta\trecord_pointer"]
     typed = ["pointer\tbacdive_id\tsource_role\tpmid\tdoi\traw_index\tseries\traw_doi_spelling"]
     targets = []
-    for index, (pmid, doi) in enumerate([("10", ""), ("10", ""), ("11", "10.1/a"), ("12", "10.1/b")]):
+    for index, (pmid, doi) in enumerate([("10", ""), ("10", ""), ("11", "10.1/a"),
+                                         ("12", "10.1/b"), ("13", "")]):
         record = str(index + 101)
         pointer = f"/{index}/External links/literature/0"
         item.append(f"{pointer}\t{record}\tbibliography\t{pmid}\t{doi}\t/{index}")
@@ -76,3 +77,64 @@ def test_inconsistent_input_rejected(tmp_path, defect, reason):
     assert result.returncode != 0
     assert reason in result.stderr
     assert not (tmp_path / "out").exists()
+
+
+def second_registration(tmp_path):
+    evidence = tmp_path / "second.json"
+    pointer = "/4/External links/literature/0"
+    evidence.write_text(json.dumps({
+        "work": {"article_doi": "10.1/d", "pmid": "13", "attribution_role": "publisher DOI"},
+        "native_bibliography": [{"item_pointer": pointer, "bacdive_id": 105}],
+    }))
+    args = [sys.executable, str(SCRIPT)]
+    pins = []
+    for option, name in [("works", "work-keys"), ("items", "item-attributions"), ("typed", "typed-positions")]:
+        path = tmp_path / "out" / (name + ".tsv.gz")
+        args.extend(["--" + option, str(path)])
+        pins.append(hashlib.sha256(path.read_bytes()).hexdigest())
+    args.extend(["--evidence", str(evidence), "--evidence-sha256",
+                 hashlib.sha256(evidence.read_bytes()).hexdigest(), "--predecessor-sha256s", *pins,
+                 "--output", str(tmp_path / "next")])
+    return subprocess.run(args, capture_output=True, text=True)
+
+
+def test_second_registration_preserves_prior_columns_and_rows(tmp_path):
+    assert replay(tmp_path).returncode == 0
+    result = second_registration(tmp_path)
+    assert result.returncode == 0, result.stderr
+    receipt = json.loads((tmp_path / "next/summary.json").read_text())
+    assert (receipt["work_keys"], receipt["assigned_pmid_only_items"]) == (4, 5)
+    for name in ("work-keys.tsv.gz", "item-attributions.tsv.gz", "typed-positions.tsv.gz"):
+        before = gzip.decompress((tmp_path / "out" / name).read_bytes()).splitlines()
+        after = gzip.decompress((tmp_path / "next" / name).read_bytes()).splitlines()
+        assert before[0] == after[0]
+        if name == "work-keys.tsv.gz":
+            assert after[:-1] == before
+            assert after[-1].split(b"\t")[0] == b"10.1/d"
+        else:
+            assert after[:-1] == before[:-1]
+            old = before[-1].split(b"\t")
+            new = after[-1].split(b"\t")
+            if name == "item-attributions.tsv.gz":
+                assert new[:-4] == old[:-4]
+                assert new[-4:] == [b"10.1/d", b"publisher DOI", receipt["source_sha256"].encode(), b"10.1/d"]
+                assert old[-4:] == [b""] * 4
+            else:
+                assert old[4] == b""
+                assert new[4] == b"10.1/d"
+                assert new[:4] + new[5:] == old[:4] + old[5:]
+
+
+@pytest.mark.parametrize(("old", "new", "reason"), [
+    (b"registered_attribution_role", b"unrecognised_role", "incomplete or misplaced"),
+    (b"/4\t\t\t\t", b"/4\t\texisting note\t\t", "target has existing provenance"),
+])
+def test_malformed_second_input_is_rejected(tmp_path, old, new, reason):
+    assert replay(tmp_path).returncode == 0
+    path = tmp_path / "out/item-attributions.tsv.gz"
+    source = gzip.decompress(path.read_bytes())
+    assert source.count(old) == 1
+    path.write_bytes(gzip.compress(source.replace(old, new)))
+    result = second_registration(tmp_path)
+    assert result.returncode and reason in result.stderr
+    assert not (tmp_path / "next").exists()
