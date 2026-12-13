@@ -23,8 +23,11 @@ def make_fixture(tmp, audit):
         paths[name] = path
         return path
 
-    header = "subject\tpredicate\tobject\tprimary_knowledge_source\thas_percentage\n"
-    row = "X\tP\tCHEBI:82664\tinfores:metatraits\t80.0\n"
+    header = (
+        "subject\tpredicate\tobject\trelation\tprimary_knowledge_source\tknowledge_level\t"
+        "agent_type\thas_percentage\toriginal_object\toriginal_subject\tpublications\tunit\tvalue\n"
+    )
+    row = "X\tP\tCHEBI:82664\tR\tinfores:metatraits\tobs\tagent\t80.0\t\t\t\t\t\n"
     release = add("release", header + row * 2)
     manifest = add(
         "manifest",
@@ -68,7 +71,7 @@ def make_fixture(tmp, audit):
     add("dictionary", "ID\tsynonym property and value TUPLES\tassay outcome\nP\t'x'\t+\n")
     add("ordinary_producer", header + row)
     add("ordinary_nodes", "id\tname\nX\tfirst\n")
-    add("gtdb_producer", header)
+    add("gtdb_producer", header.replace("original_object\toriginal_subject\t", ""))
     add("gtdb_nodes", "id\tname\n")
     summaries = [
         {"name": "x: " + term, "majority_label": "true: (80%)", "percentages": {"true": 80}}
@@ -78,7 +81,8 @@ def make_fixture(tmp, audit):
         {"name": "x: iron", "majority_label": "No robust majority", "percentages": {"true": 80}}
     )
     add("ordinary_raw", json.dumps({"tax_name": "first", "summaries": summaries}) + "\n")
-    add("gtdb_raw", gzip.compress(b""))
+    gtdb_raw = {"tax_name": "unlinked", "summaries": [summaries[1]]}
+    add("gtdb_raw", gzip.compress((json.dumps(gtdb_raw) + "\n").encode()))
     row_sha = hashlib.sha256(row.encode()).hexdigest()
     identity = audit.occurrence(audit.file_sha(manifest), audit.file_sha(release), 1, row_sha)
     add("census", "1\t" + identity + "\t" + row_sha + "\tm1_only_six_axis\n")
@@ -118,6 +122,17 @@ def test_source_candidates_qualification_and_multiplicity(tmp_path, audit):
         ]
     )
     assert full["reviewed"][0]["count"] == 1
+    for result in [pilot, full]:
+        assert [
+            v for v in result["native_vocabulary"] if v["source"] == "infores:gtdb-metatraits"
+        ] == [
+            {
+                "source": "infores:gtdb-metatraits",
+                "literal_summary_name": "x: Fe(0)",
+                "exact_target_alias": True,
+                "count": 1,
+            }
+        ]
     assert {
         v["literal_summary_name"] for v in full["native_vocabulary"] if not v["exact_target_alias"]
     } == {"x: ferric ion"}
@@ -139,4 +154,20 @@ def test_unresolved_name_and_missing_producer(tmp_path, audit):
         paths["ordinary_producer"].read_text().splitlines()[0] + "\n"
     )
     with pytest.raises(ValueError, match="producer tuple"):
+        audit.run(config(tmp_path, audit, paths), 1)
+
+
+@pytest.mark.parametrize("missing_or_duplicate", ["missing", "duplicate"])
+def test_incomplete_producer_schema(tmp_path, audit, missing_or_duplicate):
+    paths = make_fixture(tmp_path, audit)
+    if missing_or_duplicate == "missing":
+        paths["ordinary_producer"].write_text(
+            "object\tprimary_knowledge_source\nCHEBI:82664\tinfores:metatraits\n"
+        )
+    else:
+        original = paths["ordinary_producer"].read_text()
+        paths["ordinary_producer"].write_text(
+            original.replace("subject\tpredicate", "subject\tsubject\tpredicate", 1)
+        )
+    with pytest.raises(ValueError, match="unexpected producer schema"):
         audit.run(config(tmp_path, audit, paths), 1)

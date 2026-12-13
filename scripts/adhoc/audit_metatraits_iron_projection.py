@@ -20,6 +20,14 @@ from count_signed_utilization_20261213 import AUTHORED, checked, file_sha, occur
 
 TARGET = "CHEBI:82664"
 SOURCES = {"ordinary": "infores:metatraits", "gtdb": "infores:gtdb-metatraits"}
+COMMON_COLUMNS = (
+    "subject predicate object relation primary_knowledge_source knowledge_level "
+    "agent_type has_percentage publications unit value"
+).split()
+PRODUCER_COLUMNS = {
+    "ordinary": set(COMMON_COLUMNS) | {"original_object", "original_subject"},
+    "gtdb": set(COMMON_COLUMNS),
+}
 IRON = re.compile(r"\biron\b|ferric|ferrous|\bfe(?:\b|[0-9(])", re.I)
 
 
@@ -176,15 +184,19 @@ def run(inventory, pilot):
     physical, matching, vocabulary, reading = Counter(), Counter(), Counter(), Counter()
     for key, source in SOURCES.items():
         rows = {o: r for o, r in original.items() if r["primary_knowledge_source"] == source}
-        if not rows:
-            continue
         with paths[key + "_producer"].open() as stream:
             reader = csv.DictReader(stream, delimiter="\t")
             fields = reader.fieldnames
+            expected_columns = PRODUCER_COLUMNS[key]
+            checked(
+                fields and len(fields) == len(expected_columns) and set(fields) == expected_columns,
+                "unexpected producer schema for " + key,
+            )
             required = Counter(tuple(r[f] for f in fields) for r in rows.values())
             found = Counter()
             for r in reader:
                 if r["object"] == TARGET and r["primary_knowledge_source"] == source:
+                    checked(None not in r and None not in r.values(), "malformed producer line")
                     projection = tuple(r[f] for f in fields)
                     if projection in required:
                         found[projection] += 1
