@@ -22,6 +22,13 @@ from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 
 POSITIONS_SHA = "c5de277273e2ac143f2423a2eec985ab8ea28274ff43028c53391385be3eb0fa"
 MED_SHA = "96f44958a3cb07306ccf33495a6c83a4b2379a0df856d4b2d6860f3e28cf9ff2"
+ARRAY_INDEX = r"(?:0|[1-9][0-9]*)"
+ROLE_POINTERS = {
+    "reference_doi": re.compile(rf"/{ARRAY_INDEX}/Reference(?:/{ARRAY_INDEX})?/doi~1url"),
+    "bibliography_doi": re.compile(
+        rf"/{ARRAY_INDEX}/External links(?:/{ARRAY_INDEX})?/literature(?:/{ARRAY_INDEX})?/DOI"
+    ),
+}
 POSITION_COLUMNS = [
     "record_index",
     "bacdive_id",
@@ -83,6 +90,9 @@ def load_med(path):
 
 
 def resolve_item(record, position):
+    pattern = ROLE_POINTERS.get(position["role"])
+    if pattern is None or not pattern.fullmatch(position["pointer"]):
+        raise ValueError(f"Citation role mismatch at {position['pointer']}")
     parts = [
         part.replace("~1", "/").replace("~0", "~") for part in position["pointer"].split("/")[1:]
     ]
@@ -97,14 +107,10 @@ def resolve_item(record, position):
     value = item[parts[-1]]
     if value[position["start_char"] : position["end_char"]] != position["raw_token"]:
         raise ValueError(f"Literal token mismatch at {position['pointer']}")
-    numbered = position["role"] == "reference_doi"
-    expected_leaf = "doi/url" if numbered else "DOI"
-    if (
-        position["role"] not in {"reference_doi", "bibliography_doi"}
-        or parts[-1] != expected_leaf
-        or (numbered and str(item.get("@id")) != str(position["reference_id"]))
+    if position["role"] == "reference_doi" and (
+        "@id" not in item or str(item["@id"]) != str(position["reference_id"])
     ):
-        raise ValueError(f"Citation role mismatch at {position['pointer']}")
+        raise ValueError(f"Reference ID mismatch at {position['pointer']}")
     return item
 
 

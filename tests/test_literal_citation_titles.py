@@ -88,12 +88,21 @@ def test_singleton_bibliography_and_missing_title(audit):
         ("record_index", 1),
         ("reference_id", "42"),
         ("role", "bibliography_doi"),
+        ("pointer", "/3/Reference/-2/doi~1url"),
+        ("pointer", "/3/Reference/00/doi~1url"),
     ],
 )
 def test_mismatched_source_tuple_fails(audit, key, value):
     record, positions, _ = references()
     with pytest.raises(ValueError):
         audit.resolve_item(record, dict(positions[0], **{key: value}))
+
+
+def test_matching_value_outside_native_role_fails(audit):
+    record, positions, _ = references()
+    record["Other"] = record["Reference"]
+    with pytest.raises(ValueError, match="Citation role mismatch"):
+        audit.resolve_item(record, dict(positions[0], pointer="/3/Other/0/doi~1url"))
 
 
 def test_native_key_roles_count_empty_positions_and_distinct_shared_titles(audit, tmp_path):
