@@ -4,6 +4,7 @@ import csv
 import gzip
 import hashlib
 import json
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -96,6 +97,8 @@ def test_pilot_and_full_rank_only_outside_non_subclass_witnesses(source_files, t
     ("catalogue", "synthetic-occurrence-6", "different-occurrence", "Conflicting field identities"),
     ("catalogue", "unique_source_field", "unknown_attribution", "Unknown catalogue attribution"),
     ("mixed", "m1_only_six_axis", "typo", "Unknown case role"),
+    ("mixed", "\tauthored", "\thistorical_only", "Public authored role missing"),
+    ("public", "historical_only", "m1_only_six_axis", "M1-only role in public"),
     ("public", "synthetic-occurrence-1", "another-occurrence-1", "Public census mismatch"),
     ("release", "row-6", "changed row-6", "Physical row hash mismatch"),
 ])
@@ -117,3 +120,42 @@ def test_rejects_changed_file_digest(source_files, tmp_path, input_name):
     result = run(manifest, output, check=False)
     assert result.returncode != 0 and "digest" in result.stderr
     assert not output.exists()
+
+
+@pytest.mark.parametrize(("table", "header"), [
+    ("coverage", "unknown\n"),
+    ("coverage", COVERAGE_HEADER.rstrip("\n") + "\tdoi\n"),
+    ("catalogue", FIELD_HEADER),
+    ("seven", "ordinal\tdoi\n"),
+])
+def test_validate_headers_even_for_empty_tables(source_files, tmp_path, table, header):
+    data = header.encode()
+    source_files[table].write_bytes(gzip.compress(data) if table == "seven" else data)
+    output = tmp_path / "out.tsv"
+    result = run(pin(source_files), output, check=False)
+    assert result.returncode != 0 and "Invalid TSV header" in result.stderr
+    assert not output.exists()
+
+
+def test_valid_empty_coverage_produces_a_header(source_files, tmp_path):
+    source_files["coverage"].write_text(COVERAGE_HEADER, encoding="utf-8")
+    output = tmp_path / "out.tsv"
+    run(pin(source_files), output)
+    assert output.read_text().splitlines() == [
+        "doi\tqualified\tin_mixed\tin_public_m5\toutside_mixed\tordinal\toccurrence_id\t"
+        "row_sha256\tsource\tpredicate\tgroup_has_public_m5_authored\tgroup_has_mixed_authored"
+    ]
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_verified_stream_survives_replacement_of_its_source(tmp_path, compressed):
+    pinned_text = runpy.run_path(str(SCRIPT))["pinned_text"]
+    content = b"original\n"
+    source = tmp_path / ("ledger.tsv.gz" if compressed else "ledger.tsv")
+    original = gzip.compress(content) if compressed else content
+    source.write_bytes(original)
+    with pinned_text(source, hashlib.sha256(original).hexdigest()) as stream:
+        replacement = tmp_path / "new-data"
+        replacement.write_bytes(b"replacement\n")
+        replacement.replace(source)
+        assert stream.read() == content.decode()

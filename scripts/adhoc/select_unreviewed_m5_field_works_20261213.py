@@ -16,10 +16,15 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import json
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryFile
+
+PUBLIC_AUTHORED = {"authored", "authored_and_historical"}
+AUTHORED = PUBLIC_AUTHORED | {"m1_only_six_axis"}
 
 
 def check(condition, message):
@@ -27,37 +32,55 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def open_text(path):
-    opener = gzip.open if path.suffix == ".gz" else open
-    return opener(path, "rt", encoding="utf-8", newline="")
+@contextmanager
+def pinned_text(path, expected):
+    """Read the exact verified bytes even if a producer replaces the input path."""
+    with TemporaryFile() as snapshot:
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+                snapshot.write(chunk)
+        check(digest.hexdigest() == expected, f"Invalid input digest: {path.name}")
+        snapshot.seek(0)
+        binary = gzip.GzipFile(fileobj=snapshot, mode="rb") if path.suffix == ".gz" else snapshot
+        with io.TextIOWrapper(binary, encoding="utf-8", newline="") as stream:
+            yield stream
 
 
-def read_ledger(path):
+def named_rows(stream, required):
+    rows = csv.DictReader(stream, delimiter="\t")
+    names = rows.fieldnames or []
+    check(len(names) == len(set(names)) and set(required).issubset(names), "Invalid TSV header")
+    return rows
+
+
+def read_ledger(binding):
     cases = {}
-    with open_text(path) as stream:
+    with pinned_text(*binding) as stream:
         for number, occurrence, row_hash, role in csv.reader(stream, delimiter="\t"):
             ordinal = int(number)
             check(ordinal > 0 and ordinal not in cases, f"Invalid or repeated ordinal {number}")
-            check(role in {"authored", "authored_and_historical", "historical_only",
-                           "reported_only", "m1_only_six_axis"}, f"Unknown case role {role}")
+            check(role in AUTHORED or role in {"historical_only", "reported_only"},
+                  f"Unknown case role {role}")
             cases[ordinal] = (occurrence, row_hash, role)
     check(len({r[0] for r in cases.values()}) == len(cases), "Repeated census occurrence")
     return cases
 
 
-def missing_works(path, pilot):
+def missing_works(binding, pilot):
     result = {}
     seen = set()
-    with open_text(path) as stream:
-        for row in csv.DictReader(stream, delimiter="\t"):
+    counts = ("qualified_field", "qualified_field_in_census", "qualified_field_in_census_public_m5",
+              "strict_reviewed_pair_public_m5")
+    with pinned_text(*binding) as stream:
+        for row in named_rows(stream, ("doi", *counts)):
             doi = row["doi"]
             if pilot is not None and doi != pilot:
                 continue
             check(doi and doi not in seen, f"Repeated or empty work {doi!r}")
             seen.add(doi)
-            qualified, mixed, public, reviewed = (int(row[name]) for name in (
-                "qualified_field", "qualified_field_in_census", "qualified_field_in_census_public_m5",
-                "strict_reviewed_pair_public_m5"))
+            qualified, mixed, public, reviewed = (int(row[name]) for name in counts)
             check(0 <= public <= mixed <= qualified and reviewed >= 0,
                   f"Invalid coverage counts for {doi}")
             if qualified and not reviewed:
@@ -66,12 +89,15 @@ def missing_works(path, pilot):
     return result
 
 
-def field_evidence(paths, missing):
+def field_evidence(bindings, missing):
     identities = {}
     works = defaultdict(set)
     for name in ("seven", "catalogue"):
-        with open_text(paths[name]) as stream:
-            for row in csv.DictReader(stream, delimiter="\t"):
+        required = ["ordinal", "occurrence_id", "row_sha256", "doi"]
+        if name == "catalogue":
+            required.append("attribution")
+        with pinned_text(*bindings[name]) as stream:
+            for row in named_rows(stream, required):
                 if name == "catalogue":
                     role = row["attribution"]
                     check(role in {"unique_source_field", "alternative_fields_different_numbered_sources"},
@@ -99,6 +125,7 @@ def physical_groups(path, release_sha, required):
         header = stream.readline()
         digest.update(header)
         columns = header.decode("utf-8").rstrip("\r\n").split("\t")
+        check(len(columns) == len(set(columns)), "Duplicate release column")
         predicate = columns.index("predicate")
         source = columns.index("primary_knowledge_source")
         for ordinal, line in enumerate(stream, 1):
@@ -115,30 +142,30 @@ def physical_groups(path, release_sha, required):
 
 def authored_groups(ledger, groups):
     return {groups[n] for n, (_, _, role) in ledger.items()
-            if role in {"authored", "m1_only_six_axis", "authored_and_historical"}}
+            if role in AUTHORED}
 
 
 def select(manifest, pilot, output):
     pins = json.loads(manifest.read_text())
     check(set(pins) == {"coverage", "seven", "catalogue", "mixed", "public", "release"},
           "Unexpected input manifest")
-    paths = {k: (manifest.parent / p["path"]).resolve() for k, p in pins.items()}
-    for name, path in paths.items():
-        if name != "release":  # The release is hashed in the physical row pass.
-            with path.open("rb") as stream:
-                check(hashlib.file_digest(stream, "sha256").hexdigest() == pins[name]["sha256"],
-                      f"Invalid {name} digest")
-    missing = missing_works(paths["coverage"], pilot)
-    identities, works = field_evidence(paths, missing)
-    mixed, public = (read_ledger(paths[n]) for n in ("mixed", "public"))
+    bindings = {name: ((manifest.parent / pin["path"]).resolve(), pin["sha256"])
+                for name, pin in pins.items()}
+    missing = missing_works(bindings["coverage"], pilot)
+    identities, works = field_evidence(bindings, missing)
+    mixed, public = (read_ledger(bindings[n]) for n in ("mixed", "public"))
     for n, identity in public.items():
         check(n in mixed and mixed[n][:2] == identity[:2], f"Public census mismatch at {n}")
+        role = identity[2]
+        check(role != "m1_only_six_axis", f"M1-only role in public census at {n}")
+        check(role not in PUBLIC_AUTHORED or mixed[n][2] in PUBLIC_AUTHORED,
+              f"Public authored role missing from mixed census at {n}")
     required = {n: r[:2] for n, r in mixed.items()}
     for n, identity in identities.items():
         check(required.setdefault(n, identity) == identity, f"Field/census disagreement at {n}")
     check(len({r[0] for r in required.values()}) == len(required),
           "Occurrence assigned to different ordinals across census and field map")
-    groups = physical_groups(paths["release"], pins["release"]["sha256"], required)
+    groups = physical_groups(*bindings["release"], required)
     public_groups, mixed_groups = (authored_groups(ledger, groups) for ledger in (public, mixed))
     fields, enrolled, public_enrolled = Counter(), Counter(), Counter()
     best = {}
