@@ -20,6 +20,7 @@ from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
 from index_bacdive_position_inputs_20261213 import position_inputs
 from join_portable_doi_census_20261211 import data_inputs, read_snapshot, tsv_rows
 from verify_bacdive_med_completeness_20261210 import checked_file, require
+from verify_position_index_census_20261213 import verify_ledger
 
 SNAPSHOT = (
     "doi-census-coverage-766-journal-v10-20261212/snapshot.json",
@@ -257,11 +258,15 @@ def main():
                      help="Census contract (relative paths resolve under --root) and expected SHA-256")
     inputs.add_argument("--position-inputs", nargs=2, metavar=("PATH", "SHA256"),
                         help="Use the pinned position planner's inputs JSON and physical ledger")
+    cli.add_argument("--release-dir", type=Path,
+                     help="Frozen release containing manifest.json and merged-kg_edges.tsv (planner mode)")
     cli.add_argument("--pilot-doi", default=CONTROL, help="One normalized work key from the contract")
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
     args = cli.parse_args()
+    if bool(args.position_inputs) != bool(args.release_dir):
+        cli.error("--position-inputs and --release-dir must be supplied together")
     args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out) as run_dir:
         generate(args, Path(run_dir))
@@ -271,6 +276,7 @@ def generate(args, run_dir):
     contract_path, contract_sha = args.position_inputs or args.snapshot
     if args.position_inputs:
         keys, entries, external = position_inputs(args.root, contract_path, contract_sha)
+        verify_ledger(args.root, args.release_dir, entries)
     else:
         snapshot = read_snapshot(args.root / contract_path, contract_sha)
         keys, entries, _, external, _ = data_inputs(args.root, snapshot)

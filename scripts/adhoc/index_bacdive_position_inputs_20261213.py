@@ -19,7 +19,7 @@ NATIVE_ITEMS_SHA = "6bdb20085dac1d41e56597451589bdbd24e27739f8eb94f0545da3615728
 def physical_entries(blob):
     entries = []
     occurrences = set()
-    previous = -1
+    previous = 0
     for line in blob.decode().splitlines():
         number, urn, row_hash, role = line.split("\t")
         ordinal = int(number)
@@ -30,7 +30,7 @@ def physical_entries(blob):
                              "reported_only", "m1_only_six_axis"}, "Invalid physical ledger")
         occurrences.add(urn)
         previous = ordinal
-        entries.append({"ordinal": ordinal, "occurrence_id": urn})
+        entries.append({"ordinal": ordinal, "occurrence_id": urn, "row_sha256": row_hash})
     require(entries, "Empty physical ledger")
     return entries
 

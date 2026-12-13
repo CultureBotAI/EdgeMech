@@ -1,5 +1,7 @@
 """Regression checks for distinct physical originals per DOI and record, 2026-12-12."""
 
+import hashlib
+import io
 import sys
 from pathlib import Path
 
@@ -15,6 +17,13 @@ from index_bacdive_work_occurrences_20261212 import (  # noqa: E402
     WORK_COLUMNS,
     populations,
     tabulate,
+)
+from verify_position_index_census_20261213 import (  # noqa: E402
+    EDGE_FILE,
+    MEMBER,
+    RELEASE,
+    occurrence_id,
+    verify_rows,
 )
 
 
@@ -172,6 +181,21 @@ def test_pinned_planner_roles_check_native_identity_and_work_counts():
 def test_local_ledger_preserves_individual_occurrence_identity():
     urn = "urn:kg-microbe:occurrence:v1:" + "2" * 64
     line = f"277\t{urn}\t{'3' * 64}\tm1_only_six_axis\n"
-    assert physical_entries(line.encode()) == [{"ordinal": 277, "occurrence_id": urn}]
+    assert physical_entries(line.encode()) == [
+        {"ordinal": 277, "occurrence_id": urn, "row_sha256": "3" * 64}]
     with pytest.raises(ValueError, match="Invalid physical ledger"):
         physical_entries((line + line.replace("277\t", "278\t")).encode())
+
+
+def test_verify_ledger_includes_rows_without_bacdive_and_exact_lf():
+    blob = b"subject\tobject\nA\tB\nC\tD\n"
+    row_sha = hashlib.sha256(b"C\tD\n").hexdigest()
+    urn = occurrence_id(manifest_sha256=RELEASE, member=EDGE_FILE, member_sha256=MEMBER,
+                        row_number=2, row_sha256=row_sha)
+    row = {"ordinal": 2, "row_sha256": row_sha, "occurrence_id": urn}
+    descriptor = {"rows": 2, "sha256": hashlib.sha256(blob).hexdigest()}
+    verify_rows(io.BytesIO(blob), [row], descriptor)
+    with pytest.raises(ValueError, match="Physical identity differs"):
+        verify_rows(io.BytesIO(blob), [dict(row, row_sha256=hashlib.sha256(b"C\tD").hexdigest())], descriptor)
+    with pytest.raises(ValueError, match="Ledger ordinal outside"):
+        verify_rows(io.BytesIO(blob), [dict(row, ordinal=3)], descriptor)
