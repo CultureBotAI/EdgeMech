@@ -46,6 +46,41 @@ def numbered_rows(path, header_path, expected_columns=None):
     return result
 
 
+def check_companion(entry, row, release, producers, item, native, references):
+    # The excerpts contain every row for this strain, primary predicate and compound.
+    keys = ("Chebi-ID", "metabolite", "kind of utilization tested", "utilization activity")
+    alternatives = [
+        field
+        for field in native["fields"]
+        if field["i"] != int(entry["native_item"])
+        and all(field["item"].get(key) == item[key] for key in keys)
+    ]
+    companion_ordinal = entry["strain_url_only_companion_ordinal"]
+    companion_item = entry["companion_native_item"]
+    if companion_ordinal == "." and companion_item == ".":
+        if alternatives or len(release) != 1 or len(producers) != 1:
+            raise ValueError("Unreported companion in case inputs")
+        return
+    if not companion_ordinal.isdecimal() or not companion_item.isdecimal():
+        raise ValueError("Incomplete companion coordinates")
+    other = one(alternatives, "alternative native field")
+    if other["i"] != int(companion_item) or other["item"]["@ref"] == item["@ref"]:
+        raise ValueError("Companion native identity mismatch")
+    ref = one((r for r in references if r["@id"] == other["item"]["@ref"]), "companion reference")
+    if ref.get("doi/url") or ref.get("pubmed"):
+        raise ValueError("Companion has its own publication identifier")
+    expected = {**row, "publications": f"https://bacdive.dsmz.de/strain/{native['record']}"}
+    line = int(companion_ordinal) + 1
+    if len(release) != 2 or release.get(line, (None,))[0] != expected:
+        raise ValueError("Companion release row differs")
+    if len(producers) != 2:
+        raise ValueError("Incomplete companion producer excerpt")
+    one(
+        (p for p, _ in producers.values() if all(expected[k] == v for k, v in p.items())),
+        "producer row for the companion",
+    )
+
+
 def read_case(evidence, case, ordinal, census):
     with (evidence / "paper-and-field.tsv").open() as stream:
         entry = one(
@@ -71,6 +106,8 @@ def read_case(evidence, case, ordinal, census):
     for column in ("predicate", "object", "publications"):
         if row[column] != entry["release_" + column]:
             raise ValueError(f"Release {column} differs from selected comparison")
+    if row["primary_knowledge_source"] != "infores:bacdive":
+        raise ValueError("Unexpected primary knowledge source")
 
     producers = numbered_rows(
         case / "producer-numbered.tsv", evidence / "producer-header.tsv", PRODUCER_COLUMNS
@@ -116,6 +153,15 @@ def read_case(evidence, case, ordinal, census):
     citation = native["ref"]["doi/url"]
     if f"doi:{citation}" not in row["publications"].split("|"):
         raise ValueError("Numbered native DOI missing from released publication cell")
+    references = json.loads((evidence / "references.json").read_text())
+    full_ref = one((r for r in references if r["@id"] == item["@ref"]), "full reference")
+    strain_ref = one(
+        (r["value"] for r in strain["numbered_reference"] if r["value"]["@id"] == item["@ref"]),
+        "numbered reference in the strain projection",
+    )
+    if full_ref != native["ref"] or strain_ref != full_ref:
+        raise ValueError("Numbered citation metadata differs between sources")
+    check_companion(entry, row, release, producers, item, native, references)
     nodes = numbered_rows(case / "nodes-numbered.tsv", evidence / "node-header.tsv")
     endpoints = {
         k: one((v[0] for v in nodes.values() if v[0]["id"] == row[k]), k + " endpoint")

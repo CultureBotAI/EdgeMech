@@ -28,18 +28,24 @@ def write_comparison(root, entry):
 
 
 @pytest.fixture
-def case(tmp_path):
+def case(tmp_path, request):
     subject = "kgmicrobe.strain:bacdive_1"
     citation = "10.1234/example"
     columns = sorted(reader.PRODUCER_COLUMNS)
     row = dict.fromkeys(columns, "")
+    url = "https://bacdive.dsmz.de/strain/1"
     row.update(
-        subject=subject, predicate="METPO:1", object="CHEBI:2", publications=f"doi:{citation}"
+        subject=subject,
+        predicate="METPO:1",
+        object="CHEBI:2",
+        primary_knowledge_source=getattr(request, "param", "infores:bacdive"),
+        publications=f"doi:{citation}|{url}",
     )
     raw_row = "\t".join(row[key] for key in columns) + "\n"
+    companion = raw_row.replace(f"doi:{citation}|{url}", url)
     for name, line in [("release", 2), ("producer", 19)]:
         write_table(tmp_path / f"{name}-header.tsv", [columns])
-        (tmp_path / f"{name}-numbered.tsv").write_text(f"{line}:{raw_row}")
+        (tmp_path / f"{name}-numbered.tsv").write_text(f"{line}:{raw_row}{line + 1}:{companion}")
     snapshot = dict(member="edges.tsv", manifest_sha256="1" * 64, member_sha256="2" * 64)
     (tmp_path / "edge-member.json").write_text(json.dumps(snapshot))
     digest = hashlib.sha256(raw_row.encode()).hexdigest()
@@ -52,6 +58,8 @@ def case(tmp_path):
         release_object=row["object"],
         release_publications=row["publications"],
         doi_producer_line_for_paired_case="19",
+        strain_url_only_companion_ordinal="2",
+        companion_native_item="5",
         native_item="4",
         native_ref="8",
         native_substrate="test compound",
@@ -73,7 +81,10 @@ def case(tmp_path):
         "fields": [{"i": 4, "item": item}, {"i": 5, "item": {**item, "@ref": 9}}],
     }
     (tmp_path / "native.json").write_text(json.dumps(archive))
-    (tmp_path / "strain.json").write_text('{"record": 1}')
+    (tmp_path / "strain.json").write_text(
+        json.dumps({"record": 1, "numbered_reference": [{"key": 3, "value": archive["ref"]}]})
+    )
+    (tmp_path / "references.json").write_text(json.dumps([archive["ref"], {"@id": 9}]))
     (tmp_path / "node-header.tsv").write_text("id\n")
     (tmp_path / "nodes-numbered.tsv").write_text(f"10:{subject}\n20:CHEBI:2\n")
     write_table(tmp_path / "metpo.tsv", [("ID", "assay outcome"), ("METPO:1", "+")])
@@ -120,4 +131,41 @@ def test_rejects_unbound_evidence(case, mutation, error):
     elif mutation == "alternate":
         write_comparison(root, {**entry, "native_item": "5"})
     with pytest.raises(ValueError, match=error):
+        read(root)
+
+
+@pytest.mark.parametrize("case", ["", "infores:another"], indirect=True)
+def test_rejects_other_producer_even_when_rows_match(case):
+    root, _ = case
+    with pytest.raises(ValueError, match="Unexpected primary knowledge source"):
+        read(root)
+
+
+@pytest.mark.parametrize(
+    "part", ["release", "producer", "native", "native-sign", "native-ref", "numbered"]
+)
+def test_rejects_missing_or_changed_evidence(case, part):
+    root, _ = case
+    if part in ("release", "producer"):
+        path = root / f"{part}-numbered.tsv"
+        path.write_text(path.read_text().splitlines(keepends=True)[0])
+    elif part == "numbered":
+        path = root / "strain.json"
+        strain = json.loads(path.read_text())
+        strain["numbered_reference"][0]["value"]["pubmed"] = 123
+        path.write_text(json.dumps(strain))
+    elif part == "native-ref":
+        path = root / "references.json"
+        refs = json.loads(path.read_text())
+        refs[1]["doi/url"] = "10.1234/other"
+        path.write_text(json.dumps(refs))
+    else:
+        path = root / "native.json"
+        archive = json.loads(path.read_text())
+        if part == "native":
+            archive["fields"].pop()
+        else:
+            archive["fields"][1]["item"]["utilization activity"] = "-"
+        path.write_text(json.dumps(archive))
+    with pytest.raises(ValueError):
         read(root)
