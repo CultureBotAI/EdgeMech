@@ -32,3 +32,12 @@ def test_unproven_doi_and_wrong_census_identity():
     assert audit.count_shared(rows, {1: {"y"}}, {})["cross_record_pairs"] == 0
     with pytest.raises(ValueError, match="Census identity"):
         audit.count_shared(rows, {}, {1: ("2", "1")})
+
+
+def test_census_occurrence_cannot_move_to_another_ordinal_or_appear_twice():
+    rows = [row(1, 11, "A", "x"), row(2, 12, "A")]
+    with pytest.raises(ValueError, match="Census identity"):
+        audit.count_shared(rows, {}, {3: ("2", "2")})
+    with pytest.raises(ValueError, match="Repeated census occurrence"):
+        audit.count_shared(rows, {}, {2: ("2", "2"), 3: ("2", "2")})
+    assert audit.count_shared(rows, {}, {1: ("1", "1"), 3: ("3", "1")})["originals_in_census"] == 1

@@ -55,6 +55,9 @@ def field_pairs(index_path, selected):
 
 
 def count_shared(rows, strict, census):
+    census_ordinals = {occurrence: ordinal for ordinal, (occurrence, _) in census.items()}
+    if len(census_ordinals) != len(census):
+        raise ValueError("Repeated census occurrence ID")
     groups = defaultdict(list)
     totals = Counter()
     foreign_keys = set()
@@ -62,7 +65,7 @@ def count_shared(rows, strict, census):
         ordinal = row["ordinal"]
         identity = (row["occurrence_id"], row["row_sha256"])
         enrolled = ordinal in census
-        if enrolled and census[ordinal] != identity:
+        if (enrolled and census[ordinal] != identity) or census_ordinals.get(identity[0], ordinal) != ordinal:
             raise ValueError(f"Census identity mismatch for {ordinal}")
         typed = set(row["own_reference_dois"])
         qualified = strict.get(ordinal, set())
