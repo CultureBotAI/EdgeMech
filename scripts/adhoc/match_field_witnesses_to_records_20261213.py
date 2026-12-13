@@ -24,6 +24,8 @@ from compare_field_witness_groups_20261213 import (
     require,
     rows,
 )
+from field_match_native_positions import verify_position_sources
+from kg_microbe_curation.identity import occurrence_id
 
 
 def matching(graph):
@@ -181,15 +183,80 @@ def ranked_records(path, strict, identities, numbered):
     return result
 
 
-def read_bridge(root, manifest, expected_hash, identities):
+def verify_physical_triples(release_pin, member, member_spec, identities):
+    for ordinal, (occurrence, digest) in identities.items():
+        require(0 < ordinal <= member_spec["rows"], f"Original outside release: {ordinal}")
+        computed = occurrence_id(
+            manifest_sha256=release_pin,
+            member=member,
+            member_sha256=member_spec["sha256"],
+            row_number=ordinal,
+            row_sha256=digest,
+        )
+        require(computed == occurrence, f"Row digest and frozen occurrence differ: {ordinal}")
+
+
+def verify_documented_records(case_path, census, records, bridge):
+    links = set()
+    for row in rows(case_path):
+        ordinal = int(row["ordinal"])
+        require(
+            census.get(ordinal) == (row["occurrence_id"], row["row_sha256"]),
+            "Case record differs from census triple",
+        )
+        links.add((ordinal, int(row["bacdive_id"])))
+    already_covered = {record for _, record in links} | {bridge[o] for o in census if o in bridge}
+    for record, route, ordinal in records.values():
+        if route == "documented_record":
+            require((ordinal, record) in links, "Documented case has no link to this record")
+        elif route == "documented_witness":
+            require(bridge.get(ordinal) == record, "Documented witness has no native record link")
+        else:
+            require(record not in already_covered, "Prospective record already has a census link")
+
+
+def verify_baseline_routes(deposits, ranked, chosen, recorded, numbered):
+    observed = {}
+    for path in (deposits, ranked):
+        for row in rows(path):
+            if path == ranked and row["rank"] != "1":
+                continue
+            ordinal, doi = int(row["ordinal"]), row["doi"]
+            require(
+                chosen.get(doi) == (ordinal, row["occurrence_id"], row["row_sha256"]),
+                "Baseline source differs from chosen field",
+            )
+            if path == deposits:
+                record = numbered[row["native_doi_path"], doi]
+                require(record == int(row["bacdive_id"]), "Deposit has a different source record")
+            else:
+                record_ids = {numbered[ptr, doi] for ptr, _ in json.loads(row["numbered"])}
+                require(len(record_ids) == 1, "Baseline ranked choice lacks a unique source record")
+                (record,) = record_ids
+            require(ordinal not in observed, "Duplicate baseline source locator")
+            observed[ordinal] = record
+    require(observed == recorded, "Planned record routes differ from the field source locators")
+
+
+def read_bridge(args, identities):
+    manifest, expected_hash = args.bridge_manifest, args.bridge_sha256
     require(file_hash(manifest) == expected_hash, "Wrong locator bridge manifest")
     spec = json.loads(manifest.read_text())
+    require(file_hash(args.release_manifest) == args.release_sha256, "Wrong release manifest")
+    member_spec = json.loads(args.release_manifest.read_text())["members"][args.release_member]
+    require(
+        (spec["release_manifest_sha256"], spec["edge_member_sha256"], spec["release_rows"])
+        == (args.release_sha256, member_spec["sha256"], member_spec["rows"]),
+        "Locator bridge declares a different release",
+    )
+    verify_physical_triples(args.release_sha256, args.release_member, member_spec, identities)
     require(
         spec["counts"]["multiple_strain_rows"] == 0, "Bridge links an original to several records"
     )
     require(spec["release_partition_count"] == spec["selected_partition_count"], "Partial bridge")
     path = pinned(
-        root, {"file": manifest.parent.resolve() / "locators.parquet", "sha256": spec["sha256"]}
+        args.root,
+        {"file": manifest.parent.resolve() / "locators.parquet", "sha256": spec["sha256"]},
     )
     query = """
         SELECT DISTINCT row_number, occurrence_id, bacdive_id FROM read_parquet(?)
@@ -216,7 +283,28 @@ def run(args, out):
     )
     member(str(ledger.resolve().relative_to(args.census.resolve())))
     _, census = census_rows(ledger)
+    source_specs = json.loads(member(f"inputs-{len(census)}.json").read_text())
+    source_paths = {}
+    for name in (
+        "ledger",
+        "chosen",
+        "case_records",
+        "mentions",
+        "pmid_items",
+        "pmid_inventory",
+        "roster",
+        "witnesses",
+        "deposits",
+        "other",
+    ):
+        spec = source_specs[name]
+        # Historical position manifests contain sibling paths with a literal ".." component.
+        relative = (args.root / spec["path"]).resolve(strict=True).relative_to(args.root.resolve())
+        source_paths[name] = pinned(args.root, {"file": relative, "sha256": spec["sha256"]})
+    require(source_paths["ledger"].resolve() == ledger.resolve(), "Inconsistent census operands")
     choice_path = member("chosen.tsv")
+    require(source_paths["chosen"].resolve() == choice_path.resolve(), "Inconsistent field choices")
+    member(str(source_paths["case_records"].resolve().relative_to(args.census.resolve())))
     chosen, expected = read_plan(
         choice_path, member("field/full/work-witnesses.tsv.gz"), args.only_doi
     )
@@ -228,19 +316,24 @@ def run(args, out):
         "An outside original supports multiple outstanding works; simple matching does not apply",
     )
     baseline = {}
+    baseline_by_work = {}
     for row in rows(choice_path):
         ordinal = int(row["ordinal"])
         require(
             ordinal not in baseline and ordinal not in census, "Non-distinct outside field choice"
         )
         baseline[ordinal] = (row["occurrence_id"], row["row_sha256"])
+        baseline_by_work[row["doi"]] = (ordinal, *baseline[ordinal])
     needed, recorded, records, expected_counts = read_records(
         member("full/records.tsv"), census, baseline
     )
-    numbered, positions, works = checked_source_positions(
-        member("full/positions.tsv"), records, expected_counts
+    position_path = member("full/positions.tsv")
+    verify_position_sources(position_path, source_paths)
+    numbered, positions, works = checked_source_positions(position_path, records, expected_counts)
+    verify_baseline_routes(
+        source_paths["deposits"], source_paths["other"], baseline_by_work, recorded, numbered
     )
-    alternatives = ranked_records(member("other-ranked.tsv"), strict, identities, numbered)
+    alternatives = ranked_records(source_paths["other"], strict, identities, numbered)
     for ordinal, value in baseline.items():
         require(
             identities.setdefault(ordinal, value) == value, f"Conflicting field choice: {ordinal}"
@@ -250,7 +343,8 @@ def run(args, out):
             identities.setdefault(ordinal, (occurrence, digest)) == (occurrence, digest),
             f"Representative identity differs from field map: {ordinal}",
         )
-    bridge = read_bridge(args.root, args.bridge_manifest, args.bridge_sha256, identities)
+    bridge = read_bridge(args, identities)
+    verify_documented_records(source_paths["case_records"], census, records, bridge)
     additional_source_links = 0
     for ordinal, record in recorded.items():
         additional_source_links += ordinal not in bridge
@@ -333,16 +427,19 @@ def run(args, out):
         route_scope="Frozen native bridge, baseline field-to-record links, and sealed ranked fields with a matching numbered citation.",
         handoff_sha256=args.handoff_sha256,
         bridge_manifest_sha256=args.bridge_sha256,
+        release_manifest_sha256=args.release_sha256,
     )
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("root", "census", "bridge-manifest", "output"):
+    for name in ("root", "census", "bridge-manifest", "release-manifest", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--handoff-sha256", required=True)
     parser.add_argument("--bridge-sha256", required=True)
+    parser.add_argument("--release-sha256", required=True)
+    parser.add_argument("--release-member", default="merged-kg_edges.tsv")
     parser.add_argument("--only-doi")
     args = parser.parse_args()
     require(not args.output.exists(), "Output already exists")

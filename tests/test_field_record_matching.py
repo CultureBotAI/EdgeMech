@@ -85,3 +85,60 @@ def test_ranked_candidate_requires_numbered_match_and_qualifying_identity(audit,
         audit.ranked_records(path, strict, ids, {("/0/Reference/2", "doi-B"): 26})
     with pytest.raises(ValueError, match="qualifying physical field"):
         audit.ranked_records(path, {"doi-A": {8}}, ids, refs)
+
+
+def test_documented_record_requires_correct_source_link(audit, tmp_path):
+    path = make_tsv(
+        tmp_path / "case-records.tsv",
+        "ordinal occurrence_id row_sha256 bacdive_id",
+        [[7, "urn7", "hash7", 10]],
+    )
+    census = {7: ("urn7", "hash7"), 8: ("urn8", "hash8")}
+    bridge = {8: 11}
+    good = {0: (10, "documented_record", 7), 1: (11, "documented_witness", 8)}
+    audit.verify_documented_records(path, census, good, bridge)
+    with pytest.raises(ValueError, match="no link to this record"):
+        audit.verify_documented_records(path, census, {0: (11, "documented_record", 7)}, bridge)
+    with pytest.raises(ValueError, match="no native record link"):
+        audit.verify_documented_records(path, census, {0: (10, "documented_witness", 8)}, bridge)
+    with pytest.raises(ValueError, match="already has a census link"):
+        audit.verify_documented_records(path, census, {0: (10, "planned_field_record", 19)}, bridge)
+
+
+def test_release_declaration_and_physical_digest(audit, tmp_path):
+    from argparse import Namespace
+
+    release = {"rows": 20, "sha256": "1" * 64}
+    manifest = tmp_path / "release.json"
+    manifest.write_text(audit.json.dumps({"members": {"edges.tsv": release}}))
+    pin = audit.file_hash(manifest)
+    digest = "2" * 64
+    oid = audit.occurrence_id(
+        manifest_sha256=pin,
+        member="edges.tsv",
+        member_sha256=release["sha256"],
+        row_number=7,
+        row_sha256=digest,
+    )
+    audit.verify_physical_triples(pin, "edges.tsv", release, {7: (oid, digest)})
+    with pytest.raises(ValueError, match="Row digest"):
+        audit.verify_physical_triples(pin, "edges.tsv", release, {7: (oid, "0" * 64)})
+    bridge = tmp_path / "bridge.json"
+    bridge.write_text(
+        audit.json.dumps(
+            {
+                "release_manifest_sha256": "0" * 64,
+                "edge_member_sha256": release["sha256"],
+                "release_rows": 20,
+            }
+        )
+    )
+    args = Namespace(
+        release_member="edges.tsv",
+        release_manifest=manifest,
+        release_sha256=pin,
+        bridge_manifest=bridge,
+        bridge_sha256=audit.file_hash(bridge),
+    )
+    with pytest.raises(ValueError, match="different release"):
+        audit.read_bridge(args, {})
