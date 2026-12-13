@@ -37,7 +37,10 @@ def file_sha(path):
 
 def scope_bits(path, manifest_sha, member):
     scope = json.loads(path.read_bytes())
-    checked(scope["phase"] == "full" and scope["release_manifest_sha256"] == manifest_sha
+    checked(scope["format"] == "edgemech-release-eligibility/v1" and
+            scope["rule"] == "exclude_all_exact_admitted_ontology_tuples" and
+            scope["rule_fields"] == ["subject", "predicate", "object", "primary_knowledge_source"]
+            and scope["phase"] == "full" and scope["release_manifest_sha256"] == manifest_sha
             and scope["edge_member_sha256"] == member["sha256"], "unrelated scope")
     ends, shards, eligible = [], [], 0
     for part in scope["partitions"]:
@@ -54,7 +57,8 @@ def scope_bits(path, manifest_sha, member):
         eligible += count
         ends.append(end)
         shards.append(bits)
-    checked(ends[-1] == member["rows"] == scope["occurrences"] and eligible == scope["eligible"],
+    checked(ends[-1] == member["rows"] == scope["occurrences"] and eligible == scope["eligible"]
+            and ends[-1] - eligible == scope["excluded"],
             "scope totals")
     return ends, shards
 
@@ -129,20 +133,25 @@ def read_release(db, args, manifest_sha, member, identities):
                                           "publications")]
         for ordinal, raw in enumerate(stream, 1):
             digest.update(raw)
-            if ordinal in identities:
+            case = ordinal in identities
+            relevant = b"\tinfores:bacdive\t" in raw and b"\tMETPO:20000" in raw
+            if not case and not relevant:
+                continue
+            part = bisect.bisect_left(ends, ordinal)
+            checked(part < len(ends), "original outside frozen bitmap")
+            offset = ordinal-1 - (ends[part-1] if part else 0)
+            eligible = bool(shards[part][offset // 8] & (1 << (offset % 8)))
+            if case:
                 checked(sha(raw) == identities[ordinal], "case physical row changed")
+                checked(eligible, "census contains an excluded original")
                 seen.add(ordinal)
-            if b"\tinfores:bacdive\t" not in raw or b"\tMETPO:20000" not in raw:
+            if not eligible or not relevant:
                 continue
             row = raw.removesuffix(b"\n").decode().split("\t")
             s, p, o, src, pubs = (row[i] for i in cols)
             if src != "infores:bacdive" or p not in mapping:
                 continue
             if args.pilot and (s, o) != tuple(args.pilot):
-                continue
-            part = bisect.bisect_left(ends, ordinal)
-            offset = ordinal-1 - (ends[part-1] if part else 0)
-            if not (shards[part][offset // 8] & (1 << (offset % 8))):
                 continue
             checked(s.startswith("kgmicrobe.strain:bacdive_") and o, "unexpected endpoint")
             assay, sign = mapping[p]
@@ -172,8 +181,22 @@ def read_supplement(db, path, manifest_sha, member_sha):
         selected = db.execute("SELECT h FROM opposed WHERE o=?", (ordinal,)).fetchone()
         if selected:
             checked(selected[0] == row["row_sha256"], "supplement physical mismatch")
-            db.execute("INSERT INTO field_pair VALUES(?,?,?)",
-                       (ordinal, doi, row["attribution"] == "unique_source_field"))
+            db.execute("INSERT INTO field_pair VALUES(?,?,?,?)",
+                       (ordinal, doi, row["attribution"] == "unique_source_field", row["attribution"]))
+
+
+# Qualification contract used in the seven-map roster and catalogue supplement.
+QUALIFIED = {
+    "all_matching_bactotraits_fields", "all_matching_fields", "common_to_all_matching_fields",
+    "matched_all_alternative_positions", "matched_unique_position", "own_name_reference",
+    "qualified_owner", "reconstructed_single_generating_field", "single_matching_bactotraits_field",
+    "single_matching_field", "unique_source_field",
+}
+NONQUALIFYING = {
+    "matched_some_alternative_positions", "outside_physically_mapped_population", "possible_owner_only",
+    "some_matching_bactotraits_fields", "some_matching_fields", "some_matching_fields_only",
+    "unresolved_source_position", "alternative_fields_different_numbered_sources",
+}
 
 
 def run(args):
@@ -183,6 +206,8 @@ def run(args):
     checked(len({p.name for p in args.ledger}) == len(args.ledger), "ambiguous ledger names")
     small_paths = [args.scope, args.dictionary, *args.ledger, args.supplement]
     before = {p: file_sha(p) for p in small_paths}
+    checked(before[args.scope] == args.scope_sha, "selected scope pin")
+    checked(before[args.dictionary] == args.dictionary_sha, "assay dictionary pin")
     checked(file_sha(args.lookup) == args.lookup_sha, "field lookup pin")
     checked(file_sha(args.supplement) == args.supplement_sha, "field supplement pin")
     with closing(sqlite3.connect(":memory:", uri=True)) as db:
@@ -198,6 +223,9 @@ def run(args):
         sql = Path(__file__).with_suffix(".sql")
         db.executescript(sql.read_text())
         read_supplement(db, args.supplement, manifest_sha, member["sha256"])
+        for label, flag in db.execute("SELECT DISTINCT qualification,qualified FROM field_pair"):
+            checked((flag == 1 and label in QUALIFIED) or (flag == 0 and label in NONQUALIFYING),
+                    "field qualification label/flag mismatch")
         for ordinal, h, fid, fh in db.execute(
                 "SELECT o,h,f.occurrence_id,f.row_sha256 FROM opposed JOIN field.originals f ON o=f.ordinal"):
             checked(h == fh and fid == occurrence(manifest_sha, member["sha256"], ordinal, h),
@@ -210,7 +238,8 @@ def run(args):
                 "sql_sha256": file_sha(sql),
                 "ledgers": {p.name: before[p] for p in args.ledger},
                 **{name: [dict(r) for r in db.execute("SELECT * FROM " + name)]
-                   for name in ["population", "citation", "field_role", "review", "assay_counts"]}}
+                   for name in ["population", "citation", "field_role", "qualifications",
+                                "review", "assay_counts"]}}
 
 
 if __name__ == "__main__":
@@ -219,6 +248,8 @@ if __name__ == "__main__":
         parser.add_argument("--"+opt, required=True, type=Path)
     parser.add_argument("--lookup-sha", required=True)
     parser.add_argument("--supplement-sha", required=True)
+    parser.add_argument("--scope-sha", required=True)
+    parser.add_argument("--dictionary-sha", required=True)
     parser.add_argument("--ledger", nargs="+", required=True, type=Path)
     parser.add_argument("--pilot", nargs=2, metavar=("SUBJECT", "OBJECT"))
     options = parser.parse_args()

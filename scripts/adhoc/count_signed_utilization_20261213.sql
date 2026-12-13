@@ -14,7 +14,7 @@ CREATE TABLE work_pair AS
     SELECT DISTINCT o,doi FROM cited;
 CREATE UNIQUE INDEX work_pair_key ON work_pair(o,doi);
 CREATE TABLE field_pair AS
-    SELECT v.ordinal AS o, v.doi, v.sole_or_all AS qualified
+    SELECT v.ordinal AS o, v.doi, v.sole_or_all AS qualified, v.qualification
     FROM opposed JOIN field.lookup v ON opposed.o=v.ordinal;
 CREATE UNIQUE INDEX field_pair_key ON field_pair(o,doi);
 CREATE TEMP VIEW population AS SELECT
@@ -41,14 +41,22 @@ CREATE TEMP VIEW field_role AS
            count(DISTINCT w.o) AS originals, count(DISTINCT w.doi) AS keys
     FROM work_pair w JOIN field_pair f USING(o,doi) WHERE qualified=1
     UNION ALL
-    SELECT 'release_literal_and_partial', count(*), count(DISTINCT w.o), count(DISTINCT w.doi)
+    SELECT 'release_literal_and_nonqualifying', count(*), count(DISTINCT w.o), count(DISTINCT w.doi)
     FROM work_pair w JOIN field_pair f USING(o,doi) WHERE qualified=0
     UNION ALL
     SELECT 'release_literal_without_map_pair', count(*), count(DISTINCT w.o), count(DISTINCT w.doi)
     FROM work_pair w LEFT JOIN field_pair f USING(o,doi) WHERE f.o IS NULL
     UNION ALL
     SELECT 'qualified_field_without_release_literal', count(*), count(DISTINCT f.o), count(DISTINCT f.doi)
-    FROM field_pair f LEFT JOIN work_pair w USING(o,doi) WHERE w.o IS NULL AND qualified=1;
+    FROM field_pair f LEFT JOIN work_pair w USING(o,doi) WHERE w.o IS NULL AND qualified=1
+    UNION ALL
+    SELECT 'nonqualifying_field_without_release_literal', count(*), count(DISTINCT f.o), count(DISTINCT f.doi)
+    FROM field_pair f LEFT JOIN work_pair w USING(o,doi) WHERE w.o IS NULL AND qualified=0;
+CREATE TEMP VIEW qualifications AS
+    SELECT qualification, qualified, w.o IS NOT NULL AS release_literal, count(*) AS pairs,
+           count(DISTINCT f.o) AS originals, count(DISTINCT f.doi) AS keys
+    FROM field_pair f LEFT JOIN work_pair w USING(o,doi)
+    GROUP BY qualification,qualified,w.o IS NOT NULL ORDER BY qualification,qualified,release_literal;
 CREATE TEMP VIEW review AS
     WITH cohorts AS (SELECT DISTINCT cutoff FROM ledger),
          joined AS (SELECT ledger.*,s,c,a,sign FROM opposed JOIN ledger USING(o)),
