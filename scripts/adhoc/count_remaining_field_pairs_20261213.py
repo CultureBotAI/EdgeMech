@@ -7,17 +7,66 @@ independent per-key reconciliation. An optional single DOI runs the same path.
 
 import argparse
 import json
+import sqlite3
 from collections import defaultdict
+from contextlib import closing
 from pathlib import Path
 
-from compare_field_witness_groups_20261213 import census_rows, field_pairs, pinned, require, rows
+from compare_field_witness_groups_20261213 import (
+    catalogue_pairs,
+    census_rows,
+    pinned,
+    require,
+    rows,
+)
 from match_field_witnesses_to_records_20261213 import sealed_inputs
+
+# Qualification vocabulary of the enrolled-field comparison (#1609).
+QUALIFICATION_FLAGS = {
+    "all_matching_bactotraits_fields": 1,
+    "all_matching_fields": 1,
+    "common_to_all_matching_fields": 1,
+    "matched_all_alternative_positions": 1,
+    "matched_unique_position": 1,
+    "own_name_reference": 1,
+    "qualified_owner": 1,
+    "reconstructed_single_generating_field": 1,
+    "single_matching_bactotraits_field": 1,
+    "single_matching_field": 1,
+    "unique_source_field": 1,
+    "matched_some_alternative_positions": 0,
+    "outside_physically_mapped_population": 0,
+    "possible_owner_only": 0,
+    "some_matching_bactotraits_fields": 0,
+    "some_matching_fields": 0,
+    "some_matching_fields_only": 0,
+    "unresolved_source_position": 0,
+    "alternative_fields_different_numbered_sources": 0,
+}
+
+
+def verified_field_pairs(database, supplement, only):
+    sql = "SELECT ordinal, occurrence_id, row_sha256, doi, qualification, sole_or_all FROM lookup"
+    if only is not None:
+        sql += " WHERE doi=?"
+    # The manifest pins the main SQLite file alone. Its sidecars have no such pin.
+    uri = database.resolve().as_uri() + "?mode=ro&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
+        for ordinal, occurrence, digest, doi, label, flag in conn.execute(
+            sql, (only,) if only is not None else ()
+        ):
+            require(label in QUALIFICATION_FLAGS and QUALIFICATION_FLAGS[label] == flag,
+                    f"Invalid source qualification and flag at {ordinal}, {doi}: {label}, {flag}")
+            yield ordinal, occurrence, digest, doi, flag
+    yield from catalogue_pairs(supplement, only)
 
 
 def summarize(pairs, roster, expected, census):
     require(roster == expected.keys(), "Witness table and DOI roster differ")
     indexed, qualifying = defaultdict(set), defaultdict(set)
     identities = dict(census)
+    occurrence_ordinals = {occurrence: ordinal for ordinal, (occurrence, _) in census.items()}
+    require(len(occurrence_ordinals) == len(census), "Repeated occurrence ID in census")
     for ordinal, occurrence, digest, doi, sufficient in pairs:
         require(doi in roster and ordinal > 0 and sufficient in (0, 1), "Invalid field-map row")
         require(ordinal not in indexed[doi], f"Duplicate original/DOI pair: {ordinal}, {doi}")
@@ -25,6 +74,8 @@ def summarize(pairs, roster, expected, census):
             identities.setdefault(ordinal, (occurrence, digest)) == (occurrence, digest),
             f"Conflicting physical original: {ordinal}",
         )
+        require(occurrence_ordinals.setdefault(occurrence, ordinal) == ordinal,
+                f"Conflicting ordinal for occurrence ID: {occurrence}")
         indexed[doi].add(ordinal)
         if sufficient:
             qualifying[doi].add(ordinal)
@@ -94,7 +145,8 @@ def run(args):
                 int(row[k])
                 for k in ("indexed_pairs", "sole_or_all_pairs", "already_enrolled_pairs")
             )
-    result = summarize(field_pairs(database, supplement, args.only_doi), roster, expected, census)
+    pairs = verified_field_pairs(database, supplement, args.only_doi)
+    result = summarize(pairs, roster, expected, census)
     return dict(
         census_originals=len(census),
         handoff_sha256=args.handoff_sha256,
