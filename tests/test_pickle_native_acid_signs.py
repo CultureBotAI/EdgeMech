@@ -57,3 +57,36 @@ def test_index_preserves_endpoint_direction_predicate_source_and_coordinates(
     }
     with pytest.raises(ValueError, match="digest"):
         audit.index_endpoints(source, "wrong", {166158}, release)
+
+
+@pytest.mark.parametrize(
+    "ident,name,paper,route",
+    [
+        (15963, "ribitol", "D-Adonitol", "chemical_synonym"),
+        (58143, "5-dehydro-D-gluconate", "5-Ketogluconate", "paper_configuration_unspecified"),
+        (16808, "2-dehydro-D-gluconate", "5-Ketogluconate", "no_matching_table_label"),
+        (320061, "methyl alpha-D-glucopyranoside", "Methyl a-D-glucopyranoside", "rendered_anomer"),
+    ],
+)
+def test_table_name_extent(audit, ident, name, paper, route):
+    record = {
+        "Name and taxonomic classification": {"strain designation": "244-4"},
+        "Physiology and metabolism": {
+            "metabolite utilization": [
+                {
+                    "metabolite": name,
+                    "Chebi-ID": ident,
+                    "kind of utilization tested": "builds acid from",
+                    "utilization activity": "+",
+                    "@ref": 68136,
+                }
+            ]
+        },
+        "Reference": [{"@id": 68136, "doi/url": audit.DOI}],
+    }
+    tables = {"244-4": (9, 1, 1, {paper.casefold(): (paper, ["+"])})}
+    result = dict(
+        zip(audit.COLUMNS, next(audit.field_rows(166158, record, tables, {}, {})), strict=True)
+    )
+    assert result["table_name_evidence"] == route
+    assert result["table_cell"] == ("" if route == "no_matching_table_label" else "+")

@@ -8,7 +8,6 @@ report any matching directed endpoints, even when the predicates differ.
 import argparse
 import csv
 import hashlib
-import subprocess
 from collections import defaultdict
 from pathlib import Path
 
@@ -30,9 +29,13 @@ RECORDS = {
 }
 # Published table text in Poppler 26.06.0 uses Latin characters for Greek glyphs.
 TABLE_NAMES = {
-    ("320061", "methyl alpha-D-glucopyranoside"): "methyl a-D-glucopyranoside",
-    ("74863", "methyl beta-D-xylopyranoside"): "methyl b-D-xylopyranoside",
+    ("320061", "methyl alpha-D-glucopyranoside"): ("methyl a-D-glucopyranoside", "rendered_anomer"),
+    ("74863", "methyl beta-D-xylopyranoside"): ("methyl b-D-xylopyranoside", "rendered_anomer"),
+    ("15963", "ribitol"): ("D-Adonitol", "chemical_synonym"),
+    ("16808", "2-dehydro-D-gluconate"): ("2-ketogluconate", "paper_configuration_unspecified"),
+    ("58143", "5-dehydro-D-gluconate"): ("5-ketogluconate", "paper_configuration_unspecified"),
 }
+CHEMICAL_SHA = "8175a828d7b421f3eaf3f7d2c87d87965d5dc8c82e0b9f4fc3c44a4b0753234f"
 COLUMNS = (
     "bacdive_id",
     "strain",
@@ -51,38 +54,40 @@ COLUMNS = (
     "table_cell",
     "producer_hits",
     "release_hits",
+    "table_name_evidence",
 )
 
 
+def check_names(path):
+    if hashlib.sha256(path.read_bytes()).hexdigest() != CHEMICAL_SHA:
+        raise ValueError("Chemical authority projection differs from the frozen source")
+    with path.open(encoding="utf-8", newline="") as handle:
+        names = {
+            row[0]: {text.casefold() for text in [row[2], *row[6].split("|")]}
+            for row in csv.reader(handle, delimiter="\t")
+        }
+    for (ident, native), (printed, route) in TABLE_NAMES.items():
+        authority_label = native if route == "rendered_anomer" else printed
+        if authority_label.casefold() not in names[f"CHEBI:{ident}"]:
+            raise ValueError(f"Missing chemical authority label for {ident}")
+
+
 def index_endpoints(path, expected_sha, ids, release):
-    with path.open("rb") as handle:
-        if hashlib.file_digest(handle, "sha256").hexdigest() != expected_sha:
-            raise ValueError(f"Unexpected source digest for {path}")
-    alternatives = "|".join(str(i) for i in sorted(ids))
-    pattern = rf"^kgmicrobe\.strain:bacdive_({alternatives})\t"
-    lines = subprocess.check_output(
-        [
-            "rg",
-            "--no-config",
-            "--no-ignore",
-            "--hidden",
-            "--color=never",
-            "--no-heading",
-            "--no-filename",
-            "-n",
-            pattern,
-            "--",
-            str(path),
-        ]
-    )
+    prefixes = tuple(f"kgmicrobe.strain:bacdive_{i}\t".encode() for i in ids)
+    digest = hashlib.sha256()
     result = defaultdict(list)
-    for line in lines.splitlines():
-        number, row = line.decode().split(":", 1)
-        subject, predicate, obj, _, primary = row.split("\t", 5)[:5]
-        ident = int(subject.removeprefix("kgmicrobe.strain:bacdive_"))
-        # Original ordinals exclude the header. Producer coordinates are physical lines.
-        position = int(number) - int(release)
-        result[ident, obj].append(f"{position}|{predicate}|{primary}")
+    with path.open("rb") as handle:
+        # Release ordinals exclude the header; producer coordinates are physical lines.
+        for position, line in enumerate(handle, start=0 if release else 1):
+            digest.update(line)
+            if line.startswith(prefixes):
+                subject, predicate, obj, _, primary = (
+                    line.decode().rstrip("\r\n").split("\t", 5)[:5]
+                )
+                ident = int(subject.removeprefix("kgmicrobe.strain:bacdive_"))
+                result[ident, obj].append(f"{position}|{predicate}|{primary}")
+    if digest.hexdigest() != expected_sha:
+        raise ValueError(f"Unexpected source digest for {path}")
     if {ident for ident, _ in result} != set(ids):
         raise ValueError(f"Missing subject controls in {path}")
     return result
@@ -105,8 +110,11 @@ def field_rows(ident, record, tables, producer, release):
         ]
         if len(refs) != 1 or refs[0][1].get("doi/url") != DOI:
             raise ValueError(f"Unresolved field reference, record {ident} utilization item {index}")
-        lookup = TABLE_NAMES.get((chem_id, name), name)
-        match = cells.get(lookup.casefold())
+        match = cells.get(name.casefold())
+        evidence = "native_label"
+        if not match and (chem_id, name) in TABLE_NAMES:
+            lookup, evidence = TABLE_NAMES[chem_id, name]
+            match = cells.get(lookup.casefold())
         label, value = (match[0], match[1][column - 1]) if match else ("", "")
         yield (
             ident,
@@ -126,18 +134,20 @@ def field_rows(ident, record, tables, producer, release):
             value,
             ";".join(producer.get((ident, chemical), [])),
             ";".join(release.get((ident, chemical), [])),
+            evidence if match else "no_matching_table_label",
         )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("pdf", "raw", "producer", "release", "output"):
+    for key in ("pdf", "raw", "producer", "release", "chemical-nodes", "output"):
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument(
         "--record", type=int, choices=sorted(RECORDS), help="Run one source-record pilot"
     )
     args = parser.parse_args()
     ids = {args.record} if args.record else set(RECORDS)
+    check_names(args.chemical_nodes)
     records = native_records(args.raw, ids)
     tables = paper_rows(args.pdf)
     producer = index_endpoints(args.producer, PRODUCER_SHA, ids, release=False)
