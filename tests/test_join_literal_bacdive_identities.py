@@ -1,0 +1,358 @@
+"""Synthetic native, MED and provider joins for the literal evidence ledger, 2026-12-13."""
+
+import csv
+import gzip
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+import join_literal_bacdive_identities_20261213 as ledger  # noqa: E402
+from bacdive_literal_identity_supplement_20261213 import PRINTED, Supplement  # noqa: E402
+
+DOI = "10.60712/si-id5.1"
+PTR = "/0/Reference/2/doi~1url"
+STR = "10.60712/SI-ID5.1"
+
+
+def write_tsv(path, columns, rows):
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def dump(path, value):
+    path.write_text(json.dumps(value))
+    return ledger.file_hash(path)
+
+
+def run_fixture(tmp_path, bad=None):
+    names = [
+        "native",
+        "med_positions",
+        "med_summary",
+        "crossref_positions",
+        "crossref_items",
+        "crossref_locators",
+        "datacite",
+        "duplicate",
+    ]
+    files = {k: tmp_path / k for k in names}
+    native = {
+        "record_index": 0,
+        "bacdive_id": 7,
+        "pointer": PTR,
+        "role": "reference_doi",
+        "reference_id": "18",
+        "raw_token": STR,
+        "normalized_doi": DOI,
+        "start_char": 0,
+        "end_char": len(STR),
+    }
+    pq.write_table(
+        pa.Table.from_pylist([native] * (2 if bad == "duplicate_native" else 1)), files["native"]
+    )
+    row = dict.fromkeys(ledger.MED, "")
+    row.update(
+        record_index="0",
+        bacdive_id="7",
+        pointer=PTR,
+        role="reference_doi",
+        reference_id="18",
+        literal_doi=DOI,
+        native_title_sha256=ledger.title_hash("record"),
+        title_status=ledger.RESIDUAL,
+        pmid_status="no_unique_med",
+        reciprocal="0",
+    )
+    write_tsv(files["med_positions"], ledger.MED, [row])
+    archive = tmp_path / "med-page"
+    sha = dump(archive, {"resultList": {"result": []}})
+    dump(
+        files["med_summary"],
+        {
+            "med_zip_sha256": sha,
+            "additional_med_sha256": [],
+            "position_sha256": ledger.file_hash(files["native"]),
+            "literal_doi_keys": 1,
+            "literal_positions": 1,
+            "roles": {"reference_doi": 1},
+        },
+    )
+    cross = {k: row[k] for k in ledger.COMMON}
+    cross.update(
+        zip(
+            ledger.CROSS,
+            (
+                "0",
+                "0",
+                "",
+                "0",
+                "",
+                "no_eligible_exact_response",
+                "no_response",
+                "ordinary_literal",
+            ),
+            strict=True,
+        )
+    )
+    if bad == "wrong_cross_role":
+        cross["role"] = "bibliography_doi"
+    write_tsv(
+        files["crossref_positions"],
+        ledger.COMMON + ledger.CROSS,
+        [] if bad == "missing_residual" else [cross] * (2 if bad == "duplicate_residual" else 1),
+    )
+    files["crossref_items"].write_text("")
+    write_tsv(
+        files["crossref_locators"],
+        "path digest doi mode item title_index category title_hash proof_path request_evidence".split(),
+        [],
+    )
+    url = "https://straininfo.dsmz.de/strain/5"
+    attr = {
+        "doi": DOI,
+        "url": url,
+        "types": {"resourceType": "StrainInfo Data", "resourceTypeGeneral": "Dataset"},
+    }
+    page_sha = dump(tmp_path / "page-001.json", {"data": [{"id": DOI, "attributes": attr}]})
+    dump(
+        files["datacite"],
+        {
+            "registrations": {
+                DOI: {
+                    "landing_id_matches": True,
+                    "resource_type_general": "Dataset",
+                    "registered_url": url if bad != "wrong_landing" else url + "1",
+                }
+            },
+            "requested_dois_by_page": {"page-001": [DOI]},
+            "page_sha256": {"page-001": page_sha},
+            "expected_full_pages": 1,
+            "selected": 1,
+            "frozen_cohort": 1,
+        },
+    )
+    dump(files["duplicate"], {"source_evidence": []})
+    specs = {name: {"path": p.name, "sha256": ledger.file_hash(p)} for name, p in files.items()}
+    if bad == "pin":
+        specs["crossref_positions"]["sha256"] = "0" * 64
+    manifest = tmp_path / "manifest"
+    digest = dump(
+        manifest, {"files": specs, "med_sources": [{"sha256": sha, "path": archive.name}]}
+    )
+    out = tmp_path / "out"
+    out.mkdir()
+    ledger.emit(tmp_path, manifest, digest, out, None)
+    return out
+
+
+def test_full_census_preserves_native_spelling_and_dataset_role(tmp_path):
+    out = run_fixture(tmp_path)
+    with gzip.open(out / "positions.tsv.gz", "rt") as f:
+        (row,) = csv.DictReader(f, delimiter="\t")
+    assert row["record_index"] == "0" and row["pointer"] == PTR
+    assert row["literal_doi"] == DOI and row["raw_doi"] == STR
+    assert (
+        row["identity_class"] == "datacite_dataset"
+        and row["title_outcome"] == "no_eligible_exact_response"
+    )
+    assert row["datacite_specific_type"] == "StrainInfo Data" and row["med_sources_json"] == "[]"
+    assert row["datacite_locator"].startswith("page-001.json#/data/0@sha256:")
+    summary = json.loads((out / "summary.json").read_bytes())
+    assert summary["final_keys"] == {"exact_source": 1}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "duplicate_native",
+        "duplicate_residual",
+        "missing_residual",
+        "wrong_cross_role",
+        "wrong_landing",
+        "pin",
+    ],
+)
+def test_invalid_frozen_joins_fail(tmp_path, bad):
+    with pytest.raises(ValueError):
+        run_fixture(tmp_path, bad)
+
+
+def test_two_med_ids_retained_without_preference():
+    doi = "10.9/work"
+    title = "one equivalent citation"
+    h = ledger.title_hash(title)
+    records = {(p, h): {"pmid": p, "title": title, "source": p} for p in ("123", "456")}
+    evidence = {
+        "result": "one_publication_two_indexed_pmids",
+        "raw_record_index": 9,
+        "bacdive_id": 12,
+        "source_items": [{"index": 2, "pmid": "123"}, {"index": 4, "pmid": "456"}],
+        "doi": doi,
+    }
+    row = dict(
+        literal_doi=doi,
+        bacdive_id="12",
+        pointer="/9/External links/literature/2/DOI",
+        native_pmid="123",
+        med_pmid="",
+        med_position="",
+        native_title_sha256=h,
+        title_status=ledger.DUP,
+    )
+    assert (
+        ledger.med_class(row, records, "base", evidence, "authority")[0] == "one_work_two_med_pmids"
+    )
+    row["native_pmid"] = "456"
+    with pytest.raises(ValueError, match="Two-PMID"):
+        ledger.med_class(row, records, "base", evidence, "authority")
+
+
+def test_crossref_uses_deposited_title_separately_from_native_label():
+    record = {"sha256": "1" * 64, "title": "A broader platform", "type": "posted-content"}
+    data = dict(
+        zip(
+            ledger.CROSS,
+            (
+                "1",
+                "1",
+                "posted-content",
+                "1",
+                ledger.title_hash(record["title"]),
+                "title_differs",
+                "posted-content",
+                "ordinary_literal",
+            ),
+            strict=True,
+        )
+    )
+    data["native_title_sha256"] = ledger.title_hash("Narrow database annotation")
+    ledger.check_cross(data, [record])
+    data["title_outcome"] = "title_matches"
+    with pytest.raises(ValueError, match="status"):
+        ledger.check_cross(data, [record])
+
+
+def test_supplement_preserves_historical_printed_literal_and_conflicting_redirect(tmp_path):
+    h = hashlib.sha256(b"native title").hexdigest()
+    index, ptr = "9", "/9/Reference/7/doi~1url"
+    r = dict(
+        doi="10.1/printed",
+        bacdive_id="12",
+        record_index=index,
+        pointer=ptr,
+        role="reference_doi",
+        reference_id="234",
+        native_pmid="",
+        native_hash=h,
+        med_pmid="",
+        med_title_sha256="",
+        printed_hash=h,
+        indexed_doi="10.1/bibliographic",
+        indexed_pmid="123",
+        indexed_title_hash=h,
+        alternate_title_agrees="true",
+        resolver_status="301",
+        resolver_target="https://doi.org/10.1/other",
+        cited_work_matches_target="false",
+        status=PRINTED,
+    )
+    k = dict(
+        doi=r["doi"],
+        role=r["role"],
+        reference_id=r["reference_id"],
+        med_pmid="",
+        status=PRINTED,
+        native_positions="1",
+        distinct_records="1",
+        med_title_sha256="",
+        printed_title_sha256=h,
+        alternate_indexed_doi=r["indexed_doi"],
+        alternate_indexed_pmid="123",
+        alternate_title_agrees="true",
+    )
+    keys, med, pos = (tmp_path / v for v in ("keys", "med", "pos.gz"))
+    write_tsv(keys, list(k), [k])
+    med.write_text("")
+    with gzip.open(pos, "wt") as file:
+        writer = csv.DictWriter(file, fieldnames=list(r), delimiter="\t")
+        writer.writeheader()
+        writer.writerow(r)
+    s = Supplement(
+        {"supplement_positions": pos, "supplement_keys": keys, "supplement_med": med},
+        None,
+        ledger.title_hash,
+    )
+    row = {**r, "literal_doi": r["doi"], "native_title_sha256": h}
+    extra = s.take((index, ptr), row, "unresolved")
+    assert (
+        extra[0] == "exact_source"
+        and extra[5] == "10.1/bibliographic"
+        and extra[10].endswith("/other")
+    )
+    s.verify()
+
+
+def test_one_crossref_item_can_have_two_separate_receipts(tmp_path):
+    response = tmp_path / "response.json"
+    digest = dump(response, {"retained": True})
+    items = tmp_path / "items.jsonl"
+    items.write_text(
+        json.dumps(
+            {
+                "path": response.name,
+                "mode": "work-list",
+                "item": 0,
+                "title_index": 0,
+                "doi": "10.1/article",
+                "category": "journal-article",
+                "raw_title": "A title",
+            }
+        )
+        + "\n"
+    )
+    key = {
+        "path": response.name,
+        "digest": digest,
+        "doi": "10.1/article",
+        "mode": "work-list",
+        "item": "0",
+        "title_index": "0",
+        "category": "journal-article",
+        "title_hash": ledger.title_hash("A title"),
+        "proof_path": "self",
+        "request_evidence": "exact",
+    }
+    loc = tmp_path / "loc.tsv"
+    write_tsv(loc, list(key), [key, {**key, "proof_path": "separate-retained-proof"}])
+    paths = {"crossref_items": items, "crossref_locators": loc}
+    values = ledger.crossref_sources(paths, {"10.1/article"}, tmp_path)["10.1/article"]
+    assert len(values) == 2
+    row = dict(
+        zip(
+            ledger.CROSS,
+            (
+                "1",
+                "1",
+                "journal-article",
+                "1",
+                ledger.title_hash("A title"),
+                "title_matches",
+                "journal_article",
+                "ordinary_literal",
+            ),
+            strict=True,
+        )
+    )
+    row["native_title_sha256"] = ledger.title_hash("A title")
+    ledger.check_cross(row, values)
+    write_tsv(loc, list(key), [key, key])
+    with pytest.raises(ValueError, match="repeated"):
+        ledger.crossref_sources(paths, {"10.1/article"}, tmp_path)
