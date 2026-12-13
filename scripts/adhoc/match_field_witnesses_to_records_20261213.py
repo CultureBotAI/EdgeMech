@@ -80,6 +80,12 @@ def write_table(path, header, data):
         writer.writerows(data)
 
 
+def manifest_file_path(member):
+    # Path discards a terminal slash or '/.', which requires a directory in a checksum manifest.
+    require(str(member).rsplit("/", 1)[-1] not in {"", ".", ".."}, f"Expected a file member: {member}")
+    return Path(member)
+
+
 def sealed_inputs(directory, seal):
     """Verify the original manifest bytes and look up members by their lexical paths."""
     handoff = directory / "HANDOFF.sha256"
@@ -87,12 +93,12 @@ def sealed_inputs(directory, seal):
     files = {}
     for line in handoff.read_text().splitlines():
         digest, member = line.split("  ", 1)
-        path = Path(member)
+        path = manifest_file_path(member)
         require(path not in files, f"Repeated manifest member: {member}")
         files[path] = digest
 
     def read(member):
-        path = Path(member)
+        path = manifest_file_path(member)
         return pinned(directory, {"file": path, "sha256": files[path]})
 
     return read
