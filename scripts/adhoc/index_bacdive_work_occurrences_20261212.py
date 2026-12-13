@@ -17,8 +17,10 @@ from append_pubmed_doi_spellings_20261211 import as_tsv
 from bacdive_private_report_20261210 import publish
 from check_release_bacdive_bridge_20261209 import fingerprint
 from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
+from index_bacdive_position_inputs_20261213 import planner_path, position_inputs
 from join_portable_doi_census_20261211 import data_inputs, read_snapshot, tsv_rows
 from verify_bacdive_med_completeness_20261210 import checked_file, require
+from verify_position_index_census_20261213 import verify_ledger
 
 SNAPSHOT = (
     "doi-census-coverage-766-journal-v10-20261212/snapshot.json",
@@ -71,14 +73,14 @@ RECORD_COLUMNS = (
 )
 
 
-def checked_parquet(path, sha, run_dir):
-    snapshot = run_dir / path.name
+def checked_parquet(path, sha, run_dir, *, snapshot_name=None):
+    snapshot = run_dir / (snapshot_name or path.name)
     shutil.copyfile(path, snapshot)
     require(fingerprint(snapshot) == sha, f"Different retained parquet {path.name}")
     return str(snapshot)
 
 
-def sources(root, run_dir):
+def sources(root, run_dir, planner=None):
     literal, bridge, scope = [
         json.loads(checked_file(root / path, sha)) for path, sha in (LITERAL, BRIDGE, ELIGIBLE)
     ]
@@ -96,9 +98,19 @@ def sources(root, run_dir):
         "Ambiguous record or eligibility",
     )
     folder = (root / LITERAL[0]).parent
+
+    def literal_snapshot(name):
+        filename = name + ".parquet"
+        expected = literal[name]["sha256"]
+        path = folder / filename
+        if planner is not None:
+            require(planner[name]["sha256"] == expected, f"{name} differs from the frozen manifest")
+            path = planner_path(root, planner, name)
+        return checked_parquet(path, expected, run_dir, snapshot_name=filename)
+
     return (
-        checked_parquet(folder / "mentions.parquet", literal["mentions"]["sha256"], run_dir),
-        checked_parquet(folder / "witnesses.parquet", literal["witnesses"]["sha256"], run_dir),
+        literal_snapshot("mentions"),
+        literal_snapshot("witnesses"),
         checked_parquet(root / "bridge-full/locators.parquet", bridge["sha256"], run_dir),
         totals["eligible"],
     )
@@ -251,24 +263,39 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "out"):
         cli.add_argument("--" + name, required=True, type=Path)
-    cli.add_argument("--snapshot", nargs=2, metavar=("PATH", "SHA256"), default=SNAPSHOT,
+    inputs = cli.add_mutually_exclusive_group()
+    inputs.add_argument("--snapshot", nargs=2, metavar=("PATH", "SHA256"), default=SNAPSHOT,
                      help="Census contract (relative paths resolve under --root) and expected SHA-256")
+    inputs.add_argument("--position-inputs", nargs=2, metavar=("PATH", "SHA256"),
+                        help="Use the pinned position planner's inputs JSON and physical ledger")
+    cli.add_argument("--release-dir", type=Path,
+                     help="Frozen release containing manifest.json and merged-kg_edges.tsv (planner mode)")
     cli.add_argument("--pilot-doi", default=CONTROL, help="One normalized work key from the contract")
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot", action="store_true")
     mode.add_argument("--verified-pilot", type=Path)
     args = cli.parse_args()
+    if bool(args.position_inputs) != bool(args.release_dir):
+        cli.error("--position-inputs and --release-dir must be supplied together")
     args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out) as run_dir:
         generate(args, Path(run_dir))
 
 
 def generate(args, run_dir):
-    contract_path, contract_sha = args.snapshot
-    snapshot = read_snapshot(args.root / contract_path, contract_sha)
-    keys, entries, _, external, _ = data_inputs(args.root, snapshot)
+    contract_path, contract_sha = args.position_inputs or args.snapshot
+    planner = (
+        json.loads(checked_file(args.root / contract_path, contract_sha))
+        if args.position_inputs else None
+    )
+    mentions, witnesses, bridge, totals = sources(args.root, run_dir, planner)
+    if args.position_inputs:
+        keys, entries, external = position_inputs(args.root, planner, mentions)
+        verify_ledger(args.root, args.release_dir, entries)
+    else:
+        snapshot = read_snapshot(args.root / contract_path, contract_sha)
+        keys, entries, _, external, _ = data_inputs(args.root, snapshot)
     require(args.pilot_doi in keys, "Pilot DOI absent from the census contract")
-    mentions, witnesses, bridge, totals = sources(args.root, run_dir)
     with duckdb.connect(config={"threads": 2, "memory_limit": "768MB"}) as db:
         pilot = collect(db, mentions, witnesses, bridge, entries, external, args.pilot_doi)
     census_size = len(entries)

@@ -1,5 +1,7 @@
 """Regression checks for distinct physical originals per DOI and record, 2026-12-12."""
 
+import hashlib
+import io
 import sys
 from pathlib import Path
 
@@ -10,10 +12,18 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts" / "adhoc"))
 import index_bacdive_work_occurrences_20261212 as index  # noqa: E402
+from index_bacdive_position_inputs_20261213 import physical_entries, position_roles  # noqa: E402
 from index_bacdive_work_occurrences_20261212 import (  # noqa: E402
     WORK_COLUMNS,
     populations,
     tabulate,
+)
+from verify_position_index_census_20261213 import (  # noqa: E402
+    EDGE_FILE,
+    MEMBER,
+    RELEASE,
+    occurrence_id,
+    verify_rows,
 )
 
 
@@ -147,3 +157,45 @@ def test_verified_parquet_reopen_survives_source_replacement(tmp_path):
     snapshot = index.checked_parquet(input_file, index.fingerprint(input_file), private)
     input_file.write_bytes(b"replacement")
     assert Path(snapshot).read_bytes() == b"original"
+
+
+def test_pinned_planner_roles_check_native_identity_and_work_counts():
+    pointer = "/3/External links/literature/2"
+    title = "/3/Reference/7"
+    native = [{"item": pointer, "pmids": ["426"], "bacdive_id": 18, "source_role": "bibliography"}]
+    items = [{"item_pointer": pointer, "pmid": "426", "v11_bacdive_id": "18",
+              "native_role": "bibliography", "v11_effective_doi": "a"}]
+    work = {"doi": "a", "numbered_title_items": "1", "numbered_title_pointer": title,
+            "numbered_title_attributed_pmid": "426", "v11_pmid_only_bibliography_items": "1",
+            "v11_pmid_only_numbered_reference_items": "0"}
+    assert position_roles([work], items, native) == (["a"], {"/3": {
+        ("a", "record_pmid_only_bibliography"), ("a", "record_numbered_title")}})
+    with pytest.raises(ValueError, match="Native item differs"):
+        position_roles([work], [dict(items[0], v11_bacdive_id="81")], native)
+    with pytest.raises(ValueError, match="Work/item counts differ"):
+        position_roles([work], [dict(items[0], v11_effective_doi="")], native)
+    with pytest.raises(ValueError, match="Incomplete native item"):
+        position_roles([work], [], native)
+
+
+def test_local_ledger_preserves_individual_occurrence_identity():
+    urn = "urn:kg-microbe:occurrence:v1:" + "2" * 64
+    line = f"277\t{urn}\t{'3' * 64}\tm1_only_six_axis\n"
+    assert physical_entries(line.encode()) == [
+        {"ordinal": 277, "occurrence_id": urn, "row_sha256": "3" * 64}]
+    with pytest.raises(ValueError, match="Invalid physical ledger"):
+        physical_entries((line + line.replace("277\t", "278\t")).encode())
+
+
+def test_verify_ledger_includes_rows_without_bacdive_and_exact_lf():
+    blob = b"subject\tobject\nA\tB\nC\tD\n"
+    row_sha = hashlib.sha256(b"C\tD\n").hexdigest()
+    urn = occurrence_id(manifest_sha256=RELEASE, member=EDGE_FILE, member_sha256=MEMBER,
+                        row_number=2, row_sha256=row_sha)
+    row = {"ordinal": 2, "row_sha256": row_sha, "occurrence_id": urn}
+    descriptor = {"rows": 2, "sha256": hashlib.sha256(blob).hexdigest()}
+    verify_rows(io.BytesIO(blob), [row], descriptor)
+    with pytest.raises(ValueError, match="Physical identity differs"):
+        verify_rows(io.BytesIO(blob), [dict(row, row_sha256=hashlib.sha256(b"C\tD").hexdigest())], descriptor)
+    with pytest.raises(ValueError, match="Ledger ordinal outside"):
+        verify_rows(io.BytesIO(blob), [dict(row, ordinal=3)], descriptor)
