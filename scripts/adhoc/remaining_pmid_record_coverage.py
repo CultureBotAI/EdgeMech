@@ -23,7 +23,16 @@ def require(condition, message):
 def rows(path, *, header=False):
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8", newline="") as stream:
-        yield from (csv.DictReader if header else csv.reader)(stream, delimiter="\t")
+        if not header:
+            yield from csv.reader(stream, delimiter="\t")
+            return
+        reader = csv.DictReader(stream, delimiter="\t")
+        fields = reader.fieldnames
+        require(fields and all(fields) and len(fields) == len(set(fields)), f"Invalid header in {path}")
+        for item in reader:
+            require(None not in item and None not in item.values(),
+                    f"Unexpected field count in {path} at line {reader.line_num}")
+            yield item
 
 
 def emit(path, fields, data):
@@ -44,27 +53,47 @@ def read_pins(manifest):
     return paths
 
 
+def record_pointer(pointer):
+    leading, separator, rest = pointer.partition("/")
+    index, slash, field = rest.partition("/")
+    require(leading == "" and separator and slash and field and index.isascii() and index.isdecimal()
+            and str(int(index)) == index, f"Invalid native item pointer {pointer}")
+    return "/" + index
+
+
 def native_items(paths, effective, pilot):
-    raw = {}
+    raw, by_pointer, by_record = {}, {}, {}
+
+    def check_record(root, identifier):
+        require(identifier > 0 and by_pointer.setdefault(root, identifier) == identifier
+                and by_record.setdefault(identifier, root) == root, f"Conflicting record ID at {root}")
+
     for pointer, record, pmid, role, has_doi in rows(paths["native"]):
         require(pointer not in raw and has_doi == "0", f"Invalid raw position {pointer}")
+        check_record(record_pointer(pointer), int(record))
         raw[pointer] = (int(record), pmid, role)
     seen, selected = set(), []
     for item in rows(paths["effective"], header=True):
         pointer, pmid = item["item_pointer"], item["pmid"]
         require(pointer not in seen, f"Duplicate effective position {pointer}")
         seen.add(pointer)
-        if item[effective]:
-            continue
-        record, raw_pmid, role = raw[pointer]
-        require(raw_pmid == pmid and role == item["native_role"], f"Native mismatch {pointer}")
-        require(role in {"reference", "bibliography"} and pmid.isdecimal()
-                and int(pmid) > 0 and pointer.startswith(item["record_pointer"] + "/"),
+        root, role = record_pointer(pointer), item["native_role"]
+        require(role in {"reference", "bibliography"} and pmid.isascii() and pmid.isdecimal()
+                and int(pmid) > 0 and item["record_pointer"] == root,
                 f"Invalid native identity {pointer}")
         for field in ("native_bacdive_id", "v11_bacdive_id"):
-            require(not item.get(field) or int(item[field]) == record, f"Record mismatch {pointer}")
+            if item.get(field):
+                check_record(root, int(item[field]))
+        if pointer in raw:
+            record, raw_pmid, raw_role = raw[pointer]
+            require(raw_pmid == pmid and raw_role == role, f"Native mismatch {pointer}")
+        else:
+            require(item[effective], f"Missing unresolved native position {pointer}")
+        if item[effective]:
+            continue
         if not pilot or pmid == pilot:
             selected.append(dict(pmid=pmid, item_pointer=pointer, native_role=role, bacdive_id=record))
+    require(raw.keys() <= seen, "A previously unresolved native position is missing from the effective stream")
     require(selected, "Empty unresolved selection")
     return sorted(selected, key=lambda i: (int(i["pmid"]), i["bacdive_id"], i["item_pointer"]))
 
@@ -127,7 +156,8 @@ def measure(paths, selected, ledger, predicates):
     reverse = {v[0]: k for k, v in ledger["mixed"].items()}
     bridge_cases = set()
     for record, number, urn, retained in physical:
-        require(number not in ordinals and urn not in urns and number > 0 and urn,
+        require(number not in ordinals and urn not in urns and urn and
+                scope["first_row"] <= number <= scope["last_row"],
                 f"Ambiguous physical identity {number}")
         ordinals.add(number)
         urns.add(urn)

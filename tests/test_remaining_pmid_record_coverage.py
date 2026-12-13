@@ -81,8 +81,8 @@ def test_multiple_positions_filtered_duplicates_and_case_only_record(sources, tm
 
 
 def test_pilot_can_include_record_without_a_doi_or_a_physical(sources, tmp_path):
-    sources["native"].write_text(sources["native"].read_text().replace("/2/lit/2\t9", "/2/lit/2\t11"))
-    sources["effective"].write_text(sources["effective"].read_text().replace("/2/lit/2\t/2\t9", "/2/lit/2\t/2\t11"))
+    sources["native"].write_text(sources["native"].read_text().replace("/2/lit/2\t9", "/4/lit/2\t11"))
+    sources["effective"].write_text(sources["effective"].read_text().replace("/2/lit/2\t/2\t9", "/4/lit/2\t/4\t11"))
     positions, _ = run(sources, tmp_path, "103")
     assert len(positions) == 1
     assert positions[0]["retained_originals"] == "0"
@@ -94,9 +94,29 @@ def test_pilot_can_include_record_without_a_doi_or_a_physical(sources, tmp_path)
     ("predicates","1\tu1\th1\told\tother","1\tu1\th1\told\tbiolink:subclass_of"),
     ("public","1\tu1\th1","1\tu1\tother"),
     ("doi_record_counts","8\t2\t1\t1","8\t3\t1\t1"),
+    ("effective","103\tbibliography\t/2/lit/2\t/2\t9\t\n",""),
+    ("effective","104\tbibliography","141\tbibliography"),
+    ("effective","/2/lit/2\t/2\t9","/2/lit/2\t/2\t11"),
+    ("native","/3/lit/1\t10","/3/lit/1\t8"),
+    ("effective","/2/lit/2\t/2\t9","/2/lit/2\t/2/lit\t9"),
+    ("effective","10\tresolved\n","10\n"),
+    ("effective","10\tresolved\n","10\tresolved\textra\n"),
 ])
 def test_inconsistent_sources_rejected(sources, tmp_path, name, old, new):
     sources[name].write_text(sources[name].read_text().replace(old, new))
     with pytest.raises(ValueError):
         run(sources, tmp_path)
     assert not (tmp_path / "result").exists()
+
+
+def test_reject_out_of_release_representative(sources, tmp_path):
+    path = sources["bridge"]
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE modified AS SELECT * FROM read_parquet(?)", [str(path)])
+        db.execute("UPDATE modified SET row_number=40 WHERE row_number=4")
+        db.execute("COPY modified TO ? (FORMAT PARQUET)", [str(path)])
+    certificate = json.loads(sources["eligibility"].read_text())
+    certificate["bridge_sha256"] = digest(path)
+    sources["eligibility"].write_text(json.dumps(certificate))
+    with pytest.raises(ValueError, match="physical identity 40"):
+        run(sources, tmp_path)
