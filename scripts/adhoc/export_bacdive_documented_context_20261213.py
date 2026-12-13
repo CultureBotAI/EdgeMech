@@ -26,7 +26,7 @@ def main():
             database.execute(f"SET VARIABLE {name} = ?", [str(getattr(args, name))])
         database.execute("SET VARIABLE pilot_doi = ?", [args.pilot_doi])
         database.execute(query.read_text(encoding="utf-8"))
-        temporary_output = Path(staging) / "coverage.tsv"
+        temporary_output = Path(staging) / args.output.name
         database.execute(
             "COPY (SELECT * FROM coverage ORDER BY doi) TO ? "
             "(FORMAT CSV, HEADER, DELIMITER '\\t', QUOTE '')",

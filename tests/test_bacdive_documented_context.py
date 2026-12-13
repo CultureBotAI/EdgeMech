@@ -1,6 +1,9 @@
 """Check the non-subclass DOI context join with native DuckDB CSV and Parquet readers."""
 
 import csv
+import gzip
+import subprocess
+import sys
 from pathlib import Path
 
 import duckdb
@@ -107,12 +110,18 @@ def test_nesting_checks_both_occurrence_and_row_digest(db, tmp_path, cohort, ind
         db.execute(SQL)
 
 
-@pytest.mark.parametrize("fault", ["wrong_occurrence", "missing_occurrence", "multiple_records"])
+@pytest.mark.parametrize("fault", [
+    "wrong_occurrence", "missing_occurrence", "multiple_records", "moved_ordinal", "null_record",
+])
 def test_bridge_rejects_a_changed_or_ambiguous_original(db, tmp_path, fault):
     if fault == "wrong_occurrence":
         db.execute("UPDATE locator SET occurrence_id=? WHERE row_number=1", [identity(9)[1]])
     elif fault == "missing_occurrence":
         db.execute("UPDATE locator SET occurrence_id=NULL WHERE row_number=1")
+    elif fault == "moved_ordinal":
+        db.execute("UPDATE locator SET row_number=91 WHERE row_number=1")
+    elif fault == "null_record":
+        db.execute("UPDATE locator SET bacdive_id=NULL WHERE row_number=1")
     else:
         db.execute("INSERT INTO locator VALUES (1, ?, 22)", [identity(1)[1]])
     changed = tmp_path / "changed.parquet"
@@ -120,6 +129,31 @@ def test_bridge_rejects_a_changed_or_ambiguous_original(db, tmp_path, fault):
     db.execute("SET VARIABLE locator_bridge = ?", [str(changed)])
     with pytest.raises(duckdb.Error):
         db.execute(SQL)
+
+
+def test_rejects_stale_enriched_input(db, tmp_path):
+    evidence = tmp_path / "field_release.tsv"
+    header, *rows = evidence.read_text().splitlines()
+    evidence.write_text("\n".join([header + "\tcontext_mixed_documented",
+                                   *(row + "\t0" for row in rows)]) + "\n")
+    with pytest.raises(duckdb.Error, match="reserved"):
+        db.execute(SQL)
+
+
+def test_cli_writes_requested_gzip(db, tmp_path):
+    repo = Path(__file__).resolve().parents[1]
+    script = repo / "scripts/adhoc/export_bacdive_documented_context_20261213.py"
+    args = []
+    for name in ("physical_census", "public_census", "registered_census", "field_release",
+                 "record_dois", "record_populations", "locator_bridge"):
+        path = db.execute(f"SELECT getvariable('{name}')").fetchone()[0]
+        args.extend(["--" + name.replace("_", "-"), path])
+    output = tmp_path / "result.tsv.gz"
+    subprocess.run([sys.executable, script, *args, "--output", output], check=True)
+    with gzip.open(output, "rt") as stream:
+        counts = {row["doi"]: row["context_mixed_documented"]
+                  for row in csv.DictReader(stream, delimiter="\t")}
+    assert counts[FIRST] == "3"
 
 
 def test_rejects_wrong_record_population_rollup(db, tmp_path):

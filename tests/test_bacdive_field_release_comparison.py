@@ -24,8 +24,10 @@ def inputs(directory):
     release = directory / "release.sqlite"
     database(
         field,
-        "lookup", "ordinal INTEGER, occurrence_id, row_sha256, doi, sole_or_all",
-        [(1, "a", "A", "d1", 1), (2, "b", "B", "d1", 0), (3, "c", "C", "d2", 1)],
+        "lookup", "ordinal INTEGER, occurrence_id, row_sha256, doi, qualification, sole_or_all",
+        [(1, "a", "A", "d1", "single_matching_field", 1),
+         (2, "b", "B", "d1", "possible_owner_only", 0),
+         (3, "c", "C", "d2", "all_matching_fields", 1)],
     )
     database(
         release,
@@ -39,7 +41,9 @@ def inputs(directory):
         "context": "doi\tretained_records\tretained_originals\nd1\t1\t3\nd2\t1\t2\nd3\t0\t0\n",
         "subclasses": "3\n",
         "census": "1\ta\tA\tauthored\n4\td\tD\tauthored\n",
-        "direct": "1\td1\td1\ta\tA\tfamily\tunique\t1\n4\td4\td4\td\tD\tfamily\tunique\t1\n",
+        "direct": "1\td1\td1\ta\tA\tfamily\tunique\t1\n"
+                  "4\td4\td4\td\tD\tfamily\tunique\t1\n"
+                  "1\td5\td5\ta\tA\tfamily\tcandidate\t0\n",
     }
     for name, data in files.items():
         path = directory / name
@@ -92,3 +96,65 @@ def test_mismatched_physical_identity_leaves_no_result(tmp_path, record):
     run = subprocess.run([sys.executable, SCRIPT, *args, "--output", output], capture_output=True)
     assert run.returncode != 0
     assert not output.exists()
+
+
+def assert_rejected(tmp_path, args, message):
+    output = tmp_path / "result"
+    run = subprocess.run(
+        [sys.executable, SCRIPT, *args, "--output", output], capture_output=True, text=True
+    )
+    assert run.returncode != 0
+    assert message in run.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    ("source", "table", "column", "value"),
+    [
+        ("field", "lookup", "occurrence_id", None),
+        ("field", "lookup", "row_sha256", None),
+        ("field", "lookup", "ordinal", None),
+        ("release", "originals", "occurrence_id", " "),
+        ("release", "originals", "row_sha256", ""),
+    ],
+)
+def test_incomplete_identity_even_with_agreeing_other_sources(tmp_path, source, table, column, value):
+    args = inputs(tmp_path)
+    with sqlite3.connect(tmp_path / f"{source}.sqlite") as db:
+        db.execute(f"UPDATE {table} SET {column}=? WHERE ordinal=1", (value,))
+    assert_rejected(tmp_path, args, "incomplete physical identity")
+
+
+@pytest.mark.parametrize("entry", ["5\t\tE\tauthored", "5\te\t \tauthored"])
+def test_census_only_entry_requires_identity(tmp_path, entry):
+    args = inputs(tmp_path)
+    with (tmp_path / "census").open("a") as census:
+        census.write(entry + "\n")
+    assert_rejected(tmp_path, args, "incomplete physical identity")
+
+
+def test_non_strict_direct_row_requires_identity(tmp_path):
+    args = inputs(tmp_path)
+    with (tmp_path / "direct").open("a") as direct:
+        direct.write("1\td1\td1\t \tA\tfamily\tcandidate\t0\n")
+    assert_rejected(tmp_path, args, "Incomplete direct physical identity")
+
+
+@pytest.mark.parametrize("flag", ["", "2", "true", " 1"])
+def test_invalid_direct_strict_flag(tmp_path, flag):
+    args = inputs(tmp_path)
+    with (tmp_path / "direct").open("a") as direct:
+        direct.write(f"1\td1\td1\ta\tA\tfamily\tunique\t{flag}\n")
+    assert_rejected(tmp_path, args, "Invalid direct strict marker")
+
+
+@pytest.mark.parametrize(
+    ("label", "flag"),
+    [("possible_owner_only", 1), ("single_matching_field", 0),
+     ("single_matching_field", None), ("possible_owner_only", 2), ("unknown_label", 0)],
+)
+def test_field_qualification_and_flag_must_agree(tmp_path, label, flag):
+    args = inputs(tmp_path)
+    with sqlite3.connect(tmp_path / "field.sqlite") as db:
+        db.execute("UPDATE lookup SET qualification=?, sole_or_all=? WHERE ordinal=1", (label, flag))
+    assert_rejected(tmp_path, args, "Invalid field qualification")

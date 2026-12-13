@@ -39,10 +39,51 @@ CATALOGUE_ROLES = {
     "alternative_fields_different_numbered_sources": "candidate",
 }
 
+# Qualification vocabulary used by the seven-source field-map producer and its catalogue overlay.
+QUALIFICATION_FLAGS = {
+    "all_matching_bactotraits_fields": 1,
+    "all_matching_fields": 1,
+    "common_to_all_matching_fields": 1,
+    "matched_all_alternative_positions": 1,
+    "matched_unique_position": 1,
+    "own_name_reference": 1,
+    "qualified_owner": 1,
+    "reconstructed_single_generating_field": 1,
+    "single_matching_bactotraits_field": 1,
+    "single_matching_field": 1,
+    "unique_source_field": 1,
+    "alternative_fields_different_numbered_sources": 0,
+    "matched_some_alternative_positions": 0,
+    "outside_physically_mapped_population": 0,
+    "possible_owner_only": 0,
+    "some_matching_bactotraits_fields": 0,
+    "some_matching_fields": 0,
+    "some_matching_fields_only": 0,
+    "unresolved_source_position": 0,
+}
+
+
+def nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def reviewed_rows(path, single):
+    for ordinal, doi, _work, occurrence, sha, _family, _reason, strict in tsv(path):
+        ordinal = int(ordinal)
+        if single is not None and ordinal != single:
+            continue
+        if strict not in {"0", "1"}:
+            raise ValueError(f"Invalid direct strict marker at {ordinal}, {doi}: {strict!r}")
+        if ordinal < 1 or not nonblank(occurrence) or not nonblank(sha):
+            raise ValueError(f"Incomplete direct physical identity at {ordinal}, {doi}")
+        if strict == "1":
+            yield ordinal, occurrence, sha, doi, "reviewed"
+
 
 def load_inputs(db, args):
     db.execute("ATTACH ? AS fieldmap", (args.field_db.resolve().as_uri() + "?mode=ro",))
     db.execute("ATTACH ? AS released", (args.release_db.resolve().as_uri() + "?mode=ro",))
+    db.create_function("nonblank", 1, nonblank, deterministic=True)
     db.executescript("""
         CREATE TABLE roster(doi TEXT PRIMARY KEY, records INTEGER, originals INTEGER);
         CREATE TABLE census(n INTEGER PRIMARY KEY, occurrence TEXT UNIQUE, sha TEXT);
@@ -65,6 +106,11 @@ def load_inputs(db, args):
 
     where = "" if single is None else " WHERE ordinal=?"
     params = () if single is None else (single,)
+    for label, flag in db.execute(
+        "SELECT DISTINCT qualification, sole_or_all FROM fieldmap.lookup" + where, params
+    ):
+        if label not in QUALIFICATION_FLAGS or QUALIFICATION_FLAGS[label] != flag:
+            raise ValueError(f"Invalid field qualification and sole_or_all flag: {label!r}, {flag!r}")
     db.execute("""
         INSERT INTO evidence SELECT ordinal, occurrence_id, row_sha256, doi,
         CASE sole_or_all WHEN 1 THEN 'field' ELSE 'candidate' END FROM fieldmap.lookup
@@ -78,11 +124,13 @@ def load_inputs(db, args):
          CATALOGUE_ROLES[r["attribution"]])
         for r in tsv(args.catalogue, header=True) if single is None or int(r["ordinal"]) == single
     ))
-    db.executemany("INSERT INTO evidence VALUES (?,?,?,?,?)", (
-        (int(n), occ, sha, doi, "reviewed")
-        for n, doi, _work, occ, sha, _family, _reason, strict in tsv(args.direct)
-        if strict == "1" and (single is None or int(n) == single)
-    ))
+    db.executemany("INSERT INTO evidence VALUES (?,?,?,?,?)", reviewed_rows(args.direct, single))
+    validate(db, """
+        SELECT n FROM (
+            SELECT n, occurrence, sha FROM evidence UNION ALL SELECT n, occurrence, sha FROM census
+        ) WHERE typeof(n) != 'integer' OR n < 1 OR NOT nonblank(occurrence) OR NOT nonblank(sha)
+        LIMIT 1
+    """, "incomplete physical identity")
     db.execute("CREATE INDEX by_original ON evidence(n)")
     validate(db, """
         SELECT n FROM evidence GROUP BY n
