@@ -8,8 +8,8 @@ import gzip
 import json
 import re
 from collections import Counter, defaultdict
-from pathlib import Path
 
+import pyarrow.parquet as pq
 from join_portable_doi_census_20261211 import tsv_rows
 from verify_bacdive_med_completeness_20261210 import checked_file, require
 
@@ -35,7 +35,7 @@ def physical_entries(blob):
     return entries
 
 
-def position_roles(works, items, native):
+def position_roles(works, items, native, *, mentions=None):
     by_pointer = {row["item"]: row for row in native}
     require(len(native) == len(by_pointer), "Duplicate native item")
     counts = Counter()
@@ -55,6 +55,7 @@ def position_roles(works, items, native):
     require(not by_pointer, "Incomplete native item table")
 
     keys = []
+    numbered_titles = set()
     used_pointers = {r["item"] for r in native}
     for work in works:
         key = work["doi"]
@@ -68,23 +69,33 @@ def position_roles(works, items, native):
                     and re.fullmatch(r"/\d+/Reference/\d+", pointer) and pointer not in used_pointers
                     and assigned.setdefault(pmid, key) == key, "Invalid numbered-title attribution")
             used_pointers.add(pointer)
+            numbered_titles.add(pointer)
             external[pointer.rsplit("/", 2)[0]].add((key, "record_numbered_title"))
         else:
             require(not pointer and not pmid, "Unexpected numbered-title metadata")
     require(not counts and keys and keys == sorted(set(keys)), "Unexpected or duplicate work key")
+    if mentions is not None and numbered_titles:
+        literal_items = pq.read_table(
+            mentions, columns=["reference_pointer"],
+            filters=[("reference_pointer", "in", sorted(numbered_titles))],
+        )
+        require(literal_items.num_rows == 0, "Numbered-title item already has a native literal DOI")
     return keys, external
 
 
-def position_inputs(root, contract_path, sha):
+def planner_path(root, pins, name):
     root = root.resolve(strict=True)
-    pins = json.loads(checked_file(root / contract_path, sha))
+    path = (root / pins[name]["path"]).resolve(strict=True)
+    require(path.is_relative_to(root), f"{name} resolves outside the evidence root")
+    return path
 
+
+def position_inputs(root, pins, mentions):
     def member(name):
-        path = (root / Path(pins[name]["path"])).resolve(strict=True)
-        require(path.is_relative_to(root), f"{name} resolves outside the evidence root")
-        return checked_file(path, pins[name]["sha256"])
+        return checked_file(planner_path(root, pins, name), pins[name]["sha256"])
 
     require(pins["pmid_inventory"]["sha256"] == NATIVE_ITEMS_SHA, "Unexpected native inventory")
     native = json.loads(gzip.decompress(member("pmid_inventory")))["rows"]
-    keys, external = position_roles(tsv_rows(member("roster")), tsv_rows(member("pmid_items")), native)
+    keys, external = position_roles(tsv_rows(member("roster")), tsv_rows(member("pmid_items")),
+                                    native, mentions=mentions)
     return keys, physical_entries(member("ledger")), external
