@@ -110,6 +110,14 @@ def test_repeated_case_original_key_is_an_error(plan):
         plan()
 
 
+@pytest.mark.parametrize("raw_flag", ["0.6", "1.0", "01"])
+def test_case_flag_uses_exact_typed_spelling(plan, raw_flag):
+    cases = Path("classifications.tsv")
+    cases.write_text(cases.read_text().replace("single_matching_field\t1", f"single_matching_field\t{raw_flag}"))
+    with pytest.raises(duckdb.Error, match="differs"):
+        plan()
+
+
 def test_qualification_vocabulary_matches_source(plan, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "scripts/adhoc"))
     from count_remaining_field_pairs_20261213 import QUALIFICATION_FLAGS

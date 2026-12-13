@@ -13,7 +13,7 @@ CREATE TEMP TABLE ledger AS FROM read_csv(getvariable('ledger_path'), delim='\t'
     columns={'ordinal':'BIGINT','occurrence_id':'VARCHAR','row_sha256':'VARCHAR','status':'VARCHAR'});
 CREATE TEMP TABLE cases AS FROM read_csv(getvariable('classifications_path'), delim='\t', header=false,
     columns={'ordinal':'BIGINT','doi':'VARCHAR','work':'VARCHAR','occurrence_id':'VARCHAR',
-             'row_sha256':'VARCHAR','source':'VARCHAR','label':'VARCHAR','strict':'INTEGER'});
+             'row_sha256':'VARCHAR','source':'VARCHAR','label':'VARCHAR','strict':'VARCHAR'});
 CREATE TEMP TABLE report AS FROM read_json('summary.json', columns={
     'unit':'VARCHAR','only':'VARCHAR','census':'BIGINT','census_sha256':'VARCHAR',
     'plan_sha256':'VARCHAR','coverage_sha256':'VARCHAR','alias_sha256':'VARCHAR',
@@ -42,7 +42,7 @@ WITH by_identifier AS (
 SELECT identifier FROM by_identifier WHERE total>0 AND covered=0
   AND (getvariable('pilot_key')='' OR identifier=getvariable('pilot_key'))
   AND (getvariable('expected_unit')!='case-supported-work'
-       OR identifier NOT IN (SELECT work FROM cases WHERE strict=1));
+       OR identifier NOT IN (SELECT work FROM cases WHERE strict='1'));
 CREATE TEMP TABLE outstanding AS SELECT * FROM qualified JOIN required_work USING (identifier);
 CREATE TEMP TABLE missing_native AS
     SELECT * FROM native WHERE route IN ('planned_field_record','additional_record_witness');
@@ -79,7 +79,7 @@ UNION ALL SELECT count(*) FROM (SELECT bacdive_id FROM missing_native GROUP BY b
     HAVING count(*)>1)
 UNION ALL SELECT count(*) FROM cases ANTI JOIN ledger USING (ordinal,occurrence_id,row_sha256)
 UNION ALL SELECT count(*) FROM cases ANTI JOIN qualifications ON cases.label=qualifications.label
-    AND cases.strict=qualifications.flag
+    AND cases.strict=CAST(qualifications.flag AS VARCHAR)
 UNION ALL SELECT count(*) FROM cases ANTI JOIN counts USING (doi)
 UNION ALL SELECT count(*) FROM (SELECT ordinal,doi FROM cases GROUP BY ordinal,doi HAVING count(*)>1)
 UNION ALL SELECT count(*)-count(DISTINCT ordinal) FROM legal_records
