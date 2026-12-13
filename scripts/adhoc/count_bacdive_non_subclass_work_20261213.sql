@@ -40,8 +40,9 @@ FROM counted GROUP BY bacdive_id;
 
 SELECT CASE WHEN NOT EXISTS (
     SELECT 1 FROM work_record w LEFT JOIN by_record r USING (bacdive_id)
-    WHERE w.eligible_originals IS DISTINCT FROM coalesce(r.original_count, 0)
-       OR w.enrolled IS DISTINCT FROM coalesce(r.documented_count, 0)
+    WHERE r.bacdive_id IS NULL
+       OR w.eligible_originals IS DISTINCT FROM r.original_count
+       OR w.enrolled IS DISTINCT FROM r.documented_count
 ) THEN true ELSE error('Unfiltered work-record population differs from the source index') END;
 
 CREATE TEMP TABLE by_work AS

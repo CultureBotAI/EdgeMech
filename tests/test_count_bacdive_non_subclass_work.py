@@ -49,6 +49,7 @@ def test_repeated_locators_shared_record_and_fully_excluded_key(database):
         "UPDATE census SET occurrence_id='other' WHERE ordinal=1",
         "INSERT INTO excluded VALUES (3)",
         "INSERT INTO work_record VALUES ('b',11,2,1)",
+        "INSERT INTO work_record VALUES ('empty',33,0,0)",
         "UPDATE work_record SET eligible_originals=1 WHERE doi='a'",
         "UPDATE work_keys SET eligible_originals=2 WHERE doi='b'",
     ],
