@@ -163,15 +163,15 @@ def export(db, args, directory):
         "measures": {},
     }
     if args.ordinal is None:
-        counts = db.execute("""
+        context_counts = db.execute("""
             WITH mapped AS (SELECT DISTINCT doi FROM pairs WHERE field)
-            SELECT count(*), sum(m.doi IS NULL), sum(r.originals)
+            SELECT count(*), count(*) - count(m.doi), coalesce(sum(r.originals),0)
             FROM roster r LEFT JOIN mapped m USING(doi) WHERE r.originals>0
         """).fetchone()
         result["record_context"] = {
-            "keys_with_retained_originals": counts[0],
-            "keys_without_any_qualified_field_in_frozen_maps": counts[1],
-            "distinct_doi_original_pairs": counts[2],
+            "keys_with_retained_originals": context_counts[0],
+            "keys_without_any_qualified_field_in_frozen_maps": context_counts[1],
+            "distinct_doi_original_pairs": context_counts[2],
         }
     for name, expr in MEASURES.items():
         n, originals, keys = db.execute(

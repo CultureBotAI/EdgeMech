@@ -66,6 +66,21 @@ def test_role_intersections_and_zero_keys(tmp_path):
     assert measures["strict_reviewed_pair"]["pairs"] == 2
 
 
+def test_roster_with_zero_surviving_originals(tmp_path):
+    args = inputs(tmp_path)
+    (tmp_path / "context").write_text(
+        "doi\tretained_records\tretained_originals\nd1\t0\t0\nd2\t0\t0\nd3\t0\t0\n"
+    )
+    (tmp_path / "subclasses").write_text("1\n2\n3\n4\n")
+    output = tmp_path / "result"
+    subprocess.run([sys.executable, SCRIPT, *args, "--output", output], check=True)
+    assert json.loads((output / "summary.json").read_text())["record_context"] == {
+        "keys_with_retained_originals": 0,
+        "keys_without_any_qualified_field_in_frozen_maps": 0,
+        "distinct_doi_original_pairs": 0,
+    }
+
+
 @pytest.mark.parametrize("record", ["1\ta\tWRONG", "5\ta\tA"])
 def test_mismatched_physical_identity_leaves_no_result(tmp_path, record):
     args = inputs(tmp_path)
