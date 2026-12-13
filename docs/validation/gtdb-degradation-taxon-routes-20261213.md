@@ -9,7 +9,7 @@ A producer diagnostic maps 44,280 GTDB names to identifiers used in the graph. U
 | Two | 199 | 379 | 532 |
 | **All 211,315 physical edges** | **75,547** | **123,360** | **12,408** |
 
-The earlier comparison used the preferred taxon names in the release and supplier node tables. Among 1,110 edges where those views identified different agreeing items, the diagnostic reproduced both earlier coordinates for 393, one for 491, and neither for 226. Conversely, 1,709 edges with no previous name match have an agreeing item through the diagnostic. Of the 75,547 edges with zero compatible items in this comparison, 52,754 lacked a diagnostic mapping to the released subject altogether.
+The earlier comparison used the preferred taxon names in the release and supplier node tables. Among 1,110 edges where those views identified different agreeing items, the diagnostic reproduced both earlier coordinates for 393, one for 491, and neither for 226. Conversely, 1,709 edges with no previously agreeing item have an agreeing item through the diagnostic. Of the 75,547 edges with zero compatible items in this comparison, 52,754 lacked a diagnostic mapping to the released subject altogether.
 
 ## What the diagnostic establishes
 
