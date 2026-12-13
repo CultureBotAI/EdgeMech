@@ -1,0 +1,31 @@
+# BacDive field citations for lactate, acetate and ethanol production
+
+The September release contains 134 eligible BacDive originals with the signed production predicates METPO:2000202 (yes) and METPO:2000222 (no) for these three chemicals. Each has one matching raw metabolite-production field. In 107 originals, the numbered source for that field carries a DOI in the authenticated catalogue. These pairs cover 54 different works. The other 27 originals each have a numbered reference without a typed DOI. The frozen seven-map contains zero qualifying pairs on these 134 originals.
+
+| Product | ChEBI | Positive originals | Negative originals | With a numbered-source DOI |
+| --- | --- | ---: | ---: | ---: |
+| Lactate | CHEBI:24996 | 38 | 3 | 29 |
+| Acetate | CHEBI:30089 | 62 | 0 | 59 |
+| Ethanol | CHEBI:16236 | 29 | 2 | 19 |
+
+The canary, original 3243537, joins September physical line 3243538 and BacDive producer line 555319 on all 13 common columns. Its exact LF row digest is `15dbbb18529967cc9e59a3cd511bfbcdc6a3abb09de8078161e9a1a81fe0e7de`. The release gives a strain URL. Raw record 12272 contains a positive acetate-production field at `/12272/Physiology and metabolism/metabolite production/0`. Its own reference ID 27900 resolves to numbered item 3 and DOI `10.1099/ijs.0.63896-0`.
+
+## Attribution
+
+The reader authenticates the frozen release, supplier, raw records, scope and two SQLite main-file snapshots. For each eligible original it preserves the physical identity, every matching supplier line, the raw record and metabolite-production field pointers, the field’s own reference IDs and all matching numbered entries. An item matches on both the exact ChEBI ID and the production sign. The reader keeps singleton and array forms. It does not assign a parent section’s reference to an unreferenced production item.
+
+The candidate set includes all typed DOIs reachable by these paths. For a single cited ID with multiple possible numbered entries, a conservative work must occur in each of those entries. Distinct IDs explicitly cited together contribute the union of their supported works. A DOI must then be supported at every possible matching field. A missing field in an alternative record contributes an empty set. The existing seven-map rows retain their original qualifications and an exact occurrence and row-hash check. The private report lists pair-level intersections and additions relative to its qualifying rows.
+
+These links describe the attribution of a supplied database observation. They do not establish that an article independently verifies the phenotype, that an assessor read it, or that the individual edge received scientific approval. The counts cover these two predicates and three chemical identifiers on the BacDive source only. The ordinary MetaTraits original 295304 has its own provenance.
+
+## Verify the canary, then reproduce the full report
+
+Use the September KG-Microbe checkout and the existing directory holding the frozen citation databases and scope shards. Each output filename must be new.
+
+```sh
+python scripts/adhoc/bacdive_product_citation_paths.py --kg "$KG_ROOT" --evidence "$EVIDENCE_ROOT" --pilot --out pilot.json
+jq -e '.eligible == 1 and .rows[0].ordinal == 3243537 and .rows[0].conservative_dois == ["10.1099/ijs.0.63896-0"]' pilot.json
+python scripts/adhoc/bacdive_product_citation_paths.py --kg "$KG_ROOT" --evidence "$EVIDENCE_ROOT" --out full.json
+```
+
+Verified report SHA-256 values are `ac7eea327fe145aefce26dbfc630ac63371da76856fff602f6edd038a4c2cb14` for the canary and `a1e1769ac84db79bb0b6271bb45b5f02b4c9f9c91b38217110395765dc985299` for the full report. An independent physical and source replay reproduced all 134 ordinal, occurrence, LF hash, raw-record index, field pointer, owner, numbered-pointer and typed-work rows.

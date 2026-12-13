@@ -33,7 +33,7 @@ PILOT = "kgmicrobe.strain:bacdive_164731"
 VALUE = "facultative anaerobe"
 
 
-def edge_rows(path, expected, pilot):
+def verified_edge_rows(path, expected, byte_match, fields_match):
     rows = []
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -42,19 +42,27 @@ def edge_rows(path, expected, pilot):
         columns = header.decode().rstrip("\r\n").split("\t")
         for line, raw in enumerate(stream, 2):
             digest.update(raw)
-            if b"\tbiolink:has_phenotype\tMETPO:1000605\t" not in raw:
+            if not byte_match(raw):
                 continue
             cells = dict(zip(columns, raw.decode().rstrip("\r\n").split("\t"), strict=True))
-            if (
-                cells["predicate"] == "biolink:has_phenotype"
-                and cells["object"] == "METPO:1000605"
-                and cells["primary_knowledge_source"] == "infores:bacdive"
-                and (not pilot or cells["subject"] == PILOT)
-            ):
+            if fields_match(cells):
                 rows.append((line, hashlib.sha256(raw).hexdigest(), cells))
     if digest.hexdigest() != expected:
         raise ValueError(f"Wrong edge stream: {path.name}")
     return columns, rows
+
+
+def edge_rows(path, expected, pilot):
+    return verified_edge_rows(
+        path, expected,
+        lambda raw: b"\tbiolink:has_phenotype\tMETPO:1000605\t" in raw,
+        lambda cells: (
+            cells["predicate"] == "biolink:has_phenotype"
+            and cells["object"] == "METPO:1000605"
+            and cells["primary_knowledge_source"] == "infores:bacdive"
+            and (not pilot or cells["subject"] == PILOT)
+        ),
+    )
 
 
 def selected_ordinals(manifest, ordinals, expected):
@@ -122,6 +130,10 @@ def source_positions(record, index):
 
 
 def positions_with_citations(db, record, index):
+    return resolve_position_references(db, record, index, source_positions(record, index))
+
+
+def resolve_position_references(db, record, index, native_positions):
     references = defaultdict(list)
     for pointer, entry in nested_entries(record, "Reference", f"/{index}"):
         if entry.get("@id") is not None:
@@ -134,7 +146,7 @@ def positions_with_citations(db, record, index):
     ):
         doi_by_reference[ref].add(doi)
     positions = []
-    for route, pointer, ref in source_positions(record, index):
+    for route, pointer, ref in native_positions:
         ids = ref if isinstance(ref, list) else [ref]
         targets = []
         for item in ids:
