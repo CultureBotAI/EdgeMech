@@ -5,6 +5,40 @@
 SET threads = 2;
 SET memory_limit = '768MB';
 
+CREATE TEMP TABLE census AS
+SELECT * FROM read_csv(getvariable('ledger_path'), delim='\t', header=false,
+    columns={'ordinal':'BIGINT', 'urn':'VARCHAR', 'row_hash':'VARCHAR', 'role':'VARCHAR'});
+
+SET VARIABLE census_size = (
+    SELECT CASE WHEN count(*) > 0 AND count(*) = count(DISTINCT ordinal)
+                  AND count(*) = count(DISTINCT urn)
+                  AND count(*) = count(*) FILTER (WHERE ordinal >= 0
+                      AND regexp_full_match(urn, 'urn:kg-microbe:occurrence:v1:[0-9a-f]{64}')
+                      AND regexp_full_match(row_hash, '[0-9a-f]{64}'))
+                THEN count(*) ELSE error('Invalid or duplicated physical census identity') END
+    FROM census
+);
+
+CREATE TEMP TABLE saved_records AS
+FROM read_csv(getvariable('records_path'), delim='\t', header=true);
+CREATE TEMP TABLE saved_works AS
+FROM read_csv(getvariable('works_path'), delim='\t', header=true);
+
+-- Identical values at consecutive cutoffs are possible for cases outside the bridge.
+-- Validate the ordered schema of the very tables used in the value comparison below.
+SELECT CASE WHEN list(name ORDER BY cid) = [
+    'doi', 'raw_record_index', 'bacdive_id', 'source_roles', 'eligible_originals',
+    'in_census' || getvariable('census_size'), 'first_ordinal', 'first_outside_ordinal'
+] THEN true ELSE error('Saved record header differs from the physical census') END
+FROM pragma_table_info('saved_records');
+SELECT CASE WHEN list(name ORDER BY cid) = [
+    'doi', 'bacdive_records', 'eligible_originals', 'in_census' || getvariable('census_size'),
+    'outside_census' || getvariable('census_size'), 'first_ordinal', 'first_outside_ordinal',
+    'first_outside_bacdive_id', 'reference_doi', 'bibliography_doi', 'record_pmid_only_reference',
+    'record_pmid_only_bibliography', 'record_numbered_title'
+] THEN true ELSE error('Saved work header differs from the physical census') END
+FROM pragma_table_info('saved_works');
+
 CREATE TEMP TABLE native_roles AS
 SELECT DISTINCT doi, raw_index, bacdive_id,
     CASE series
@@ -17,15 +51,12 @@ FROM read_csv(getvariable('positions_path'), delim='\t', header=true)
 WHERE doi IS NOT NULL;
 
 CREATE TEMP TABLE population AS
-WITH census AS (
-    SELECT ordinal, urn FROM read_csv(getvariable('ledger_path'), delim='\t', header=false,
-        columns={'ordinal':'BIGINT', 'urn':'VARCHAR', 'row_hash':'VARCHAR', 'role':'VARCHAR'})
-)
 SELECT l.bacdive_id, count(DISTINCT l.row_number) AS eligible,
-       count(DISTINCT c.ordinal) AS enrolled, min(l.row_number) AS first_n,
+       CASE WHEN count(*) FILTER (WHERE c.ordinal IS NOT NULL AND l.occurrence_id IS DISTINCT FROM c.urn) > 0
+            THEN error('Census occurrence differs from the physical bridge')
+            ELSE count(DISTINCT c.ordinal) END AS enrolled, min(l.row_number) AS first_n,
        min(l.row_number) FILTER (WHERE c.ordinal IS NULL) AS outside_n
-FROM read_parquet(getvariable('bridge_path')) l LEFT JOIN census c
-    ON l.row_number=c.ordinal AND l.occurrence_id=c.urn
+FROM read_parquet(getvariable('bridge_path')) l LEFT JOIN census c ON l.row_number=c.ordinal
 GROUP BY l.bacdive_id;
 
 CREATE TEMP TABLE expected_records AS
@@ -51,9 +82,7 @@ WITH work_counts AS (
 )
 SELECT w.*, r.* EXCLUDE (doi) FROM work_counts w JOIN role_counts r USING (doi);
 
-WITH saved_records AS (SELECT * FROM read_csv(getvariable('records_path'), delim='\t', header=true)),
-saved_works AS (SELECT * FROM read_csv(getvariable('works_path'), delim='\t', header=true)),
-missing_records AS (FROM expected_records EXCEPT ALL FROM saved_records),
+WITH missing_records AS (FROM expected_records EXCEPT ALL FROM saved_records),
 extra_records AS (FROM saved_records EXCEPT ALL FROM expected_records),
 missing_works AS (FROM expected_works EXCEPT ALL FROM saved_works),
 extra_works AS (FROM saved_works EXCEPT ALL FROM expected_works)
