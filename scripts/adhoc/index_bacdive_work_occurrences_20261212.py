@@ -17,6 +17,7 @@ from append_pubmed_doi_spellings_20261211 import as_tsv
 from bacdive_private_report_20261210 import publish
 from check_release_bacdive_bridge_20261209 import fingerprint
 from export_typed_bacdive_doi_roster_20261209 import gzip_bytes
+from index_bacdive_position_inputs_20261213 import position_inputs
 from join_portable_doi_census_20261211 import data_inputs, read_snapshot, tsv_rows
 from verify_bacdive_med_completeness_20261210 import checked_file, require
 
@@ -251,8 +252,11 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "out"):
         cli.add_argument("--" + name, required=True, type=Path)
-    cli.add_argument("--snapshot", nargs=2, metavar=("PATH", "SHA256"), default=SNAPSHOT,
+    inputs = cli.add_mutually_exclusive_group()
+    inputs.add_argument("--snapshot", nargs=2, metavar=("PATH", "SHA256"), default=SNAPSHOT,
                      help="Census contract (relative paths resolve under --root) and expected SHA-256")
+    inputs.add_argument("--position-inputs", nargs=2, metavar=("PATH", "SHA256"),
+                        help="Use the pinned position planner's inputs JSON and physical ledger")
     cli.add_argument("--pilot-doi", default=CONTROL, help="One normalized work key from the contract")
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pilot", action="store_true")
@@ -264,9 +268,12 @@ def main():
 
 
 def generate(args, run_dir):
-    contract_path, contract_sha = args.snapshot
-    snapshot = read_snapshot(args.root / contract_path, contract_sha)
-    keys, entries, _, external, _ = data_inputs(args.root, snapshot)
+    contract_path, contract_sha = args.position_inputs or args.snapshot
+    if args.position_inputs:
+        keys, entries, external = position_inputs(args.root, contract_path, contract_sha)
+    else:
+        snapshot = read_snapshot(args.root / contract_path, contract_sha)
+        keys, entries, _, external, _ = data_inputs(args.root, snapshot)
     require(args.pilot_doi in keys, "Pilot DOI absent from the census contract")
     mentions, witnesses, bridge, totals = sources(args.root, run_dir)
     with duckdb.connect(config={"threads": 2, "memory_limit": "768MB"}) as db:
