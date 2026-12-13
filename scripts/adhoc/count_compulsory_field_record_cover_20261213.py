@@ -72,13 +72,17 @@ def extra_field_routes(database, root, works, identities, numbered):
             if key not in applicable:
                 continue
             require(identities[o] == (occurrence, digest), "Deposit physical identity mismatch")
-            for witness in json.loads(witnesses):
-                require(witness["qualified"], "Unqualified deposit witness")
+            pair_witnesses = json.loads(witnesses)
+            require(
+                isinstance(pair_witnesses, list) and pair_witnesses,
+                "Missing deposit source witness",
+            )
+            for witness in pair_witnesses:
+                require(witness["qualified"] is True, "Unqualified deposit witness")
                 pointer = witness["doi_pointer"]
                 record = int(witness["bacdive_id"])
                 require(numbered[pointer, doi] == record, "Deposit numbered record mismatch")
                 result[o].add(record)
-            require(result[o], "Missing deposit source witness")
             seen.add(key)
     with gzip.open(traits, "rt", encoding="utf-8") as stream:
         compact = json.load(stream)
