@@ -12,20 +12,22 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/adhoc/append_registered_bibliography_20261213.py"
 
 
-def replay(tmp_path, defect="", pilot=False):
+def replay(tmp_path, defect="", pilot=False, article_doi="10.1/c"):
     work = ["doi\tlabel", "10.1/a\tA", "10.1/b\tB"]
     item = ["item_pointer\tv11_bacdive_id\tnative_role\tpmid\teffective_doi_after_three_acta\trecord_pointer"]
     typed = ["pointer\tbacdive_id\tsource_role\tpmid\tdoi\traw_index\tseries\traw_doi_spelling"]
     targets = []
     for index, (pmid, doi) in enumerate([("10", ""), ("10", ""), ("11", "10.1/a"),
                                          ("12", "10.1/b"), ("13", "")]):
+        if defect == "assigned sibling" and index == 2:
+            pmid = "10"
         record = str(index + 101)
         pointer = f"/{index}/External links/literature/0"
         item.append(f"{pointer}\t{record}\tbibliography\t{pmid}\t{doi}\t/{index}")
         inherited = "10.1/b" if defect == "changed doi" and index == 2 else doi
         raw_index = 99 if defect == "wrong record" and index == 3 else index
         typed.append(f"{pointer}\t{record}\tbibliography\t{pmid}\t{inherited}\t{raw_index}\tpmid_item\t")
-        if pmid == "10":
+        if pmid == "10" and not doi:
             targets.append({"item_pointer": pointer, "bacdive_id": record})
     if defect == "missing typed row":
         del typed[2]
@@ -43,7 +45,7 @@ def replay(tmp_path, defect="", pilot=False):
     if defect == "wrong digest":
         pins[0] = "0" * 64
     evidence = tmp_path / "source.json"
-    evidence.write_text(json.dumps({"work": {"article_doi": "10.1/c", "pmid": "10",
+    evidence.write_text(json.dumps({"work": {"article_doi": article_doi, "pmid": "10",
                                              "attribution_role": "registered article"},
                                     "native_bibliography": targets}))
     args.extend(["--evidence", str(evidence), "--evidence-sha256",
@@ -79,12 +81,12 @@ def test_inconsistent_input_rejected(tmp_path, defect, reason):
     assert not (tmp_path / "out").exists()
 
 
-def second_registration(tmp_path):
+def second_registration(tmp_path, pmid="13", index=4):
     evidence = tmp_path / "second.json"
-    pointer = "/4/External links/literature/0"
+    pointer = f"/{index}/External links/literature/0"
     evidence.write_text(json.dumps({
-        "work": {"article_doi": "10.1/d", "pmid": "13", "attribution_role": "publisher DOI"},
-        "native_bibliography": [{"item_pointer": pointer, "bacdive_id": 105}],
+        "work": {"article_doi": "10.1/d", "pmid": pmid, "attribution_role": "publisher DOI"},
+        "native_bibliography": [{"item_pointer": pointer, "bacdive_id": 101 + index}],
     }))
     args = [sys.executable, str(SCRIPT)]
     pins = []
@@ -127,7 +129,7 @@ def test_second_registration_preserves_prior_columns_and_rows(tmp_path):
 
 @pytest.mark.parametrize(("old", "new", "reason"), [
     (b"registered_attribution_role", b"unrecognised_role", "incomplete or misplaced"),
-    (b"/4\t\t\t\t", b"/4\t\texisting note\t\t", "target has existing provenance"),
+    (b"/4\t\t\t\t", b"/4\t\texisting note\t\t", "item registration disagrees"),
 ])
 def test_malformed_second_input_is_rejected(tmp_path, old, new, reason):
     assert replay(tmp_path).returncode == 0
@@ -138,3 +140,61 @@ def test_malformed_second_input_is_rejected(tmp_path, old, new, reason):
     result = second_registration(tmp_path)
     assert result.returncode and reason in result.stderr
     assert not (tmp_path / "next").exists()
+
+
+def test_rejects_mixed_valid_registration_histories(tmp_path):
+    alternative = tmp_path / "alternative"
+    alternative.mkdir()
+    assert replay(tmp_path).returncode == 0
+    assert replay(alternative, article_doi="10.1/other").returncode == 0
+    work = Path("out/work-keys.tsv.gz")
+    (tmp_path / work).write_bytes((alternative / work).read_bytes())
+    result = second_registration(tmp_path)
+    assert result.returncode and "item registration disagrees" in result.stderr
+    assert not (tmp_path / "next").exists()
+
+
+@pytest.mark.parametrize(("table", "row", "column", "value", "reason"), [
+    ("work-keys", 3, "registered_bibliography_items", "3", "counts disagree"),
+    ("work-keys", 3, "registered_bibliography_items", "", "invalid inherited registration"),
+    ("work-keys", 3, "registered_article_pmid", "99", "item registration disagrees"),
+    ("work-keys", 3, "registered_attribution_role", "another role", "item registration disagrees"),
+    ("work-keys", 3, "registered_source_sha256", "bad", "invalid inherited registration"),
+    ("item-attributions", 1, "registered_source_sha256", "0" * 64, "item registration disagrees"),
+    ("item-attributions", 1, "native_role", "another role", "item registration disagrees"),
+    ("item-attributions", 1, "effective_doi_after_registration", "10.1/a", "item registration disagrees"),
+    ("item-attributions", 1, "effective_doi_after_three_acta", "10.1/a", "item registration disagrees"),
+    ("item-attributions", 3, "effective_doi_after_registration", "", "legacy effective DOI changed"),
+    ("item-attributions", 5, "effective_doi_after_three_acta", "10.1/b", "legacy effective DOI changed"),
+])
+def test_rejects_inconsistent_inherited_field(tmp_path, table, row, column, value, reason):
+    assert replay(tmp_path).returncode == 0
+    path = tmp_path / "out" / (table + ".tsv.gz")
+    rows = [line.split("\t") for line in gzip.decompress(path.read_bytes()).decode().splitlines()]
+    rows[row][rows[0].index(column)] = value
+    path.write_bytes(gzip.compress(("\n".join("\t".join(cells) for cells in rows) + "\n").encode()))
+    result = second_registration(tmp_path)
+    assert result.returncode and reason in result.stderr
+    assert not (tmp_path / "next").exists()
+
+
+@pytest.mark.parametrize(("pmid", "index", "reason"), [
+    ("13", 4, "incomplete inherited registration"),
+    ("10", 1, "PMID already registered"),
+])
+def test_rejects_partial_multi_item_predecessor(tmp_path, pmid, index, reason):
+    assert replay(tmp_path, pilot=True).returncode == 0
+    result = second_registration(tmp_path, pmid, index)
+    assert result.returncode and reason in result.stderr
+    assert not (tmp_path / "next").exists()
+
+
+def test_inherited_registered_pmid_may_have_an_already_assigned_legacy_sibling(tmp_path):
+    assert replay(tmp_path, "assigned sibling").returncode == 0
+    result = second_registration(tmp_path)
+    assert result.returncode == 0, result.stderr
+    path = Path("item-attributions.tsv.gz")
+    before = gzip.decompress((tmp_path / "out" / path).read_bytes()).splitlines()
+    after = gzip.decompress((tmp_path / "next" / path).read_bytes()).splitlines()
+    assert before[3] == after[3]
+    assert after[3].split(b"\t")[-4:] == [b"", b"", b"", b"10.1/a"]
