@@ -25,6 +25,6 @@ The JSON manifest supplies the following operands.
 
 - `release`, `supplier`, `nodes` and `native` each have a `path` and hex `sha256`. Relative paths resolve against the manifest directory. The first three files are headered TSV. The fourth is the ordinary MetaTraits species-summary JSONL, stored as plain text in the source archive.
 - `controls` is an ordered list. Each item has a one-based release data `ordinal`, the SHA-256 of its physical row including LF (`row_sha256`), the one-based `supplier_line` including its header, a one-based `native_line`, and a zero-based `summary_index`. The independently recorded `observations`, `positive_observations` and `databases` are checked against that item. The pilot uses the first item.
-- `shared_sha256` pins the full ordinary multiset. In supplier column order, sort the headerless common TSV rows bytewise, retaining repetitions and LF. The September multiset is `b23f9a335dfc97643a2c7507ad21fa6b718bc5687853d3175a2c625128290d59`.
+- `shared_sha256` pins the full ordinary multiset. Project by header name into this fixed order: `subject`, `predicate`, `object`, `relation`, `primary_knowledge_source`, `knowledge_level`, `agent_type`, `has_percentage`, `original_object`, `original_subject`, `publications`, `unit`, `value`. Sort the headerless TSV rows bytewise, retaining repetitions and LF. The September multiset is `b23f9a335dfc97643a2c7507ad21fa6b718bc5687853d3175a2c625128290d59`.
 
 Each run reads and verifies all four source files and records the input and manifest digests in its aggregate JSON output.

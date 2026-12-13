@@ -78,6 +78,39 @@ def test_pilot_and_full_preserve_multiplicity(inputs):
     assert full["manifest_sha256"] == sha(inputs.read_bytes())
 
 
+@pytest.mark.parametrize("predicate_first", [True, False])
+def test_noncontrol_sources_and_multiset_with_boundary_predicate(inputs, predicate_first):
+    manifest = json.loads(inputs.read_text())
+    # Keep every ordinary original as a control, so losing another source is
+    # invisible to the pinned ordinary multiset.
+    for key, duplicate_index in (("release", 3), ("supplier", 4)):
+        path = inputs.parent / manifest[key]["path"]
+        lines = path.read_text().splitlines(True)
+        del lines[duplicate_index]
+        manifest[key] = pin(path, "".join(lines))
+    release = (inputs.parent / manifest["release"]["path"]).read_text().splitlines(True)
+    manifest["shared_sha256"] = sha("".join(sorted(release[1:3])).encode())
+    inputs.write_text(json.dumps(manifest))
+    original = audit(inputs)
+    source_order = list(reversed([i for i, name in enumerate(SHARED) if name != "predicate"]))
+    predicate = SHARED.index("predicate")
+    order = [predicate, *source_order] if predicate_first else [*source_order, predicate]
+    for key in ("release", "supplier"):
+        path = inputs.parent / manifest[key]["path"]
+        changed = []
+        for line in path.read_text().splitlines():
+            fields = line.split("\t")
+            changed.append("\t".join(fields[i] for i in order) + "\n")
+        manifest[key] = pin(path, "".join(changed))
+        if key == "release":
+            for c in manifest["controls"]:
+                c["row_sha256"] = sha(changed[c["ordinal"]].encode())
+    inputs.write_text(json.dumps(manifest))
+    reordered = audit(inputs)
+    assert reordered["released_predicate_by_source_relation"] == original["released_predicate_by_source_relation"]
+    assert reordered["shared_multiset_sha256"] == original["shared_multiset_sha256"]
+
+
 @pytest.mark.parametrize(("failure", "message"), [
     ("digest", "digest mismatch"), ("duplicate_missing", "multisets differ"),
     ("wrong_trait", "Native trait differs"), ("wrong_label", "sign or percentage"),

@@ -51,7 +51,9 @@ def project_edges(root, pin, controls, *, supplier, pilot):
     selected = {}
     population = Counter()
     release_relations = Counter()
-    token = b"\t" + PREDICATE.encode() + b"\t"
+    # Predicate can be the first or last column. This cheap prefilter is
+    # followed by an exact check of the field identified by its header.
+    token = PREDICATE.encode()
     for number, raw in enumerate(lines, start=2 if supplier else 1):
         wanted = number in controls
         if (pilot and not wanted) or (not wanted and token not in raw):
