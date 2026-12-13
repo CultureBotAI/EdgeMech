@@ -88,14 +88,14 @@ def load_med(path, additional=()):
         verify_file(source, digest)
         if zipfile.is_zipfile(source):
             with zipfile.ZipFile(source) as archive:
-                members = [
-                    m
-                    for m in archive.namelist()
-                    if re.fullmatch(r"(?:responses/)?[0-9a-f]{64}\.json", m)
-                ]
+                members = [m for m in archive.namelist() if m.lower().endswith(".json")]
                 if not members:
                     raise ValueError(f"No retained response pages in {source}")
+                if len(members) != len(set(members)):
+                    raise ValueError(f"Duplicate response page names in {source}")
                 for member in sorted(members):
+                    if not re.fullmatch(r"(?:responses/)?[0-9a-f]{64}\.json", member):
+                        raise ValueError(f"Unrecognized response page in {source}: {member}")
                     locator = member if digest == MED_SHA else f"sha256:{digest}/{member}"
                     add_page(archive.read(member), locator)
         else:
@@ -304,7 +304,7 @@ def main():
         action="append",
         default=[],
         metavar=("SHA256", "PATH"),
-        help="Include a retained MED JSON response or response ZIP with this SHA-256.",
+        help="Include a MED JSON response or a ZIP of hash-named JSON pages with this SHA-256.",
     )
     args = parser.parse_args()
     if args.output.exists():

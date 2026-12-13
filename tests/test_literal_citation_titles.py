@@ -74,6 +74,23 @@ def test_pinned_supplemental_med_pages_keep_locations_and_conflicts(audit, tmp_p
         audit.load_med(original, sources)
 
 
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_mixed_or_duplicate_zip_page_names_fail(audit, tmp_path, monkeypatch, duplicate):
+    archive = tmp_path / "mixed.zip"
+    page = '{"resultList":{"result":[]}}'
+    name = "b" * 64 + ".json"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr(name, page)
+        if duplicate:
+            with pytest.warns(UserWarning, match="Duplicate name"):
+                z.writestr(name, page)
+        else:
+            z.writestr("unrecognized.json", page)
+    monkeypatch.setattr(audit, "MED_SHA", hashlib.sha256(archive.read_bytes()).hexdigest())
+    with pytest.raises(ValueError, match="Duplicate response|Unrecognized response"):
+        audit.load_med(archive)
+
+
 def test_both_directions_required(audit):
     record, positions, works = references()
     rows = audit.compare_record(record, positions, works)
