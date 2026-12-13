@@ -92,7 +92,31 @@ def test_checked_scope_shards_use_occurrences(reader, tmp_path):
             }
         )
     )
-    assert reader.selected_ordinals(manifest, [103, 101, 102]) == {101, 103}
+    expected = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    assert reader.selected_ordinals(manifest, [103, 101, 102], expected) == {101, 103}
+    with pytest.raises(ValueError, match="Input differs"):
+        reader.selected_ordinals(manifest, [103], "wrong")
     shard.write_bytes(zlib.compress(b"\x07"))
     with pytest.raises(ValueError, match="Invalid scope shard"):
-        reader.selected_ordinals(manifest, [103])
+        reader.selected_ordinals(manifest, [103], expected)
+
+
+def test_verified_database_reads_only_the_pinned_main_file(reader, tmp_path):
+    path = tmp_path / "citation.sqlite"
+    db = sqlite3.connect(path)
+    try:
+        db.execute("CREATE TABLE citation(id INTEGER)")
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        expected = hashlib.sha256(path.read_bytes()).hexdigest()
+        db.execute("INSERT INTO citation VALUES (7)")
+        db.commit()
+        assert db.execute("SELECT id FROM citation").fetchall() == [(7,)]
+        with reader.verified_database(path, expected) as frozen:
+            assert frozen.execute("SELECT id FROM citation").fetchall() == []
+            with pytest.raises(sqlite3.OperationalError, match="readonly"):
+                frozen.execute("INSERT INTO citation VALUES (8)")
+    finally:
+        db.close()
+    with pytest.raises(ValueError, match="Input differs"), reader.verified_database(path, expected):
+        pass

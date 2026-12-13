@@ -1,6 +1,6 @@
 # BacDive citations for facultative-anaerobe edges in the September 2026 release
 
-Of the 4,310 eligible BacDive edges linking a strain to the facultative-anaerobe phenotype, 975 have a matching source position whose numbered reference carries a DOI. These references use 428 distinct literal DOI keys. The seven-map citation index used for comparison has zero strict bindings for these 4,310 occurrences.
+Of the 4,310 eligible BacDive edges linking a strain to the facultative-anaerobe phenotype, 975 have a matching source position whose numbered reference carries a DOI. These references yield 981 occurrence/DOI pairs across 428 distinct normalized DOI keys. The seven-map citation index used for comparison has zero strict bindings for these 4,310 occurrences.
 
 | Location of the matching literal in the BacDive record | Release occurrences | Occurrences with a DOI on at least one matching source position |
 | --- | ---: | ---: |
@@ -22,6 +22,6 @@ python scripts/adhoc/bacdive_oxygen_citation_paths.py --kg "$KG_ROOT" --evidence
 python scripts/adhoc/bacdive_oxygen_citation_paths.py --kg "$KG_ROOT" --evidence "$EVIDENCE_ROOT" --out full.json
 ```
 
-The pilot and full run verify the release, supplier and raw input streams, the selected-scope manifest and relevant bitmap partitions, and the two citation indexes. The L88 result was identical in both runs. The full JSON has SHA-256 `9b836bcb5834e04021298575987fcb1394588a9c6fb0c00ebecfd00d5f6ad4ce`.
+The pilot and full run verify the release, supplier and raw input streams, the selected-scope manifest and relevant bitmap partitions, and the two citation indexes. The reader copies each SQLite main file to temporary storage, verifies its digest and queries that copy in immutable mode. The L88 result was identical in both runs. An independent replay reproduced all 7,977 source pointers and all 981 candidate pairs. The full JSON has SHA-256 `9b836bcb5834e04021298575987fcb1394588a9c6fb0c00ebecfd00d5f6ad4ce`.
 
 The reader selects physical BacDive `biolink:has_phenotype` rows with object `METPO:1000605` that pass the eligibility bitmap. It looks for the literal `facultative anaerobe` in the General keywords and structured oxygen-tolerance fields, trimming surrounding whitespace. It follows each field's reference IDs to the record's numbered references and retains every matching numbered item, including items with empty DOI lists. The comparison measures correspondence in the frozen data. It does not evaluate the contents of the cited papers.

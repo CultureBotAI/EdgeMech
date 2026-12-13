@@ -11,8 +11,9 @@ import sqlite3
 import zlib
 from bisect import bisect_left
 from collections import Counter, defaultdict
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from verify_bacdive_citation_sidecars_20261208 import iter_records, nested_entries
 
@@ -56,8 +57,11 @@ def edge_rows(path, expected, pilot):
     return columns, rows
 
 
-def selected_ordinals(manifest, ordinals):
-    scope = json.loads(manifest.read_bytes())
+def selected_ordinals(manifest, ordinals, expected):
+    raw = manifest.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError(f"Input differs: {manifest.name}")
+    scope = json.loads(raw)
     parts = scope["partitions"]
     ends = [part["last"] for part in parts]
     cache = {}
@@ -78,6 +82,22 @@ def selected_ordinals(manifest, ordinals):
         if cache[first][byte] & (1 << bit):
             eligible.add(ordinal)
     return eligible
+
+
+@contextmanager
+def verified_database(path, expected):
+    """Query just the authenticated main-file image, independent of live SQLite sidecars."""
+    with TemporaryDirectory(prefix="edgemech-oxygen-") as directory:
+        snapshot = Path(directory).resolve() / "snapshot.sqlite"
+        digest = hashlib.sha256()
+        with path.open("rb") as source, snapshot.open("xb") as target:
+            while chunk := source.read(1024 * 1024):
+                digest.update(chunk)
+                target.write(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError(f"Input differs: {path.name}")
+        with closing(sqlite3.connect(snapshot.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+            yield db
 
 
 def values_at(obj, field, pointer):
@@ -132,19 +152,17 @@ def positions_with_citations(db, record, index):
 
 
 def audit(kg, evidence, pilot):
-    for name in (SCOPE, CATALOG, FIELD_MAP):
-        with (evidence / name).open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != PINS[name]:
-                raise ValueError(f"Input differs: {name}")
     _, physical = edge_rows(kg / RELEASE, PINS[RELEASE], pilot)
     columns, supplied = edge_rows(kg / PRODUCER, PINS[PRODUCER], pilot)
     suppliers = defaultdict(list)
     for line, _, fields in supplied:
         suppliers[tuple(fields[c] for c in columns)].append(line)
-    selected = selected_ordinals(evidence / SCOPE, (line - 1 for line, _, _ in physical))
+    selected = selected_ordinals(
+        evidence / SCOPE, (line - 1 for line, _, _ in physical), PINS[SCOPE]
+    )
     subjects = {fields["subject"] for line, _, fields in physical if line - 1 in selected}
     native = defaultdict(list)
-    with closing(sqlite3.connect((evidence / CATALOG).as_uri() + "?mode=ro", uri=True)) as db:
+    with verified_database(evidence / CATALOG, PINS[CATALOG]) as db:
         for index, record in iter_records(kg / "data/raw/bacdive_strains.json"):
             subject = f"kgmicrobe.strain:bacdive_{record['General']['BacDive-ID']}"
             if subject in subjects:
@@ -153,7 +171,7 @@ def audit(kg, evidence, pilot):
                 )
     rows = []
     counts = Counter()
-    with closing(sqlite3.connect((evidence / FIELD_MAP).as_uri() + "?mode=ro", uri=True)) as db:
+    with verified_database(evidence / FIELD_MAP, PINS[FIELD_MAP]) as db:
         for line, digest, fields in physical:
             ordinal = line - 1
             if ordinal not in selected:
