@@ -29,3 +29,15 @@ python scripts/adhoc/bacdive_product_citation_paths.py --kg "$KG_ROOT" --evidenc
 ```
 
 Verified report SHA-256 values are `ac7eea327fe145aefce26dbfc630ac63371da76856fff602f6edd038a4c2cb14` for the canary and `a1e1769ac84db79bb0b6271bb45b5f02b4c9f9c91b38217110395765dc985299` for the full report. An independent physical and source replay reproduced all 134 ordinal, occurrence, LF hash, raw-record index, field pointer, owner, numbered-pointer and typed-work rows.
+
+## Work-level coverage at the 1,104 census
+
+The coverage reader uses the pinned case report and the two prior work tables in the evidence directory. The DOI pilot exercises a linked original in the mixed census.
+
+```sh
+python scripts/adhoc/bacdive_product_citation_coverage_20261213.py --evidence "$EVIDENCE_ROOT" --roster registered --doi 10.1099/00207713-46-1-183 --out coverage-pilot.tsv.gz
+python scripts/adhoc/bacdive_product_citation_coverage_20261213.py --evidence "$EVIDENCE_ROOT" --roster registered --out coverage-registered.tsv.gz
+python scripts/adhoc/bacdive_product_citation_coverage_20261213.py --evidence "$EVIDENCE_ROOT" --roster publisher-inclusive --out coverage-inclusive.tsv.gz
+```
+
+The compressed work-level reports have SHA-256 `937f4d217259b2b7cb6e68e56eb4cac2e9ac3f4f21e49a6e657bc4c319460b0d` (85,175 registered keys) and `1647913ac5a26b6c2d43b7cb1afa83dd2af8e9960aa88ea22fb299a3078e5851` (85,186 publisher-inclusive keys).
