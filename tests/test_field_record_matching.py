@@ -14,6 +14,50 @@ def audit(monkeypatch):
     return importlib.import_module("match_field_witnesses_to_records_20261213")
 
 
+@pytest.mark.parametrize("declared", ["nested/result.tsv", "./nested/result.tsv"])
+def test_sealed_inputs_accepts_both_member_spellings(audit, tmp_path, declared):
+    member = tmp_path / "nested" / "result.tsv"
+    member.parent.mkdir()
+    member.write_bytes(b"result\n")
+    handoff = tmp_path / "HANDOFF.sha256"
+    handoff.write_text(f"{audit.file_hash(member)}  {declared}\n")
+    seal = audit.file_hash(handoff)
+    read = audit.sealed_inputs(tmp_path, seal)
+    for requested in ("nested/result.tsv", "./nested/result.tsv"):
+        assert read(requested) == member
+
+    member.write_bytes(b"modified\n")
+    with pytest.raises(ValueError, match="Wrong input hash"):
+        read("./nested/result.tsv")
+    handoff.write_text(handoff.read_text() + "\n")
+    with pytest.raises(ValueError, match="Wrong census manifest"):
+        audit.sealed_inputs(tmp_path, seal)
+
+
+@pytest.mark.parametrize("second_digest", ["a" * 64, "b" * 64])
+def test_sealed_inputs_rejects_member_listed_with_two_spellings(audit, tmp_path, second_digest):
+    handoff = tmp_path / "HANDOFF.sha256"
+    handoff.write_text(f"{'a' * 64}  ./nested/result.tsv\n{second_digest}  nested/result.tsv\n")
+    with pytest.raises(ValueError, match="Repeated manifest member"):
+        audit.sealed_inputs(tmp_path, audit.file_hash(handoff))
+
+
+@pytest.mark.parametrize("suffix", ["/", "/."])
+def test_sealed_inputs_preserves_regular_file_requirement(audit, tmp_path, suffix):
+    member = tmp_path / "result.tsv"
+    member.write_bytes(b"result\n")
+    digest = audit.file_hash(member)
+    handoff = tmp_path / "HANDOFF.sha256"
+    handoff.write_text(f"{digest}  ./result.tsv{suffix}\n")
+    with pytest.raises(ValueError, match="Expected a file member"):
+        audit.sealed_inputs(tmp_path, audit.file_hash(handoff))
+
+    handoff.write_text(f"{digest}  result.tsv\n")
+    read = audit.sealed_inputs(tmp_path, audit.file_hash(handoff))
+    with pytest.raises(ValueError, match="Expected a file member"):
+        read("./result.tsv" + suffix)
+
+
 def test_matching_agrees_with_brute_force(audit):
     works, records = ("A", "B", "C"), (1, 2, 3)
     edges = list(itertools.product(works, records))
