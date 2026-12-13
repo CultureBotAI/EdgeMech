@@ -3,6 +3,7 @@ import importlib.util
 from decimal import Decimal
 from pathlib import Path
 
+import duckdb
 import pytest
 
 FILE = Path(__file__).resolve().parents[1] / "scripts/adhoc/check_gtdb_degradation_sources.py"
@@ -42,3 +43,20 @@ def test_physical_row_numbers_and_shared_field_multiplicity(tmp_path):
     assert list(ordinals.values()) == [[1, 3]]
     with pytest.raises(ValueError, match="Control line differs"):
         audit.group_rows(path, 2, "bad pin")
+
+
+def test_join_rejects_pilot_inputs(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    pilot = (
+        "ordinal\tpositive_percentage\tcomparison\tnative_line\tnative_summary_index\n"
+        "416739\t0.0\tcorroborated\t29319\t97\n"
+    )
+    (tmp_path / "full-positions.tsv").write_text(pilot)
+    (tmp_path / "supplier-nodes").mkdir()
+    (tmp_path / "supplier-nodes/full-positions.tsv").write_text(pilot)
+    sql = FILE.with_name("join_gtdb_degradation_views.sql").read_text()
+    with (
+        duckdb.connect(":memory:") as db,
+        pytest.raises(duckdb.Error, match="positions digest differs"),
+    ):
+        db.execute(sql)
