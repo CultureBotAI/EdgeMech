@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -16,9 +17,25 @@ def occurrence(ordinal, references, keys):
         "ordinal": ordinal,
         "row_sha256": str(ordinal),
         "route": "structured",
-        "raw_records": [{"positions": [{"references": references}]}],
+        "raw_records": [{"positions": [{"route": "structured", "references": references}]}],
         "candidate_dois": keys,
     }
+
+
+def run_summary(rows, **headers):
+    data = {
+        "rows": rows,
+        "eligible": len(rows),
+        "eligible_route_counts": Counter(row["route"] for row in rows),
+        **headers,
+    }
+    return subprocess.run(
+        ["jq", "-cf", str(QUERY)],
+        input=json.dumps(data),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 def test_citation_alternatives_and_counts():
@@ -35,14 +52,9 @@ def test_citation_alternatives_and_counts():
         occurrence(4, [two_works], [doi, second]),
         occurrence(5, [], []),
     ]
-    rows[1]["raw_records"].append({"positions": []})
-    result = subprocess.run(
-        ["jq", "-cf", str(QUERY)],
-        input=json.dumps({"rows": rows}),
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    rows[0]["raw_records"].append({"positions": []})
+    result = run_summary(rows)
+    result.check_returncode()
     report = json.loads(result.stdout)
     assert [row["status"] for row in report["rows"]] == [
         "same_doi_on_all_references",
@@ -58,12 +70,15 @@ def test_citation_alternatives_and_counts():
 
 def test_inconsistent_candidate_projection_is_rejected():
     row = occurrence(7, [], ["10.1111/a"])
-    result = subprocess.run(
-        ["jq", "-cf", str(QUERY)],
-        input=json.dumps({"rows": [row]}),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = run_summary([row])
     assert result.returncode != 0
     assert "differs at ordinal 7" in result.stderr
+
+
+def test_rejects_duplicate_release_identity_and_inconsistent_headers():
+    row = occurrence(7, [], [])
+    assert "duplicate release ordinal" in run_summary([row, row]).stderr
+    assert "eligible count differs" in run_summary([row], eligible=2).stderr
+    assert "route counts differ" in run_summary([row], eligible_route_counts={"keyword": 1}).stderr
+    row["route"] = "keyword"
+    assert "position routes differ" in run_summary([row]).stderr

@@ -22,6 +22,7 @@ Run the reader with the paths to the frozen KG-Microbe checkout and the local di
 ```sh
 python scripts/adhoc/bacdive_oxygen_citation_paths.py --kg "$KG_ROOT" --evidence "$EVIDENCE_ROOT" --pilot --out pilot.json
 python scripts/adhoc/bacdive_oxygen_citation_paths.py --kg "$KG_ROOT" --evidence "$EVIDENCE_ROOT" --out full.json
+printf '%s  full.json\n' 9b836bcb5834e04021298575987fcb1394588a9c6fb0c00ebecfd00d5f6ad4ce | shasum -a 256 -c -
 jq -c -f scripts/adhoc/summarize_bacdive_oxygen_references.jq full.json > citation-agreement.json
 ```
 

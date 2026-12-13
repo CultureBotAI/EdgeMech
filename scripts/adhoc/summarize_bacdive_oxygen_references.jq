@@ -6,11 +6,17 @@ def keys_on_fields:
   [.raw_records[].positions[].references[].numbered_items[].typed_dois[]] | unique;
 
 def every_field_cites($doi):
-  (.raw_records | length > 0) and all(.raw_records[];
-    (.positions | length > 0) and all(.positions[];
-      (.references | length > 0) and all(.references[];
-        .native_ref != null and (.numbered_items | length > 0) and
-        all(.numbered_items[]; .typed_dois == [$doi]))));
+  [.raw_records[].positions[]] |
+  length > 0 and all(.[];
+    (.references | length > 0) and all(.references[];
+      .native_ref != null and (.numbered_items | length > 0) and
+      all(.numbered_items[]; .typed_dois == [$doi])));
+
+def matching_route:
+  [.raw_records[].positions[].route] | unique |
+  if length == 0 then "no literal match"
+  elif all(.[]; . == "keyword" or . == "structured") then join("+")
+  else error("unknown matching source route") end;
 
 def classify($keys):
   if $keys == [] then "no_typed_doi"
@@ -19,6 +25,8 @@ def classify($keys):
   else "doi_on_some_references" end;
 
 def summarize_occurrence:
+  if matching_route != .route then error("position routes differ at ordinal \(.ordinal)")
+  else . end |
   keys_on_fields as $keys |
   if $keys != .candidate_dois then error("candidate DOI list differs at ordinal \(.ordinal)")
   else . end |
@@ -27,7 +35,15 @@ def summarize_occurrence:
 def counts:
   group_by(.status) | map({key: .[0].status, value: length}) | from_entries;
 
-.rows | map(summarize_occurrence) as $rows |
+if (.rows | length) != .eligible then error("eligible count differs from number of rows")
+elif any(.rows[].ordinal; type != "number" or . < 1 or floor != .)
+  then error("invalid release ordinal")
+elif ([.rows[].ordinal] | unique | length) != .eligible then error("duplicate release ordinal")
+else . end |
+(.rows | map(summarize_occurrence)) as $rows |
+($rows | group_by(.route) | map({key: .[0].route, value: length}) | from_entries) as $routes |
+if $routes != .eligible_route_counts then error("route counts differ from header")
+else . end |
 {
   occurrences: ($rows | length),
   status_counts: ($rows | counts),
