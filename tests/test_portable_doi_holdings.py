@@ -1,8 +1,30 @@
 """Regression tests for exact DOI aliases and publication availability."""
 
+from pathlib import Path
+from runpy import run_path
+
 import pytest
 
-from scripts.adhoc.tabulate_bacdive_doi_holdings import holdings
+HELPER = Path(__file__).resolve().parents[1] / "scripts/adhoc/tabulate_bacdive_doi_holdings.py"
+holdings = run_path(str(HELPER))["holdings"]
+
+
+def test_one_stock_verdict_per_canonical_record():
+    record = {
+        "identifiers": ["doi:10.1/a", "doi:10.1/b"],
+        "kind": "pdf",
+        "size_bytes": 20,
+        "object_sha256": "h",
+    }
+    obj = {**record, "record_sha256": "p"}
+    audit = {
+        "objects": [
+            {**obj, "matching_dois": ["10.1/a"], "state": "verified_local_bytes"},
+            {**obj, "matching_dois": ["10.1/b"], "state": "object_integrity_failure"},
+        ]
+    }
+    with pytest.raises(ValueError, match="Repeated object verification"):
+        list(holdings(["10.1/a", "10.1/b"], {"p": record}, audit))
 
 
 def test_surviving_alias_requires_its_own_verified_match():

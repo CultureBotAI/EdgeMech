@@ -40,8 +40,12 @@ def doi_keys(record):
 
 def checked_matches(catalog, audit):
     checked = {}
+    seen_records = set()
     for row in audit["objects"]:
         pin = row["record_sha256"]
+        if pin in seen_records:
+            raise ValueError(f"Repeated object verification for {pin}")
+        seen_records.add(pin)
         record = catalog[pin]
         if record["kind"] not in PUBLICATIONS or any(
             record[key] != row[key] for key in ("kind", "size_bytes", "object_sha256")
