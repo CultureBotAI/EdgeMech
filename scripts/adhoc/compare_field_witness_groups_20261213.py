@@ -83,14 +83,18 @@ def field_pairs(database, supplement, only):
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
         query = sql + (" WHERE doi=?" if only is not None else "")
         yield from conn.execute(query, (only,) if only is not None else ())
-        for row in rows(supplement):
-            key = row["doi"]
-            if only is not None and only != key:
-                continue
-            status = row["attribution"]
-            require(status in {"unique_source_field", "alternative_fields_different_numbered_sources"},
-                    f"Unknown catalogue qualification: {status}")
-            yield *identity(row), key, int(status == "unique_source_field")
+    yield from catalogue_pairs(supplement, only)
+
+
+def catalogue_pairs(supplement, only):
+    for row in rows(supplement):
+        key = row["doi"]
+        if only is not None and only != key:
+            continue
+        status = row["attribution"]
+        require(status in {"unique_source_field", "alternative_fields_different_numbered_sources"},
+                f"Unknown catalogue qualification: {status}")
+        yield *identity(row), key, int(status == "unique_source_field")
 
 
 def census_rows(path):
