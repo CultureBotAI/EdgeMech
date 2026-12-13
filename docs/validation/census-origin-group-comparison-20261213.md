@@ -2,7 +2,9 @@
 
 The comparison measures which source/predicate groups have an authored occurrence in each of three nested ledgers. The first ledger contains the dated operator registration. The second adds occurrences documented in subsequent public owner returns. The third adds M1-only authored reviews. Each later ledger must preserve every earlier ordinal, occurrence ID, release-row digest and review role.
 
-Create an input JSON object with `registered`, `public_origin`, `combined`, `direct_classification`, `release_manifest` and `eligibility` entries. Each entry gives a `file` path relative to the evidence root (or an absolute path) and its `sha256`. The three ledger files use the four headerless TSV columns ordinal, occurrence ID, release-row SHA-256 and role. The direct-citation file uses eight headerless TSV columns in this order.
+Create an input JSON object with `registered`, `public_origin`, `combined`, `direct_classification`, `combined_handoff`, `release_manifest` and `eligibility` entries. Each entry gives a `file` path relative to the evidence root (or an absolute path) and its `sha256`. Supply the combined checkpoint’s SHA-256 member manifest as `combined_handoff`. It must list the combined ledger and direct-citation table with their exact paths relative to that manifest and their digests. A checkpoint can carry a byte-identical table forward by listing it under its own path.
+
+The three ledger files use the four headerless TSV columns ordinal, occurrence ID, release-row SHA-256 and role. The direct-citation file uses eight headerless TSV columns in this order.
 
 | Column | Meaning |
 | --- | --- |
@@ -14,6 +16,8 @@ Create an input JSON object with `registered`, `public_origin`, `combined`, `dir
 | source role | Recorded route to the citation |
 | qualification | Specific attribution recorded by the source operator |
 | strict | 1 for an established generating-field link, 0 for a partial candidate |
+
+The strict flag must agree with the source operator’s recorded qualification. For example, `matched_unique_position` and `matched_all_alternative_positions` require 1, while `some_matching_fields` and `matched_some_alternative_positions` require 0. An unfamiliar qualification requires an explicit classification before use. A literal DOI must resolve to the same indexed work across every original, including rows with flag 0. Distinct literal aliases may resolve to one work.
 
 Run one case through the physical release and inspect its group and citation counts before running the complete comparison.
 

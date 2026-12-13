@@ -9,6 +9,7 @@ at each membership cutoff. It does not assign cases or backdate source registrat
 import argparse
 import csv
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -19,6 +20,37 @@ from edgemech.storage.parquet import file_hash
 
 LEVELS = ("registered", "public_origin", "combined")
 AUTHORED = {"authored", "authored_and_historical", "m1_only_six_axis"}
+# Source-operator qualifications in the seven field maps and their catalogue supplement.
+STRICT_QUALIFICATIONS = {
+    "all_matching_bactotraits_fields", "all_matching_fields", "common_to_all_matching_fields",
+    "matched_all_alternative_positions", "matched_unique_position", "own_name_reference",
+    "qualified_owner", "reconstructed_single_generating_field", "single_matching_bactotraits_field",
+    "single_matching_field",
+}
+NONSTRICT_QUALIFICATIONS = {
+    "matched_some_alternative_positions", "outside_physically_mapped_population",
+    "possible_owner_only", "some_matching_bactotraits_fields", "some_matching_fields",
+    "some_matching_fields_only", "unresolved_source_position",
+}
+
+
+def check_combined_handoff(paths, specs):
+    handoff = paths["combined_handoff"].absolute()
+    members = {}
+    for entry in handoff.read_text(encoding="utf-8").splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64}) [ *](.+)", entry)
+        require(match, "Invalid combined handoff entry")
+        digest, member = match.groups()
+        relative = Path(member)
+        require(not relative.is_absolute() and ".." not in relative.parts and relative not in members,
+                f"Invalid or repeated combined handoff member: {member}")
+        members[relative] = digest
+    for name in ("combined", "direct_classification"):
+        path = paths[name].absolute()
+        require(path.is_relative_to(handoff.parent), f"{name} is outside the combined handoff")
+        member = path.relative_to(handoff.parent)
+        require(members.get(member) == specs[name]["sha256"],
+                f"{name} path or digest differs from combined handoff: {member}")
 
 
 def ledgers(paths):
@@ -40,6 +72,8 @@ def strict_works(path, identities):
     """Deduplicate indexed works per original. A strict literal may share a work with an alias."""
     bindings = defaultdict(set)
     seen = set()
+    work_by_literal = {}
+    qualifications = STRICT_QUALIFICATIONS | NONSTRICT_QUALIFICATIONS
     with path.open(encoding="utf-8", newline="") as stream:
         for number, literal, work, occurrence, digest, source_role, qualification, flag in csv.reader(
             stream, delimiter="\t"
@@ -47,10 +81,14 @@ def strict_works(path, identities):
             ordinal = int(number)
             require(identities.get(ordinal) == (occurrence, digest),
                     f"Citation identity differs at {ordinal}")
-            require(all((literal, work, source_role, qualification)) and flag in {"0", "1"},
+            require(all((literal, work, source_role)) and qualification in qualifications,
                     f"Invalid citation classification at {ordinal}")
+            require(flag == ("1" if qualification in STRICT_QUALIFICATIONS else "0"),
+                    f"Strict flag disagrees with {qualification} at {ordinal}")
             require((ordinal, literal) not in seen, f"Repeated literal citation at {ordinal}")
             seen.add((ordinal, literal))
+            require(work_by_literal.setdefault(literal, work) == work,
+                    f"Literal citation {literal} maps to different indexed works")
             if flag == "1":
                 bindings[ordinal].add(work)
     return bindings
@@ -70,7 +108,8 @@ def run(root, inputs, expected_hash, member, pilot, output):
     require(file_hash(inputs) == expected_hash, "Wrong inputs manifest hash")
     specs = json.loads(inputs.read_text())
     paths = {name: pinned(root, specs[name]) for name in
-             (*LEVELS, "direct_classification", "release_manifest", "eligibility")}
+             (*LEVELS, "direct_classification", "combined_handoff", "release_manifest", "eligibility")}
+    check_combined_handoff(paths, specs)
     levels, identities = ledgers(paths)
     works = strict_works(paths["direct_classification"], identities)
     if pilot is not None:
