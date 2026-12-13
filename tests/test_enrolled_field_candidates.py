@@ -20,15 +20,21 @@ def audit(tmp_path, monkeypatch):
     with sqlite3.connect(paths["map"]) as db:
         db.execute("CREATE TABLE lookup(ordinal INTEGER,occurrence_id,row_sha256,doi,"
                    "family,qualification,sole_or_all INTEGER)")
-        db.execute("INSERT INTO lookup VALUES(1,?,?,?,'reference','some',0)",
+        db.execute("INSERT INTO lookup VALUES(1,?,?,?,'reference','some_matching_fields',0)",
                    (urn, digest, "10.0000/literal"))
     paths["supplement"].write_text(
         "ordinal\toccurrence_id\trow_sha256\tdoi\tattribution\n"
         f"1\t{urn}\t{digest}\t10.0000/second\tunique_source_field\n"
     )
     paths["attachments"].write_text(
-        f"1\t10.0000/literal\t10.0000/indexed\t{urn}\t{digest}\treference\tsome\t0\n"
+        f"1\t10.0000/literal\t10.0000/indexed\t{urn}\t{digest}\treference\tsome_matching_fields\t0\n"
     )
+    handoff = tmp_path / "HANDOFF.sha256"
+    handoff.write_text("".join(
+        f"{hashlib.sha256(paths[name].read_bytes()).hexdigest()}  {name}\n"
+        for name in ("census", "attachments")
+    ))
+    paths["census_handoff"] = handoff
     return module, paths
 
 
@@ -45,7 +51,7 @@ def test_registered_alias_and_missing_attachment(audit):
 
 @pytest.mark.parametrize(("old", "new", "message"), [
     ("10.0000/literal", "10.0000/absent", "absent from source maps"),
-    ("\tsome\t", "\tunrelated\t", "Conflicting field qualification"),
+    ("\tsome_matching_fields\t", "\tsome_matching_fields_only\t", "Conflicting field qualification"),
     ("b" * 64, "c" * 64, "differs from census"),
 ])
 def test_incompatible_attachment(audit, old, new, message):
@@ -64,6 +70,29 @@ def test_reject_duplicate_map_pair(audit):
         module.comparison(paths)
 
 
+@pytest.mark.parametrize(("qualification", "flag"), [
+    ("some_matching_fields", 1), ("unknown", 0), ("qualified_owner", 0)
+])
+def test_check_mapped_qualification_with_no_attachment(audit, qualification, flag):
+    module, paths = audit
+    paths["attachments"].write_text("")
+    with sqlite3.connect(paths["map"]) as db:
+        db.execute("UPDATE lookup SET qualification=?,sole_or_all=?", (qualification, flag))
+    with pytest.raises(ValueError, match="source qualification"):
+        module.comparison(paths)
+
+
+@pytest.mark.parametrize("pilot", [None, 1])
+def test_cross_ordinal_alias_consistency(audit, pilot):
+    module, paths = audit
+    for name in ("census", "attachments"):
+        row = paths[name].read_text()
+        second = "2" + row[1:].replace("a" * 64, "c" * 64)
+        paths[name].write_text(row + second.replace("10.0000/indexed", "10.0000/other"))
+    with pytest.raises(ValueError, match="Conflicting indexed identities"):
+        module.comparison(paths, pilot)
+
+
 def test_input_and_manifest_pins(audit, tmp_path):
     module, paths = audit
     manifest = tmp_path / "inputs.json"
@@ -78,3 +107,8 @@ def test_input_and_manifest_pins(audit, tmp_path):
     paths["attachments"].write_text("")
     with pytest.raises(ValueError, match="Checksum mismatch for attachments"):
         module.checked_inputs(tmp_path, manifest, pin)
+    entries = json.loads(manifest.read_text())
+    entries["attachments"]["sha256"] = hashlib.sha256(b"").hexdigest()
+    manifest.write_text(json.dumps(entries))
+    with pytest.raises(ValueError, match="selected census handoff"):
+        module.checked_inputs(tmp_path, manifest, hashlib.sha256(manifest.read_bytes()).hexdigest())

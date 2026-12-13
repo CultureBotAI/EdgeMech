@@ -1,6 +1,6 @@
 """Compare mapped BacDive citations with documented attachments for a frozen census.
 
-Inputs are four SHA-pinned local files. Output is one TSV row per census
+Inputs are four SHA-pinned local files and their census handoff. Output is one TSV row per census
 original and candidate literal DOI, including its source qualification and
 whether the citation ledger records it. EdgeMech review coverage, 2026-12-13.
 """
@@ -15,6 +15,24 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
+QUALIFYING = {
+    "all_matching_bactotraits_fields", "all_matching_fields", "common_to_all_matching_fields",
+    "matched_all_alternative_positions", "matched_unique_position", "own_name_reference",
+    "qualified_owner", "reconstructed_single_generating_field", "single_matching_bactotraits_field",
+    "single_matching_field", "unique_source_field",
+}
+NONQUALIFYING = {
+    "matched_some_alternative_positions", "outside_physically_mapped_population",
+    "possible_owner_only", "some_matching_bactotraits_fields", "some_matching_fields",
+    "some_matching_fields_only", "unresolved_source_position",
+    "alternative_fields_different_numbered_sources",
+}
+
+
+def check_qualification(qualification, flag):
+    if qualification not in QUALIFYING | NONQUALIFYING or flag != int(qualification in QUALIFYING):
+        raise ValueError(f"Invalid source qualification and flag: {qualification}, {flag}")
+
 
 def checked_inputs(root, manifest, manifest_digest):
     raw = manifest.read_bytes()
@@ -22,13 +40,24 @@ def checked_inputs(root, manifest, manifest_digest):
         raise ValueError("Input manifest checksum mismatch")
     paths = {}
     entries = json.loads(raw)
-    for name in ("census", "attachments", "map", "supplement"):
+    for name in ("census", "attachments", "map", "supplement", "census_handoff"):
         entry = entries[name]
         path = (root / entry["file"]).resolve(strict=True)
         with path.open("rb") as source:
             if hashlib.file_digest(source, "sha256").hexdigest() != entry["sha256"]:
                 raise ValueError(f"Checksum mismatch for {name}")
         paths[name] = path
+    handoff = paths["census_handoff"]
+    members = {}
+    for line in handoff.read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        if name in members or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("Invalid or repeated census handoff entry")
+        members[name] = digest
+    for name in ("census", "attachments"):
+        member = paths[name].relative_to(handoff.parent).as_posix()
+        if members.get(member) != entries[name]["sha256"]:
+            raise ValueError(f"{name} is not authenticated by the selected census handoff")
     return paths
 
 
@@ -79,33 +108,37 @@ def mapped_rows(paths, census):
 
 def comparison(paths, only_ordinal=None):
     census = read_census(paths["census"])
-    if only_ordinal is not None:
-        if only_ordinal not in census:
-            raise ValueError("Pilot ordinal absent from census")
-        census = {only_ordinal: census[only_ordinal]}
-
     recorded = {}
+    work_by_literal = {}
     with paths["attachments"].open(newline="") as source:
         for number, literal, indexed, urn, digest, family, qualification, strict in csv.reader(
             source, delimiter="\t"
         ):
             ordinal = int(number)
-            if only_ordinal is not None and ordinal != only_ordinal:
-                continue
             if ordinal not in census or census[ordinal][:2] != (urn, digest):
                 raise ValueError(f"Attachment differs from census at {ordinal}")
             key = ordinal, literal
-            if key in recorded or strict not in {"0", "1"} or not indexed:
+            if key in recorded or strict not in {"0", "1"} or not literal or not indexed:
                 raise ValueError(f"Invalid attachment at {key}")
+            if work_by_literal.setdefault(literal, indexed) != indexed:
+                raise ValueError(f"Conflicting indexed identities for {literal}")
+            check_qualification(qualification, int(strict))
             recorded[key] = indexed, family, qualification, int(strict)
+
+    if only_ordinal is not None:
+        if only_ordinal not in census:
+            raise ValueError("Pilot ordinal absent from census")
+        census = {only_ordinal: census[only_ordinal]}
+        recorded = {key: value for key, value in recorded.items() if key[0] == only_ordinal}
 
     result = {}
     for ordinal, urn, digest, doi, family, qualification, strict in mapped_rows(paths, census):
         key = ordinal, doi
         if census[ordinal][:2] != (urn, digest) or key in result:
             raise ValueError(f"Inconsistent mapped identity or repeated pair at {key}")
-        if strict not in (0, 1) or not doi or not family or not qualification:
+        if not doi or not family:
             raise ValueError(f"Invalid map entry at {key}")
+        check_qualification(qualification, strict)
         attachment = recorded.pop(key, None)
         if attachment is not None and (family, qualification, strict) != attachment[1:]:
             raise ValueError(f"Conflicting field qualification at {key}")
