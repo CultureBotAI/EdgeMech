@@ -4,6 +4,9 @@ EdgeMech non-subclass review, 2026-12-13. Inputs are the pinned 421-row table
 comparison, the chemical node projection and Long & Gu's publisher PDF.
 Output preserves each original's table result, the exact-name comparison and
 the qualification for any alternative chemical name in the species account.
+The text_layer_term column preserves the matched spelling from Poppler's raw
+text extraction, with whitespace collapsed. On printed page 2347 the methyl
+glycosides render as α and β, while the extracted text contains Latin a and b.
 """
 
 import argparse
@@ -59,7 +62,7 @@ EXTRA = [
     "description_species",
     "description_page",
     "description_result",
-    "printed_term",
+    "text_layer_term",
     "authority_label",
     "name_evidence",
 ]
@@ -142,7 +145,7 @@ def annotate(row, sections):
         "description_species": species,
         "description_page": page,
         "description_result": "listed_negative" if exact else "no_exact_negative_name",
-        "printed_term": matches[0] if matches else "",
+        "text_layer_term": matches[0] if matches else "",
         "authority_label": authority,
         "name_evidence": evidence,
     }

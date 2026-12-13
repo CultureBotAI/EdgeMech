@@ -42,6 +42,27 @@ def test_matches_only_the_named_chemical(native, chemical, printed, kind):
     )
 
 
+def test_text_layer_column_preserves_extracted_anomer_spellings(monkeypatch):
+    extract = AUDIT["extract_sections"]
+    monkeypatch.setitem(extract.__globals__, "STUDY", {"jixianensis": "159-4"})
+    sections = extract(
+        "DESCRIPTION OF LACTOBACILLUS JIXIANENSIS SP. NOV. "
+        "Acid is not produced from methyl a-D-glucopyranoside or "
+        "methyl\nb-D-xylopyranoside. The type strain is 159-4T."
+    )
+    # Printed p. 2347 uses α and β. The exported names follow the raw text layer.
+    for chemical, native, extracted in (
+        ("CHEBI:320061", "methyl alpha-D-glucopyranoside", "methyl a-D-glucopyranoside"),
+        ("CHEBI:74863", "methyl beta-D-xylopyranoside", "methyl b-D-xylopyranoside"),
+    ):
+        source = {"ordinal": "1", "strain": "159-4", "chemical": chemical, "native_name": native}
+        row = AUDIT["annotate"](source, sections)
+        assert list(row) == [*source, *AUDIT["EXTRA"]]
+        assert "printed_term" not in row
+        assert row["text_layer_term"] == extracted
+        assert row["name_evidence"] == "printed_anomer"
+
+
 def test_type_strain_and_two_page_scope(monkeypatch):
     extract = AUDIT["extract_sections"]
     monkeypatch.setitem(extract.__globals__, "STUDY", {"fujinensis": "218-6"})
