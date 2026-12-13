@@ -132,6 +132,52 @@ def med_records(archives, dois):
     return by_doi
 
 
+def retained_crossref(response):
+    if "body" in response:
+        require(response.get("status") == 200, "Failed Crossref wrapper")
+        response = response["body"]
+    require(
+        isinstance(response, dict) and response.get("status") == "ok",
+        "Invalid retained Crossref response",
+    )
+    mode = response.get("message-type")
+    message = response.get("message")
+    require(
+        mode in ("work", "work-list") and isinstance(message, dict),
+        "Invalid retained Crossref message",
+    )
+    items = [message] if mode == "work" else message.get("items")
+    require(isinstance(items, list), "Missing retained Crossref items")
+    return mode, items
+
+
+def check_crossref_item(source, locator, projection):
+    mode, items = source
+    require(mode == locator["mode"], "Retained Crossref message mode differs")
+    for k in ("item", "title_index"):
+        require(re.fullmatch(r"0|[1-9][0-9]*", locator[k]), "Invalid retained Crossref index")
+    index, title_index = int(locator["item"]), int(locator["title_index"])
+    require(
+        index < len(items) and isinstance(items[index], dict),
+        "Retained Crossref item index is absent",
+    )
+    item = items[index]
+    doi = item.get("DOI")
+    titles = item.get("title", [])
+    require(isinstance(titles, list), "Invalid retained Crossref primary title array")
+    require(title_index < max(len(titles), 1), "Retained primary title index is absent")
+    title = titles[title_index] if titles else None
+    require(
+        isinstance(doi, str)
+        and doi.strip().lower() == locator["doi"]
+        and doi == projection["raw_doi"]
+        and (item.get("type") or "") == locator["category"]
+        and title == projection["raw_title"]
+        and (title is None or isinstance(title, str)),
+        "Retained Crossref own DOI, type or primary title disagrees",
+    )
+
+
 def crossref_sources(paths, selected, root):
     raw = {}
     with text_open(paths["crossref_items"]) as file:
@@ -144,6 +190,7 @@ def crossref_sources(paths, selected, root):
     groups = defaultdict(list)
     seen = set()
     response_pins = {}
+    responses = {}
     cols = "path digest doi mode item title_index category title_hash proof_path request_evidence".split()
     for r in table(paths["crossref_locators"], cols):
         if r["doi"] not in selected:
@@ -153,12 +200,15 @@ def crossref_sources(paths, selected, root):
         require(key in raw and proof not in seen, "Missing or repeated exact Crossref evidence")
         seen.add(proof)
         if r["path"] not in response_pins:
-            checked(root / r["path"], r["digest"])
+            path = checked(root / r["path"], r["digest"])
             response_pins[r["path"]] = r["digest"]
+            if r["digest"] not in responses:
+                responses[r["digest"]] = retained_crossref(load_artifact_json(path.read_bytes()))
         require(
             response_pins[r["path"]] == r["digest"], "Conflicting digest for retained Crossref file"
         )
         item = raw[key]
+        check_crossref_item(responses[r["digest"]], r, item)
         require(
             (item["category"] or "") == r["category"]
             and title_hash(item["raw_title"]) == r["title_hash"],

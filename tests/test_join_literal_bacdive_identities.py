@@ -302,7 +302,14 @@ def test_supplement_preserves_historical_printed_literal_and_conflicting_redirec
 
 def test_one_crossref_item_can_have_two_separate_receipts(tmp_path):
     response = tmp_path / "response.json"
-    digest = dump(response, {"retained": True})
+    actual = {"DOI": "10.1/article", "type": "journal-article", "title": ["A title"]}
+    digest = dump(
+        response,
+        {
+            "status": 200,
+            "body": {"status": "ok", "message-type": "work-list", "message": {"items": [actual]}},
+        },
+    )
     items = tmp_path / "items.jsonl"
     items.write_text(
         json.dumps(
@@ -312,6 +319,7 @@ def test_one_crossref_item_can_have_two_separate_receipts(tmp_path):
                 "item": 0,
                 "title_index": 0,
                 "doi": "10.1/article",
+                "raw_doi": "10.1/article",
                 "category": "journal-article",
                 "raw_title": "A title",
             }
@@ -356,3 +364,52 @@ def test_one_crossref_item_can_have_two_separate_receipts(tmp_path):
     write_tsv(loc, list(key), [key, key])
     with pytest.raises(ValueError, match="repeated"):
         ledger.crossref_sources(paths, {"10.1/article"}, tmp_path)
+    for replacement in (
+        {"retained": True},
+        {
+            "status": "ok",
+            "message-type": "work-list",
+            "message": {"items": [{**actual, "DOI": "10.1/unrelated"}]},
+        },
+    ):
+        write_tsv(loc, list(key), [{**key, "digest": dump(response, replacement)}])
+        with pytest.raises(ValueError, match="retained Crossref|Retained Crossref"):
+            ledger.crossref_sources(paths, {"10.1/article"}, tmp_path)
+
+
+def test_retained_crossref_validates_item_title_offset_and_omitted_fields():
+    response = {
+        "message-type": "work-list",
+        "status": "ok",
+        "message": {
+            "items": [{"DOI": "10.1/other"}, {"DOI": "10.1/Target", "title": ["First", "Second"]}]
+        },
+    }
+    locator = {
+        "mode": "work-list",
+        "item": "1",
+        "title_index": "1",
+        "doi": "10.1/target",
+        "category": "",
+    }
+    projected = {"raw_doi": "10.1/Target", "raw_title": "Second"}
+    source = ledger.retained_crossref(response)
+    ledger.check_crossref_item(source, locator, projected)
+    for change in (
+        {"mode": "work"},
+        {"item": "2"},
+        {"item": "-1"},
+        {"title_index": "0"},
+        {"title_index": "2"},
+        {"category": "journal-article"},
+    ):
+        with pytest.raises(ValueError):
+            ledger.check_crossref_item(source, {**locator, **change}, projected)
+    source = ledger.retained_crossref(
+        {"message-type": "work", "status": "ok", "message": {"DOI": "10.1/Target"}}
+    )
+    ledger.check_crossref_item(
+        source,
+        {**locator, "mode": "work", "item": "0", "title_index": "0"},
+        {**projected, "raw_title": None},
+    )
