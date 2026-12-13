@@ -1,9 +1,12 @@
-"""Compare frozen BacDive negative acid observations with Long and Gu's tables.
+"""Compare frozen BacDive acid observations with Long and Gu's tables.
 
 EdgeMech review coverage, 2026-12-13. Inputs are a pinned publisher PDF, the
 BacDive JSON array, source-qualified pairs and LF-preserving numbered release
 rows. Output is one local TSV keyed by original occurrence. This compares
-source statements; it does not allocate reviews or change the release.
+source statements; it does not allocate reviews or change the release. The
+default negative run takes its original compressed pair table. For --positive,
+--pairs is the frozen seven-source SQLite lookup, and --numbered-release is the
+positive cohort. Positive output appends the native activity to the table result.
 """
 
 import argparse
@@ -13,7 +16,9 @@ import hashlib
 import json
 import mmap
 import re
+import sqlite3
 import subprocess
+from contextlib import closing
 from pathlib import Path
 
 from kg_microbe_curation.identity import occurrence_id
@@ -22,6 +27,8 @@ DOI = "10.1099/ijsem.0.003474"
 PDF_SHA = "107e086761c9b52d27f5cd5c30139f54378aae9ceac9e4cfb453c3c61dc6d6bb"
 RAW_SHA = "57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2"
 NUMBERED_RELEASE_SHA = "d1fcf6e61409da050ea4da49e4668f7a33b6436d4a1d0b63249ca8b6b8764f33"
+POSITIVE_RELEASE_SHA = "e3aa8e2f4b9f565b2a9ee0165950aa3b7f2bafd37a1f12d4bfc6b40065fa71bd"
+FIELD_LOOKUP_SHA = "98caabb784646acb61f77b0f461a718a596835340b8ba17234ef63f466539230"
 RELEASE_MANIFEST_SHA = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
 EDGE_MEMBER_SHA = "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a"
 # Column order and sample size are from the strain keys on printed pp. 2346–2348.
@@ -98,7 +105,7 @@ def paper_rows(pdf):
     return result
 
 
-def paired_rows(pair_file, release_file, original):
+def negative_pairs(pair_file, original):
     with gzip.open(pair_file, "rt", newline="") as handle:
         pairs = {}
         for p in csv.DictReader(handle, delimiter="\t"):
@@ -110,45 +117,81 @@ def paired_rows(pair_file, release_file, original):
             if ordinal in pairs:
                 raise ValueError(f"Duplicate qualified pair for {ordinal}")
             pairs[ordinal] = p
+    return pairs
+
+
+def positive_pairs(pair_file, ordinals):
+    with pair_file.open("rb") as handle:
+        if hashlib.file_digest(handle, "sha256").hexdigest() != FIELD_LOOKUP_SHA:
+            raise ValueError("Field lookup differs from the verified seven-source database")
+    uri = pair_file.resolve().as_uri() + "?mode=ro&immutable=1"
+    query = """
+        SELECT occurrence_id, row_sha256, qualification, sole_or_all
+        FROM lookup WHERE ordinal = ? AND doi = ?
+    """
+    pairs = {}
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        for ordinal in ordinals:
+            matches = conn.execute(query, (ordinal, DOI)).fetchall()
+            if (
+                len(matches) != 1
+                or matches[0]["sole_or_all"] != 1
+                or matches[0]["qualification"] != "matched_unique_position"
+            ):
+                raise ValueError(f"Expected one qualified lookup pair for {ordinal}")
+            pairs[ordinal] = matches[0]
+    return pairs
+
+
+def paired_rows(pair_file, release_file, original, positive=False):
+    # Both numbered files are small, pinned projections from the full release.
+    cohort = release_file.read_bytes()
+    expected_sha = POSITIVE_RELEASE_SHA if positive else NUMBERED_RELEASE_SHA
+    if hashlib.sha256(cohort).hexdigest() != expected_sha:
+        raise ValueError("Numbered release cohort differs from the verified selection")
+    selected = []
+    for line in cohort.splitlines(keepends=True):
+        physical_line, row = line.split(b":", maxsplit=1)
+        ordinal = int(physical_line) - 1
+        if original is None or ordinal == original:
+            selected.append((ordinal, row))
+    if positive:
+        pairs = positive_pairs(pair_file, (ordinal for ordinal, _ in selected))
+    else:
+        pairs = negative_pairs(pair_file, original)
     if not pairs:
         raise ValueError("No matching qualified pairs")
     observed = set()
-    with release_file.open("rb") as handle:
-        if hashlib.file_digest(handle, "sha256").hexdigest() != NUMBERED_RELEASE_SHA:
-            raise ValueError("Numbered release cohort differs from the verified selection")
-        handle.seek(0)
-        for line in handle:
-            physical_line, row = line.split(b":", maxsplit=1)
-            ordinal = int(physical_line) - 1
-            if original is not None and ordinal != original:
-                continue
-            if ordinal not in pairs:
-                raise ValueError(f"Missing qualified DOI pair for release original {ordinal}")
-            pair = pairs[ordinal]
-            digest = hashlib.sha256(row).hexdigest()
-            if ordinal in observed or digest != pair["row_sha256"]:
-                raise ValueError(f"Duplicate or mismatched physical row for {ordinal}")
-            expected_id = occurrence_id(
-                manifest_sha256=RELEASE_MANIFEST_SHA,
-                member="merged-kg_edges.tsv",
-                member_sha256=EDGE_MEMBER_SHA,
-                row_number=ordinal,
-                row_sha256=digest,
-            )
-            if pair["occurrence_id"] != expected_id:
-                raise ValueError(f"Mismatched occurrence identity for {ordinal}")
-            observed.add(ordinal)
-            columns = row.decode().rstrip("\n").split("\t")
-            if (
-                columns[1] != "METPO:2000028"
-                or columns[4] != "infores:bacdive"
-                or f"doi:{DOI}" not in columns[21].split("|")
-            ):
-                raise ValueError(f"Wrong source, predicate or release work on {ordinal}")
-            match = re.fullmatch(r"kgmicrobe\.strain:bacdive_(\d+)", columns[0])
-            if not match:
-                raise ValueError(f"Unrecognized strain on {ordinal}")
-            yield ordinal, pair, int(match[1]), columns[2]
+    predicate = "METPO:2000003" if positive else "METPO:2000028"
+    for ordinal, row in selected:
+        if ordinal not in pairs:
+            raise ValueError(f"Missing qualified DOI pair for release original {ordinal}")
+        pair = pairs[ordinal]
+        digest = hashlib.sha256(row).hexdigest()
+        if ordinal in observed or digest != pair["row_sha256"]:
+            raise ValueError(f"Duplicate or mismatched physical row for {ordinal}")
+        expected_id = occurrence_id(
+            manifest_sha256=RELEASE_MANIFEST_SHA,
+            member="merged-kg_edges.tsv",
+            member_sha256=EDGE_MEMBER_SHA,
+            row_number=ordinal,
+            row_sha256=digest,
+        )
+        if pair["occurrence_id"] != expected_id:
+            raise ValueError(f"Mismatched occurrence identity for {ordinal}")
+        observed.add(ordinal)
+        columns = row.decode().rstrip("\n").split("\t")
+        if (
+            columns[1] != predicate
+            or columns[4] != "infores:bacdive"
+            or f"doi:{DOI}" not in columns[21].split("|")
+        ):
+            raise ValueError(f"Wrong source, predicate or release work on {ordinal}")
+        match = re.fullmatch(r"kgmicrobe\.strain:bacdive_(\d+)", columns[0])
+        if not match:
+            raise ValueError(f"Unrecognized strain on {ordinal}")
+        yield ordinal, pair, int(match[1]), columns[2]
     if observed != pairs.keys():
         raise ValueError(f"Missing {len(pairs.keys() - observed)} qualified release rows")
 
@@ -182,7 +225,9 @@ def native_records(raw_file, ids):
     return found
 
 
-def compare(source_rows, records, tables):
+def compare(source_rows, records, tables, positive=False):
+    activity = "+" if positive else "-"
+    sign = "positive" if positive else "negative"
     for ordinal, pair, ident, chemical in source_rows:
         record = records[ident]
         strain = record["Name and taxonomic classification"]["strain designation"]
@@ -192,11 +237,11 @@ def compare(source_rows, records, tables):
             for i, item in enumerate(entries)
             if chemical == f"CHEBI:{item.get('Chebi-ID')}"
             and item.get("kind of utilization tested") == "builds acid from"
-            and item.get("utilization activity") == "-"
+            and item.get("utilization activity") == activity
         ]
         if len(fields) != 1:
             raise ValueError(
-                f"Expected exactly one negative field for {ordinal}, found {len(fields)}"
+                f"Expected exactly one {sign} field for {ordinal}, found {len(fields)}"
             )
         i, item = fields[0]
         refs = [j for j, ref in enumerate(record["Reference"]) if ref.get("@id") == item["@ref"]]
@@ -212,13 +257,17 @@ def compare(source_rows, records, tables):
             if value == "–":
                 status = "negative"
             elif value in {"+", "+w"}:
-                status = "positive_or_weak"
+                status = (
+                    {"+": "positive", "+w": "weak_positive"}[value]
+                    if positive
+                    else "positive_or_weak"
+                )
             elif value == "d":
                 status = "variable"
             else:
                 raise ValueError(f"Unrecognized study-column symbol {value!r} on {ordinal}")
             status = ("singleton_" if n == 1 else "group_") + status
-        yield [
+        result = [
             ordinal,
             pair["occurrence_id"],
             pair["row_sha256"],
@@ -237,6 +286,9 @@ def compare(source_rows, records, tables):
             value,
             status,
         ]
+        if positive:
+            result.append(item["utilization activity"])
+        yield result
 
 
 def main():
@@ -244,13 +296,18 @@ def main():
     for name in ("pdf", "raw", "pairs", "numbered-release", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--original", type=int, help="Run one physical original as a pilot")
+    parser.add_argument(
+        "--positive",
+        action="store_true",
+        help="Use the positive cohort and frozen SQLite field lookup",
+    )
     args = parser.parse_args()
-    source = list(paired_rows(args.pairs, args.numbered_release, args.original))
+    source = list(paired_rows(args.pairs, args.numbered_release, args.original, args.positive))
     records = native_records(args.raw, {ident for _, _, ident, _ in source})
-    rows = list(compare(source, records, paper_rows(args.pdf)))
+    rows = list(compare(source, records, paper_rows(args.pdf), args.positive))
     with args.output.open("x", newline="") as handle:
         out = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        out.writerow(FIELDS)
+        out.writerow([*FIELDS, "native_activity"] if args.positive else FIELDS)
         out.writerows(rows)
 
 
