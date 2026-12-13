@@ -317,9 +317,14 @@ def test_supplement_preserves_historical_printed_literal_and_conflicting_redirec
     s.verify()
 
 
-def publisher_projection(tmp_path, changes=None):
+def publisher_projection(
+    tmp_path, changes=None, url="https://journal.example/pdf/10.1/bibliographic"
+):
     literal = "10.1/printed"
-    url = "https://journal.example/articles/123.pdf"
+    header = tmp_path / "header.txt"
+    header.write_text(
+        "L1@P0: Example Journal (2002), 52, 115–120 DOI: 10.1/printed\nL2@P0: Native title\n"
+    )
     record = {
         "schema": "publication-bibliographic-identity/1",
         "identifiers": {
@@ -327,14 +332,21 @@ def publisher_projection(tmp_path, changes=None):
             "indexed_article_doi": "10.1/bibliographic",
             "same_publication": True,
         },
-        "publication": {"pmid": "123", "title": "Native title."},
+        "publication": {
+            "pmid": "123",
+            "title": "Native title.",
+            "journal": "Example Journal",
+            "year": 2002,
+            "volume": "52",
+            "first_page": "115",
+        },
         "evidence": [
             {
                 "provider": "Journal",
                 "url": url,
                 "media_type": "application/pdf",
-                "location": "DOI on the first page",
-                "mode": "Publisher first-page text",
+                "location": "First page, printed 115, journal masthead beside the DOI label; article title immediately below.",
+                "mode": "First-page PDF text made available by the web reader. The DOI and title were both visible.",
             }
         ],
     }
@@ -348,6 +360,7 @@ def publisher_projection(tmp_path, changes=None):
             "sha256": digest,
             "publisher": "Journal",
             "publisher_pdf_url": url,
+            "first_page_header": {"path": header.name, "sha256": ledger.file_hash(header)},
         }
     }
 
@@ -425,6 +438,81 @@ def test_publisher_projection_pin_and_scope(tmp_path):
         Supplement(paths, None, ledger.title_hash, proofs)
     (tmp_path / "publication.json").write_text("{}")
     with pytest.raises(ValueError, match="digest mismatch"):
+        ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
+
+
+def test_denied_first_page_and_bibliography_only_evidence(tmp_path):
+    declarations = publisher_projection(
+        tmp_path,
+        [
+            ("evidence", "mode", "First page inaccessible. DOI taken from bibliography."),
+            ("evidence", "location", "Bibliography on last page."),
+        ],
+    )
+    with pytest.raises(ValueError, match="first-party"):
+        ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
+
+
+def test_structured_first_page_observation_uses_the_same_header_check(tmp_path):
+    declarations = publisher_projection(tmp_path)
+    spec = declarations["10.1/printed"]
+    path = tmp_path / spec["path"]
+    projection = json.loads(path.read_text())
+    observation = projection["evidence"][0]
+    del observation["location"], observation["mode"]
+    observation.update(page=1, observation="printed_doi_and_title_in_first_page_masthead")
+    spec["sha256"] = dump(path, projection)
+    assert ledger.printed_identities(tmp_path, declarations, ledger.title_hash)["10.1/printed"]
+    observation["mode"] = "Page unavailable."
+    spec["sha256"] = dump(path, projection)
+    with pytest.raises(ValueError, match="first-party"):
+        ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://journal.example/articles/10.1/another",
+        "https://journal.example/articles/10.1/bibliographic-other",
+        "https://journal.example/articles/10.1/another?doi=10.1/bibliographic",
+        "https://journal.example/articles/10.1/another/10.1/bibliographic",
+    ],
+)
+def test_publisher_pdf_for_a_different_work_rejected_even_if_both_urls_agree(tmp_path, url):
+    with pytest.raises(ValueError, match="first-party"):
+        ledger.printed_identities(
+            tmp_path, publisher_projection(tmp_path, url=url), ledger.title_hash
+        )
+
+
+def test_case_only_spelling_and_self_redirect_is_one_identifier(tmp_path):
+    changes = [("identifiers", "indexed_article_doi", "10.1/PRINTED")]
+    with pytest.raises(ValueError, match="first-party"):
+        ledger.printed_identities(
+            tmp_path,
+            publisher_projection(tmp_path, changes, url="https://journal.example/doi/10.1/PRINTED"),
+            ledger.title_hash,
+        )
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        ("10.1/printed", "10.1/printed-other"),
+        ("L2@P0", "L2@P1"),
+        ("L2@P0", "L8@P0"),
+        ("Native title", "Other article"),
+        ("Example Journal", "Cited reference"),
+    ],
+)
+def test_authenticated_header_must_contain_own_masthead_and_adjacent_title(tmp_path, before, after):
+    declarations = publisher_projection(tmp_path)
+    header = tmp_path / "header.txt"
+    header.write_text(header.read_text().replace(before, after))
+    with pytest.raises(ValueError, match="digest mismatch"):
+        ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
+    declarations["10.1/printed"]["first_page_header"]["sha256"] = ledger.file_hash(header)
+    with pytest.raises(ValueError, match="first-page"):
         ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
 
 

@@ -5,7 +5,9 @@ position/work ledgers and a disjoint coverage summary. No network, credit or DOI
 
 The manifest may include printed_publisher_projections keyed by the exact native literal.
 Each declaration pins path and sha256 of a publication-bibliographic-identity/1 projection,
-the publisher name, and its first-party publisher_pdf_url. This upgrades an already indexed
+the publisher name, its DOI-bearing first-party publisher_pdf_url, and first_page_header
+with path and sha256 of the observed first-page masthead and adjacent complete title. The
+header uses contiguous L1@P0, L2@P0, ... page/line locators. This upgrades an already indexed
 same-work redirect only after checking the primary title, PMID, printed DOI and redirect target.
 """
 
