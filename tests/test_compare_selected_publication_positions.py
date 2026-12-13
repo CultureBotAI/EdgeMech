@@ -72,7 +72,21 @@ def test_repeated_pointer_and_distinct_item_on_same_record(tables):
         "conflicts": 0,
     }
     assert [row["previous"] for row in result["positions"]] == [True, False]
-    assert [row["typed_doi"] for row in result["positions"]] == ["10.123/example", ""]
+    assert [row["effective_doi"] for row in result["positions"]] == ["10.123/example", ""]
+
+
+def test_external_assignment_with_no_native_doi_spelling(tables):
+    path, one, two = tables
+    write(
+        path / "native",
+        NATIVE + " raw_doi_spelling",
+        [row + ["pmid_item", ""] for row in (one, two)],
+    )
+    lookup = execute(path, "--pointer", one[0])
+    lookup.check_returncode()
+    selected = json.loads(lookup.stdout)["positions"][0]
+    assert selected["effective_doi"] == one[4]
+    assert "typed_doi" not in selected
 
 
 @pytest.mark.parametrize(

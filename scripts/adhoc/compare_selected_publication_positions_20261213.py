@@ -12,7 +12,8 @@ import json
 import sys
 from pathlib import Path
 
-FIELDS = ("pointer", "bacdive_id", "pmid", "role", "typed_doi", "scope", "representative")
+FIELDS = ("pointer", "bacdive_id", "pmid", "role", "effective_doi", "scope", "representative")
+ADDITIONS = ("pointer", "bacdive_id", "pmid", "role", "typed_doi", "scope", "representative")
 PREVIOUS = (
     "item_pointer",
     "bacdive_id",
@@ -64,7 +65,7 @@ def selected_rows(path, columns, *, pointers=None, native=False):
 def compare(previous, additions, native, pointer=None):
     selection = {pointer} if pointer is not None else None
     prior = selected_rows(previous, PREVIOUS, pointers=selection)
-    new = selected_rows(additions, FIELDS, pointers=selection)
+    new = selected_rows(additions, ADDITIONS, pointers=selection)
     if pointer is not None and pointer not in new:
         raise ValueError(f"requested pilot pointer absent from additions: {pointer}")
     all_pointers = prior.keys() | new.keys()
@@ -81,7 +82,7 @@ def compare(previous, additions, native, pointer=None):
                 raise ValueError(f"{origin}: {key}: conflicting {', '.join(differences)}")
         positions.append(dict(zip(FIELDS, authority[key]), previous=key in prior, added=key in new))
 
-    assigned = [row["typed_doi"] for row in positions if row["typed_doi"]]
+    assigned = [row["effective_doi"] for row in positions if row["effective_doi"]]
     return {
         "counts": {
             "positions": len(positions),
