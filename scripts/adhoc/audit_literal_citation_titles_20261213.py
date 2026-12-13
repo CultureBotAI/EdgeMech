@@ -73,19 +73,33 @@ def verify_file(path, expected):
             raise ValueError(f"Input digest mismatch: {path}")
 
 
-def load_med(path):
-    verify_file(path, MED_SHA)
+def load_med(path, additional=()):
     works = defaultdict(dict)
-    with zipfile.ZipFile(path) as archive:
-        for member in sorted(archive.namelist()):
-            if not member.startswith("responses/"):
-                continue
-            page = json.loads(archive.read(member))
-            for offset, row in enumerate(page["resultList"]["result"]):
-                title = title_key(row.get("title"))
-                if row.get("source") == "MED" and row.get("doi") and title and row.get("id"):
-                    key = row["doi"].strip().lower()
-                    works[key].setdefault((str(row["id"]), title), f"{member}#{offset}")
+
+    def add_page(data, locator):
+        page = json.loads(data)
+        for offset, row in enumerate(page["resultList"]["result"]):
+            title = title_key(row.get("title"))
+            if row.get("source") == "MED" and row.get("doi") and title and row.get("id"):
+                key = row["doi"].strip().lower()
+                works[key].setdefault((str(row["id"]), title), f"{locator}#{offset}")
+
+    for digest, source in [(MED_SHA, path), *additional]:
+        verify_file(source, digest)
+        if zipfile.is_zipfile(source):
+            with zipfile.ZipFile(source) as archive:
+                members = [
+                    m
+                    for m in archive.namelist()
+                    if re.fullmatch(r"(?:responses/)?[0-9a-f]{64}\.json", m)
+                ]
+                if not members:
+                    raise ValueError(f"No retained response pages in {source}")
+                for member in sorted(members):
+                    locator = member if digest == MED_SHA else f"sha256:{digest}/{member}"
+                    add_page(archive.read(member), locator)
+        else:
+            add_page(source.read_bytes(), f"sha256:{digest}")
     return works
 
 
@@ -218,9 +232,9 @@ def write_key_roles(directory):
     return dict(counts)
 
 
-def audit(raw, positions, med, directory, only_record):
+def audit(raw, positions, med, directory, only_record, additional=()):
     verify_file(positions, POSITIONS_SHA)
-    works = load_med(med)
+    works = load_med(med, additional)
     fields = defaultdict(list)
     filters = None if only_record is None else [("bacdive_id", "=", only_record)]
     table = pq.read_table(positions, columns=POSITION_COLUMNS, filters=filters)
@@ -269,6 +283,13 @@ def audit(raw, positions, med, directory, only_record):
         med_zip_sha256=MED_SHA,
         scope="Exact normalized titles in the retained field MED responses. Reciprocal candidates require two numbered items in one record and agreement of each literal DOI and PMID with MED.",
     )
+    if additional:
+        summary["additional_med_sha256"] = [digest for digest, _ in additional]
+        summary["scope"] = (
+            "Exact normalized titles from the supplied, digest-verified MED inputs. "
+            "Reciprocal candidates require two numbered items in one record and "
+            "agreement of each literal DOI and PMID with MED."
+        )
     (directory / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
 
 
@@ -277,13 +298,22 @@ def main():
     for name in ("raw", "positions", "med", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--only-record", type=int)
+    parser.add_argument(
+        "--additional-med",
+        nargs=2,
+        action="append",
+        default=[],
+        metavar=("SHA256", "PATH"),
+        help="Include a retained MED JSON response or response ZIP with this SHA-256.",
+    )
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output path already exists")
     with tempfile.TemporaryDirectory(dir=args.output.parent) as temp:
         stage = Path(temp) / "audit"
         stage.mkdir()
-        audit(args.raw, args.positions, args.med, stage, args.only_record)
+        additional = [(digest, Path(path)) for digest, path in args.additional_med]
+        audit(args.raw, args.positions, args.med, stage, args.only_record, additional)
         stage.rename(args.output)
 
 

@@ -1,7 +1,10 @@
 """Check positive and negative bibliographic controls for the frozen-title audit."""
 
 import csv
+import hashlib
 import importlib
+import json
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -38,6 +41,37 @@ def references():
         "10.1234/b": {("12", "beta paper"): "b#2"},
     }
     return record, positions, works
+
+
+def test_pinned_supplemental_med_pages_keep_locations_and_conflicts(audit, tmp_path, monkeypatch):
+    def page(pmid, doi, title):
+        row = {"source": "MED", "id": pmid, "doi": doi, "title": title}
+        return json.dumps({"resultList": {"result": [row]}}).encode()
+
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    original = tmp_path / "field.zip"
+    member = "a" * 64 + ".json"
+    with zipfile.ZipFile(original, "w") as z:
+        z.writestr("responses/" + member, page("9", "10.1234/a", "One"))
+    monkeypatch.setattr(audit, "MED_SHA", digest(original))
+    extra = tmp_path / "other.zip"
+    with zipfile.ZipFile(extra, "w") as z:
+        z.writestr(member, page("10", "10.1234/a", "Two"))
+        z.writestr("source.sha256", "inventory")
+    plain = tmp_path / "part.response"
+    plain.write_bytes(page("11", "10.1234/b", "Three"))
+    sources = [(digest(extra), extra), (digest(plain), plain)]
+    works = audit.load_med(original, sources)
+    assert works["10.1234/a"] == {
+        ("9", "one"): f"responses/{member}#0",
+        ("10", "two"): f"sha256:{digest(extra)}/{member}#0",
+    }
+    assert works["10.1234/b"] == {("11", "three"): f"sha256:{digest(plain)}#0"}
+    plain.write_bytes(page("12", "10.1234/b", "Changed"))
+    with pytest.raises(ValueError, match="digest mismatch"):
+        audit.load_med(original, sources)
 
 
 def test_both_directions_required(audit):
