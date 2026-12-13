@@ -14,7 +14,7 @@ At 1,103 originals, the accepted review for 5950845 adds one mixed frozen pair o
 
 The report joins independently reconstructed reference agreements to the original oxygen audit by ordinal and physical row hash. It checks that each selected original is absent from the two frozen sources and counts the oxygen contribution separately for each cohort. It emits every work in the selected inventory, including keys with zero evidence under both methods. Reading a cited paper or verifying a phenotype is a separate case-level finding.
 
-To reproduce with the private evidence root, run:
+Run the pilot against the private evidence root.
 
 ```sh
 reader=scripts/adhoc/compare_oxygen_field_coverage_20261213.py
