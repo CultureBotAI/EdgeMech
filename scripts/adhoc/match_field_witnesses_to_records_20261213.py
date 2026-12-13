@@ -81,16 +81,19 @@ def write_table(path, header, data):
 
 
 def sealed_inputs(directory, seal):
+    """Verify the original manifest bytes and look up members by their lexical paths."""
     handoff = directory / "HANDOFF.sha256"
     require(file_hash(handoff) == seal, "Wrong census manifest")
     files = {}
     for line in handoff.read_text().splitlines():
         digest, member = line.split("  ", 1)
-        require(member not in files, f"Repeated manifest member: {member}")
-        files[member] = digest
+        path = Path(member)
+        require(path not in files, f"Repeated manifest member: {member}")
+        files[path] = digest
 
     def read(member):
-        return pinned(directory, {"file": member, "sha256": files[member]})
+        path = Path(member)
+        return pinned(directory, {"file": path, "sha256": files[path]})
 
     return read
 
