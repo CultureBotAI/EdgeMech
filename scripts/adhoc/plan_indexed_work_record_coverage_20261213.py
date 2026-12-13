@@ -12,34 +12,100 @@ from collections import Counter
 from pathlib import Path
 
 from compare_field_witness_groups_20261213 import census_rows, file_hash, identity, require, rows
-from match_field_witnesses_to_records_20261213 import matching, sealed_inputs, write_table
+from count_remaining_field_pairs_20261213 import QUALIFICATION_FLAGS
+from match_field_witnesses_to_records_20261213 import (
+    matching,
+    read_records,
+    sealed_inputs,
+    write_table,
+)
 
 ALIAS_SHA = "962d0db456a8d6f6113c83a582d597f60c3e4a3381cb398e7074b1164b4933da"
 
 
-def field_counts(path):
+def field_counts(path, census_witnesses, totals):
+    expected = {}
+    for row in census_witnesses:
+        if row["scope"] == "all_keys":
+            key = row["doi"]
+            require(key and key not in expected, "Empty or repeated census DOI")
+            expected[key] = tuple(int(row[col]) for col in
+                                  ("indexed_pairs", "sole_or_all_pairs", "already_enrolled_pairs"))
     counts = {}
     with gzip.open(path, "rt", encoding="utf-8") as stream:
         for key, candidates, qualified, enrolled in csv.reader(stream, delimiter="\t"):
-            qualified, enrolled = int(qualified), int(enrolled)
-            require(key not in counts and 0 <= enrolled <= qualified <= int(candidates),
+            candidates, qualified, enrolled = int(candidates), int(qualified), int(enrolled)
+            require(key not in counts and 0 <= enrolled <= qualified <= candidates,
                     "Invalid or repeated field count")
+            require(expected.get(key) == (candidates, qualified, enrolled),
+                    f"Field counts differ from census witnesses: {key}")
             counts[key] = (qualified, enrolled)
+    require(counts.keys() == expected.keys(), "Field key roster differs from census witnesses")
+    indexed = sum(candidate_count for candidate_count, _, _ in expected.values())
+    qualified = sum(pair_count for pair_count, _ in counts.values())
+    enrolled = sum(inside for _, inside in counts.values())
+    require(totals == dict(doi_keys=len(counts), indexed_pairs=indexed, qualifying_pairs=qualified,
+                           in_census=enrolled, outside_census=qualified - enrolled),
+            "Coverage summary differs from census witnesses")
     return counts
 
 
-def strict_cases(path, census, aliases):
+def strict_cases(path, census, aliases, roster):
     result = set()
+    seen = set()
     with path.open(encoding="utf-8") as stream:
-        for number, key, work, occurrence, digest, _, _, strict in csv.reader(stream, delimiter="\t"):
+        for number, key, work, occurrence, digest, _, label, strict in csv.reader(stream, delimiter="\t"):
             ordinal = int(number)
             require(census.get(ordinal) == (occurrence, digest), "Wrong classified census identity")
+            require(key in roster, "Classified DOI is absent from the field roster")
             require(work == aliases.get(key, key), "Case and verified work aliases disagree")
-            require(strict in ("0", "1"), "Unknown case citation status")
+            require(label in QUALIFICATION_FLAGS and strict == str(QUALIFICATION_FLAGS[label]),
+                    f"Invalid case qualification and flag: {ordinal}, {key}, {label}, {strict}")
+            require((ordinal, key) not in seen, "Repeated individual field classification")
+            seen.add((ordinal, key))
             if strict == "1":
-                require((ordinal, key) not in result, "Repeated individual field witness")
                 result.add((ordinal, key))
     return result
+
+
+def checked_record_choices(plan_rows, field_rows, needed, native_ids, census):
+    """Replay the compulsory planner's first-ordinal choice and native-record fallbacks."""
+    occurrence_ordinals = {}
+    fallback_records = {}
+    for ordinal, (occurrence, _) in census.items():
+        require(occurrence not in occurrence_ordinals, "Repeated census occurrence")
+        occurrence_ordinals[occurrence] = ordinal
+    for record, (ordinal, occurrence, _) in needed.items():
+        require(ordinal not in census and ordinal not in fallback_records
+                and occurrence not in occurrence_ordinals, "Repeated or enrolled native fallback")
+        fallback_records[ordinal] = record
+        occurrence_ordinals[occurrence] = ordinal
+
+    first = {}
+    for row in field_rows:
+        triple = identity(row)
+        ordinal, occurrence, _ = triple
+        record = int(row["bacdive_id"])
+        require(record in native_ids and ordinal not in census, "Invalid compulsory record route")
+        require(occurrence_ordinals.setdefault(occurrence, ordinal) == ordinal,
+                "Compulsory occurrence maps to a different ordinal")
+        if ordinal in fallback_records:
+            require(fallback_records[ordinal] == record and needed[record] == triple,
+                    "Compulsory route differs from native fallback identity")
+        if record in needed and (record not in first or ordinal < first[record][0]):
+            first[record] = triple
+
+    selected = {}
+    for row in plan_rows:
+        record = int(row["bacdive_id"])
+        require(record in needed and record not in selected, "Unexpected or repeated missing record")
+        role = "compulsory" if record in first else "additional"
+        triple = identity(row)
+        require(row["role"] == role and triple == first.get(record, needed[record]),
+                f"Record role or physical representative differs from source: {record}")
+        selected[record] = triple
+    require(selected.keys() == needed.keys(), "Incomplete missing record set")
+    return selected
 
 
 def solve(counts, aliases, extra, field_rows, missing_records, census, only):
@@ -102,22 +168,24 @@ def run(args, stage):
     require(len(census) == size, "Wrong census size")
     require(file_hash(args.aliases) == ALIAS_SHA, "Unrecognized work alias evidence")
     aliases = {r["literal_key"]: r["acquisition_work"] for r in rows(args.aliases)}
-    counts = field_counts(coverage(f"all-keys-{size}.tsv.gz"))
-    case_pairs = strict_cases(member(f"citation/direct-classification-{size}.tsv"), census, aliases)
+    counts = field_counts(coverage(f"all-keys-{size}.tsv.gz"),
+                          rows(member("field/full/work-witnesses.tsv.gz")), field["totals"])
+    case_pairs = strict_cases(member(f"citation/direct-classification-{size}.tsv"), census, aliases, counts)
     empirical = Counter(k for _, k in case_pairs)
     require(all(empirical[k] >= enrolled for k, (_, enrolled) in counts.items())
             and empirical.keys() <= counts.keys(), "Individual witness counts inconsistent with field coverage")
-    records = {}
-    for row in rows(plan("./compulsory-full/records.tsv")):
-        record = int(row["bacdive_id"])
-        triple = identity(row)
-        require(record not in records and triple[0] not in census, "Repeated record or enrolled fallback")
-        records[record] = triple
-    require(len(records) == summary["missing_native_records"], "Incomplete source record set")
+    baseline = {int(r["ordinal"]): (r["occurrence_id"], r["row_sha256"])
+                for r in rows(member("chosen.tsv"))}
+    needed, _, native, _ = read_records(member("full/records.tsv"), census, baseline)
+    require(len(needed) == summary["missing_native_records"] and len(native) == summary["native_records"],
+            "Compulsory and census native record counts differ")
+    field_path = plan("./compulsory-full/compulsory.tsv.gz")
+    records = checked_record_choices(rows(plan("./compulsory-full/records.tsv")), rows(field_path),
+                                     needed, {record for record, _, _ in native.values()}, census)
     chosen, record_choices, paired, left, right, edges = solve(
         counts, {} if args.unit == "doi-key" else aliases,
         empirical.keys() if args.unit == "case-supported-work" else set(),
-        rows(plan("./compulsory-full/compulsory.tsv.gz")), records, census, args.only,
+        rows(field_path), records, census, args.only,
     )
     write_table(stage / "work-witnesses.tsv", ("identifier", "ordinal", "occurrence_id", "row_sha256"),
                 ((w, *t) for w, t in chosen.items()))
