@@ -40,4 +40,9 @@ python scripts/adhoc/bacdive_product_citation_coverage_20261213.py --evidence "$
 python scripts/adhoc/bacdive_product_citation_coverage_20261213.py --evidence "$EVIDENCE_ROOT" --roster publisher-inclusive --out coverage-inclusive.tsv.gz
 ```
 
-The compressed work-level reports have SHA-256 `937f4d217259b2b7cb6e68e56eb4cac2e9ac3f4f21e49a6e657bc4c319460b0d` (85,175 registered keys) and `1647913ac5a26b6c2d43b7cb1afa83dd2af8e9960aa88ea22fb299a3078e5851` (85,186 publisher-inclusive keys).
+For a comparison across Python versions, hash the decompressed UTF-8 TSV bytes with `gzip -cd coverage-registered.tsv.gz | shasum -a 256` and repeat for the publisher-inclusive file. Supported Python versions can write different gzip headers for the same TSV.
+
+| Work roster | Keys | SHA-256 of decompressed TSV | SHA-256 of the verified gzip in Python 3.13 |
+| --- | ---: | --- | --- |
+| Registered | 85,175 | `7c0076e948a28226f2d6cbdf9ff8efcdbcfb63f832d6fb01cfe4ed86ba5050c2` | `937f4d217259b2b7cb6e68e56eb4cac2e9ac3f4f21e49a6e657bc4c319460b0d` |
+| Publisher-inclusive | 85,186 | `58ac24633ae626675808eb1b9e5d4a5bf83c6a40e5cd720977361d3ef5ab8ed8` | `1647913ac5a26b6c2d43b7cb1afa83dd2af8e9960aa88ea22fb299a3078e5851` |
