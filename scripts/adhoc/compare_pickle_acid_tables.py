@@ -16,8 +16,14 @@ import re
 import subprocess
 from pathlib import Path
 
+from kg_microbe_curation.identity import occurrence_id
+
 DOI = "10.1099/ijsem.0.003474"
 PDF_SHA = "107e086761c9b52d27f5cd5c30139f54378aae9ceac9e4cfb453c3c61dc6d6bb"
+RAW_SHA = "57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2"
+NUMBERED_RELEASE_SHA = "d1fcf6e61409da050ea4da49e4668f7a33b6436d4a1d0b63249ca8b6b8764f33"
+RELEASE_MANIFEST_SHA = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
+EDGE_MEMBER_SHA = "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a"
 # Column order and sample size are from the strain keys on printed pp. 2346–2348.
 STRAINS = {
     7: [("159-4", 4), ("47-3", 2)],
@@ -108,14 +114,29 @@ def paired_rows(pair_file, release_file, original):
         raise ValueError("No matching qualified pairs")
     observed = set()
     with release_file.open("rb") as handle:
+        if hashlib.file_digest(handle, "sha256").hexdigest() != NUMBERED_RELEASE_SHA:
+            raise ValueError("Numbered release cohort differs from the verified selection")
+        handle.seek(0)
         for line in handle:
             physical_line, row = line.split(b":", maxsplit=1)
             ordinal = int(physical_line) - 1
-            if ordinal not in pairs:
+            if original is not None and ordinal != original:
                 continue
+            if ordinal not in pairs:
+                raise ValueError(f"Missing qualified DOI pair for release original {ordinal}")
             pair = pairs[ordinal]
-            if ordinal in observed or hashlib.sha256(row).hexdigest() != pair["row_sha256"]:
+            digest = hashlib.sha256(row).hexdigest()
+            if ordinal in observed or digest != pair["row_sha256"]:
                 raise ValueError(f"Duplicate or mismatched physical row for {ordinal}")
+            expected_id = occurrence_id(
+                manifest_sha256=RELEASE_MANIFEST_SHA,
+                member="merged-kg_edges.tsv",
+                member_sha256=EDGE_MEMBER_SHA,
+                row_number=ordinal,
+                row_sha256=digest,
+            )
+            if pair["occurrence_id"] != expected_id:
+                raise ValueError(f"Mismatched occurrence identity for {ordinal}")
             observed.add(ordinal)
             columns = row.decode().rstrip("\n").split("\t")
             if (
@@ -139,6 +160,8 @@ def native_records(raw_file, ids):
         raw_file.open("rb") as handle,
         mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as raw,
     ):
+        if hashlib.sha256(raw).hexdigest() != RAW_SHA:
+            raise ValueError("BacDive source differs from the verified frozen archive")
         found = {}
         for match in re.finditer(pattern, raw):
             ident = int(match[1])
@@ -176,12 +199,8 @@ def compare(source_rows, records, tables):
                 f"Expected exactly one negative field for {ordinal}, found {len(fields)}"
             )
         i, item = fields[0]
-        refs = [
-            j
-            for j, ref in enumerate(record["Reference"])
-            if ref["@id"] == item["@ref"] and ref.get("doi/url") == DOI
-        ]
-        if len(refs) != 1:
+        refs = [j for j, ref in enumerate(record["Reference"]) if ref.get("@id") == item["@ref"]]
+        if len(refs) != 1 or record["Reference"][refs[0]].get("doi/url") != DOI:
             raise ValueError(f"Could not establish unique immediate paper for {ordinal}")
         page, col, n, cells = tables[strain]
         label = item["metabolite"]
