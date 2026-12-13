@@ -2,11 +2,15 @@
 
 import hashlib
 import json
+import runpy
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
-from scripts.adhoc.compare_native_acid_summaries import compare, native_result
+HELPER = Path(__file__).resolve().parents[1] / "scripts/adhoc/compare_native_acid_summaries.py"
+api = runpy.run_path(str(HELPER))
+compare, native_result = api["compare"], api["native_result"]
 
 
 def item(label="A", positive=10):
@@ -56,6 +60,8 @@ def test_colliding_endpoint_labels_and_pin_verification(tmp_path):
                   [{"tax_name": "Taxon", "summaries": [item()]}])
     assert compare(path, False)["by_released_positive_percentage"]["nonzero"] == {
         "multiple_released_endpoint_pairs_for_labels": 2}
+    assert compare(path, True)["by_released_positive_percentage"]["nonzero"] == {
+        "multiple_released_endpoint_pairs_for_labels": 1}
     with (tmp_path / "native").open("a") as stream:
         stream.write('{"tax_name": "Another", "summaries": []}\n')
     with pytest.raises(ValueError, match="digest"):
@@ -73,3 +79,22 @@ def test_selected_negative_sign_and_numeric_share_are_independent():
     assert native_result(source, Decimal("0.09")) == "majority_label_percentage_differs"
     source["percentages"] = {"false": Decimal("99.99")}
     assert native_result(source, Decimal(0)) == "missing_positive_percentage"
+
+
+@pytest.mark.parametrize("malformed", [False, "0", None])
+def test_non_numeric_native_percentages_are_unresolved(malformed):
+    source = item(positive=0)
+    source["percentages"]["true"] = malformed
+    assert native_result(source, Decimal(0)) == "invalid_percentage"
+
+
+def test_numeric_fractional_pilot_uses_persisted_decimal(tmp_path):
+    source = item(positive=16.67)
+    source["num_observations"] = 6
+    path = inputs(tmp_path, [("s", "a", "16.67")], [("s", "Taxon"), ("a", "A")],
+                  [{"tax_name": "Taxon", "summaries": [source]}])
+    manifest = json.loads(path.read_bytes())
+    manifest["control"].update(positive_percent=16.67, observations=6)
+    path.write_text(json.dumps(manifest))
+    assert compare(path, True)["by_released_positive_percentage"]["nonzero"] == {
+        "exact_negative_and_percentage": 1}

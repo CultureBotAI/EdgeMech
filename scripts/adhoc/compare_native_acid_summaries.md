@@ -14,6 +14,8 @@ The remaining 1,346 rows require further evidence. The comparison uses exact pre
 
 Run `scripts/adhoc/compare_native_acid_summaries.py --manifest INPUT.json --pilot --output PILOT.json` with Python, inspect the single-row result, then run the same command without `--pilot` and select a fresh output file. The pilot uses the two endpoint identifiers and released percentage in the manifest. It reopens the same input files and verifies the native line, zero-based item index, observation count and contributing database count. The pilot on September original 649242 found ten observations across one database and 10% positive.
 
+The pilot reports one physical row. It uses every released endpoint pair to detect ambiguous names, just as the full pass does. JSON numbers in the manifest and native summaries are read at their written decimal precision. Boolean or string percentages cannot establish numerical agreement.
+
 The input manifest has three file entries, each with a local `path` and `sha256`. Relative paths resolve against the manifest's directory.
 
 - `projection` is the headerless sorted release group from the [producer reconciliation](https://github.com/CultureBotAI/EdgeMech/pull/1690). Its 13 columns are subject, predicate, object, relation, primary knowledge source, knowledge level, agent type, positive percentage, original object, original subject, publications, unit and value. September SHA-256 is `b23f9a335dfc97643a2c7507ad21fa6b718bc5687853d3175a2c625128290d59`.

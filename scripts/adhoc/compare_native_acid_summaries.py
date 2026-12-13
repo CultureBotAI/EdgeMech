@@ -29,6 +29,8 @@ def native_result(item, percentage):
     distribution = item["percentages"]
     if "false" not in distribution or set(distribution) - {"true", "false"}:
         return "non_boolean_distribution"
+    if any(type(value) not in (int, Decimal) for value in distribution.values()):
+        return "invalid_percentage"
     positive = Decimal(distribution.get("true", 0))
     negative = Decimal(distribution["false"])
     if not (positive.is_finite() and negative.is_finite()
@@ -52,7 +54,7 @@ def native_result(item, percentage):
 
 def compare(manifest_path, pilot):
     manifest_bytes = manifest_path.read_bytes()
-    manifest = json.loads(manifest_bytes)
+    manifest = json.loads(manifest_bytes, parse_float=Decimal)
     root = manifest_path.parent
     control = manifest["control"]
     control_key = (control["subject"], control["object"], Decimal(control["positive_percent"]))
@@ -65,8 +67,7 @@ def compare(manifest_path, pilot):
         if not percentage.is_finite() or not 0 <= percentage <= 100:
             raise ValueError("Invalid released percentage")
         key = (fields[0], fields[2], percentage)
-        if not pilot or key == control_key:
-            counts[key] += 1
+        counts[key] += 1
     if counts[control_key] != 1:
         raise ValueError("Pilot must identify one released row")
 
@@ -89,7 +90,13 @@ def compare(manifest_path, pilot):
     for subject, obj, _ in counts:
         if labels.get(subject) and labels.get(obj):
             lookup[(labels[subject], "builds acid from: " + labels[obj])].add((subject, obj))
-    taxa = {name for name, _ in lookup}
+    if pilot:
+        # A single reported row can share its names with a different released pair.
+        counts = Counter({control_key: 1})
+        active_routes = {(labels[control_key[0]], "builds acid from: " + labels[control_key[1]])}
+    else:
+        active_routes = lookup.keys()
+    taxa = {name for name, _ in active_routes}
     records = Counter()
     matches = defaultdict(list)
     control_position = (control["native_line"], control["summary_index"])
@@ -102,7 +109,7 @@ def compare(manifest_path, pilot):
         records[name] += 1
         for index, item in enumerate(record["summaries"]):
             route = (name, item["name"])
-            if route not in lookup:
+            if route not in active_routes:
                 continue
             matches[route].append(item)
             if (line_number, index) == control_position:
