@@ -2,6 +2,11 @@
 
 Inputs: a pinned JSON manifest and its local source files. Outputs: private, deterministic
 position/work ledgers and a disjoint coverage summary. No network, credit or DOI reassignment.
+
+The manifest may include printed_publisher_projections keyed by the exact native literal.
+Each declaration pins path and sha256 of a publication-bibliographic-identity/1 projection,
+the publisher name, and its first-party publisher_pdf_url. This upgrades an already indexed
+same-work redirect only after checking the primary title, PMID, printed DOI and redirect target.
 """
 
 import argparse
@@ -22,6 +27,7 @@ import pyarrow.dataset as ds
 from bacdive_citation_json_20261208 import load_artifact_json
 from bacdive_literal_identity_supplement_20261213 import COLUMNS as SUPPLEMENT_COLUMNS
 from bacdive_literal_identity_supplement_20261213 import Supplement
+from bacdive_publisher_printed_identity_20261213 import printed_identities
 
 from edgemech.storage.parquet import file_hash
 
@@ -98,7 +104,8 @@ def data_inputs(manifest, expected, root):
     first = med_info["med_zip_sha256"]
     require(set(archives) == {first, *med_info["additional_med_sha256"]}, "MED archive pins differ")
     require(med_info["position_sha256"] == specs["files"]["native"]["sha256"], "Wrong native input")
-    return paths, archives, first, med_info
+    printed = printed_identities(root, specs.get("printed_publisher_projections", {}), title_hash)
+    return paths, archives, first, med_info, printed
 
 
 def med_records(archives, dois):
@@ -391,8 +398,8 @@ def med_class(row, records, first, duplicate, duplicate_locator):
 
 
 def emit(root, manifest, digest, stage, selected):
-    paths, archives, first, info = data_inputs(manifest, digest, root)
-    supplement = Supplement(paths, selected, title_hash)
+    paths, archives, first, info, printed = data_inputs(manifest, digest, root)
+    supplement = Supplement(paths, selected, title_hash, printed)
     native = native_positions(paths["native"], selected)
     require(native, "Empty native selection")
     keys = {v[3] for v in native.values()}
@@ -475,7 +482,7 @@ def emit(root, manifest, digest, stage, selected):
             final_positions[extra[0]] += 1
             key_extra = extra.copy()
             if extra[1]:
-                key_extra[-1] = "supplement_keys#" + doi
+                key_extra[-1] = supplement.key_locator(doi)
             require(
                 key_supplements.setdefault(doi, key_extra) == key_extra,
                 "Inconsistent supplemental work status",

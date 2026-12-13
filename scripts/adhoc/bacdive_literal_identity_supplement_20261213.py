@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 
 EXACT_MED = "exact_MED_title_and_PMID_agree"
 PRINTED = "exact_historical_printed_DOI_and_title_agree_resolver_conflict"
+PRINTED_REDIRECT = "exact_historical_printed_DOI_and_title_agree_indexed_redirect"
 REDIRECT = "historical_redirect_to_cited_indexed_work_only"
 INCOMPLETE = "incomplete_literal_alternate_indexed_work_only"
 COLUMNS = [
@@ -27,14 +28,21 @@ COLUMNS = [
 
 
 class Supplement:
-    def __init__(self, paths, selected, title_hash):
+    def __init__(self, paths, selected, title_hash, printed=None):
         self.positions = {}
         self.expected_keys = {}
         self.counts = Counter()
         self.records = defaultdict(set)
         self.med = defaultdict(list)
+        self.printed = {
+            doi: proof
+            for doi, proof in (printed or {}).items()
+            if selected is None or doi in selected
+        }
         self.enabled = "supplement_positions" in paths
         if not self.enabled:
+            if self.printed:
+                raise ValueError("Printed publisher projection needs a retained redirect")
             return
         with paths["supplement_keys"].open() as stream:
             for row in csv.DictReader(stream, delimiter="\t"):
@@ -43,6 +51,8 @@ class Supplement:
                     if doi in self.expected_keys:
                         raise ValueError("Duplicate supplement key")
                     self.expected_keys[doi] = row
+        if any(self.expected_keys.get(doi, {}).get("status") != REDIRECT for doi in self.printed):
+            raise ValueError("Printed publisher projection needs its original same-work redirect")
         with paths["supplement_med"].open() as stream:
             for line in stream:
                 r = json.loads(line)
@@ -58,6 +68,10 @@ class Supplement:
                 if pos in self.positions or r["doi"] not in self.expected_keys:
                     raise ValueError("Extra or duplicate supplement position")
                 self.positions[pos] = r
+
+    def key_locator(self, doi):
+        locator = "supplement_keys#" + doi
+        return locator + ";" + self.printed[doi].locator if doi in self.printed else locator
 
     def take(self, pos, row, kind):
         r = self.positions.pop(pos, None)
@@ -98,6 +112,7 @@ class Supplement:
             if r[small] != key[large]:
                 raise ValueError("Supplement position and key dispositions disagree")
         status = r["status"]
+        printed_hash = r["printed_hash"]
         exact = status in (EXACT_MED, PRINTED)
         if status == EXACT_MED:
             matched = [
@@ -131,6 +146,13 @@ class Supplement:
             if status == REDIRECT and r["cited_work_matches_target"] != "true":
                 raise ValueError("Redirect does not identify the cited alternate")
             locator = f"supplement_keys#{doi};supplement_positions#{r['pointer']}"
+            if doi in self.printed:
+                proof = self.printed[doi]
+                proof.check_redirect(r, row["native_pmid"])
+                status = PRINTED_REDIRECT
+                printed_hash = proof.title_sha256
+                exact = True
+                locator += ";" + proof.locator
         else:
             raise ValueError(f"Unknown supplemental status: {status}")
         self.counts[doi] += 1
@@ -140,7 +162,7 @@ class Supplement:
             status,
             r["med_pmid"],
             r["med_title_sha256"],
-            r["printed_hash"],
+            printed_hash,
             r["indexed_doi"],
             r["indexed_pmid"],
             r["indexed_title_hash"],
@@ -154,6 +176,8 @@ class Supplement:
     def verify(self):
         if self.positions:
             raise ValueError("Extra supplement positions")
+        if self.printed.keys() - self.counts.keys():
+            raise ValueError("Printed publisher projection has no verified native position")
         for doi, row in self.expected_keys.items():
             if self.counts[doi] != int(row["native_positions"]) or len(self.records[doi]) != int(
                 row["distinct_records"]

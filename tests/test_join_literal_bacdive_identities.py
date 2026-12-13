@@ -13,7 +13,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 import join_literal_bacdive_identities_20261213 as ledger  # noqa: E402
-from bacdive_literal_identity_supplement_20261213 import PRINTED, Supplement  # noqa: E402
+from bacdive_literal_identity_supplement_20261213 import (  # noqa: E402
+    PRINTED,
+    PRINTED_REDIRECT,
+    REDIRECT,
+    Supplement,
+)
 
 DOI = "10.60712/si-id5.1"
 PTR = "/0/Reference/2/doi~1url"
@@ -240,7 +245,7 @@ def test_crossref_uses_deposited_title_separately_from_native_label():
         ledger.check_cross(data, [record])
 
 
-def test_supplement_preserves_historical_printed_literal_and_conflicting_redirect(tmp_path):
+def historical_supplement(tmp_path, *, same=False, source_changes=None):
     h = hashlib.sha256(b"native title").hexdigest()
     index, ptr = "9", "/9/Reference/7/doi~1url"
     r = dict(
@@ -264,16 +269,24 @@ def test_supplement_preserves_historical_printed_literal_and_conflicting_redirec
         cited_work_matches_target="false",
         status=PRINTED,
     )
+    if same:
+        r.update(
+            status=REDIRECT,
+            printed_hash="",
+            resolver_target="https://doi.org/10.1/bibliographic",
+            cited_work_matches_target="true",
+        )
+    r.update(source_changes or {})
     k = dict(
         doi=r["doi"],
         role=r["role"],
         reference_id=r["reference_id"],
         med_pmid="",
-        status=PRINTED,
+        status=r["status"],
         native_positions="1",
         distinct_records="1",
         med_title_sha256="",
-        printed_title_sha256=h,
+        printed_title_sha256=r["printed_hash"],
         alternate_indexed_doi=r["indexed_doi"],
         alternate_indexed_pmid="123",
         alternate_title_agrees="true",
@@ -285,19 +298,134 @@ def test_supplement_preserves_historical_printed_literal_and_conflicting_redirec
         writer = csv.DictWriter(file, fieldnames=list(r), delimiter="\t")
         writer.writeheader()
         writer.writerow(r)
-    s = Supplement(
+    return (
         {"supplement_positions": pos, "supplement_keys": keys, "supplement_med": med},
-        None,
-        ledger.title_hash,
+        {**r, "literal_doi": r["doi"], "native_title_sha256": h},
+        (index, ptr),
     )
-    row = {**r, "literal_doi": r["doi"], "native_title_sha256": h}
-    extra = s.take((index, ptr), row, "unresolved")
+
+
+def test_supplement_preserves_historical_printed_literal_and_conflicting_redirect(tmp_path):
+    paths, row, pos = historical_supplement(tmp_path)
+    s = Supplement(paths, None, ledger.title_hash)
+    extra = s.take(pos, row, "unresolved")
     assert (
         extra[0] == "exact_source"
         and extra[5] == "10.1/bibliographic"
         and extra[10].endswith("/other")
     )
     s.verify()
+
+
+def publisher_projection(tmp_path, changes=None):
+    literal = "10.1/printed"
+    url = "https://journal.example/articles/123.pdf"
+    record = {
+        "schema": "publication-bibliographic-identity/1",
+        "identifiers": {
+            "doi_on_printed_first_page": literal,
+            "indexed_article_doi": "10.1/bibliographic",
+            "same_publication": True,
+        },
+        "publication": {"pmid": "123", "title": "Native title."},
+        "evidence": [
+            {
+                "provider": "Journal",
+                "url": url,
+                "media_type": "application/pdf",
+                "location": "DOI on the first page",
+                "mode": "Publisher first-page text",
+            }
+        ],
+    }
+    for part, name, value in changes or []:
+        section = record[part][0] if part == "evidence" else record[part]
+        section[name] = value
+    digest = dump(tmp_path / "publication.json", record)
+    return {
+        literal: {
+            "path": "publication.json",
+            "sha256": digest,
+            "publisher": "Journal",
+            "publisher_pdf_url": url,
+        }
+    }
+
+
+def test_same_work_printed_projection_is_additive_and_preserves_locators(tmp_path):
+    paths, row, pos = historical_supplement(tmp_path, same=True)
+    declarations = publisher_projection(tmp_path)
+    proofs = ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
+    supplement = Supplement(paths, None, ledger.title_hash, proofs)
+    extra = supplement.take(pos, row, "unresolved")
+    literal = row["literal_doi"]
+    suffix = (
+        ";publisher_projection_sha256:"
+        + declarations[literal]["sha256"]
+        + "#/identifiers/doi_on_printed_first_page"
+    )
+    assert extra[:2] == ["exact_source", PRINTED_REDIRECT]
+    assert extra[4:7] == [row["native_hash"], "10.1/bibliographic", "123"]
+    assert extra[9:12] == ["301", "https://doi.org/10.1/bibliographic", "true"]
+    assert extra[-1] == f"supplement_keys#{literal};supplement_positions#{pos[1]}{suffix}"
+    assert supplement.key_locator(literal) == f"supplement_keys#{literal}{suffix}"
+    supplement.verify()
+    old = Supplement(paths, None, ledger.title_hash)
+    assert old.take(pos, row, "unresolved")[:2] == ["alternate_only", REDIRECT]
+    old.verify()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        ("identifiers", "doi_on_printed_first_page", "10.1/other"),
+        ("identifiers", "indexed_article_doi", "10.1/other"),
+        ("identifiers", "same_publication", "true"),
+        ("publication", "title", "Unrelated article"),
+        ("publication", "pmid", "999"),
+        ("evidence", "url", "https://unrelated.example/articles/123.pdf"),
+        ("evidence", "provider", "Other publisher"),
+        ("evidence", "location", ""),
+        ("evidence", "media_type", "text/html"),
+    ],
+)
+def test_printed_proof_must_agree_with_native_work_and_first_party_source(tmp_path, change):
+    paths, row, pos = historical_supplement(tmp_path, same=True)
+    declarations = publisher_projection(tmp_path, [change])
+    with pytest.raises(ValueError):
+        proofs = ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
+        Supplement(paths, None, ledger.title_hash, proofs).take(pos, row, "unresolved")
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"native_pmid": "456"},
+        {"resolver_target": "https://doi.org/10.1/other"},
+        {"resolver_target": "https://doi.org.example/10.1/bibliographic"},
+        {"resolver_status": "200"},
+        {"cited_work_matches_target": "false"},
+    ],
+)
+def test_printed_proof_rejects_wrong_redirect_or_native_pmid(tmp_path, changes):
+    paths, row, pos = historical_supplement(tmp_path, same=True, source_changes=changes)
+    proofs = ledger.printed_identities(tmp_path, publisher_projection(tmp_path), ledger.title_hash)
+    with pytest.raises(ValueError):
+        Supplement(paths, None, ledger.title_hash, proofs).take(pos, row, "unresolved")
+
+
+def test_publisher_projection_pin_and_scope(tmp_path):
+    declarations = publisher_projection(tmp_path)
+    proofs = ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
+    with pytest.raises(ValueError, match="retained redirect"):
+        Supplement({}, None, ledger.title_hash, proofs)
+    assert not Supplement({}, {"10.1/unrelated"}, ledger.title_hash, proofs).printed
+    paths, _, _ = historical_supplement(tmp_path)
+    with pytest.raises(ValueError, match="original same-work redirect"):
+        Supplement(paths, None, ledger.title_hash, proofs)
+    (tmp_path / "publication.json").write_text("{}")
+    with pytest.raises(ValueError, match="digest mismatch"):
+        ledger.printed_identities(tmp_path, declarations, ledger.title_hash)
 
 
 def test_one_crossref_item_can_have_two_separate_receipts(tmp_path):
