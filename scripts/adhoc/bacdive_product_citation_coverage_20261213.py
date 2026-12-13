@@ -14,7 +14,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from bacdive_oxygen_citation_paths import verified_database
+from bacdive_oxygen_citation_paths import FIELD_MAP, PINS, verified_database
 
 VIEWS = ("eligible", "mixed", "public_m5", "registered_m5")
 COHORT_VIEWS = {"combined": "mixed", "public_origin": "public_m5", "registered": "registered_m5"}
@@ -30,6 +30,15 @@ CATALOGUE = "catalogue-field-doi-positions-791-20261212/full-overlap.tsv"
 CATALOGUE_SHA = "0b77220673bf786698c3c5e342741bc51d45ae9356fc1c444e3f85c95d22dce8"
 AUDIT = "bacdive-three-product-citations-20261213/full.json"
 AUDIT_SHA = "a1e1769ac84db79bb0b6271bb45b5f02b4c9f9c91b38217110395765dc985299"
+ADDITION_1104 = (
+    "combined",
+    295304,
+    "urn:kg-microbe:occurrence:v1:799b0c6a7bedadae328a8fb16287f5bed664bab34ab47e5458fc2c69bc65af6f",
+    "aa03e78e6461c87f3e39f66befe73aba8ee0fd353c10673569c5b3f4af5aff0c",
+    "METPO:2000222",
+    "infores:metatraits",
+    "m1_only_six_axis",
+)
 
 
 def checked_bytes(path, digest):
@@ -42,23 +51,37 @@ def checked_bytes(path, digest):
 def census_members(root, cutoff):
     path = root / f"non-subclass-predicate-coverage-{cutoff}-20261213/cohort.sqlite"
     with verified_database(path, CENSUS[cutoff]) as db:
-        return set(
-            db.execute(
-                "SELECT co,o,occ,h,pred FROM v WHERE scope='retained' AND src='infores:bacdive'"
-            )
-        )
+        return set(db.execute("SELECT co,o,occ,h,pred,src,role FROM v WHERE scope='retained'"))
 
 
-def additional_counts(rows, catalogue, members):
-    """Count unique physical original/work pairs beyond the frozen field sources."""
-    catalogue_pairs = {
+def qualified_catalogue_pairs(catalogue):
+    return {
         (int(r["ordinal"]), r["occurrence_id"], r["row_sha256"], r["doi"])
         for r in catalogue
         if r["attribution"] == "unique_source_field"
     }
+
+
+def verify_carry_forward(prior, current, catalogue_pairs, field_map):
+    if prior - current or current - prior != {ADDITION_1104}:
+        raise ValueError("Unexpected retained census membership change")
+    # The exact addition is ordinary MetaTraits. The oxygen supplement is restricted
+    # to BacDive has_phenotype; the seven-map and catalogue can contain other sources.
+    ordinal = ADDITION_1104[1]
+    if (
+        any(pair[0] == ordinal for pair in catalogue_pairs)
+        or field_map.execute(
+            "SELECT 1 FROM lookup WHERE ordinal=? AND sole_or_all=1 LIMIT 1", (ordinal,)
+        ).fetchone()
+    ):
+        raise ValueError(f"New member {ordinal} contributes earlier field coverage")
+
+
+def additional_counts(rows, catalogue_pairs, members):
+    """Count unique physical original/work pairs beyond the frozen field sources."""
     census = defaultdict(dict)
-    for cohort, ordinal, occurrence, digest, predicate in members:
-        census[ordinal][COHORT_VIEWS[cohort]] = (occurrence, digest, predicate)
+    for cohort, ordinal, occurrence, digest, predicate, source, _ in members:
+        census[ordinal][COHORT_VIEWS[cohort]] = (occurrence, digest, predicate, source)
     counts = defaultdict(Counter)
     seen_ordinals = set()
     for row in rows:
@@ -66,7 +89,7 @@ def additional_counts(rows, catalogue, members):
         if ordinal in seen_ordinals:
             raise ValueError(f"Duplicate original {ordinal}")
         seen_ordinals.add(ordinal)
-        identity = (row["occurrence_id"], row["row_sha256"], row["predicate"])
+        identity = (row["occurrence_id"], row["row_sha256"], row["predicate"], "infores:bacdive")
         if any(other != identity for other in census[ordinal].values()):
             raise ValueError(f"Conflicting census identity for {ordinal}")
         if row["predicate"] not in {"METPO:2000202", "METPO:2000222"}:
@@ -109,11 +132,12 @@ def extend_roster(prior_rows, counts, only_doi=None):
 
 def coverage(root, roster, only_doi):
     members = census_members(root, 1104)
-    if members != census_members(root, 1103):
-        raise ValueError("Earlier BacDive census memberships cannot be carried forward")
     audit = json.loads(checked_bytes(root / AUDIT, AUDIT_SHA))
     catalogue = io.StringIO(checked_bytes(root / CATALOGUE, CATALOGUE_SHA).decode())
-    counts = additional_counts(audit["rows"], csv.DictReader(catalogue, delimiter="\t"), members)
+    pairs = qualified_catalogue_pairs(csv.DictReader(catalogue, delimiter="\t"))
+    with verified_database(root / FIELD_MAP, PINS[FIELD_MAP]) as field_map:
+        verify_carry_forward(census_members(root, 1103), members, pairs, field_map)
+    counts = additional_counts(audit["rows"], pairs, members)
     prior = root / "bacdive-oxygen-agreement-coverage-1103-20261213" / f"{roster}.tsv.gz"
     table = io.StringIO(gzip.decompress(checked_bytes(prior, ROSTERS[roster])).decode())
     return extend_roster(csv.DictReader(table, delimiter="\t"), counts, only_doi)

@@ -15,7 +15,8 @@ def reader(monkeypatch):
     return importlib.import_module("bacdive_product_citation_paths")
 
 
-def test_sign_object_and_source_on_physical_rows(reader, tmp_path):
+@pytest.mark.parametrize("predicate_first", [False, True])
+def test_sign_object_and_source_on_physical_rows(reader, tmp_path, predicate_first):
     edge = "METPO:2000202\tCHEBI:30089\tinfores:bacdive"
     data = (
         "\n".join(
@@ -29,11 +30,12 @@ def test_sign_object_and_source_on_physical_rows(reader, tmp_path):
         )
         + "\n"
     )
-    # Include the real subject column preceding the signed predicate.
-    payload = "".join(
-        ("subject" if i == 0 else "strain") + "\t" + row
-        for i, row in enumerate(data.splitlines(keepends=True))
-    ).encode()
+    if not predicate_first:
+        data = "".join(
+            ("subject" if i == 0 else "strain") + "\t" + row
+            for i, row in enumerate(data.splitlines(keepends=True))
+        )
+    payload = data.encode()
     path = tmp_path / "edges.tsv"
     path.write_bytes(payload)
     _, rows = reader.product_rows(path, hashlib.sha256(payload).hexdigest())

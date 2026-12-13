@@ -32,7 +32,7 @@ Verified report SHA-256 values are `ac7eea327fe145aefce26dbfc630ac63371da76856ff
 
 ## Work-level coverage at the 1,104 census
 
-The coverage reader uses the pinned case report and the two prior work tables in the evidence directory. The DOI pilot exercises a linked original in the mixed census.
+The coverage reader uses the pinned case report and the two prior work tables in the evidence directory. It compares all retained cohort identities at 1,103 and 1,104. The only permitted difference is the independently documented ordinary MetaTraits addition 295304. The reader verifies that this original has zero qualifying seven-map or unique-catalogue field pairs. Its source and predicate also place it outside the BacDive oxygen supplement. The DOI pilot exercises a linked original in the mixed census.
 
 ```sh
 python scripts/adhoc/bacdive_product_citation_coverage_20261213.py --evidence "$EVIDENCE_ROOT" --roster registered --doi 10.1099/00207713-46-1-183 --out coverage-pilot.tsv.gz

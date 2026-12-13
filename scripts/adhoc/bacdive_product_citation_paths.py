@@ -39,7 +39,7 @@ def product_rows(path, expected):
             and fields["object"] in PRODUCTS
         )
 
-    return verified_edge_rows(path, expected, lambda raw: b"\tMETPO:20002" in raw, match)
+    return verified_edge_rows(path, expected, lambda raw: b"METPO:20002" in raw, match)
 
 
 def matched_positions(record, index, product, sign):
