@@ -4,6 +4,7 @@ import csv
 import gzip
 import hashlib
 import runpy
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -14,12 +15,12 @@ AUDIT = runpy.run_path(
 DOI = AUDIT["DOI"]
 
 
-def comparison(chemical_label, n, table, fields=1, extra_refs=()):
+def comparison(chemical_label, n, table, fields=1, extra_refs=(), positive=False, activity="-"):
     native_field = {
         "metabolite": chemical_label,
         "Chebi-ID": 17108,
         "kind of utilization tested": "builds acid from",
-        "utilization activity": "-",
+        "utilization activity": activity,
         "@ref": 42,
     }
     source = [(3, {"occurrence_id": "occ", "row_sha256": "row"}, 12, "CHEBI:17108")]
@@ -31,7 +32,9 @@ def comparison(chemical_label, n, table, fields=1, extra_refs=()):
         }
     }
     tables = {"strain A": (9, 1, n, table)}
-    return dict(zip(AUDIT["FIELDS"], next(AUDIT["compare"](source, records, tables)), strict=True))
+    output = next(AUDIT["compare"](source, records, tables, positive))
+    fields = [*AUDIT["FIELDS"], "native_activity"] if positive else AUDIT["FIELDS"]
+    return dict(zip(fields, output, strict=True))
 
 
 @pytest.mark.parametrize(
@@ -70,6 +73,58 @@ def test_modified_native_archive_is_rejected(tmp_path):
     raw.write_text('[{"General": {"BacDive-ID": 12}}]')
     with pytest.raises(ValueError, match="frozen archive"):
         AUDIT["native_records"](raw, {12})
+
+
+@pytest.mark.parametrize(
+    ("table_sign", "expected"),
+    [("+", "positive"), ("+w", "weak_positive"), ("d", "variable"), ("–", "negative")],
+)
+def test_positive_source_does_not_determine_paper_sign(table_sign, expected):
+    row = comparison(
+        "D-arabinose",
+        3,
+        {"d-arabinose": ("D-Arabinose", [table_sign])},
+        positive=True,
+        activity="+",
+    )
+    assert row["native_activity"] == "+"
+    assert row["comparison"] == "group_" + expected
+    assert row["table_value"] == table_sign
+
+
+def test_positive_missing_label_and_wrong_native_sign():
+    row = comparison(
+        "D-arabinose", 1, {"l-arabinose": ("L-Arabinose", ["+"])}, positive=True, activity="+"
+    )
+    assert row["comparison"] == "no_exact_table_label"
+    assert row["table_value"] == ""
+    with pytest.raises(ValueError, match="one positive field"):
+        comparison("D-arabinose", 1, {}, positive=True)
+
+
+def test_positive_sqlite_pair_requires_one_qualified_row_per_original(tmp_path, monkeypatch):
+    db = tmp_path / "pairs.sqlite"
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "CREATE TABLE lookup (ordinal, doi, occurrence_id, row_sha256, qualification, sole_or_all)"
+        )
+        conn.executemany(
+            "INSERT INTO lookup VALUES (?, ?, 'id', 'digest', 'matched_unique_position', ?)",
+            [(3, DOI, 1), (4, DOI, 0), (5, DOI, 1), (5, DOI, 1), (6, "other", 1)],
+        )
+        conn.execute(
+            "INSERT INTO lookup VALUES (8, ?, 'id', 'digest', 'some_matching_fields', 1)", (DOI,)
+        )
+    read = AUDIT["positive_pairs"]
+    with pytest.raises(ValueError, match="verified seven-source"):
+        read(db, [3])
+    monkeypatch.setitem(
+        read.__globals__, "FIELD_LOOKUP_SHA", hashlib.sha256(db.read_bytes()).hexdigest()
+    )
+    assert read(db, [3])[3]["occurrence_id"] == "id"
+    for rejected in (4, 5, 6, 7, 8):
+        with pytest.raises(ValueError, match="one qualified lookup pair"):
+            read(db, [rejected])
 
 
 @pytest.mark.parametrize("defect", ["missing_pair", "swapped_id", "missing_release", "none"])
