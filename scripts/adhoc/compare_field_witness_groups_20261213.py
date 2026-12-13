@@ -24,6 +24,9 @@ from kg_microbe_curation.identity import occurrence_id
 
 from edgemech.storage.parquet import file_hash
 
+BITMAP_ENCODING = ("One bit per one-based ordinal in shard order, least significant bit first. "
+                   "1=eligible, 0=excluded, trailing padding bits=0. Each file is zlib-compressed.")
+
 
 def require(condition, message):
     if not condition:
@@ -112,7 +115,7 @@ def candidate_membership(pairs, chosen, expected, census):
         indexed[key].add(ordinal)
         if sufficient:
             strict[key].add(ordinal)
-            if key in chosen:
+            if key in chosen or ordinal in census:
                 value = occurrence, digest
                 require(identities.setdefault(ordinal, value) == value,
                         f"Contradictory field identity: {ordinal}")
@@ -146,6 +149,8 @@ def check_physical(manifest_path, member, scope_path, identities, roles):
     manifest_sha = file_hash(manifest_path)
     member_spec = json.loads(manifest_path.read_text())["members"][member]
     scope = json.loads(scope_path.read_text())
+    require(scope["format"] == "edgemech-release-eligibility/v1"
+            and scope["encoding"] == BITMAP_ENCODING, "Unsupported eligibility bitmap format")
     require(scope["release_manifest_sha256"] == manifest_sha
             and scope["edge_member_sha256"] == member_spec["sha256"]
             and scope["occurrences"] == member_spec["rows"], "Eligibility/release mismatch")

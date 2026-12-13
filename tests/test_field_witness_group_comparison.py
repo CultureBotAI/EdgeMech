@@ -55,7 +55,9 @@ def fixture(root, fault=None):
     shard.write_bytes(zlib.compress(bits))
     eligible = bits[0].bit_count()
     scope = root / "scope.json"
-    write_json(scope, {"edge_member_sha256": file_hash(release),
+    write_json(scope, {"format": "v2" if fault == "format" else "edgemech-release-eligibility/v1",
+                       "encoding": "MSB-first" if fault == "encoding" else audit.BITMAP_ENCODING,
+                       "edge_member_sha256": file_hash(release),
                        "release_manifest_sha256": file_hash(manifest), "occurrences": 4,
                        "eligible": eligible, "excluded": 4 - eligible, "partitions": [{
                            **pin(shard), "first": 1, "last": 4, "eligible": eligible,
@@ -67,11 +69,13 @@ def fixture(root, fault=None):
     if fault == "occurrence":
         ids[2] = (2, ids[1][1], ids[2][2])
     lookup = root / "lookup.sqlite"
+    represented = (3, ids[1][1], ids[3][2]) if fault == "represented" else ids[3]
     with sqlite3.connect(lookup) as db:
         db.execute("CREATE TABLE lookup(ordinal,occurrence_id,row_sha256,doi,sole_or_all)")
         db.executemany("INSERT INTO lookup VALUES (?,?,?,?,?)",
                        [(*ids[1], KEY_A, 1), (*ids[2], KEY_A, 1),
-                        (*ids[1], KEY_B, 1), (*ids[4], KEY_B, 0)])
+                        (*ids[1], KEY_B, 1), (*ids[4], KEY_B, 0),
+                        (*represented, "test-reviewed", 1)])
     supplement = root / "extra.tsv"
     tabular(supplement, "ordinal occurrence_id row_sha256 doi attribution",
             [(*ids[1 if fault == "duplicate" else 2], KEY_B, "unique_source_field")])
@@ -86,7 +90,8 @@ def fixture(root, fault=None):
     tabular(witnesses, "scope doi indexed_pairs sole_or_all_pairs already_enrolled_pairs "
             "witness_ordinal occurrence_id row_sha256 witness_in_census",
             [("all_keys", KEY_A, 2, 1 if fault == "count" else 2, 0, *ids[1], 0),
-             ("all_keys", KEY_B, 3, 2, 0, *ids[2], 0)])
+             ("all_keys", KEY_B, 3, 2, 0, *ids[2], 0),
+             ("all_keys", "test-reviewed", 1, 1, 1, *ids[3], 1)])
     groups = root / "groups.tsv"
     tabular(groups, "source predicate eligible authored historical authored_and_historical "
             "public_report_only documented_or_reported outside_documented_or_reported",
@@ -125,7 +130,9 @@ def test_unchosen_group_and_shared_ordinals(tmp_path):
     ("row", "Physical identity mismatch"), ("occurrence", "Physical identity mismatch"),
     ("ineligible", "Excluded physical witness"), ("duplicate", "Duplicate field pair"),
     ("count", "Field count mismatch"), ("chosen", "not a strict candidate"),
-    ("group", "Group census mismatch"),
+    ("group", "Group census mismatch"), ("represented", "Contradictory field identity"),
+    ("format", "Unsupported eligibility bitmap format"),
+    ("encoding", "Unsupported eligibility bitmap format"),
 ])
 def test_failure_never_publishes_partial_results(tmp_path, fault, error):
     inputs = fixture(tmp_path, fault)
