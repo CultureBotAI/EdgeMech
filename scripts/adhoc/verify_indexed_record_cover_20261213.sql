@@ -2,7 +2,8 @@
 -- Run DuckDB in one output directory. Set expected_unit, pilot_key ('' for a full plan),
 -- fields_path (sealed compulsory TSV), native_path (census native records), counts_path
 -- (headerless literal candidate/qualified/enrolled table), aliases_path, ledger_path and
--- classifications_path. Verify the input artifact pins separately before invoking this query.
+-- classifications_path. Supply the independently verified census_sha256, plan_sha256,
+-- coverage_sha256 and alias_sha256. Authenticate the member input files first.
 CREATE TEMP TABLE fields AS FROM read_csv(getvariable('fields_path'), delim='\t', header=true);
 CREATE TEMP TABLE native AS FROM read_csv(getvariable('native_path'), delim='\t', header=true);
 CREATE TEMP TABLE counts AS FROM read_csv(getvariable('counts_path'), delim='\t',
@@ -13,7 +14,19 @@ CREATE TEMP TABLE ledger AS FROM read_csv(getvariable('ledger_path'), delim='\t'
 CREATE TEMP TABLE cases AS FROM read_csv(getvariable('classifications_path'), delim='\t', header=false,
     columns={'ordinal':'BIGINT','doi':'VARCHAR','work':'VARCHAR','occurrence_id':'VARCHAR',
              'row_sha256':'VARCHAR','source':'VARCHAR','label':'VARCHAR','strict':'INTEGER'});
-CREATE TEMP TABLE report AS FROM read_json_auto('summary.json');
+CREATE TEMP TABLE report AS FROM read_json('summary.json', columns={
+    'unit':'VARCHAR','only':'VARCHAR','census':'BIGINT','census_sha256':'VARCHAR',
+    'plan_sha256':'VARCHAR','coverage_sha256':'VARCHAR','alias_sha256':'VARCHAR',
+    'obligations':'BIGINT','missing_records':'BIGINT','eligible_work_record_links':'BIGINT',
+    'maximum_overlap':'BIGINT','minimum_originals':'BIGINT'});
+CREATE TEMP VIEW qualifications(label,flag) AS VALUES
+    ('all_matching_bactotraits_fields',1), ('all_matching_fields',1), ('common_to_all_matching_fields',1),
+    ('matched_all_alternative_positions',1), ('matched_unique_position',1), ('own_name_reference',1),
+    ('qualified_owner',1), ('reconstructed_single_generating_field',1), ('single_matching_bactotraits_field',1),
+    ('single_matching_field',1), ('unique_source_field',1), ('matched_some_alternative_positions',0),
+    ('outside_physically_mapped_population',0), ('possible_owner_only',0), ('some_matching_bactotraits_fields',0),
+    ('some_matching_fields',0), ('some_matching_fields_only',0), ('unresolved_source_position',0),
+    ('alternative_fields_different_numbered_sources',0);
 CREATE TEMP MACRO work_id(literal, canonical) AS
     CASE WHEN getvariable('expected_unit')='doi-key' THEN literal ELSE coalesce(canonical,literal) END;
 CREATE TEMP TABLE qualified AS
@@ -33,6 +46,9 @@ SELECT identifier FROM by_identifier WHERE total>0 AND covered=0
 CREATE TEMP TABLE outstanding AS SELECT * FROM qualified JOIN required_work USING (identifier);
 CREATE TEMP TABLE missing_native AS
     SELECT * FROM native WHERE route IN ('planned_field_record','additional_record_witness');
+-- Include every native fallback, even when the solver selected another original.
+CREATE TEMP TABLE legal_records AS SELECT bacdive_id,ordinal,occurrence_id,row_sha256 FROM fields
+    UNION SELECT bacdive_id,representative_ordinal,occurrence_id,row_sha256 FROM missing_native;
 CREATE TEMP TABLE graph AS SELECT DISTINCT identifier,bacdive_id FROM outstanding
     JOIN missing_native USING (bacdive_id);
 CREATE TEMP TABLE required_record AS SELECT * FROM missing_native
@@ -62,16 +78,22 @@ UNION ALL SELECT count(*) FROM (SELECT ordinal FROM outstanding GROUP BY ordinal
 UNION ALL SELECT count(*) FROM (SELECT bacdive_id FROM missing_native GROUP BY bacdive_id
     HAVING count(*)>1)
 UNION ALL SELECT count(*) FROM cases ANTI JOIN ledger USING (ordinal,occurrence_id,row_sha256)
+UNION ALL SELECT count(*) FROM cases ANTI JOIN qualifications ON cases.label=qualifications.label
+    AND cases.strict=qualifications.flag
+UNION ALL SELECT count(*) FROM cases ANTI JOIN counts USING (doi)
+UNION ALL SELECT count(*) FROM (SELECT ordinal,doi FROM cases GROUP BY ordinal,doi HAVING count(*)>1)
+UNION ALL SELECT count(*)-count(DISTINCT ordinal) FROM legal_records
+UNION ALL SELECT count(*)-count(DISTINCT occurrence_id) FROM legal_records
+UNION ALL SELECT count(*) FROM legal_records JOIN ledger USING (ordinal)
+UNION ALL SELECT count(*) FROM legal_records JOIN ledger USING (occurrence_id)
 UNION ALL SELECT count(*) FROM cases c LEFT JOIN aliases a ON c.doi=a.literal_key
-    WHERE c.work IS DISTINCT FROM coalesce(a.acquisition_work,c.doi) OR c.strict NOT IN (0,1) OR c.strict IS NULL
+    WHERE c.work IS DISTINCT FROM coalesce(a.acquisition_work,c.doi)
 UNION ALL SELECT count(*) FROM (SELECT doi,count(*) AS actual FROM qualified GROUP BY doi) q
     FULL OUTER JOIN counts c USING (doi)
     WHERE coalesce(q.actual,0) IS DISTINCT FROM (c.qualified-c.enrolled)
 UNION ALL SELECT count(*) FROM (SELECT ordinal,doi FROM qualified GROUP BY ordinal,doi HAVING count(*)>1);
 
 -- Certify every chosen triple against a physical field source or the dated native-record witness.
-CREATE TEMP TABLE legal_records AS SELECT bacdive_id,ordinal,occurrence_id,row_sha256 FROM fields
-    UNION SELECT bacdive_id,representative_ordinal,occurrence_id,row_sha256 FROM required_record;
 CREATE TEMP VIEW selection_errors AS
 SELECT count(*) AS n FROM selected_work ANTI JOIN outstanding USING (identifier,ordinal,occurrence_id,row_sha256)
 UNION ALL SELECT count(*) FROM required_work ANTI JOIN selected_work USING (identifier)
@@ -109,6 +131,10 @@ WITH independent AS (SELECT getvariable('expected_unit') AS unit, getvariable('p
     (SELECT sum(n) FROM source_errors) AS source_errors, (SELECT sum(n) FROM selection_errors) AS selection_errors,
     (SELECT sum(n) FROM certificate_errors) AS certificate_errors)
 SELECT i.*, CASE WHEN i.unit IN ('doi-key','indexed-work','case-supported-work') AND r.unit=i.unit
+    AND regexp_full_match(r.census_sha256,'[a-f0-9]{64}') AND r.census_sha256=getvariable('census_sha256')
+    AND regexp_full_match(r.plan_sha256,'[a-f0-9]{64}') AND r.plan_sha256=getvariable('plan_sha256')
+    AND regexp_full_match(r.coverage_sha256,'[a-f0-9]{64}') AND r.coverage_sha256=getvariable('coverage_sha256')
+    AND regexp_full_match(r.alias_sha256,'[a-f0-9]{64}') AND r.alias_sha256=getvariable('alias_sha256')
     AND coalesce(CAST(r.only AS VARCHAR),'')=i.pilot_key AND (i.pilot_key='' OR i.obligations=1)
     AND (SELECT count(*) FROM report)=1 AND r.census=(SELECT count(*) FROM ledger) AND i.source_errors+i.selection_errors+i.certificate_errors=0
     AND i.matching=i.work_cover+i.record_cover AND i.originals=i.obligations+i.missing_records-i.matching
