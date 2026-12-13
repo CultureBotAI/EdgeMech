@@ -11,6 +11,17 @@ import sys
 from pathlib import Path
 
 import duckdb
+from kg_microbe_curation.identity import occurrence_id
+
+
+def census_occurrence_id(manifest: str, member_digest: str, ordinal: int, row_digest: str) -> str:
+    return occurrence_id(
+        manifest_sha256=manifest,
+        member="merged-kg_edges.tsv",
+        member_sha256=member_digest,
+        row_number=ordinal,
+        row_sha256=row_digest,
+    )
 
 
 def main():
@@ -20,6 +31,7 @@ def main():
     parser.add_argument("--pmid")
     args = parser.parse_args()
     with duckdb.connect() as db:
+        db.create_function("census_occurrence_id", census_occurrence_id)
         for name in ("positions", "bridge", "eligibility", "census"):
             path = getattr(args, name).resolve(strict=True)
             db.execute(f"SET VARIABLE {name}_path = ?", [str(path)])
