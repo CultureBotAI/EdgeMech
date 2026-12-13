@@ -22,6 +22,9 @@ def witness_table(path, identifier):
     for row in rows(path):
         number, oid, digest = identity(row)
         key = row[identifier]
+        if identifier == "bacdive_id":
+            require(key.isascii() and key.isdecimal() and not key.startswith("0"),
+                    f"Invalid BacDive record identifier: {key}")
         require(number > 0 and key and number not in witnesses and key not in identifiers,
                 f"Repeated or invalid {identifier} or ordinal in {path.name}")
         witnesses[number] = (oid, digest, key)
@@ -48,8 +51,16 @@ def read_unit(member, unit, identities):
         for n, (oid, digest, _) in table.items():
             require(identities.setdefault(n, (oid, digest)) == (oid, digest),
                     f"Conflicting identity for {n}")
-    return summary, {n: "both" if n in overlap else "work_only" if n in works else "record_only"
-                     for n in works.keys() | records.keys()}
+    roles = {n: "both" if n in overlap else "work_only" if n in works else "record_only"
+             for n in works.keys() | records.keys()}
+    return summary, roles, {n: record[2] for n, record in records.items()}
+
+
+def check_record_routes(routes, missing, record_by_ordinal):
+    require(set(routes.values()) == missing, "Different missing-record membership across units")
+    for ordinal, record in routes.items():
+        require(record_by_ordinal.setdefault(ordinal, record) == record,
+                f"Conflicting native record for physical ordinal {ordinal}")
 
 
 def run(args):
@@ -63,8 +74,13 @@ def run(args):
     identities = {}
     roles = defaultdict(dict)
     upstream = set()
+    missing_records = None
+    record_by_ordinal = {}
     for unit in UNITS:
-        summary, selected = read_unit(member, unit, identities)
+        summary, selected, routes = read_unit(member, unit, identities)
+        if missing_records is None:
+            missing_records = set(routes.values())
+        check_record_routes(routes, missing_records, record_by_ordinal)
         upstream.add((summary["census"], summary["census_sha256"],
                       summary["plan_sha256"], summary["coverage_sha256"], summary["alias_sha256"]))
         for n, role in selected.items():

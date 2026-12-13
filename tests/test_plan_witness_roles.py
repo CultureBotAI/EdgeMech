@@ -33,9 +33,10 @@ def audit(tmp_path, monkeypatch):
 def test_roles_require_the_same_physical_witness(audit):
     module, root, _ = audit
     identities = {}
-    _, roles = module.read_unit(root.joinpath, "indexed-work", identities)
+    _, roles, routes = module.read_unit(root.joinpath, "indexed-work", identities)
     assert roles == {1: "both", 2: "work_only", 3: "record_only"}
     assert identities == {1: ("one", "x"), 2: ("two", "y"), 3: ("three", "z")}
+    assert routes == {1: "10", 3: "20"}
 
 
 def test_matching_cannot_swap_record_on_shared_ordinal(audit):
@@ -51,3 +52,25 @@ def test_conflicting_identity_between_roles_is_rejected(audit):
           [(10, 1, "one", "conflicting"), (20, 3, "three", "z")])
     with pytest.raises(ValueError, match="Conflicting identity"):
         module.read_unit(root.joinpath, "indexed-work", {})
+
+
+@pytest.mark.parametrize("invalid", ["010", "0", "-1", "A20", "２０"])
+def test_record_ids_have_canonical_positive_spelling(audit, invalid):
+    module, root, write = audit
+    write("record-witnesses.tsv", ["bacdive_id", "ordinal", "occurrence_id", "row_sha256"],
+          [(10, 1, "one", "x"), (invalid, 3, "three", "z")])
+    with pytest.raises(ValueError, match="Invalid BacDive"):
+        module.read_unit(root.joinpath, "indexed-work", {})
+
+
+def test_same_cutoff_cannot_substitute_or_swap_record_ids(audit):
+    module, _, _ = audit
+    prior = {1: "10", 3: "20"}
+    missing = {"10", "20"}
+    with pytest.raises(ValueError, match="Different missing-record membership"):
+        module.check_record_routes({1: "10", 3: "30"}, missing, prior.copy())
+    with pytest.raises(ValueError, match="Conflicting native record"):
+        module.check_record_routes({1: "20", 3: "10"}, missing, prior.copy())
+    valid = dict(prior)
+    module.check_record_routes({2: "10", 3: "20"}, missing, valid)
+    assert valid == {1: "10", 2: "10", 3: "20"}
