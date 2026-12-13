@@ -68,7 +68,7 @@ def nonblank(value):
 
 
 def reviewed_rows(path, single):
-    for ordinal, doi, _work, occurrence, sha, _family, _reason, strict in tsv(path):
+    for ordinal, doi, _work, occurrence, sha, _family, qualification, strict in tsv(path):
         ordinal = int(ordinal)
         if single is not None and ordinal != single:
             continue
@@ -76,6 +76,8 @@ def reviewed_rows(path, single):
             raise ValueError(f"Invalid direct strict marker at {ordinal}, {doi}: {strict!r}")
         if ordinal < 1 or not nonblank(occurrence) or not nonblank(sha):
             raise ValueError(f"Incomplete direct physical identity at {ordinal}, {doi}")
+        if QUALIFICATION_FLAGS.get(qualification) != int(strict):
+            raise ValueError(f"Invalid direct qualification and strict flag at {ordinal}, {doi}")
         if strict == "1":
             yield ordinal, occurrence, sha, doi, "reviewed"
 

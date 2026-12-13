@@ -41,9 +41,9 @@ def inputs(directory):
         "context": "doi\tretained_records\tretained_originals\nd1\t1\t3\nd2\t1\t2\nd3\t0\t0\n",
         "subclasses": "3\n",
         "census": "1\ta\tA\tauthored\n4\td\tD\tauthored\n",
-        "direct": "1\td1\td1\ta\tA\tfamily\tunique\t1\n"
-                  "4\td4\td4\td\tD\tfamily\tunique\t1\n"
-                  "1\td5\td5\ta\tA\tfamily\tcandidate\t0\n",
+        "direct": "1\td1\td1\ta\tA\tfamily\tmatched_unique_position\t1\n"
+                  "4\td4\td4\td\tD\tfamily\tsingle_matching_field\t1\n"
+                  "1\td5\td5\ta\tA\tfamily\tsome_matching_fields\t0\n",
     }
     for name, data in files.items():
         path = directory / name
@@ -138,6 +138,16 @@ def test_non_strict_direct_row_requires_identity(tmp_path):
     with (tmp_path / "direct").open("a") as direct:
         direct.write("1\td1\td1\t \tA\tfamily\tcandidate\t0\n")
     assert_rejected(tmp_path, args, "Incomplete direct physical identity")
+
+
+@pytest.mark.parametrize("reason, flag", [
+    ("matched_some_alternative_positions", "1"), ("qualified_owner", "0"), ("unknown", "0"),
+])
+def test_direct_qualification_disagrees_with_flag(tmp_path, reason, flag):
+    args = inputs(tmp_path)
+    with (tmp_path / "direct").open("a") as direct:
+        direct.write(f"1\td1\td1\ta\tA\tfamily\t{reason}\t{flag}\n")
+    assert_rejected(tmp_path, args, "Invalid direct qualification")
 
 
 @pytest.mark.parametrize("flag", ["", "2", "true", " 1"])
