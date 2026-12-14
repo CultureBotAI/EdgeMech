@@ -1,4 +1,4 @@
-"""Compare numbered citation routes for two September BacDive oxygen phenotype classes.
+"""Compare numbered citation routes for selected September BacDive oxygen phenotype classes.
 
 Inputs: pinned release, supplier, raw records, eligibility bitmap and citation
 databases. Output: a private JSON report. EdgeMech coverage, 2026-12-13.
@@ -34,9 +34,11 @@ PILOT = "kgmicrobe.strain:bacdive_164731"
 VALUE = "facultative anaerobe"
 DEFAULT_OBJECT = "METPO:1000605"
 AEROBIC_OBJECT = "METPO:1000602"
-OXYGEN_LITERALS = {DEFAULT_OBJECT: VALUE, AEROBIC_OBJECT: "aerobe"}
-PILOT_ORDINALS = {DEFAULT_OBJECT: 5926416, AEROBIC_OBJECT: 5954674}
-PILOT_SUBJECTS = {DEFAULT_OBJECT: PILOT, AEROBIC_OBJECT: "kgmicrobe.strain:bacdive_166208"}
+ANAEROBIC_OBJECT = "METPO:1000603"
+OXYGEN_LITERALS = {DEFAULT_OBJECT: VALUE, AEROBIC_OBJECT: "aerobe", ANAEROBIC_OBJECT: "anaerobe"}
+PILOT_ORDINALS = {DEFAULT_OBJECT: 5926416, AEROBIC_OBJECT: 5954674, ANAEROBIC_OBJECT: 4420511}
+PILOT_SUBJECTS = {DEFAULT_OBJECT: PILOT, AEROBIC_OBJECT: "kgmicrobe.strain:bacdive_166208",
+                  ANAEROBIC_OBJECT: "kgmicrobe.strain:bacdive_140884"}
 MANIFEST_SHA = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
 
 
@@ -138,7 +140,7 @@ def source_positions(record, index, endpoint=DEFAULT_OBJECT):
     literal = OXYGEN_LITERALS[endpoint]
     for path, general in nested_entries(record, "General", base):
         for position in values_at(
-            general, "keywords", path, literal, keyword_casefold=(endpoint == AEROBIC_OBJECT)
+            general, "keywords", path, literal, keyword_casefold=(endpoint != DEFAULT_OBJECT)
         ):
             yield "keyword", position, general.get("@ref")
     for path, section in nested_entries(record, "Physiology and metabolism", base):
@@ -223,7 +225,7 @@ def audit(kg, evidence, pilot, endpoint=DEFAULT_OBJECT):
                 row_number=ordinal, row_sha256=digest,
             )
             records = native[fields["subject"]]
-            if endpoint == AEROBIC_OBJECT and len(records) != 1:
+            if endpoint != DEFAULT_OBJECT and len(records) != 1:
                 raise ValueError(f"Expected one native record for {ordinal}")
             positions = [pos for rec in records for pos in rec["positions"]]
             route = "+".join(sorted({pos["route"] for pos in positions})) or "no literal match"

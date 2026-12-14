@@ -54,6 +54,42 @@ def test_aerobe_physical_filter_respects_header_pilot_and_source(reader, tmp_pat
     assert [r[0] for r in reader.edge_rows(f, digest, False, reader.AEROBIC_OBJECT)[1]] == [2, 4]
 
 
+def test_native_anaerobe_excludes_obligate_and_facultative_terms(reader):
+    record = {
+        "General": {"@ref": 7, "keywords": ["obligate anaerobe", "anaerobe", "aerobe"]},
+        "Physiology and metabolism": {"oxygen tolerance": [
+            {"@ref": 7, "oxygen tolerance": "anaerobe"},
+            {"@ref": 9, "oxygen tolerance": "anaerobe"},
+            {"@ref": 2, "oxygen tolerance": "facultative anaerobe"},
+        ]},
+    }
+    assert list(reader.source_positions(record, 1, reader.ANAEROBIC_OBJECT)) == [
+        ("keyword", "/1/General/keywords/1", 7),
+        ("structured", "/1/Physiology and metabolism/oxygen tolerance/0/oxygen tolerance", 7),
+        ("structured", "/1/Physiology and metabolism/oxygen tolerance/1/oxygen tolerance", 9),
+    ]
+
+
+def test_second_layer_preserves_first_layer_baselines_and_cohort_counts(reader, tmp_path):
+    import csv
+    import io
+    module = importlib.import_module("append_aerobe_citation_coverage_1112_20261214")
+    columns = ["doi", *(f"aerobe_{family}_{group}" for group in module.GROUPS
+                        for family in ("signed_union", "union_with_li_candidates"))]
+    prefix = "\t".join(columns) + "\nkey\t100\t102\t5\t6\t3\t3\t1\t1\n"
+    counts = {"key": {"keyword_only_eligible": 1, "additional_to_signed_eligible": 1,
+                      "additional_to_signed_and_li_eligible": 0}}
+    dest = tmp_path / "result.tsv"
+    module.write_table(dest, csv.DictReader(io.StringIO(prefix), delimiter="\t"), counts, False, True)
+    result = list(csv.DictReader(io.StringIO(dest.read_text()), delimiter="\t"))[0]
+    assert list(result)[:len(columns)] == columns
+    assert result["anaerobe_signed_union_eligible"] == "101"
+    assert result["anaerobe_union_with_li_candidates_eligible"] == "102"
+    assert result["anaerobe_signed_union_mixed"] == "5"
+    assert result["anaerobe_signed_union_public_m5"] == "3"
+    assert result["anaerobe_signed_union_registered_m5"] == "1"
+
+
 def test_per_work_increment_distinguishes_all_routes_overlap_and_cohorts(reader):
     module = importlib.import_module("compare_bacdive_aerobe_pairs_1111_20261213")
     base = {"doi": "example", "route": "keyword", "reference_status": "same_doi_on_all_references",

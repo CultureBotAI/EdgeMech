@@ -1,4 +1,4 @@
-"""Join aerobic phenotype citation candidates to the signed 1,111 physical field map.
+"""Join oxygen phenotype citation candidates to their signed physical field maps.
 
 Inputs: the oxygen reader, its numbered-reference classification, existing field
 tables and cohort. Outputs: local literal pair evidence and per-key increments.
@@ -17,18 +17,34 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from bacdive_oxygen_citation_paths import FIELD_MAP, PINS, verified_database
+from bacdive_oxygen_citation_paths import (
+    AEROBIC_OBJECT,
+    ANAEROBIC_OBJECT,
+    FIELD_MAP,
+    PINS,
+    verified_database,
+)
 from bacdive_product_citation_coverage_20261213 import checked_bytes
 from bacdive_product_citation_paths import earlier_rows
 from compare_structured_product_pairs_1111_20261213 import COHORT, DIGESTS, pair, preceding_layers
 
 STRUCTURED = "bacdive-all-product-field-citations-1111-20261213/final/pair-overlap.tsv"
 STRUCTURED_SHA = "3f9d966cf38d84f759264ee2da9f98d7f9e9a47fd4d35b9b4ad929cc9de8d352"
+PREVIOUS_AEROBE = "bacdive-aerobe-reference-coverage-1111-20261213/release/full-overlap/candidate-pairs.tsv"
+PREVIOUS_AEROBE_SHA = "1126d8ee18d76fda68cca6f1e7ac3c606756f025e990fb8a3fe051d7fb8b23c1"
+COHORT_1112 = "non-subclass-predicate-coverage-1112-20261214/cohort.sqlite"
+COHORT_1112_SHA = "f25bd2d22f8ccab55a712bcc6b3c9be7953b5beb95aa43d31c7630cceedb278c"
 SOURCE_PINS = {
     "pilot": ("2c99b9f787724412797c9a770ad4c2c31dbf2093e6a34d0e4c7537b8aabe7e83",
               "f11877b8c8cd706b892c3418c0b8784221be10f4c8926ebe807af02b67edc4d9"),
     "full": ("3774d2c5cae236b7c5e850f4b3968147aeef26f74a09b312f068b9fef83ae2ce",
              "92c750e5b7bf67209adbcadc0d40dba4e39208e58c7a6a741e2378cc93055ca3"),
+}
+ANAEROBE_PINS = {
+    "pilot": ("b3ec178c3f71999c909fc29052956c04a8a427309fb88f468500f1500fbd3a1c",
+              "1fdeacd2cbe4d3def590283ad42baddf8424186ab1b1e9980436f0a85c5aa958"),
+    "full": ("3f81c77e433f74db54648b900b62814efc96c9711ffb3bebfe0ada335b909beb",
+             "b219a7a27c99db826313045dc9b2776f531456cfbe7868ecd64292139b320987"),
 }
 GROUPS = ("eligible", "mixed", "public_m5", "registered_m5")
 COUNTS = ("keyword_only", "structured_only", "keyword_and_structured",
@@ -70,16 +86,26 @@ def staged_output(destination, *, directory=False):
             os.link(staged, destination)
 
 
-def lookup(root, source, classified, mode):
-    source_sha, classification_sha = SOURCE_PINS[mode]
+def lookup(root, source, classified, mode, endpoint=AEROBIC_OBJECT):
+    pins = ANAEROBE_PINS if endpoint == ANAEROBIC_OBJECT else SOURCE_PINS
+    source_sha, classification_sha = pins[mode]
     report = json.loads(checked_bytes(source, source_sha))
     summary = json.loads(checked_bytes(classified, classification_sha))
+    if report["endpoint"] != endpoint:
+        raise ValueError("Unexpected source phenotype")
     layers, li = preceding_layers(root)
     data = checked_bytes(root / STRUCTURED, STRUCTURED_SHA)
     for row in csv.DictReader(io.StringIO(data.decode()), delimiter="\t"):
         layers[pair(row, row["doi"])].add("all_structured_products")
+    cohort, cohort_sha = COHORT, DIGESTS[COHORT]
+    if endpoint == ANAEROBIC_OBJECT:
+        prior_rows = checked_bytes(root / PREVIOUS_AEROBE, PREVIOUS_AEROBE_SHA)
+        for row in csv.DictReader(io.StringIO(prior_rows.decode()), delimiter="\t"):
+            if row["reference_status"] == "same_doi_on_all_references":
+                layers[pair(row, row["doi"])].add("aerobe")
+        cohort, cohort_sha = COHORT_1112, COHORT_1112_SHA
     cohorts = defaultdict(set)
-    with verified_database(root / COHORT, DIGESTS[COHORT]) as db:
+    with verified_database(root / cohort, cohort_sha) as db:
         for label, ordinal, occurrence, digest in db.execute("SELECT co,o,occ,h FROM cohort"):
             cohorts[ordinal, occurrence, digest].add(label)
     with verified_database(root / FIELD_MAP, PINS[FIELD_MAP]) as db:
@@ -125,9 +151,10 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--classification", type=Path, required=True)
     parser.add_argument("--mode", choices=SOURCE_PINS, required=True)
+    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT), default=AEROBIC_OBJECT)
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
-    rows = list(lookup(args.evidence, args.source, args.classification, args.mode))
+    rows = list(lookup(args.evidence, args.source, args.classification, args.mode, args.endpoint))
     with staged_output(args.out_dir, directory=True) as destination:
         with (destination / "candidate-pairs.tsv").open("x", newline="", encoding="utf-8") as out:
             writer = csv.DictWriter(out, fieldnames=FIELDS, delimiter="\t", lineterminator="\n")

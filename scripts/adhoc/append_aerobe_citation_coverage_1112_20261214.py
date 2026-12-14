@@ -1,6 +1,6 @@
-"""Append per-DOI aerobic source-role coverage to both signed 1,112 rosters.
+"""Append per-DOI oxygen source-role coverage to both signed 1,112 rosters.
 
-Inputs: private 77-column roster, physical cohort snapshots and agreed DOI delta.
+Inputs: private predecessor roster, physical cohort snapshots and agreed DOI delta.
 Output: complete TSV with its original prefix. EdgeMech, December 2026.
 """
 
@@ -9,7 +9,7 @@ import csv
 import io
 from pathlib import Path
 
-from bacdive_oxygen_citation_paths import verified_database
+from bacdive_oxygen_citation_paths import AEROBIC_OBJECT, ANAEROBIC_OBJECT, verified_database
 from bacdive_product_citation_coverage_20261213 import checked_bytes
 from compare_bacdive_aerobe_pairs_1111_20261213 import COUNTS, GROUPS, staged_output
 from compare_structured_product_pairs_1111_20261213 import COHORT, DIGESTS
@@ -26,6 +26,13 @@ ADDITION = ("combined", 6943881,
             "urn:kg-microbe:occurrence:v1:2107f4fa1cd81eade1a4d9e279fed3244cfeaa5ea8f238acf6002a230da07322",
             "c802d644b0850a2d8cbe4c262bef63a1cfd53f1aa331472855779a1a26298809")
 PILOT_DOI = "10.1099/ijsem.0.003528"
+ANAEROBE_PILOT_KEY = "10.1099/ijsem.0.004332"
+ANAEROBE_DELTA_SHA = "d714925dd93ef32dc0e6866782b745b848c42a2e6324de62c92a7427243f395d"
+ANAEROBE_PREFIX = "bacdive-aerobe-doi-coverage-1112-20261214/full"
+ANAEROBE_PREFIX_PINS = {
+    "registered": "762cb6f2100359a16ebc24e914b244da27236ace13e4eb61d413f26acdbe552f",
+    "publisher-inclusive": "a9074575b41fe44cbc7c3329cd1ea77834ed7a454500d6ceab2b1d006d09213b",
+}
 
 
 def check_cutoff(root):
@@ -42,18 +49,25 @@ def check_cutoff(root):
         raise ValueError("Unexpected predicate at the added physical identity")
 
 
-def materialize(root, delta, roster, output, pilot):
+def materialize(root, delta, roster, output, pilot, endpoint=AEROBIC_OBJECT):
     check_cutoff(root)
-    data = checked_bytes(delta, DELTA_SHA).decode()
+    anaerobe = endpoint == ANAEROBIC_OBJECT
+    delta_sha = ANAEROBE_DELTA_SHA if anaerobe else DELTA_SHA
+    prefix, pins = (ANAEROBE_PREFIX, ANAEROBE_PREFIX_PINS) if anaerobe else (PREFIX, PREFIX_PINS)
+    data = checked_bytes(delta, delta_sha).decode()
     by_key = {row["doi"]: row for row in csv.DictReader(io.StringIO(data), delimiter="\t")}
-    table = checked_bytes(root / PREFIX / roster / "by-doi.tsv", PREFIX_PINS[roster]).decode()
+    table = checked_bytes(root / prefix / roster / "by-doi.tsv", pins[roster]).decode()
     reader = csv.DictReader(io.StringIO(table), delimiter="\t")
     with staged_output(output) as staged:
-        write_table(staged, reader, by_key, pilot)
+        write_table(staged, reader, by_key, pilot, anaerobe)
 
 
-def write_table(staged, reader, by_key, pilot):
-    extra = [f"aerobe_{name}_{group}" for group in GROUPS for name in COUNTS + (
+def write_table(staged, reader, by_key, pilot, anaerobe=False):
+    layer = "anaerobe" if anaerobe else "aerobe"
+    previous_signed = "aerobe_signed_union" if anaerobe else "signed_union_with_all_structured_products"
+    previous_inclusive = "aerobe_union_with_li_candidates" if anaerobe else "union_with_all_structured_products_and_li_candidates"
+    pilot_key = ANAEROBE_PILOT_KEY if anaerobe else PILOT_DOI
+    extra = [f"{layer}_{name}_{group}" for group in GROUPS for name in COUNTS + (
         "signed_union", "union_with_li_candidates")]
     seen = set()
     with staged.open("x", newline="", encoding="utf-8") as out:
@@ -61,18 +75,18 @@ def write_table(staged, reader, by_key, pilot):
         writer.writerow([*reader.fieldnames, *extra])
         for row in reader:
             key = row["doi"]
-            if pilot and key != PILOT_DOI:
+            if pilot and key != pilot_key:
                 continue
             seen.add(key)
             additions = by_key.get(key, {})
             values = []
             for group in GROUPS:
                 counts = [int(additions.get(f"{name}_{group}", 0)) for name in COUNTS]
-                signed = int(row[f"signed_union_with_all_structured_products_{group}"])
-                inclusive = int(row[f"union_with_all_structured_products_and_li_candidates_{group}"])
+                signed = int(row[f"{previous_signed}_{group}"])
+                inclusive = int(row[f"{previous_inclusive}_{group}"])
                 values.extend([*counts, signed + counts[3], inclusive + counts[4]])
             writer.writerow([*row.values(), *values])
-    required = {PILOT_DOI} if pilot else set(by_key)
+    required = {pilot_key} if pilot else set(by_key)
     if not required <= seen:
         raise ValueError("DOI increments without a predecessor key")
 
@@ -84,5 +98,6 @@ if __name__ == "__main__":
     parser.add_argument("--roster", choices=PREFIX_PINS, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--pilot", action="store_true")
+    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT), default=AEROBIC_OBJECT)
     args = parser.parse_args()
-    materialize(args.evidence, args.delta, args.roster, args.out, args.pilot)
+    materialize(args.evidence, args.delta, args.roster, args.out, args.pilot, args.endpoint)
