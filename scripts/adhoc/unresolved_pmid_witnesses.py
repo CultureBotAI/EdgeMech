@@ -13,10 +13,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
-from unresolved_pmid_review_reach import validate_september_lookup
+from unresolved_pmid_review_reach import validate_september_lookup, validate_unresolved_identifiers
 
 
 def incidence(db, pilot):
+    validate_unresolved_identifiers(db)
     rows = db.execute("""
         WITH unresolved AS (
             SELECT DISTINCT pmid::BIGINT AS pmid, bacdive_id
@@ -31,8 +32,6 @@ def incidence(db, pilot):
     options = defaultdict(set)
     statuses = {}
     for pmid, ordinal, status in rows:
-        if pmid is None or pmid <= 0:
-            raise ValueError("Invalid unresolved PMID")
         candidates = options[pmid]
         if ordinal is not None:
             candidates.add(ordinal)

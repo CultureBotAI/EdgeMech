@@ -17,8 +17,9 @@ def test_physical_neighbors_and_cohort_membership(reader):
     with duckdb.connect(":memory:") as db:
         db.execute("""
             CREATE TABLE native_positions AS SELECT * FROM
-                (VALUES ('7',10,NULL),('7',11,NULL),('8',11,NULL),('9',12,NULL),
-                        ('10',13,'10.1/x')) p(pmid,bacdive_id,doi);
+                (VALUES ('7',10,NULL,'reference'),('7',11,NULL,'bibliography'),
+                        ('8',11,NULL,'bibliography'),('9',12,NULL,'reference'),
+                        ('10',13,'10.1/x','bibliography')) p(pmid,bacdive_id,doi,native_role);
             CREATE TABLE record_locators AS SELECT * FROM
                 (VALUES (10,1),(11,1),(10,2),(12,3)) l(bacdive_id,ordinal);
             CREATE TABLE ordinal_status AS SELECT * FROM
@@ -37,6 +38,16 @@ def test_physical_neighbors_and_cohort_membership(reader):
     assert public["disjoint_neighborhood_pmids"] == [8]
     assert public["pmid_to_selected_ordinal"] == {7: 1, 8: 1}
     assert public["minimum_for_reachable_proved"]
+
+
+@pytest.mark.parametrize("pmid,role", [("07", "reference"), ("7.4", "bibliography"),
+                                       ("7", "unrelated"), ("7", None)])
+def test_reject_malformed_source_before_pilot_filter(reader, pmid, role):
+    with duckdb.connect(":memory:") as db:
+        db.execute("CREATE TABLE native_positions(pmid VARCHAR,doi VARCHAR,native_role VARCHAR)")
+        db.execute("INSERT INTO native_positions VALUES (?,NULL,?)", [pmid, role])
+        with pytest.raises(ValueError, match="Invalid PMID or source role"):
+            reader.incidence(db, 8)
 
 
 def test_overlapping_neighborhoods_keep_unproved_bounds(reader):
