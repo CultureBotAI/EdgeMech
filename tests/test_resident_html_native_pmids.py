@@ -3,8 +3,10 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from compare_resident_html_to_native_pmids import inspect_html  # noqa: E402
+from compare_resident_html_to_native_pmids import decode_html, inspect_html  # noqa: E402
 
 
 def test_separate_html_links_and_rendered_citations():
@@ -67,3 +69,14 @@ def test_inert_or_hidden_citation_text_cannot_supply_a_title():
     report = inspect_html(raw, indexes, None, set())
     assert report["counts"]["cite_elements"] == 1
     assert [row["target"] for row in report["matches"]] == ["321"]
+
+
+def test_canonical_charset_applies_before_in_document_declaration():
+    markup = '<meta charset="utf-8"><cite>Une révision du nom</cite>'
+    raw = markup.encode("cp1252")
+    types = {"text/html", "text/html; charset=windows-1252"}
+    indexes = {"pmid": {}, "pmcid": {}, "coordinates": {}, "title": {"une révision du nom": {"12"}}}
+    assert inspect_html(raw, indexes, None, set(), types)["matches"][0]["target"] == "12"
+    assert decode_html(markup.encode("utf-16"), types) == markup
+    with pytest.raises(ValueError, match="different HTML text"):
+        decode_html(raw, types | {"text/html; charset=cp1251"})

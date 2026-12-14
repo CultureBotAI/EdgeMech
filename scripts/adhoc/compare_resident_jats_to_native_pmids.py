@@ -292,12 +292,13 @@ def run_comparison(description, media_types, inspect_document):
         raw = checked_file(args.library / "objects/sha256" / obj[:2] / obj, obj)
         require(len(raw) == sizes[obj], "Payload size differs from canonical record")
         urls = {catalogue[k].get("source_url") for k in keys} - {None, ""}
+        content_types = {catalogue[k]["media_type"] for k in keys}
         hosts.append(
             dict(
                 object_sha256=obj,
                 canonical=sorted(keys),
                 size=len(raw),
-                **inspect_document(raw, indexes, args.control_pmid, urls),
+                **inspect_document(raw, indexes, args.control_pmid, urls, content_types),
             )
         )
     output = dict(
@@ -322,7 +323,7 @@ def main():
     run_comparison(
         __doc__,
         {"application/xml", "text/xml", "application/jats+xml"},
-        lambda raw, indexes, control, urls: inspect_xml(raw, indexes, control),
+        lambda raw, indexes, control, urls, content_types: inspect_xml(raw, indexes, control),
     )
 
 

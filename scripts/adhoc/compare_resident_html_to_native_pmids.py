@@ -7,6 +7,7 @@ output locates each match at its HTML line and column for independent inspection
 
 import re
 from collections import Counter, defaultdict
+from email.message import Message
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree as ET
@@ -72,16 +73,30 @@ class ArticleHTML(HTMLParser):
             self.open_cites[-1][1].append(data)
 
 
-def decode_html(raw):
+def decode_html(raw, content_types):
     if raw.startswith(b"\xef\xbb\xbf"):
         return raw.decode("utf-8-sig")
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    charsets = set()
+    for content_type in content_types:
+        header = Message()
+        header["Content-Type"] = content_type
+        charset = header.get_content_charset()
+        if charset:
+            charsets.add(charset)
+    if charsets:
+        candidates = {raw.decode(charset) for charset in charsets}
+        if len(candidates) != 1:
+            raise ValueError("Catalogue charset declarations produce different HTML text")
+        return candidates.pop()
     charset = re.search(rb"""<meta\b[^>]*?charset\s*=\s*["']?([a-z0-9._-]+)""", raw[:4096], re.I)
     return raw.decode(charset[1].decode("ascii") if charset else "utf-8")
 
 
-def inspect_html(raw, indexes, control, source_urls):
+def inspect_html(raw, indexes, control, source_urls, content_types=()):
     document = ArticleHTML()
-    document.feed(decode_html(raw))
+    document.feed(decode_html(raw, content_types))
     document.close()
     counts = Counter(
         links=len(document.links),
