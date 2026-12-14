@@ -10,7 +10,9 @@ CREATE TEMP TABLE known_candidates AS
 SELECT CASE WHEN EXISTS(SELECT doi FROM baseline EXCEPT SELECT doi FROM extended)
  OR EXISTS(SELECT doi FROM extended EXCEPT SELECT doi FROM baseline)
  OR EXISTS(SELECT doi FROM supplemental EXCEPT SELECT doi FROM baseline)
- OR EXISTS(SELECT doi FROM extended GROUP BY doi HAVING count(*)!=1)
+ OR (SELECT count(*)!=count(DISTINCT doi) FROM baseline)
+ OR (SELECT count(*)!=count(DISTINCT doi) FROM supplemental)
+ OR (SELECT count(*)!=count(DISTINCT doi) FROM extended)
  THEN error('complete roster keys do not agree') ELSE true END;
 
 CREATE TEMP TABLE adjustments AS

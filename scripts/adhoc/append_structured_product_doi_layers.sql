@@ -14,9 +14,15 @@ CREATE TEMP TABLE input_checks AS SELECT
  (SELECT count(*) FROM (SELECT ordinal,doi FROM pairs GROUP BY ALL HAVING count(*)!=1)) AS duplicate_physical_pairs,
  (SELECT count(*) FROM pairs LEFT JOIN parent USING(doi) WHERE parent.doi IS NULL) AS missing_roster_keys,
  (SELECT count(*) FROM pairs p LEFT JOIN ph m ON m.o=p.ordinal AND m.occ=p.occurrence_id AND m.h=p.row_sha256
-  WHERE p.mixed != CAST(m.o IS NOT NULL AS INTEGER) OR p.public_m5!=coalesce(m.public_m5,0) OR p.registered_m5!=coalesce(m.registered_m5,0)) AS physical_membership_discrepancies,
- (SELECT count(*) FROM pairs WHERE outside_signed!=CAST(prior_signed_layers IS NULL AS INTEGER)
-  OR outside_signed_and_li!=CAST(prior_signed_layers IS NULL AND prior_li_role IS NULL AS INTEGER)) AS overlap_discrepancies;
+  WHERE p.mixed IS DISTINCT FROM CAST(m.o IS NOT NULL AS INTEGER)
+     OR p.public_m5 IS DISTINCT FROM CASE WHEN m.o IS NULL THEN 0 ELSE m.public_m5 END
+     OR p.registered_m5 IS DISTINCT FROM CASE WHEN m.o IS NULL THEN 0 ELSE m.registered_m5 END
+     OR (m.o IS NOT NULL AND
+         (m.public_m5 IS NULL OR m.public_m5 NOT IN (0,1)
+          OR m.registered_m5 IS NULL OR m.registered_m5 NOT IN (0,1)))) AS physical_membership_discrepancies,
+ (SELECT count(*) FROM pairs
+  WHERE outside_signed IS DISTINCT FROM CAST(prior_signed_layers IS NULL AS INTEGER)
+     OR outside_signed_and_li IS DISTINCT FROM CAST(prior_signed_layers IS NULL AND prior_li_role IS NULL AS INTEGER)) AS overlap_discrepancies;
 SELECT CASE WHEN full_roster_keys=distinct_keys AND source_pairs=source_identity_rows AND missing_identities+extra_identities+duplicate_physical_pairs+missing_roster_keys+physical_membership_discrepancies+overlap_discrepancies=0 THEN 'verified' ELSE error('input and identity reconciliation failed') END FROM input_checks;
 CREATE TEMP TABLE increments AS SELECT doi,
  count(*) FILTER (WHERE true) AS product_eligible,

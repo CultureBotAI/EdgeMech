@@ -25,7 +25,10 @@ def write_manifest(path, files):
     path.write_text(
         json.dumps(
             {
-                key: {"path": file.name, "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
+                key: {
+                    "path": str(file.relative_to(path.parent)),
+                    "sha256": hashlib.sha256(file.read_bytes()).hexdigest(),
+                }
                 for key, file in files.items()
             }
         ),
@@ -198,3 +201,34 @@ def test_gap_alias_folding_and_duplicate_physical_article(tmp_path):
     with pytest.raises(duckdb.Error, match="physical article uniqueness"):
         REPORT.run("gap", manifest, tmp_path / "collision")
     assert not (tmp_path / "collision").exists()
+
+
+@pytest.mark.parametrize(
+    "flag", ["mixed", "public_m5", "registered_m5", "outside_signed", "outside_signed_and_li"]
+)
+def test_missing_pair_flags_fail_even_with_a_fresh_digest(tmp_path, source_inputs, flag):
+    path = source_inputs["product_pairs"]
+    rows = read_tsv(path)
+    rows[-1][flag] = ""
+    write_tsv(path, [rows[0].keys(), *(row.values() for row in rows)])
+    manifest = tmp_path / "inputs.json"
+    write_manifest(manifest, source_inputs)
+    with pytest.raises(duckdb.Error, match="identity reconciliation"):
+        REPORT.run("append", manifest, tmp_path / "partial")
+    assert not (tmp_path / "partial").exists()
+
+
+@pytest.mark.parametrize("key", ["signed_roster", "independent_work_totals", "extended_roster"])
+def test_rejects_repeated_verification_keys(tmp_path, source_inputs, key):
+    manifest = tmp_path / "inputs.json"
+    write_manifest(manifest, source_inputs)
+    export = tmp_path / "export"
+    REPORT.run("append", manifest, export)
+    source_inputs["extended_roster"] = export / "by-doi.tsv"
+    repeated = source_inputs[key]
+    with repeated.open("a", encoding="utf-8") as stream:
+        stream.write(repeated.read_text(encoding="utf-8").splitlines()[1] + "\n")
+    write_manifest(manifest, source_inputs)
+    with pytest.raises(duckdb.Error, match="complete roster keys"):
+        REPORT.run("verify", manifest, tmp_path / "invalid")
+    assert not (tmp_path / "invalid").exists()
