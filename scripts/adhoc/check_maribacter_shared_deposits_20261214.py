@@ -31,6 +31,7 @@ SMALL_PINS = {
     MED: "9a9fefe48cf96ea4b1793f5804b016733eedf09603661c977438a926122616a4",
 }
 BANK_CODES = {"KCTC12966", "CCUG47098", "KMM3903", "DSM19840", "DSM16470", "CIP108493"}
+TARGET_BANK_NUMBER = re.compile(r"\b(KCTC|CCUG|KMM|DSM|CIP)\s*=\s*(?=\d)")
 ACCESSION = "AY271623"
 AUTHORITY_SHA = "eb593b982c96de4126f81b3c33a4d32b3e5485387dbf91a017819ae82484c4bf"
 LOOKUP = "release-citation-lookup-1189-20261214/full/citations.duckdb"
@@ -46,7 +47,9 @@ PAIR_PINS = {
 
 def deposit_codes(text):
     """Extract the target culture identifiers from complete tokens."""
-    values = re.split(r"[,/|;=]", text.upper())
+    # An equals sign can join a bank to its number or separate two identifiers.
+    normalized = TARGET_BANK_NUMBER.sub(r"\1", text.upper())
+    values = re.split(r"[,/|;=]", normalized)
     return {re.sub(r"\s+", "", value).removesuffix("T") for value in values} & BANK_CODES
 
 

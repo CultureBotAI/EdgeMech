@@ -12,6 +12,10 @@ def audit(monkeypatch):
     return importlib.import_module("check_maribacter_shared_deposits_20261214")
 
 
+def test_equals_within_and_between_identifiers(audit):
+    assert audit.deposit_codes("KCTC = 12966T=CCUG=47098T|DSM=198400") == {"KCTC12966", "CCUG47098"}
+
+
 def test_shared_deposits_retain_both_owners(audit, monkeypatch):
     def record(bid, deposits, accession):
         return {
