@@ -112,3 +112,52 @@ def test_conflicting_placeholder_is_only_a_candidate():
     held["64"]["originals"] = "910"
     with pytest.raises(ValueError, match="Different correction scope"):
         article(ORIGINAL, followup, {}, added, held)
+
+
+@pytest.mark.parametrize(
+    "changed_column", ["citation_field_qualified", "linkage", "field_pointers"]
+)
+def test_accession_verifier_rejects_an_extra_change_in_an_accepted_row(monkeypatch, changed_column):
+    monkeypatch.syspath_prepend(str(MODULE.parent))
+    verifier = runpy.run_path(
+        str(MODULE.with_name("verify_compiled_accession_worksheet_20261214.py"))
+    )
+    evidence = {
+        "dataset_row": "4",
+        "dataset_16s_accession": "AX12",
+        "corroborated_deposits": "D4|K7",
+        "additional_field_comparison": "agrees",
+        "deposited_article_cell": "work-a",
+        "dataset_citation_work": "work-a",
+        "independently_identified_article_work": "work-a",
+        "citation_native_lines": "100",
+        "citation_prior_compiler_routes": "prior",
+        "citation_field_qualified": "0",
+    }
+    old = {**ORIGINAL, "linkage": "row_unresolved", "field_pointers": "/source"}
+    for col in verifier["expected_row"](old, evidence):
+        old.setdefault(col, "")
+    current = verifier["expected_row"](old, evidence)
+    verifier["verify_rows"]([old], [current], {KEY: evidence})
+    current[changed_column] = "1" if changed_column == "citation_field_qualified" else "unconfirmed"
+    with pytest.raises(ValueError, match="Unexpected original or changed column"):
+        verifier["verify_rows"]([old], [current], {KEY: evidence})
+
+
+def test_accession_verifier_rejects_changed_reference_database(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(MODULE.parent))
+    verifier = runpy.run_path(
+        str(MODULE.with_name("verify_compiled_accession_worksheet_20261214.py"))
+    )
+    physical = tmp_path / verifier["PHYSICAL"]
+    physical.parent.mkdir(parents=True)
+    physical.write_bytes(b"earlier physical database")
+    monkeypatch.setitem(
+        verifier["coverage"].__globals__,
+        "SOURCE_PINS",
+        {
+            verifier["PHYSICAL"]: hashlib.sha256(b"issued physical database").hexdigest(),
+        },
+    )
+    with pytest.raises(ValueError, match="Source checksum mismatch"):
+        verifier["coverage"](tmp_path / "issued" / "originals.tsv")

@@ -26,6 +26,10 @@ PRIOR = "compiler-and-native-original-work-reach-1137-20261214/full/original-wor
 ALIASES = "compiler-origin-work-readings-1137-20261214/publisher-equivalences.tsv"
 STANDARD = "all-field-work-reading-1138-20261214/all-indexed-works.tsv"
 LOOKUP = "release-citation-lookup-1185-20261214/full/citations.duckdb"
+ACCESSION_PINS = {
+    "figshare-accession-citation-reconciliation-1187-20261214/full/originals.tsv": "11445ddb6e65ce3ba0152555e26d1dcab4ce4391fc0b948d92a798317e825959",
+    "figshare-environmental-type-accession-extension-1187-20261214/full/originals.tsv": "d8055d4c228aa1bd913015ff8a96f6a4f0202070c445cf36f0b8cca2c4cb49ed",
+}
 PINS = {
     BASE: "281cbda3027e4c2ec4f6da13cedd5a94a3caf9b6093049cadd89071f4b3dae84",
     EARLY: "06afb110c834df3e1678b6fbead0cb303e1176e5746b7ca448d6d9501acf6060",
@@ -122,13 +126,22 @@ def verified_sources(root, pins):
         yield snapshot
 
 
-def worksheet(root, ordinal):
-    with verified_sources(root, PINS) as snapshot:
-        yield from verified_worksheet(snapshot, ordinal)
+def worksheet(root, ordinal, include_accessions=False):
+    pins = {**PINS, **ACCESSION_PINS} if include_accessions else PINS
+    with verified_sources(root, pins) as snapshot:
+        yield from verified_worksheet(snapshot, ordinal, include_accessions)
 
 
-def verified_worksheet(root, ordinal):
+def verified_worksheet(root, ordinal, include_accessions=False):
     base = {int(r["ordinal"]): r for r in rows(root / BASE)}
+    accession_rows = {}
+    if include_accessions:
+        for file in ACCESSION_PINS:
+            for item in rows(root / file):
+                key = identity(item)
+                if key in accession_rows or key != identity(base[key[0]]):
+                    raise ValueError(f"Duplicate or unrecognized accession evidence for {key[0]}")
+                accession_rows[key] = item
     if ordinal is not None:
         base = {ordinal: base[ordinal]}
     early = {r["dataset_row"]: r for r in rows(root / EARLY)}
@@ -188,10 +201,34 @@ def verified_worksheet(root, ordinal):
         ):
             raise ValueError(f"Compiler source or physical scope mismatch for {n}")
         cohort, row, cell, reason, identified, candidate = article(r, late, early, additions, holds)
+        followup = late.get(identity(r), {})
+        row_evidence = followup.get("identity_result", "")
+        field_comparison = followup.get("field_comparison", "")
+        accession = accession_rows.get(identity(r))
+        if accession is not None:
+            cell = accession["deposited_article_cell"]
+            identified = accession["independently_identified_article_work"]
+            if (
+                cohort != "row_unresolved"
+                or records[n] != {int(accession["bacdive_id"])}
+                or not identified
+                or cell.strip().lower() not in literal
+                or canonical(cell.strip().lower()) != canonical(identified)
+                or canonical(accession["dataset_citation_work"]) != canonical(identified)
+            ):
+                raise ValueError(
+                    f"Accession evidence disagrees with the original or article for {n}"
+                )
+            cohort = "confirmed_by_accession_and_type_deposits"
+            row = accession["dataset_row"]
+            reason = "printed_doi_and_type_article_corroborated"
+            row_evidence = "|".join(
+                [accession["dataset_16s_accession"], accession["corroborated_deposits"]]
+            )
+            field_comparison = accession["additional_field_comparison"]
         identified = canonical(identified)
         cell_work, cited = citation_roles(cell, reason, identified, literal, canonical)
-        followup = late.get(identity(r), {})
-        yield dict(
+        result = dict(
             ordinal=n,
             occurrence_id=r["occurrence_id"],
             row_sha256=r["row_sha256"],
@@ -205,8 +242,8 @@ def verified_worksheet(root, ordinal):
             compiler_qualified=r["compiler_qualified"],
             compiler_conditional=r["compiler_conditional"],
             original_source_disposition=r["source_disposition"],
-            additional_row_evidence=followup.get("identity_result", ""),
-            additional_field_comparison=followup.get("field_comparison", ""),
+            additional_row_evidence=row_evidence,
+            additional_field_comparison=field_comparison,
             deposited_article_cell=cell,
             interpretation=reason,
             whole_cell_roster_work=cell_work,
@@ -220,14 +257,36 @@ def verified_worksheet(root, ordinal):
             identified_prior_compiler_routes=prior.get((identity(r), identified), ""),
             identified_field_qualified=int(identified in fields[n]) if identified else "",
         )
+        route_columns = (
+            "family",
+            "field_pointers",
+            "compiler_work",
+            "compiler_qualified",
+            "compiler_conditional",
+            "citation_native_lines",
+            "citation_prior_compiler_routes",
+            "citation_field_qualified",
+        )
+        if accession is not None and any(
+            str(result[col]) != accession[col] for col in route_columns
+        ):
+            raise ValueError(
+                f"Accession evidence disagrees with the field or citation routes for {n}"
+            )
+        yield result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--ordinal", type=int)
+    parser.add_argument(
+        "--include-accession-matches",
+        action="store_true",
+        help="Include the two accession comparisons confirmed against the cutoff 1187 evidence.",
+    )
     args = parser.parse_args()
-    result = list(worksheet(args.evidence, args.ordinal))
+    result = list(worksheet(args.evidence, args.ordinal, args.include_accession_matches))
     writer = csv.DictWriter(sys.stdout, fieldnames=result[0], delimiter="\t", lineterminator="\n")
     writer.writeheader()
     writer.writerows(result)
