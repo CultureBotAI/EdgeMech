@@ -48,9 +48,9 @@ PINS = {
 }
 
 
-def snapshot_inputs(root, private_dir):
+def snapshot_inputs(root, private_dir, pins=None):
     paths = {}
-    for name, (relative, expected) in PINS.items():
+    for name, (relative, expected) in (PINS if pins is None else pins).items():
         source = root / relative
         snapshot = private_dir / f"{name}-{source.name}"
         digest = hashlib.sha256()
