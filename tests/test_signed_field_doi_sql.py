@@ -142,7 +142,8 @@ def test_refuses_changed_input_and_unpublished_partial_output(tmp_path, source_i
     assert not (tmp_path / "inconsistent").exists()
 
 
-def test_gap_alias_folding_and_duplicate_physical_article(tmp_path):
+@pytest.fixture
+def gap_inputs(tmp_path):
     db_path = tmp_path / "base.duckdb"
     with duckdb.connect(str(db_path)) as db:
         db.execute("CREATE TABLE pairs (n BIGINT,sha VARCHAR,doi VARCHAR,src VARCHAR)")
@@ -191,6 +192,13 @@ def test_gap_alias_folding_and_duplicate_physical_article(tmp_path):
         write_tsv(files[key], rows)
     manifest = tmp_path / "inputs.json"
     write_manifest(manifest, files)
+    return manifest, files, tables
+
+
+def test_gap_alias_folding_and_duplicate_physical_article(tmp_path, gap_inputs):
+    manifest, files, tables = gap_inputs
+    db_path = files["base_database"]
+    reading_cols = tables["read_works"][0]
     REPORT.run("gap", manifest, tmp_path / "gap", "final")
     early, final = read_tsv(tmp_path / "gap/lookup.tsv")
     assert early["article_eligible_pairs"] == final["article_eligible_pairs"] == "2"
@@ -226,6 +234,35 @@ def test_gap_alias_folding_and_duplicate_physical_article(tmp_path):
     write_manifest(manifest, files)
     with pytest.raises(duckdb.Error, match="differ from physical reading"):
         REPORT.run("gap", manifest, tmp_path / "stale")
+
+
+def test_article_fold_distinguishes_aliases_from_conflicting_row_digests(tmp_path, gap_inputs):
+    manifest, files, _ = gap_inputs
+    files["product_pairs"] = tmp_path / "product.tsv"
+    files["source_identities"] = tmp_path / "identities.tsv"
+    header = ["ordinal", "occurrence_id", "row_sha256", "doi"]
+    original = [1, "occ1", "h1", "final"]
+    write_tsv(files["product_pairs"], [header, original])
+    write_tsv(files["source_identities"], [original])
+    write_manifest(manifest, files)
+    REPORT.run("fold", manifest, tmp_path / "fold")
+    (row,) = read_tsv(tmp_path / "fold/folds.tsv")
+    assert (row["signed_literal_pairs"], row["indexed_pairs"], row["ordinal_alias_collisions"]) == (
+        "3",
+        "2",
+        "1",
+    )
+
+    conflicting = [1, "occ1", "h2", "final"]
+    write_tsv(files["product_pairs"], [header, conflicting])
+    write_manifest(manifest, files)
+    with pytest.raises(duckdb.Error, match="source projection"):
+        REPORT.run("fold", manifest, tmp_path / "mismatch")
+    write_tsv(files["source_identities"], [conflicting])
+    write_manifest(manifest, files)
+    with pytest.raises(duckdb.Error, match="conflicting physical identity"):
+        REPORT.run("fold", manifest, tmp_path / "incompatible")
+    assert not (tmp_path / "incompatible").exists()
 
 
 @pytest.mark.parametrize(
