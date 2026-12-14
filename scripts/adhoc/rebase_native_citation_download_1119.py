@@ -8,6 +8,7 @@ import argparse
 import csv
 import gzip
 import io
+from dataclasses import dataclass
 from pathlib import Path
 
 from bacdive_oxygen_citation_paths import verified_database
@@ -36,31 +37,53 @@ STANDARD_FIELDS = {"frozen_eligible": "qualified_field", "frozen_mixed": "qualif
                    "frozen_registered_m5": "qualified_field_in_census_registered_m5"}
 
 
-def check_sources(root):
+@dataclass(frozen=True)
+class Cutoff:
+    doi: str
+    other: tuple
+    other_predicate: str
+    deposit: tuple
+    cohorts: dict
+    previous_folder: str
+    previous_pins: dict
+    standard_folder: str
+    standard_pins: dict
+
+
+WATER_KEFIR = Cutoff(DOI, CITRATE, "METPO:2000015", DEPOSIT, COHORT, f"{DIRECTORY}/downloads",
+                     PREVIOUS, "water-kefir-ccug-non-subclass-doi-1119-20261214", CURRENT_STANDARD)
+
+
+def check_sources(root, snapshot):
     previous = None
-    for cutoff, sha in COHORT.items():
+    first, intermediate, final = sorted(snapshot.cohorts)
+    if (intermediate, final) != (first + 1, first + 2):
+        raise ValueError("Expected consecutive physical cohort snapshots")
+    for cutoff in (first, intermediate, final):
+        sha = snapshot.cohorts[cutoff]
         path = root / f"non-subclass-predicate-coverage-{cutoff}-20261214/cohort.sqlite"
         with verified_database(path, sha) as db:
             members = set(db.execute("SELECT co,o,occ,h,role,pred,src FROM cohort"))
             direct = list(db.execute("SELECT o,occ,h,doi,work,fam,cl,flag FROM dc WHERE o IN (?,?)",
-                                     (CITRATE[0], DEPOSIT[0])))
-        expected_pair = (*DEPOSIT, DOI, DOI, "nonliteral DOI", "single_matching_field", 1)
-        if direct != ([expected_pair] if cutoff == 1119 else []):
+                                     (snapshot.other[0], snapshot.deposit[0])))
+        expected_pair = (*snapshot.deposit, snapshot.doi, snapshot.doi,
+                         "nonliteral DOI", "single_matching_field", 1)
+        if direct != ([expected_pair] if cutoff == final else []):
             raise ValueError("Unexpected direct-field case evidence")
         if previous is not None:
-            added = ((*CITRATE, "m1_only_six_axis", "METPO:2000015", "infores:gtdb-metatraits")
-                     if cutoff == 1118 else
-                     (*DEPOSIT, "m1_only_six_axis", "biolink:close_match", "infores:bacdive"))
+            added = ((*snapshot.other, "m1_only_six_axis", snapshot.other_predicate, "infores:gtdb-metatraits")
+                     if cutoff == intermediate else
+                     (*snapshot.deposit, "m1_only_six_axis", "biolink:close_match", "infores:bacdive"))
             if previous - members or members - previous != {("combined", *added)}:
                 raise ValueError("Unexpected physical cohort delta")
         previous = members
 
-    ordinals = {CITRATE[0], DEPOSIT[0]}
+    ordinals = {snapshot.other[0], snapshot.deposit[0]}
     with gzip.open(io.BytesIO(checked_bytes(root / PRIOR, PRIOR_SHA)), "rt") as stream:
         hits = [r for r in csv.DictReader(stream, delimiter="\t") if int(r["ordinal"]) in ordinals]
     if [(int(r["ordinal"]), r["occurrence_id"], r["row_sha256"], r["literal_doi"], r["indexed_work"],
          r["source"], r["predicate"], r["temperature_keyword"]) for r in hits] != [
-            (*DEPOSIT, DOI, DOI, "infores:bacdive", "biolink:close_match", "0")]:
+            (*snapshot.deposit, snapshot.doi, snapshot.doi, "infores:bacdive", "biolink:close_match", "0")]:
         raise ValueError("Physical citation delta differs")
     # Later halophily and nutrition sources, as well as the five separate Li
     # source candidates, have no item on either of these physical originals.
@@ -80,11 +103,10 @@ def frozen_mixed_columns(header):
     return result
 
 
-def materialize(root, roster, out, pilot):
-    check_sources(root)
-    previous = table(root / DIRECTORY / "downloads" / roster / "by-doi.tsv", PREVIOUS[roster])
-    standard = table(root / "water-kefir-ccug-non-subclass-doi-1119-20261214" / roster / "by-doi.tsv",
-                     CURRENT_STANDARD[roster])
+def materialize(root, roster, out, pilot, snapshot=WATER_KEFIR):
+    check_sources(root, snapshot)
+    previous = table(root / snapshot.previous_folder / roster / "by-doi.tsv", snapshot.previous_pins[roster])
+    standard = table(root / snapshot.standard_folder / roster / "by-doi.tsv", snapshot.standard_pins[roster])
     columns = frozen_mixed_columns(previous.fieldnames)
     matched = 0
     with staged_output(out) as staged, staged.open("x", newline="") as stream:
@@ -93,7 +115,7 @@ def materialize(root, roster, out, pilot):
         for row, control in zip(previous, standard, strict=True):
             if row["doi"] != control["doi"]:
                 raise ValueError("Roster keys or ordering differ")
-            if row["doi"] == DOI:
+            if row["doi"] == snapshot.doi:
                 matched += 1
                 for name in columns:
                     row[name] = str(int(row[name]) + 1)
@@ -106,11 +128,15 @@ def materialize(root, roster, out, pilot):
             raise ValueError("Expected the single deposit DOI key")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(snapshot, description):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--evidence", type=Path, required=True)
-    parser.add_argument("--roster", choices=PREVIOUS, required=True)
+    parser.add_argument("--roster", choices=snapshot.previous_pins, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--pilot", action="store_true")
     args = parser.parse_args()
-    materialize(args.evidence, args.roster, args.out, args.pilot)
+    materialize(args.evidence, args.roster, args.out, args.pilot, snapshot)
+
+
+if __name__ == "__main__":
+    main(WATER_KEFIR, __doc__)
