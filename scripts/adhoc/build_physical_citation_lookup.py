@@ -14,6 +14,8 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 import pyarrow as pa
+import pyarrow.compute as pc
+from bacdive_oxygen_citation_paths import verified_database
 from compare_bacdive_aerobe_pairs_1111_20261213 import staged_output
 from measure_native_record_field_overlap import PINS as PRIOR_INPUTS
 from measure_native_record_field_overlap import snapshot_inputs
@@ -67,8 +69,8 @@ SCOPE_SHA = "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8"
 RELEASE_SHA = "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a"
 
 
-def review_status(baseline, manifest_path, expected_sha):
-    if manifest_path is None and expected_sha is None:
+def review_status(baseline, manifest_path, expected_sha, cohort_path=None):
+    if manifest_path is None and expected_sha is None and cohort_path is None:
         return baseline, 1117, []
     if manifest_path is None or expected_sha is None:
         raise ValueError("Supply both the review manifest and its SHA-256")
@@ -90,24 +92,56 @@ def review_status(baseline, manifest_path, expected_sha):
     if hashlib.sha256(current).hexdigest() != manifest["status_sha256"]:
         raise ValueError("Review status digest mismatch")
     eligibility = bytes(i & 3 for i in range(256))
-    if current.translate(eligibility) != baseline.translate(eligibility):
+    physical = baseline.translate(eligibility)
+    if current.translate(eligibility) != physical:
         raise ValueError("Review snapshot changed physical eligibility")
     cutoff = manifest["verified_cohort_originals"]
-    if sum(current.count(i) for i in set(current) if i & 4) != cutoff:
-        raise ValueError("Review snapshot count disagrees with manifest")
+    if cohort_path is None:
+        cohort_path = manifest_path.with_name("cohort.sqlite")
+    expected = bytearray(physical)
+    scope_bits = {"combined": 4, "public_origin": 16, "registered": 64}
+    authored = {"authored", "authored_and_historical", "m1_only_six_axis"}
+    with verified_database(cohort_path, manifest["cohort_sha256"]) as cohort:
+        count = cohort.execute(
+            "SELECT count(DISTINCT o) FROM cohort WHERE co='combined'"
+        ).fetchone()[0]
+        if count != cutoff:
+            raise ValueError("Complete cohort count disagrees with manifest")
+        for scope, ordinal, role in cohort.execute("SELECT co,o,role FROM cohort"):
+            if not 1 <= ordinal <= len(expected):
+                raise ValueError("Cohort ordinal outside release")
+            if physical[ordinal - 1] == 3:
+                documented = scope_bits[scope]
+                expected[ordinal - 1] |= documented
+                if role in authored:
+                    expected[ordinal - 1] |= documented << 1
+    if current != expected:
+        raise ValueError("Review bytes disagree with retained cohort membership")
+    dependencies = {8: 4, 16: 4, 32: 16 | 8, 64: 16, 128: 64 | 32}
+    if any(
+        value & bit and value & parents != parents
+        for value in set(current)
+        for bit, parents in dependencies.items()
+    ):
+        raise ValueError("Review cohorts violate documented or authored nesting")
+    old = pa.Array.from_buffers(pa.uint8(), len(baseline), [None, pa.py_buffer(baseline)])
+    new = pa.Array.from_buffers(pa.uint8(), len(current), [None, pa.py_buffer(current)])
+    if not pc.bit_wise_and(new, old).equals(old):
+        raise ValueError("Review successor withdraws existing membership")
     return (
         current,
         cutoff,
         [
             ("review_manifest", manifest_path.name, expected_sha),
             ("review_status", status_path.name, manifest["status_sha256"]),
+            ("cohort", cohort_path.name, manifest["cohort_sha256"]),
         ],
     )
 
 
-def create_lookup(db, paths, ordinal, manifest_path=None, manifest_sha=None):
+def create_lookup(db, paths, ordinal, manifest_path=None, manifest_sha=None, cohort_path=None):
     raw, cutoff, extra_sources = review_status(
-        paths["status"].read_bytes(), manifest_path, manifest_sha
+        paths["status"].read_bytes(), manifest_path, manifest_sha, cohort_path
     )
     if ordinal is not None and not 1 <= ordinal <= len(raw):
         raise ValueError("Ordinal outside the release")
@@ -191,12 +225,24 @@ def main():
         "--review-manifest", type=Path, help="Later sealed review status on the same release"
     )
     parser.add_argument("--manifest-sha256", help="SHA-256 of that review manifest")
+    parser.add_argument(
+        "--review-cohort",
+        type=Path,
+        help="Pinned cohort.sqlite, defaults to the manifest directory",
+    )
     args = parser.parse_args()
     with TemporaryDirectory(dir=args.out.parent) as scratch:
         paths = snapshot_inputs(args.evidence.resolve(), Path(scratch), PINS)
         with staged_output(args.out, directory=True) as out:
             with duckdb.connect(str(out / "citations.duckdb"), config={"threads": 2}) as db:
-                create_lookup(db, paths, args.ordinal, args.review_manifest, args.manifest_sha256)
+                create_lookup(
+                    db,
+                    paths,
+                    args.ordinal,
+                    args.review_manifest,
+                    args.manifest_sha256,
+                    args.review_cohort,
+                )
                 cur = db.execute("FROM coverage_summary")
                 measures = dict(zip([v[0] for v in cur.description], cur.fetchone(), strict=True))
             (out / "summary.json").write_text(json.dumps(measures, indent=2) + "\n")

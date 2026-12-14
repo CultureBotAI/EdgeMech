@@ -3,6 +3,7 @@
 import hashlib
 import importlib
 import json
+import sqlite3
 from pathlib import Path
 
 import duckdb
@@ -24,6 +25,7 @@ def test_record_context_retains_unresolved_and_does_not_create_field_links(monke
             CREATE TABLE native_positions AS FROM (VALUES (10,20,'/0','reference',NULL,'a','A'),
                 (11,20,'/1','bibliography','42',NULL,NULL), (12,21,'/2','bibliography','42',NULL,NULL))
                 p(data_line,bacdive_id,pointer,native_role,pmid,doi,indexed_work);
+            ALTER TABLE native_positions ADD COLUMN raw_doi_spelling VARCHAR;
             CREATE TABLE field_citations AS FROM (VALUES (4,'id4','z')) f(ordinal,occurrence_id,literal_doi);
             CREATE TABLE unresolved_source_reports AS FROM (VALUES ('11','20','/1','bibliography','42'),
                 ('12','21','/2','bibliography','42'))
@@ -39,12 +41,30 @@ def test_record_context_retains_unresolved_and_does_not_create_field_links(monke
                    assigned_position_original_pairs,unresolved_position_original_pairs
             FROM coverage_summary
         """).fetchone() == (4, 3, 1, 2, 1, 1, 2)
+        assert db.execute(
+            "SELECT native_literal_doi_keys,effective_doi_keys FROM coverage_summary"
+        ).fetchone() == (0, 1)
+        db.execute("DELETE FROM record_locators")
+        assert db.execute("""
+            SELECT originals_with_assigned_positions,originals_with_unresolved_positions,
+                   originals_with_only_unresolved_positions FROM coverage_summary
+        """).fetchone() == (0, 0, 0)
 
 
 def test_successor_must_preserve_physical_eligibility(tmp_path, monkeypatch):
     mod = load_helpers(monkeypatch)
     baseline = bytes([3, 1])
     manifest = tmp_path / "manifest.json"
+    cohort_path = tmp_path / "cohort.sqlite"
+    cohort = sqlite3.connect(cohort_path)
+    try:
+        cohort.execute("CREATE TABLE cohort(co,o,role)")
+        cohort.executemany(
+            "INSERT INTO cohort VALUES ('combined',?,?)", [(1, "authored"), (2, "historical_only")]
+        )
+        cohort.commit()
+    finally:
+        cohort.close()
 
     def status_input(values):
         payload = bytes(values)
@@ -56,14 +76,25 @@ def test_successor_must_preserve_physical_eligibility(tmp_path, monkeypatch):
             "release_sha256": mod.RELEASE_SHA,
             "source_eligibility_sha256": mod.SCOPE_SHA,
             "status_bytes": len(values),
-            "verified_cohort_originals": 1,
+            "verified_cohort_originals": 2,
+            "cohort_sha256": hashlib.sha256(cohort_path.read_bytes()).hexdigest(),
             "status_sha256": hashlib.sha256(payload).hexdigest(),
         }
         manifest.write_text(json.dumps(info))
         return hashlib.sha256(manifest.read_bytes()).hexdigest()
 
-    assert mod.review_status(baseline, manifest, status_input([15, 1]))[:2] == (bytes([15, 1]), 1)
+    assert mod.review_status(baseline, manifest, status_input([15, 1]))[:2] == (bytes([15, 1]), 2)
+    with pytest.raises(ValueError, match="withdraws"):
+        mod.review_status(bytes([63, 1]), manifest, status_input([15, 1]))
     with pytest.raises(ValueError, match="eligibility"):
         mod.review_status(baseline, manifest, status_input([15, 3]))
     with pytest.raises(ValueError, match="digest"):
         mod.review_status(baseline, manifest, "0" * 64)
+    cohort = sqlite3.connect(cohort_path)
+    try:
+        cohort.execute("INSERT INTO cohort VALUES ('registered',1,'authored')")
+        cohort.commit()
+    finally:
+        cohort.close()
+    with pytest.raises(ValueError, match="nesting"):
+        mod.review_status(baseline, manifest, status_input([207, 1]))

@@ -44,14 +44,16 @@ WITH per_record AS (
 SELECT (SELECT count(*) FROM ordinal_status) AS physical_ordinals,
        (SELECT count(*) FROM ordinal_status WHERE (status & 3)=3) AS eligible_non_subclass,
        (SELECT count(*) FROM native_positions) AS native_positions,
-       (SELECT count(DISTINCT doi) FROM native_positions) AS literal_keys,
+       (SELECT count(DISTINCT doi) FROM native_positions WHERE raw_doi_spelling IS NOT NULL)
+           AS native_literal_doi_keys,
+       (SELECT count(DISTINCT doi) FROM native_positions) AS effective_doi_keys,
        (SELECT count(DISTINCT indexed_work) FROM native_positions) AS indexed_works,
        (SELECT count(*) FROM native_positions WHERE doi IS NULL) AS unresolved_positions,
        (SELECT count(*) FROM field_citations) AS qualified_field_pairs,
        count(*) AS originals_with_locator,
-       count_if(n_assigned>0) AS originals_with_assigned_positions,
-       count_if(n_unresolved>0) AS originals_with_unresolved_positions,
-       count_if(n_unresolved>0 AND n_assigned=0) AS originals_with_only_unresolved_positions,
+       count(*) FILTER (WHERE n_assigned>0) AS originals_with_assigned_positions,
+       count(*) FILTER (WHERE n_unresolved>0) AS originals_with_unresolved_positions,
+       count(*) FILTER (WHERE n_unresolved>0 AND n_assigned=0) AS originals_with_only_unresolved_positions,
        coalesce(sum(n_assigned),0)::BIGINT AS assigned_position_original_pairs,
        coalesce(sum(n_unresolved),0)::BIGINT AS unresolved_position_original_pairs
 FROM per_original;
