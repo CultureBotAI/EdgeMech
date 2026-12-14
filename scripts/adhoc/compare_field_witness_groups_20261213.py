@@ -149,7 +149,7 @@ def shard_bits(directory, shard, first):
     return bits
 
 
-def check_physical(manifest_path, member, scope_path, identities, roles):
+def check_physical(manifest_path, member, scope_path, identities, roles, *, on_verified=None):
     manifest_sha = file_hash(manifest_path)
     member_spec = json.loads(manifest_path.read_text())["members"][member]
     scope = json.loads(scope_path.read_text())
@@ -191,6 +191,8 @@ def check_physical(manifest_path, member, scope_path, identities, roles):
                     require(raw.endswith(b"\n") and (oid, row_hash) == identities[ordinal],
                             f"Physical identity mismatch at ordinal {ordinal}")
                     groups[ordinal] = group
+                    if on_verified is not None:
+                        on_verified(ordinal, raw)
                     if ordinal in roles:
                         reviewed[group][roles[ordinal]] += 1
         require(not stream.read(1) and stream.tell() == member_spec["bytes"]
