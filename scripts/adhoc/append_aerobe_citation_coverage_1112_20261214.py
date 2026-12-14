@@ -9,7 +9,12 @@ import csv
 import io
 from pathlib import Path
 
-from bacdive_oxygen_citation_paths import AEROBIC_OBJECT, ANAEROBIC_OBJECT, verified_database
+from bacdive_oxygen_citation_paths import (
+    AEROBIC_OBJECT,
+    ANAEROBIC_OBJECT,
+    FACULTATIVE_AEROBIC_OBJECT,
+    verified_database,
+)
 from bacdive_product_citation_coverage_20261213 import checked_bytes
 from compare_bacdive_aerobe_pairs_1111_20261213 import COUNTS, GROUPS, staged_output
 from compare_structured_product_pairs_1111_20261213 import COHORT, DIGESTS
@@ -33,6 +38,12 @@ ANAEROBE_PREFIX_PINS = {
     "registered": "762cb6f2100359a16ebc24e914b244da27236ace13e4eb61d413f26acdbe552f",
     "publisher-inclusive": "a9074575b41fe44cbc7c3329cd1ea77834ed7a454500d6ceab2b1d006d09213b",
 }
+FACULTATIVE_AEROBE_PREFIX = "bacdive-oxygen-field-doi-coverage-1113-20261214"
+FACULTATIVE_AEROBE_PREFIX_PINS = {
+    "registered": "6a01fd9bb90c5ccef2ee8eb846fb2ce3b76a65a9a0cbbeb3325035e177faeddf",
+    "publisher-inclusive": "2cae6f93216868844fab84d3e8b81c13101a26ac3746b18792b66f8874458925",
+}
+FACULTATIVE_AEROBE_DELTA_SHA = "7df6d08e7a070b9b74d28700079cf9fdad7c2500dc75b176bbf920180431660d"
 
 
 def check_cutoff(root):
@@ -50,16 +61,24 @@ def check_cutoff(root):
 
 
 def materialize(root, delta, roster, output, pilot, endpoint=AEROBIC_OBJECT):
-    check_cutoff(root)
     anaerobe = endpoint == ANAEROBIC_OBJECT
     delta_sha = ANAEROBE_DELTA_SHA if anaerobe else DELTA_SHA
     prefix, pins = (ANAEROBE_PREFIX, ANAEROBE_PREFIX_PINS) if anaerobe else (PREFIX, PREFIX_PINS)
+    if endpoint == FACULTATIVE_AEROBIC_OBJECT:
+        prefix, pins = FACULTATIVE_AEROBE_PREFIX, FACULTATIVE_AEROBE_PREFIX_PINS
+        delta_sha = FACULTATIVE_AEROBE_DELTA_SHA
+    else:
+        check_cutoff(root)
     data = checked_bytes(delta, delta_sha).decode()
     by_key = {row["doi"]: row for row in csv.DictReader(io.StringIO(data), delimiter="\t")}
     table = checked_bytes(root / prefix / roster / "by-doi.tsv", pins[roster]).decode()
     reader = csv.DictReader(io.StringIO(table), delimiter="\t")
     with staged_output(output) as staged:
-        write_table(staged, reader, by_key, pilot, anaerobe)
+        if endpoint == FACULTATIVE_AEROBIC_OBJECT:
+            write_layer(staged, reader, by_key, pilot, "facultative_aerobe", "anaerobe_signed_union",
+                        "anaerobe_union_with_li_candidates", "10.1099/ijsem.0.002271")
+        else:
+            write_table(staged, reader, by_key, pilot, anaerobe)
 
 
 def write_table(staged, reader, by_key, pilot, anaerobe=False):
@@ -67,6 +86,10 @@ def write_table(staged, reader, by_key, pilot, anaerobe=False):
     previous_signed = "aerobe_signed_union" if anaerobe else "signed_union_with_all_structured_products"
     previous_inclusive = "aerobe_union_with_li_candidates" if anaerobe else "union_with_all_structured_products_and_li_candidates"
     pilot_key = ANAEROBE_PILOT_KEY if anaerobe else PILOT_DOI
+    write_layer(staged, reader, by_key, pilot, layer, previous_signed, previous_inclusive, pilot_key)
+
+
+def write_layer(staged, reader, by_key, pilot, layer, previous_signed, previous_inclusive, pilot_key):
     extra = [f"{layer}_{name}_{group}" for group in GROUPS for name in COUNTS + (
         "signed_union", "union_with_li_candidates")]
     seen = set()
@@ -98,6 +121,7 @@ if __name__ == "__main__":
     parser.add_argument("--roster", choices=PREFIX_PINS, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--pilot", action="store_true")
-    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT), default=AEROBIC_OBJECT)
+    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT, FACULTATIVE_AEROBIC_OBJECT),
+                        default=AEROBIC_OBJECT)
     args = parser.parse_args()
     materialize(args.evidence, args.delta, args.roster, args.out, args.pilot, args.endpoint)

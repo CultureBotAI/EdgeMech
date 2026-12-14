@@ -20,6 +20,7 @@ from tempfile import TemporaryDirectory
 from bacdive_oxygen_citation_paths import (
     AEROBIC_OBJECT,
     ANAEROBIC_OBJECT,
+    FACULTATIVE_AEROBIC_OBJECT,
     FIELD_MAP,
     PINS,
     verified_database,
@@ -34,6 +35,10 @@ PREVIOUS_AEROBE = "bacdive-aerobe-reference-coverage-1111-20261213/release/full-
 PREVIOUS_AEROBE_SHA = "1126d8ee18d76fda68cca6f1e7ac3c606756f025e990fb8a3fe051d7fb8b23c1"
 COHORT_1112 = "non-subclass-predicate-coverage-1112-20261214/cohort.sqlite"
 COHORT_1112_SHA = "f25bd2d22f8ccab55a712bcc6b3c9be7953b5beb95aa43d31c7630cceedb278c"
+PREVIOUS_ANAEROBE = "bacdive-anaerobe-citation-coverage-1112-20261214/full-overlap/candidate-pairs.tsv"
+PREVIOUS_ANAEROBE_SHA = "c9e5ad0163c1b3eb28542b05773b05a2fdfb4434be166ff701acf8b19c5e263a"
+COHORT_1113 = "non-subclass-predicate-coverage-1113-20261214/cohort.sqlite"
+COHORT_1113_SHA = "232ac509549c273c5e6bfae8381a1d8900f472e1ef946c19129be001bb5116f8"
 SOURCE_PINS = {
     "pilot": ("2c99b9f787724412797c9a770ad4c2c31dbf2093e6a34d0e4c7537b8aabe7e83",
               "f11877b8c8cd706b892c3418c0b8784221be10f4c8926ebe807af02b67edc4d9"),
@@ -86,8 +91,23 @@ def staged_output(destination, *, directory=False):
             os.link(staged, destination)
 
 
+FACULTATIVE_AEROBE_PINS = {
+    "pilot": ("db43a85d8ae5032c746b39e81d76a8d0043b09ee653dff652566f054828e7997",
+              "0d977ee791266da203fcfda203b4ca64ef78b4b12794d422adcf577a16262770"),
+    "full": ("ef4bcbd35dc489d91ebff36dbc763dbe42c3fb710f386024c8476abeb7c30340",
+             "23993591b344868ae54335cbd20ff31b544db3330729df5fc71ce75f66792a6b"),
+}
+
+
+def add_common_references(layers, raw, name):
+    for row in csv.DictReader(io.StringIO(raw.decode()), delimiter="\t"):
+        if row["reference_status"] == "same_doi_on_all_references":
+            layers[pair(row, row["doi"])].add(name)
+
+
 def lookup(root, source, classified, mode, endpoint=AEROBIC_OBJECT):
-    pins = ANAEROBE_PINS if endpoint == ANAEROBIC_OBJECT else SOURCE_PINS
+    pins = {AEROBIC_OBJECT: SOURCE_PINS, ANAEROBIC_OBJECT: ANAEROBE_PINS,
+            FACULTATIVE_AEROBIC_OBJECT: FACULTATIVE_AEROBE_PINS}[endpoint]
     source_sha, classification_sha = pins[mode]
     report = json.loads(checked_bytes(source, source_sha))
     summary = json.loads(checked_bytes(classified, classification_sha))
@@ -98,12 +118,12 @@ def lookup(root, source, classified, mode, endpoint=AEROBIC_OBJECT):
     for row in csv.DictReader(io.StringIO(data.decode()), delimiter="\t"):
         layers[pair(row, row["doi"])].add("all_structured_products")
     cohort, cohort_sha = COHORT, DIGESTS[COHORT]
-    if endpoint == ANAEROBIC_OBJECT:
-        prior_rows = checked_bytes(root / PREVIOUS_AEROBE, PREVIOUS_AEROBE_SHA)
-        for row in csv.DictReader(io.StringIO(prior_rows.decode()), delimiter="\t"):
-            if row["reference_status"] == "same_doi_on_all_references":
-                layers[pair(row, row["doi"])].add("aerobe")
+    if endpoint in (ANAEROBIC_OBJECT, FACULTATIVE_AEROBIC_OBJECT):
+        add_common_references(layers, checked_bytes(root / PREVIOUS_AEROBE, PREVIOUS_AEROBE_SHA), "aerobe")
         cohort, cohort_sha = COHORT_1112, COHORT_1112_SHA
+    if endpoint == FACULTATIVE_AEROBIC_OBJECT:
+        add_common_references(layers, checked_bytes(root / PREVIOUS_ANAEROBE, PREVIOUS_ANAEROBE_SHA), "anaerobe")
+        cohort, cohort_sha = COHORT_1113, COHORT_1113_SHA
     cohorts = defaultdict(set)
     with verified_database(root / cohort, cohort_sha) as db:
         for label, ordinal, occurrence, digest in db.execute("SELECT co,o,occ,h FROM cohort"):
@@ -151,7 +171,8 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--classification", type=Path, required=True)
     parser.add_argument("--mode", choices=SOURCE_PINS, required=True)
-    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT), default=AEROBIC_OBJECT)
+    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT, FACULTATIVE_AEROBIC_OBJECT),
+                        default=AEROBIC_OBJECT)
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
     rows = list(lookup(args.evidence, args.source, args.classification, args.mode, args.endpoint))
