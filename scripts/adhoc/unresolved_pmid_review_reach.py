@@ -90,13 +90,17 @@ def validate_september_lookup(db):
     return builds[0][0]
 
 
-def write_report(db, archive, pmid, stream, cutoff):
+def validate_unresolved_identifiers(db):
     if db.execute(
         "SELECT count(*) FROM native_positions WHERE doi IS NULL AND "
         "(pmid IS NULL OR NOT regexp_full_match(pmid,'[1-9][0-9]*') "
         "OR native_role NOT IN ('reference','bibliography') OR native_role IS NULL)"
     ).fetchone()[0]:
         raise ValueError("Invalid PMID or source role on unresolved position")
+
+
+def write_report(db, archive, pmid, stream, cutoff):
+    validate_unresolved_identifiers(db)
     query = db.execute(QUERY, [pmid, pmid])
     columns = [col[0] for col in query.description]
     rows = query.fetchall()
