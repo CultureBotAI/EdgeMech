@@ -2,8 +2,10 @@
 
 import hashlib
 import importlib
+import json
 import sqlite3
-from contextlib import closing
+import zlib
+from contextlib import closing, nullcontext
 from pathlib import Path
 
 import pytest
@@ -40,6 +42,8 @@ def test_sign_object_and_source_on_physical_rows(reader, tmp_path, predicate_fir
     path.write_bytes(payload)
     _, rows = reader.product_rows(path, hashlib.sha256(payload).hexdigest())
     assert [row[0] for row in rows] == [2, 3]
+    _, expanded = reader.product_rows(path, hashlib.sha256(payload).hexdigest(), all_products=True)
+    assert [row[0] for row in expanded] == [2, 3, 5]
     with pytest.raises(ValueError, match="Wrong edge stream"):
         reader.product_rows(path, "incorrect")
 
@@ -104,3 +108,95 @@ def test_field_map_keeps_nonqualifying_row_and_rejects_wrong_identity(reader):
         assert reader.earlier_rows(db, 9, "one", "digest")[0]["sole_or_all"] == 0
         with pytest.raises(ValueError, match="physical identity"):
             reader.earlier_rows(db, 9, "two", "digest")
+
+
+def test_all_endpoint_cli_preserves_duplicates_and_unmatched_rows(reader, tmp_path, monkeypatch):
+    def save(relative, payload):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+        return hashlib.sha256(payload).hexdigest()
+
+    monkeypatch.setattr(reader, "MANIFEST_SHA", save(Path(reader.RELEASE).with_name("manifest.json"), b"{}"))
+    header = "subject\tpredicate\tobject\trelation\tprimary_knowledge_source\tpublications\n"
+    physical = "kgmicrobe.strain:bacdive_7\tMETPO:2000202\tCHEBI:888\tR:1\tinfores:bacdive\t\n"
+    unmatched = physical.replace("CHEBI:888", "example:unmapped")
+    edges = (header + physical + physical + unmatched + physical).encode()
+    pins = {name: save(name, edges) for name in (reader.RELEASE, reader.PRODUCER)}
+    scope_dir = Path(reader.SCOPE).parent
+    bits = b"\x07"  # The fourth physical duplicate is ineligible.
+    part = {"first": 1, "last": 4, "file": "part.zlib",
+            "sha256": save(scope_dir / "part.zlib", zlib.compress(bits)),
+            "bitmap_sha256": hashlib.sha256(bits).hexdigest()}
+    pins[reader.SCOPE] = save(reader.SCOPE, json.dumps({"partitions": [part]}).encode())
+    native = {
+        "General": {"BacDive-ID": 7, "keywords": ["unmapped"], "@ref": 42},
+        "Physiology and metabolism": {
+            "metabolite production": {"Chebi-ID": 888, "production": "yes", "@ref": 3}
+        },
+        "Reference": {"@id": 3},
+    }
+    native_hash = save("data/raw/bacdive_strains.json", json.dumps([native]).encode())
+    source = importlib.import_module("verify_bacdive_citation_sidecars_20261208")
+    monkeypatch.setattr(source, "RAW_SHA", native_hash)
+    monkeypatch.setattr(reader, "RAW_SHA", native_hash)
+    for file, ddl in [
+        (reader.CATALOG, "CREATE TABLE doi_occurrences(record_index,role,reference_pointer,normalized_doi)"),
+        (reader.FIELD_MAP, "CREATE TABLE lookup(ordinal,occurrence_id,row_sha256,doi,family,qualification,sole_or_all)"),
+    ]:
+        path = tmp_path / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute(ddl)
+            if file == reader.CATALOG:
+                db.execute("INSERT INTO doi_occurrences VALUES(0,'reference_doi','/0/Reference','work')")
+            db.commit()
+        pins[file] = hashlib.sha256(path.read_bytes()).hexdigest()
+    monkeypatch.setattr(reader, "PINS", pins)
+    args = ["--kg", str(tmp_path), "--evidence", str(tmp_path), "--all-products"]
+    one = tmp_path / "one.json"
+    reader.main([*args, "--pilot-ordinal", "2", "--out", str(one)])
+    pilot = json.loads(one.read_bytes())
+    full = tmp_path / "full.json"
+    reader.main([*args, "--out", str(full)])
+    result = json.loads(full.read_bytes())
+    assert result["physical"] == 4 and result["eligible"] == 3
+    assert result["by_signed_predicate"] == {"METPO:2000202": 3, "METPO:2000222": 0}
+    assert result["work_counts"]["conservative_dois"] == {"originals": 2, "pairs": 2, "works": 1}
+    first, second, other = result["rows"]
+    assert first["row_sha256"] == second["row_sha256"]
+    assert first["occurrence_id"] != second["occurrence_id"]
+    assert len(second["producer_rows"]) == 3
+    assert pilot["rows"] == [second] and second["ordinal"] == 2
+    assert other["matching_fields"] == 0 and other["candidate_dois"] == []
+    with pytest.raises(ValueError, match="outside the frozen scope"):
+        reader.main([*args, "--pilot-ordinal", "4", "--out", str(tmp_path / "ineligible")])
+    with pytest.raises(ValueError, match="Missing pilot ordinal"):
+        reader.main([*args, "--pilot-ordinal", "6", "--out", str(tmp_path / "absent")])
+
+
+def test_1111_comparison_deduplicates_roles_and_joins_exact_identity(reader, tmp_path, monkeypatch):
+    tool = importlib.import_module("compare_structured_product_pairs_1111_20261213")
+    row = {"ordinal": 1, "occurrence_id": "occ", "row_sha256": "digest",
+           "conservative_dois": ["a", "b", "c"], "existing_strict_dois": ["a"]}
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps({"rows": [row]}))
+    monkeypatch.setattr(tool, "REPORT_SHA", hashlib.sha256(path.read_bytes()).hexdigest())
+    layers = {(1, "occ", "digest", "a"): {"pigment"}, (1, "other", "digest", "b"): {"oxygen"}}
+    li = {(1, "occ", "digest", "c"): "single_structured_production"}
+    monkeypatch.setattr(tool, "preceding_layers", lambda root: (layers, li))
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("CREATE TABLE cohort(co,o,occ,h)")
+        db.executemany("INSERT INTO cohort VALUES(?,1,?,?)",
+                       [("combined", "occ", "digest"), ("public_origin", "occ", "wrong")])
+        db.execute("CREATE TABLE lookup(ordinal,occurrence_id,row_sha256,doi,family,qualification,sole_or_all)")
+        db.execute("INSERT INTO lookup VALUES (1,'occ','digest','a','family','single',1)")
+        monkeypatch.setattr(tool, "verified_database", lambda *args: nullcontext(db))
+        rows = list(tool.compare(tmp_path, path))
+        assert [r[3:] for r in rows] == [
+            ("a", "pigment,seven", "", 0, 0, 1, 0, 0),
+            ("b", "", "", 1, 1, 1, 0, 0),
+            ("c", "", "single_structured_production", 1, 0, 1, 0, 0),
+        ]
+        with pytest.raises(ValueError, match="No unique pilot"):
+            list(tool.compare(tmp_path, path, 2))
