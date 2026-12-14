@@ -9,92 +9,61 @@ import argparse
 import hashlib
 import json
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 from compare_bacdive_aerobe_pairs_1111_20261213 import staged_output
+from rdflib import Graph, Literal, URIRef
+from rdflib.namespace import OWL, RDF, RDFS
 
-RDF = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
-OWL = "{http://www.w3.org/2002/07/owl#}"
-RDFS = "{http://www.w3.org/2000/01/rdf-schema#}"
-OBO = "{http://purl.obolibrary.org/obo/}"
 EC = "https://bioregistry.io/eccode:"
-REPLACED_BY = "http://purl.obolibrary.org/obo/IAO_0100001"
-CLASS_IRI = "http://www.w3.org/2002/07/owl#Class"
+REPLACED_BY = URIRef("http://purl.obolibrary.org/obo/IAO_0100001")
 
 
-@dataclass
-class ClassEvidence:
-    declared: bool = False
-    values: set = field(default_factory=set)
-    labels: set = field(default_factory=set)
-    targets: set = field(default_factory=set)
-
-    def observe(self, node):
-        self.declared |= node.tag == OWL + "Class" or any(
-            item.get(RDF + "resource") == CLASS_IRI for item in node.findall(RDF + "type")
-        )
-        self.values.update((d.text or "").strip() for d in node.findall(OWL + "deprecated"))
-        if OWL + "deprecated" in node.attrib:
-            self.values.add(node.get(OWL + "deprecated").strip())
-        self.labels.update(label.text for label in node.findall(RDFS + "label") if label.text)
-        if RDFS + "label" in node.attrib:
-            self.labels.add(node.get(RDFS + "label"))
-        self.targets.update(e.get(RDF + "resource") for e in node.findall(OBO + "IAO_0100001"))
-        for rule in node.findall(RDFS + "subClassOf/" + OWL + "Restriction"):
-            prop = rule.find(OWL + "onProperty")
-            if prop is not None and prop.get(RDF + "resource") == REPLACED_BY:
-                self.targets.update(e.get(RDF + "resource") for e in rule.findall(OWL + "someValuesFrom"))
-
-    def metadata(self):
-        positive = self.values & {"true", "1"}
-        if self.values - {"true", "false", "1", "0"} or (positive and self.values & {"false", "0"}):
+def class_metadata(graph, subject):
+    flags = set()
+    for value in graph.objects(subject, OWL.deprecated):
+        lexical = str(value).strip()
+        if not isinstance(value, Literal) or value.ill_typed or lexical not in {"true", "1", "false", "0"}:
             raise ValueError("Invalid or inconsistent owl:deprecated value")
-        return {
-            "status": "deprecated" if positive else "present_without_deprecation",
-            "labels": sorted(self.labels),
-            "replacement_iris": sorted(t for t in self.targets if t),
-        }
+        flags.add(lexical in {"true", "1"})
+    if len(flags) > 1:
+        raise ValueError("Invalid or inconsistent owl:deprecated value")
 
-
-def rdf_descriptions(path, expected_sha):
-    digest = hashlib.sha256()
-    parser = ET.XMLPullParser(events=("start", "end"))
-    depth = 0
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-            parser.feed(chunk)
-            for event, node in parser.read_events():
-                if event == "start":
-                    depth += 1
-                    continue
-                if depth == 2:
-                    yield node
-                    node.clear()
-                depth -= 1
-    parser.close()
-    if digest.hexdigest() != expected_sha:
-        raise ValueError("EC authority digest mismatch")
+    targets = set(graph.objects(subject, REPLACED_BY))
+    for restriction in graph.objects(subject, RDFS.subClassOf):
+        if (
+            (restriction, RDF.type, OWL.Restriction) in graph
+            and (restriction, OWL.onProperty, REPLACED_BY) in graph
+        ):
+            targets.update(graph.objects(restriction, OWL.someValuesFrom))
+    labels = {
+        str(label) for label in graph.objects(subject, RDFS.label) if isinstance(label, Literal)
+    }
+    return {
+        "status": "deprecated" if True in flags else "present_without_deprecation",
+        "labels": sorted(labels - {""}),
+        "replacement_iris": sorted(str(target) for target in targets if isinstance(target, URIRef)),
+    }
 
 
 def read_authority(path, expected_sha):
-    subjects = defaultdict(ClassEvidence)
-    versions = set()
-    for node in rdf_descriptions(path, expected_sha):
-        iri = node.get(RDF + "about", "")
-        if iri.startswith(EC):
-            subjects["EC:" + iri.removeprefix(EC)].observe(node)
-        elif node.tag == OWL + "Ontology" or any(
-            item.get(RDF + "resource") == "http://www.w3.org/2002/07/owl#Ontology"
-            for item in node.findall(RDF + "type")
-        ):
-            versions.update(e.get(RDF + "resource") for e in node.findall(OWL + "versionIRI"))
-    classes = {key: item.metadata() for key, item in subjects.items() if item.declared}
-    if not classes or len(versions) != 1 or None in versions:
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected_sha:
+        raise ValueError("EC authority digest mismatch")
+    graph = Graph().parse(data=data, publicID=path.resolve().as_uri(), format="xml")
+    versions = {
+        version
+        for ontology in graph.subjects(RDF.type, OWL.Ontology)
+        for version in graph.objects(ontology, OWL.versionIRI)
+    }
+    classes = {
+        "EC:" + str(subject).removeprefix(EC): class_metadata(graph, subject)
+        for subject in graph.subjects(RDF.type, OWL.Class)
+        if isinstance(subject, URIRef) and str(subject).startswith(EC)
+    }
+    if not classes or len(versions) != 1 or not isinstance(next(iter(versions)), URIRef):
         raise ValueError("Expected named EC classes and one version IRI")
-    return classes, versions.pop()
+    return classes, str(versions.pop())
 
 
 def release_counts(path, expected_sha, ordinal):
