@@ -3,9 +3,11 @@
 -- key list and two dated offline host inventories. Outputs preserve source and access roles.
 SET TimeZone='UTC';
 CREATE TEMP MACRO tsv(path) AS TABLE SELECT * FROM read_csv(path, delim='\t', header=true);
+CREATE TEMP TABLE source_rows AS
+    SELECT unnest(rows) AS item FROM read_json('{{source_evidence}}', sample_size=-1);
 CREATE TEMP TABLE identities AS
     SELECT item.ordinal, item.occurrence_id, item.row_sha256, item.route, item.candidate_dois
-    FROM (SELECT unnest(rows) AS item FROM read_json('{{source_evidence}}'));
+    FROM source_rows;
 CREATE TEMP TABLE originals AS
     SELECT item.ordinal, item.row_sha256, item.route, item.status, item.candidate_dois
     FROM (SELECT unnest(rows) AS item FROM read_json('{{classified}}'));
@@ -22,6 +24,27 @@ SELECT CASE WHEN EXISTS (FROM identities SELECT * EXCLUDE (occurrence_id)
                WHEN 'no_typed_doi' THEN len(candidate_dois)=0 ELSE false END,false)
                OR len(list_distinct(candidate_dois))!=len(candidate_dois))
     THEN error('Source and classified identities disagree') ELSE true END;
+-- LEFT JOIN preserves native positions without a reference, a numbered item or a DOI.
+CREATE TEMP TABLE references_by_original AS
+    SELECT item.ordinal, list_sort(list(DISTINCT doi) FILTER (WHERE doi IS NOT NULL)) AS dois,
+           string_agg(DISTINCT pos.route, '+' ORDER BY pos.route) AS route,
+           bool_and(ref.native_ref IS NOT NULL AND coalesce(len(numbered.typed_dois),0)=1
+                    AND doi IS NOT NULL) FILTER (WHERE pos IS NOT NULL) AS all_single
+    FROM source_rows
+    LEFT JOIN unnest(item.raw_records) AS r(record) ON true
+    LEFT JOIN unnest(record.positions) AS p(pos) ON true
+    LEFT JOIN unnest(pos."references") AS n(ref) ON true
+    LEFT JOIN unnest(ref.numbered_items) AS i(numbered) ON true
+    LEFT JOIN unnest(numbered.typed_dois) AS d(doi) ON true
+    GROUP BY item.ordinal;
+SELECT CASE WHEN EXISTS (
+    FROM references_by_original r JOIN originals o USING (ordinal)
+    WHERE coalesce(r.dois,[]) IS DISTINCT FROM o.candidate_dois
+       OR coalesce(r.route,'no literal match') IS DISTINCT FROM o.route
+       OR o.status IS DISTINCT FROM CASE WHEN r.dois IS NULL THEN 'no_typed_doi'
+          WHEN len(r.dois)>1 THEN 'multiple_dois'
+          WHEN r.all_single THEN 'same_doi_on_all_references' ELSE 'doi_on_some_references' END
+) THEN error('Native reference positions disagree with the citation classification') ELSE true END;
 CREATE TEMP TABLE physical AS
     SELECT ordinal, occurrence_id, row_sha256, route, reference_status AS status, doi
     FROM tsv('{{candidate_pairs}}');
@@ -42,6 +65,8 @@ FROM aliases;
 CREATE TEMP TABLE native AS
     SELECT * FROM read_csv('{{native_keys}}', delim='\t', quote='', header=false,
                            columns={'doi':'VARCHAR'});
+SELECT CASE WHEN count(*)!=count(DISTINCT doi) OR count_if(trim(doi)='')>0
+    THEN error('Native roster keys must be nonempty and unique') ELSE true END FROM native;
 CREATE TEMP TABLE hosts AS
     SELECT 'm1' AS expected_host, * FROM read_json('{{m_one}}')
     UNION ALL BY NAME SELECT 'm5' AS expected_host, * FROM read_json('{{m_five}}');

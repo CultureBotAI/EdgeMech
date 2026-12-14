@@ -43,12 +43,14 @@ def test_oxygen_availability_keeps_aliases_catalog_only_and_missing_dois_separat
     write_tsv(aliases, [("literal_key", "acquisition_work"), ("a", "b")])
 
     def original(n, dois):
+        reference = {"native_ref": n, "numbered_items": [{"typed_dois": dois}]}
         return {
             "ordinal": n,
             "occurrence_id": f"occ{n}",
             "row_sha256": f"row{n}",
             "route": "structured",
             "candidate_dois": dois,
+            "raw_records": [{"positions": [{"route": "structured", "references": [reference]}]}],
         }
 
     source_rows = [original(1, ["a"]), original(2, [])]
@@ -129,6 +131,22 @@ def test_oxygen_availability_keeps_aliases_catalog_only_and_missing_dois_separat
     with pytest.raises(duckdb.InvalidInputException, match="Physical and classified"):
         REPORT.run("oxygen-holdings", manifest, tmp_path / "wrong")
     assert not (tmp_path / "wrong").exists()
+
+    write_tsv(pairs, [header, [1, "occ1", *pair[2:]]])
+    source_rows[0]["raw_records"][0]["positions"][0]["references"].append(
+        {"native_ref": 3, "numbered_items": [{"typed_dois": []}]}
+    )
+    sources.write_text(json.dumps({"rows": source_rows}))
+    write_manifest(manifest, files)
+    with pytest.raises(duckdb.InvalidInputException, match="Native reference positions"):
+        REPORT.run("oxygen-holdings", manifest, tmp_path / "overstated-agreement")
+
+    source_rows[0]["raw_records"][0]["positions"][0]["references"].pop()
+    sources.write_text(json.dumps({"rows": source_rows}))
+    keys.write_text("a\nb\nb\n", encoding="utf-8")
+    write_manifest(manifest, files)
+    with pytest.raises(duckdb.InvalidInputException, match="nonempty and unique"):
+        REPORT.run("oxygen-holdings", manifest, tmp_path / "repeated-native-key")
 
 
 def read_tsv(path):
