@@ -44,7 +44,7 @@ def report(reader, db, pmid=None):
     archive = {
         "doi_keys": {"10.1/literal": {"same_item_pmids": {"31": {"reference_doi": witness}}}}
     }
-    reader.write_report(db, archive, pmid, out)
+    reader.write_report(db, archive, pmid, out, 1120)
     return list(csv.DictReader(io.StringIO(out.getvalue()), delimiter="\t"))
 
 
@@ -86,6 +86,8 @@ def test_duplicate_items_and_shared_originals(reader, db):
 def test_reject_partial_database_or_missing_target(reader, db):
     with pytest.raises(ValueError, match="no unresolved item"):
         report(reader, db, "97")
+    with pytest.raises(ValueError, match="Incomplete September physical"):
+        reader.validate_september_lookup(db)
     db.execute("UPDATE build_info SET pilot_ordinal=3")
     with pytest.raises(ValueError, match="complete physical"):
-        report(reader, db)
+        reader.validate_september_lookup(db)

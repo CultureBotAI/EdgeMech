@@ -18,6 +18,11 @@ from tempfile import TemporaryDirectory
 import duckdb
 
 SAME_ITEM_SHA = "0e13166253b85171738b24e78bb1b0d1ac8dbb1ab924ed102dc24b616830d51b"
+SOURCE_PINS = {
+    "positions": "92b6fe47769846ac7a142b1eb84b39192fbf44a93cdb93231da9b5bae3967a57",
+    "bridge": "802ffc64ff19a39f94a0dfc0a1294f0e708be6f85360f0d2319b4c48baffda1b",
+    "status": "ffe0e31070c666369483412ddafd2f4e7738e49817b9cd4c9e930dabc64266a7",
+}
 
 QUERY = """
 WITH positions AS (
@@ -59,10 +64,33 @@ ORDER BY outside_documented DESC, pmid::BIGINT
 """
 
 
-def write_report(db, archive, pmid, stream):
-    cutoff, pilot = db.execute("SELECT review_cutoff, pilot_ordinal FROM build_info").fetchone()
-    if pilot is not None:
+def validate_september_lookup(db):
+    builds = db.execute("SELECT review_cutoff, pilot_ordinal FROM build_info").fetchall()
+    if len(builds) != 1 or builds[0][1] is not None:
         raise ValueError("A complete physical release lookup is required")
+    if db.execute("""
+        SELECT count(*), count(DISTINCT ordinal), min(ordinal), max(ordinal),
+               count(*) FILTER (WHERE (status & 3)=3) FROM ordinal_status
+    """).fetchone() != (17637435, 17637435, 1, 17637435, 14036783):
+        raise ValueError("Incomplete September physical ordinal or eligibility domain")
+    if db.execute("""
+        SELECT count(*), count(DISTINCT data_line), min(data_line), max(data_line)
+        FROM native_positions
+    """).fetchone() != (233185, 233185, 1, 233185):
+        raise ValueError("Incomplete September native citation domain")
+    if db.execute("""
+        SELECT count(*), count(DISTINCT (ordinal,bacdive_id)) FROM record_locators
+    """).fetchone() != (4205221, 4205221):
+        raise ValueError("Incomplete September original/record locator domain")
+    sources = db.execute("""
+        SELECT source,sha256 FROM input_digests WHERE source IN ('positions','bridge','status')
+    """).fetchall()
+    if sorted(sources) != sorted(SOURCE_PINS.items()):
+        raise ValueError("September position, locator or baseline eligibility source pin differs")
+    return builds[0][0]
+
+
+def write_report(db, archive, pmid, stream, cutoff):
     if db.execute(
         "SELECT count(*) FROM native_positions WHERE doi IS NULL AND "
         "(pmid IS NULL OR NOT regexp_full_match(pmid,'[1-9][0-9]*') "
@@ -107,7 +135,8 @@ def main():
             if hashlib.file_digest(raw, "sha256").hexdigest() != options.database_sha256:
                 args.error("Physical citation database SHA-256 mismatch")
         with duckdb.connect(str(copy), read_only=True) as db:
-            write_report(db, archive, options.pmid, sys.stdout)
+            cutoff = validate_september_lookup(db)
+            write_report(db, archive, options.pmid, sys.stdout, cutoff)
 
 
 if __name__ == "__main__":
