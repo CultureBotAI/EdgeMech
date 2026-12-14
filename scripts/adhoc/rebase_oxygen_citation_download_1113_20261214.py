@@ -44,7 +44,7 @@ def members(root, name, sha):
         return set(db.execute("SELECT co,o,occ,h FROM cohort"))
 
 
-def score(pairs, previous, current, expected_case):
+def score(pairs, previous, current, expected_case, case=CASE):
     """Recompute physical cohort flags and retain the new original's exact role."""
     before, after, matched = [], [], []
     for row in pairs:
@@ -56,7 +56,7 @@ def score(pairs, previous, current, expected_case):
             updated[group] = int((label, *identity) in current)
             if original[group] != int(row[group]):
                 raise ValueError("Prior physical source membership differs")
-        if identity == CASE:
+        if identity == case:
             matched.append((row["doi"], row["route"], row["reference_status"],
                             row["prior_signed_layers"], row["prior_li_role"]))
         before.append(original)
@@ -73,9 +73,14 @@ def layer_cells(row, counts, layer):
         if layer == "aerobe":
             signed = row[f"signed_union_with_all_structured_products_{group}"]
             broader = row[f"union_with_all_structured_products_and_li_candidates_{group}"]
-        else:
+        elif layer == "anaerobe":
             signed = row[f"aerobe_signed_union_{group}"]
             broader = row[f"aerobe_union_with_li_candidates_{group}"]
+        elif layer == "facultative_aerobe":
+            signed = row[f"anaerobe_signed_union_{group}"]
+            broader = row[f"anaerobe_union_with_li_candidates_{group}"]
+        else:
+            raise ValueError(f"Unknown oxygen citation layer: {layer}")
         names.extend(f"{layer}_{name}_{group}" for name in (*COUNTS, "signed_union", "union_with_li_candidates"))
         values.extend([*roles, int(signed) + roles[3], int(broader) + roles[4]])
     return dict(zip(names, map(str, values), strict=True))
