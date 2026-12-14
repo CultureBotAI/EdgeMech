@@ -7,10 +7,15 @@ EdgeMech, December 2026.
 
 import argparse
 import csv
+import ctypes
 import io
 import json
+import os
+import sys
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from bacdive_oxygen_citation_paths import FIELD_MAP, PINS, verified_database
 from bacdive_product_citation_coverage_20261213 import checked_bytes
@@ -32,6 +37,37 @@ ROLES = {"keyword": "keyword_only", "structured": "structured_only",
          "keyword+structured": "keyword_and_structured"}
 FIELDS = ("ordinal", "occurrence_id", "row_sha256", "doi", "route", "reference_status",
           "prior_signed_layers", "prior_li_role", *GROUPS)
+
+
+def publish_directory(source, destination):
+    """Atomically rename a directory without replacing even an empty destination."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    source_name, destination_name = os.fsencode(source), os.fsencode(destination)
+    if sys.platform == "darwin":
+        result = libc.renamex_np(source_name, destination_name, 4)  # RENAME_EXCL
+    elif sys.platform.startswith("linux"):
+        # AT_FDCWD, RENAME_NOREPLACE from renameat2(2).
+        result = libc.renameat2(-100, source_name, -100, destination_name, 1)
+    else:
+        raise OSError("Exclusive directory publication requires macOS or Linux")
+    if result:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), destination)
+
+
+@contextmanager
+def staged_output(destination, *, directory=False):
+    if os.path.lexists(destination):
+        raise FileExistsError(destination)
+    with TemporaryDirectory(dir=destination.parent, prefix=f".{destination.name}.") as temp:
+        staged = Path(temp) / "payload"
+        if directory:
+            staged.mkdir()
+        yield staged
+        if directory:
+            publish_directory(staged, destination)
+        else:
+            os.link(staged, destination)
 
 
 def lookup(root, source, classified, mode):
@@ -92,16 +128,15 @@ def main():
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
     rows = list(lookup(args.evidence, args.source, args.classification, args.mode))
-    destination = args.out_dir
-    destination.mkdir()
-    with (destination / "candidate-pairs.tsv").open("x", newline="", encoding="utf-8") as out:
-        writer = csv.DictWriter(out, fieldnames=FIELDS, delimiter="\t", lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
-    with (destination / "per-doi-delta.tsv").open("x", newline="", encoding="utf-8") as out:
-        writer = csv.writer(out, delimiter="\t", lineterminator="\n")
-        writer.writerow(["doi", *(f"{name}_{group}" for group in GROUPS for name in COUNTS)])
-        writer.writerows(increments(rows))
+    with staged_output(args.out_dir, directory=True) as destination:
+        with (destination / "candidate-pairs.tsv").open("x", newline="", encoding="utf-8") as out:
+            writer = csv.DictWriter(out, fieldnames=FIELDS, delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        with (destination / "per-doi-delta.tsv").open("x", newline="", encoding="utf-8") as out:
+            writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+            writer.writerow(["doi", *(f"{name}_{group}" for group in GROUPS for name in COUNTS)])
+            writer.writerows(increments(rows))
 
 
 if __name__ == "__main__":

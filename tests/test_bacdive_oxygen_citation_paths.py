@@ -4,6 +4,7 @@ import hashlib
 import importlib
 import json
 import sqlite3
+import sys
 import zlib
 from pathlib import Path
 
@@ -69,6 +70,67 @@ def test_per_work_increment_distinguishes_all_routes_overlap_and_cohorts(reader)
     assert list(module.increments(rows)) == [[
         "example", 1, 2, 1, 3, 2, 1, 1, 1, 2, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0,
     ]]
+
+
+def test_two_table_publish_can_retry_after_second_table_failure(reader, tmp_path, monkeypatch):
+    module = importlib.import_module("compare_bacdive_aerobe_pairs_1111_20261213")
+    dest = tmp_path / "comparison"
+    monkeypatch.setattr(sys, "argv", ["run", "--evidence", ".", "--source", "source",
+                        "--classification", "class", "--mode", "pilot", "--out-dir", str(dest)])
+    monkeypatch.setattr(module, "lookup", lambda *args: [])
+    def interrupted(rows):
+        raise OSError("simulated second table failure")
+    with monkeypatch.context() as scoped:
+        scoped.setattr(module, "increments", interrupted)
+        with pytest.raises(OSError, match="second table"):
+            module.main()
+    assert not dest.exists()
+    module.main()
+    assert sorted(p.name for p in dest.iterdir()) == ["candidate-pairs.tsv", "per-doi-delta.tsv"]
+    before = (dest / "per-doi-delta.tsv").read_bytes()
+    with pytest.raises(FileExistsError):
+        module.main()
+    assert (dest / "per-doi-delta.tsv").read_bytes() == before
+
+
+def test_roster_publish_retries_after_missing_key_validation(reader, tmp_path, monkeypatch):
+    module = importlib.import_module("append_aerobe_citation_coverage_1112_20261214")
+    dest, delta = tmp_path / "result.tsv", tmp_path / "delta"
+    columns = ["doi", *(f"{family}_{group}" for group in module.GROUPS for family in
+              ("signed_union_with_all_structured_products", "union_with_all_structured_products_and_li_candidates"))]
+    header = "\t".join(columns) + "\n"
+    prefix = (header + "example" + "\t0" * (len(columns) - 1) + "\n").encode()
+    delta.write_bytes(b"doi\nmissing\n")
+    monkeypatch.setattr(module, "check_cutoff", lambda root: None)
+    monkeypatch.setattr(module, "checked_bytes", lambda path, digest: delta.read_bytes() if path == delta else prefix)
+    with pytest.raises(ValueError, match="without a predecessor key"):
+        module.materialize(tmp_path, delta, "registered", dest, False)
+    assert not dest.exists()
+    delta.write_bytes(b"doi\nexample\n")
+    module.materialize(tmp_path, delta, "registered", dest, False)
+    before = dest.read_bytes()
+    assert len(before.splitlines()) == 2
+    with pytest.raises(FileExistsError):
+        module.materialize(tmp_path, delta, "registered", dest, False)
+    assert dest.read_bytes() == before
+
+
+@pytest.mark.parametrize("directory", [False, True])
+def test_publication_preserves_destination_created_during_staging(reader, tmp_path, directory):
+    module = importlib.import_module("compare_bacdive_aerobe_pairs_1111_20261213")
+    dest = tmp_path / "result"
+    with pytest.raises(FileExistsError):
+        with module.staged_output(dest, directory=directory) as staging:
+            if directory:
+                (staging / "complete").write_text("new")
+                dest.mkdir()
+            else:
+                staging.write_text("new")
+                dest.write_text("keep")
+    if directory:
+        assert list(dest.iterdir()) == []
+    else:
+        assert dest.read_text() == "keep"
 
 
 def test_parallel_witnesses_retain_their_own_references(reader):

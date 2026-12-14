@@ -11,7 +11,7 @@ from pathlib import Path
 
 from bacdive_oxygen_citation_paths import verified_database
 from bacdive_product_citation_coverage_20261213 import checked_bytes
-from compare_bacdive_aerobe_pairs_1111_20261213 import COUNTS, GROUPS
+from compare_bacdive_aerobe_pairs_1111_20261213 import COUNTS, GROUPS, staged_output
 from compare_structured_product_pairs_1111_20261213 import COHORT, DIGESTS
 
 SUCCESSOR = "non-subclass-predicate-coverage-1112-20261214/cohort.sqlite"
@@ -48,10 +48,15 @@ def materialize(root, delta, roster, output, pilot):
     by_key = {row["doi"]: row for row in csv.DictReader(io.StringIO(data), delimiter="\t")}
     table = checked_bytes(root / PREFIX / roster / "by-doi.tsv", PREFIX_PINS[roster]).decode()
     reader = csv.DictReader(io.StringIO(table), delimiter="\t")
+    with staged_output(output) as staged:
+        write_table(staged, reader, by_key, pilot)
+
+
+def write_table(staged, reader, by_key, pilot):
     extra = [f"aerobe_{name}_{group}" for group in GROUPS for name in COUNTS + (
         "signed_union", "union_with_li_candidates")]
     seen = set()
-    with output.open("x", newline="", encoding="utf-8") as out:
+    with staged.open("x", newline="", encoding="utf-8") as out:
         writer = csv.writer(out, delimiter="\t", lineterminator="\n")
         writer.writerow([*reader.fieldnames, *extra])
         for row in reader:
