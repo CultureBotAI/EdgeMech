@@ -28,13 +28,15 @@ PUBMED_FIELDS = ("uid", "title", "vernaculartitle", "authors", "fulljournalname"
                  "volume", "issue", "pages", "issn", "essn")
 
 
-def candidate_plan(root, out, *, agency, control, count, endpoint, catalog_sha):
+def candidate_plan(root, out, *, agency, control, count, endpoint, catalog_sha, only_control=False):
     works = json.loads(checked_file(root / "nonmedra-15-census-coverage-20261211/full.json", MAP))["works"]
     earlier = json.loads(checked_file(root / "openalex87-retained-registry-check-20261211/reviewed/full.json", CACHED))
     catalog = json.loads(checked_file(out / "catalog.json", catalog_sha))
     selected = sorted((k for k in works if works[k]["agency"] == agency), key=lambda k: (k != control, k))
     require(len(selected) == count and selected[0] == control and set(selected) <= set(earlier["unmatched_dois"]),
             "Different agency cohort or earlier retained response")
+    if only_control:
+        selected = selected[:1]
     raw = checked_file(root / "bacdive-med-1085-pubmed-esummary-20261211/ncbi-pubmed-esummary-responses.zip", NCBI)
     entries = []
     with ZipFile(io.BytesIO(raw)) as archive:
