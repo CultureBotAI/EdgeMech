@@ -42,3 +42,18 @@ def test_other_oxygen_layer_adds_its_own_counts_to_current_prefix(reader):
     assert out["anaerobe_union_with_li_candidates_eligible"] == "10"
     assert out["anaerobe_keyword_and_structured_mixed"] == "0"
     assert out["anaerobe_signed_union_mixed"] == "8"
+
+
+def test_facultative_aerobe_uses_the_anaerobe_union_and_its_own_roles(reader):
+    prefix = {}
+    for i, group in enumerate(reader.GROUPS):
+        prefix[f"anaerobe_signed_union_{group}"] = str(9 - i)
+        prefix[f"anaerobe_union_with_li_candidates_{group}"] = str(11 - i)
+    counts = [0] * 20
+    counts[:5] = [0, 5, 2, 7, 6]
+    out = reader.layer_cells(prefix, counts, "facultative_aerobe")
+    assert out["facultative_aerobe_signed_union_eligible"] == "16"
+    assert out["facultative_aerobe_union_with_li_candidates_eligible"] == "17"
+    assert out["facultative_aerobe_structured_only_mixed"] == "0"
+    assert out["facultative_aerobe_signed_union_mixed"] == "8"
+    assert out["facultative_aerobe_signed_union_registered_m5"] == "6"
