@@ -11,6 +11,7 @@ import gzip
 import io
 import json
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 from bacdive_halophily_citation_paths import TERMS
@@ -40,11 +41,28 @@ FIELDS = ("ordinal", "occurrence_id", "row_sha256", "endpoint", "doi", "route", 
           "prior_signed", "prior_li_role", *GROUPS)
 
 
-def candidate_rows(evidence, source, classification, pilot):
-    pins = SOURCE_PINS["pilot" if pilot else "full"]
+@dataclass(frozen=True, kw_only=True)
+class Layer:
+    name: str
+    predecessor_name: str
+    source_pins: dict
+    cohort: str
+    cohort_sha: str
+    rosters: str
+    prefix_pins: dict
+    pilot_doi: str
+    additional_prior: tuple[str, str] | None = None
+
+
+HALOPHILY = Layer(name="halophily", predecessor_name="temperature", source_pins=SOURCE_PINS,
+                  cohort=COHORT, cohort_sha=COHORT_SHA, rosters=ROSTERS, prefix_pins=PREFIX_PINS, pilot_doi=PILOT_DOI)
+
+
+def candidate_rows(evidence, source, classification, pilot, layer=HALOPHILY):
+    pins = layer.source_pins["pilot" if pilot else "full"]
     report = json.loads(checked_bytes(source, pins[0]))
     summary = json.loads(checked_bytes(classification, pins[1]))
-    if report["terms"] != TERMS:
+    if layer == HALOPHILY and report["terms"] != TERMS:
         raise ValueError("Wrong argument or source group")
     native = {r["ordinal"]: r for r in report["rows"]}
     prior = set()
@@ -55,9 +73,17 @@ def candidate_rows(evidence, source, classification, pilot):
                 if any(row[k] != native[ordinal][k] for k in ("occurrence_id", "row_sha256")):
                     raise ValueError("Prior signed ordinal has a different physical identity")
                 prior.add(pair(row, row["literal_doi"]))
+    if layer.additional_prior:
+        name, digest = layer.additional_prior
+        for row in table(evidence / name, digest):
+            ordinal = int(row["ordinal"])
+            if ordinal in native and row["reference_status"] == "same_doi_on_all_references":
+                if any(row[k] != native[ordinal][k] for k in ("occurrence_id", "row_sha256")):
+                    raise ValueError("Supplemental signed ordinal has a different physical identity")
+                prior.add(pair(row, row["doi"]))
     li = {pair(r, r["doi"]): r["source_role"] for r in table(evidence / LI, DIGESTS[LI])}
     members = defaultdict(set)
-    with verified_database(evidence / COHORT, COHORT_SHA) as db:
+    with verified_database(evidence / layer.cohort, layer.cohort_sha) as db:
         for co, ordinal, occ, sha in db.execute("SELECT co,o,occ,h FROM cohort"):
             members[ordinal, occ, sha].add(co)
     for raw, result in zip(report["rows"], summary["rows"], strict=True):
@@ -93,33 +119,34 @@ def increments(rows):
     return totals
 
 
-def export(root, dest, role, by_doi, pilot):
+def export(root, dest, role, by_doi, pilot, layer=HALOPHILY):
     names = (*COUNTS, "signed_union", "union_with_li_candidates")
-    columns = [f"halophily_{name}_{group}" for group in GROUPS for name in names]
-    prior = table(root / ROSTERS / role / "by-doi.tsv", PREFIX_PINS[role])
-    required = {PILOT_DOI} if pilot else set(by_doi)
+    columns = [f"{layer.name}_{name}_{group}" for group in GROUPS for name in names]
+    prior = table(root / layer.rosters / role / "by-doi.tsv", layer.prefix_pins[role])
+    required = {layer.pilot_doi} if pilot else set(by_doi)
     with dest.open("x", newline="", encoding="utf-8") as out:
         writer = csv.DictWriter(out, [*prior.fieldnames, *columns], delimiter="\t", lineterminator="\n")
         writer.writeheader()
         for row in prior:
             doi = row["doi"]
-            if pilot and doi != PILOT_DOI:
+            if pilot and doi != layer.pilot_doi:
                 continue
             required.discard(doi)
             counts = by_doi.get(doi, {})
             for group in GROUPS:
                 for name in COUNTS:
-                    row[f"halophily_{name}_{group}"] = counts.get(f"{name}_{group}", 0)
+                    row[f"{layer.name}_{name}_{group}"] = counts.get(f"{name}_{group}", 0)
                 for old, addition in (("signed_union", "additional_to_signed"),
                                       ("union_with_li_candidates", "additional_to_signed_and_li")):
-                    row[f"halophily_{old}_{group}"] = int(row[f"temperature_{old}_{group}"]) + counts.get(f"{addition}_{group}", 0)
+                    inherited = int(row[f"{layer.predecessor_name}_{old}_{group}"])
+                    row[f"{layer.name}_{old}_{group}"] = inherited + counts.get(f"{addition}_{group}", 0)
             writer.writerow(row)
         if required:
             raise ValueError("A source DOI is missing from the prior roster")
 
 
-def write_comparison(root, source, classification, output, pilot):
-    rows = list(candidate_rows(root, source, classification, pilot))
+def write_comparison(root, source, classification, output, pilot, layer=HALOPHILY):
+    rows = list(candidate_rows(root, source, classification, pilot, layer))
     totals = increments(rows)
     with staged_output(output, directory=True) as dest:
         with (dest / "candidate-pairs.tsv").open("x", newline="", encoding="utf-8") as stream:
@@ -132,16 +159,20 @@ def write_comparison(root, source, classification, output, pilot):
             writer.writerow(["doi", *cols])
             for doi in sorted(totals):
                 writer.writerow([doi, *(totals[doi][column] for column in cols)])
-        for role in PREFIX_PINS:
-            export(root, dest / f"{role}.tsv", role, totals, pilot)
+        for role in layer.prefix_pins:
+            export(root, dest / f"{role}.tsv", role, totals, pilot, layer)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(layer, description):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--classification", type=Path, required=True)
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    write_comparison(args.evidence, args.source, args.classification, args.out, args.pilot)
+    write_comparison(args.evidence, args.source, args.classification, args.out, args.pilot, layer)
+
+
+if __name__ == "__main__":
+    main(HALOPHILY, __doc__)
