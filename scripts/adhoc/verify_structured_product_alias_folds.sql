@@ -1,0 +1,3 @@
+-- Check for collisions when distinct literal review keys map to one physical article.
+-- Input names are resolved against the digested manifest by run_signed_field_doi_sql.py. 2026-12-14.
+COPY (WITH all_pairs AS (SELECT n,sha,literal,work FROM pairs UNION SELECT p.ordinal,p.row_sha256,p.doi,coalesce(a.acquisition_work,p.doi) FROM tsv('{{product_pairs}}') p LEFT JOIN aliases a ON a.literal_key=p.doi) SELECT count(*) AS signed_literal_pairs,count(DISTINCT (n,sha,work)) AS indexed_pairs,count(DISTINCT literal) AS literal_keys,count(DISTINCT work) AS indexed_articles,(SELECT count(*) FROM (SELECT n,work FROM all_pairs GROUP BY ALL HAVING count(*)>1)) AS ordinal_alias_collisions FROM all_pairs) TO '{{outdir}}/folds.tsv' (FORMAT CSV,HEADER,DELIMITER '\t');
