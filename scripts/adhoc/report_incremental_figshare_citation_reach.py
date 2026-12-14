@@ -83,6 +83,16 @@ def evidence(branches, native, previous):
     return "additional_to_native_and_compiler"
 
 
+def compiler_pointer_flags(key, pointer, references, qualified, conditional):
+    """Bind pointer-level flags to the compiler work, physical source and qualification."""
+    if (qualified, conditional) not in {(0, 1), (1, 0)}:
+        raise ValueError("Inconsistent qualified or conditional compiler source")
+    source = int(key == COMPILER and pointer in references)
+    return {"original_compiler_qualified": qualified, "original_compiler_conditional": conditional,
+            "numbered_source_pointer": source, "numbered_owner_pointer": source * qualified,
+            "numbered_conditional_pointer": source * conditional}
+
+
 def write_rows(path, rows):
     with path.open("x", newline="") as stream:
         w = csv.DictWriter(stream, rows[0], delimiter="\t", lineterminator="\n")
@@ -173,6 +183,7 @@ def run(root, destination, row_filter=None):
         if record not in loc[n] or earlier["compiler_doi"] != COMPILER or earlier["family"] != row["family"]:
             raise ValueError("Original lacks its expected native record or compilation source")
         compiler_qualified = int(COMPILER in fields[n])
+        compiler_conditional = int(earlier["compiler_conditional"])
         if int(earlier["compiler_qualified"]) != compiler_qualified:
             raise ValueError("Dated and current compiler-field qualifications differ")
         cited = canonical(cited_key(row))
@@ -188,12 +199,14 @@ def run(root, destination, row_filter=None):
         if cited:
             roles[cited].append("dataset_cited")
         roles[type_work].append("type_publication")
-        roles[COMPILER].append("native_field_compiler")
+        roles[COMPILER].append("native_field_compiler_qualified" if compiler_qualified
+                              else "native_compiler_source_conditional")
         for key, role in roles.items():
             for pos in native[n].get(key, []):
+                flags = compiler_pointer_flags(key, pos["native_pointer"], references,
+                                               compiler_qualified, compiler_conditional)
                 pointers.append({"ordinal": n, "occurrence_id": ident[1], "row_sha256": ident[2],
-                                 "publication_work": key, "roles": "|".join(role), **pos,
-                                 "numbered_owner_pointer": int(pos["native_pointer"] in references)})
+                                 "publication_work": key, "roles": "|".join(role), **pos, **flags})
         if cited:
             works[cited]["physical_originals"] += 1
             works[cited][disposition] += 1
@@ -203,7 +216,7 @@ def run(root, destination, row_filter=None):
             "reported_doi": row["reported_doi"], "cited_doi": cited_key(row), "cited_work": cited,
             "type_publication_doi": row["type_publication_doi"], "type_work": type_work,
             "native_compiler_reference_work": COMPILER, "compiler_qualified_field": compiler_qualified,
-            "compiler_conditional_in_source": int(earlier["compiler_conditional"]),
+            "compiler_conditional_in_source": compiler_conditional,
             "qualified_works_on_original": "|".join(sorted(fields[n])), "cited_native_positions": len(native_cited),
             "previous_cited_routes": prior.get(cited, ""), "cited_is_qualified_field": int(cited in fields[n]),
             "type_native_positions": len(native[n].get(type_work, [])), "previous_type_routes": prior.get(type_work, ""),
