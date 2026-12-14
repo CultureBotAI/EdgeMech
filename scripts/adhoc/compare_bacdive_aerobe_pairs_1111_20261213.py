@@ -19,9 +19,11 @@ from tempfile import TemporaryDirectory
 
 from bacdive_oxygen_citation_paths import (
     AEROBIC_OBJECT,
+    AEROTOLERANT_OBJECT,
     ANAEROBIC_OBJECT,
     FACULTATIVE_AEROBIC_OBJECT,
     FIELD_MAP,
+    MICROAEROTOLERANT_OBJECT,
     PINS,
     verified_database,
 )
@@ -39,6 +41,10 @@ PREVIOUS_ANAEROBE = "bacdive-anaerobe-citation-coverage-1112-20261214/full-overl
 PREVIOUS_ANAEROBE_SHA = "c9e5ad0163c1b3eb28542b05773b05a2fdfb4434be166ff701acf8b19c5e263a"
 COHORT_1113 = "non-subclass-predicate-coverage-1113-20261214/cohort.sqlite"
 COHORT_1113_SHA = "232ac509549c273c5e6bfae8381a1d8900f472e1ef946c19129be001bb5116f8"
+FACULTATIVE_PAIRS = "bacdive-facultative-aerobe-citation-coverage-1113-20261214/full-overlap/candidate-pairs.tsv"
+FACULTATIVE_PAIRS_SHA = "d9934f9421d444158d8f55c14c04f93918835f1f402200ca9d4a5457b33c5d49"
+COHORT_1114 = "non-subclass-predicate-coverage-1114-20261214/cohort.sqlite"
+COHORT_1114_SHA = "0405eb6845620492c5e85cdedb33f9a1d3d3f5284445a3b89b4ba0f18b0d4f4e"
 SOURCE_PINS = {
     "pilot": ("2c99b9f787724412797c9a770ad4c2c31dbf2093e6a34d0e4c7537b8aabe7e83",
               "f11877b8c8cd706b892c3418c0b8784221be10f4c8926ebe807af02b67edc4d9"),
@@ -99,6 +105,20 @@ FACULTATIVE_AEROBE_PINS = {
 }
 
 
+AEROTOLERANT_PINS = {
+    "pilot": ("983ece6503677f53224e325c6361fefc03d054f0c1125333549deba93e422c9c",
+              "1ddfb82cc5f1b9bafd3dbfb0b708e9871c5014ac6f943996bb59fc7a66c41d83"),
+    "full": ("cb6f775dcab955f89a666138863c4df78279001b9d2e0b630ca7db44b93ffcae",
+             "1ffe3b2b5e616fef578eb10461d77d60477aa3703cb14edc5628d540ad3947e3"),
+}
+MICROAEROTOLERANT_PINS = {
+    "pilot": ("9fa5a78fe50e398e68dbaa5f8b73057d4b7b45a78aceb7faa0c425d332b4ec2b",
+              "48ee5a9f724ec28ddb6f00f532f6020736a5ce8d772ef2259a23af3189927097"),
+    "full": ("8fcbc23f41ccc6da21130562b24b33238113454626ce7abac02f857503a4bf3c",
+             "9cf3dd01847034d2814f4c4015fba93a66988828b98783b16fb4c22aeeb6eb80"),
+}
+
+
 def add_common_references(layers, raw, name):
     for row in csv.DictReader(io.StringIO(raw.decode()), delimiter="\t"):
         if row["reference_status"] == "same_doi_on_all_references":
@@ -107,7 +127,8 @@ def add_common_references(layers, raw, name):
 
 def lookup(root, source, classified, mode, endpoint=AEROBIC_OBJECT):
     pins = {AEROBIC_OBJECT: SOURCE_PINS, ANAEROBIC_OBJECT: ANAEROBE_PINS,
-            FACULTATIVE_AEROBIC_OBJECT: FACULTATIVE_AEROBE_PINS}[endpoint]
+            FACULTATIVE_AEROBIC_OBJECT: FACULTATIVE_AEROBE_PINS, AEROTOLERANT_OBJECT: AEROTOLERANT_PINS,
+            MICROAEROTOLERANT_OBJECT: MICROAEROTOLERANT_PINS}[endpoint]
     source_sha, classification_sha = pins[mode]
     report = json.loads(checked_bytes(source, source_sha))
     summary = json.loads(checked_bytes(classified, classification_sha))
@@ -118,12 +139,16 @@ def lookup(root, source, classified, mode, endpoint=AEROBIC_OBJECT):
     for row in csv.DictReader(io.StringIO(data.decode()), delimiter="\t"):
         layers[pair(row, row["doi"])].add("all_structured_products")
     cohort, cohort_sha = COHORT, DIGESTS[COHORT]
-    if endpoint in (ANAEROBIC_OBJECT, FACULTATIVE_AEROBIC_OBJECT):
+    if endpoint != AEROBIC_OBJECT:
         add_common_references(layers, checked_bytes(root / PREVIOUS_AEROBE, PREVIOUS_AEROBE_SHA), "aerobe")
         cohort, cohort_sha = COHORT_1112, COHORT_1112_SHA
-    if endpoint == FACULTATIVE_AEROBIC_OBJECT:
+    if endpoint not in (AEROBIC_OBJECT, ANAEROBIC_OBJECT):
         add_common_references(layers, checked_bytes(root / PREVIOUS_ANAEROBE, PREVIOUS_ANAEROBE_SHA), "anaerobe")
         cohort, cohort_sha = COHORT_1113, COHORT_1113_SHA
+    if endpoint in (AEROTOLERANT_OBJECT, MICROAEROTOLERANT_OBJECT):
+        add_common_references(layers, checked_bytes(root / FACULTATIVE_PAIRS, FACULTATIVE_PAIRS_SHA),
+                              "facultative_aerobe")
+        cohort, cohort_sha = COHORT_1114, COHORT_1114_SHA
     cohorts = defaultdict(set)
     with verified_database(root / cohort, cohort_sha) as db:
         for label, ordinal, occurrence, digest in db.execute("SELECT co,o,occ,h FROM cohort"):
@@ -171,7 +196,8 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--classification", type=Path, required=True)
     parser.add_argument("--mode", choices=SOURCE_PINS, required=True)
-    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT, FACULTATIVE_AEROBIC_OBJECT),
+    parser.add_argument("--endpoint", choices=(AEROBIC_OBJECT, ANAEROBIC_OBJECT, FACULTATIVE_AEROBIC_OBJECT,
+                                              AEROTOLERANT_OBJECT, MICROAEROTOLERANT_OBJECT),
                         default=AEROBIC_OBJECT)
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()

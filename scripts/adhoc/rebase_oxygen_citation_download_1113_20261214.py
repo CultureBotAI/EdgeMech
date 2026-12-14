@@ -76,9 +76,11 @@ def layer_cells(row, counts, layer):
         elif layer == "anaerobe":
             signed = row[f"aerobe_signed_union_{group}"]
             broader = row[f"aerobe_union_with_li_candidates_{group}"]
-        elif layer == "facultative_aerobe":
-            signed = row[f"anaerobe_signed_union_{group}"]
-            broader = row[f"anaerobe_union_with_li_candidates_{group}"]
+        elif layer in ("facultative_aerobe", "aerotolerant", "microaerotolerant"):
+            previous = {"facultative_aerobe": "anaerobe", "aerotolerant": "facultative_aerobe",
+                        "microaerotolerant": "aerotolerant"}[layer]
+            signed = row[f"{previous}_signed_union_{group}"]
+            broader = row[f"{previous}_union_with_li_candidates_{group}"]
         else:
             raise ValueError(f"Unknown oxygen citation layer: {layer}")
         names.extend(f"{layer}_{name}_{group}" for name in (*COUNTS, "signed_union", "union_with_li_candidates"))

@@ -36,13 +36,19 @@ DEFAULT_OBJECT = "METPO:1000605"
 AEROBIC_OBJECT = "METPO:1000602"
 ANAEROBIC_OBJECT = "METPO:1000603"
 FACULTATIVE_AEROBIC_OBJECT = "METPO:1000608"
+AEROTOLERANT_OBJECT = "METPO:1000609"
+MICROAEROTOLERANT_OBJECT = "METPO:1000610"
 OXYGEN_LITERALS = {DEFAULT_OBJECT: VALUE, AEROBIC_OBJECT: "aerobe", ANAEROBIC_OBJECT: "anaerobe",
-                   FACULTATIVE_AEROBIC_OBJECT: "facultative aerobe"}
+                   FACULTATIVE_AEROBIC_OBJECT: "facultative aerobe", AEROTOLERANT_OBJECT: "aerotolerant",
+                   MICROAEROTOLERANT_OBJECT: "microaerotolerant"}
 PILOT_ORDINALS = {DEFAULT_OBJECT: 5926416, AEROBIC_OBJECT: 5954674, ANAEROBIC_OBJECT: 4420511,
-                  FACULTATIVE_AEROBIC_OBJECT: 5734787}
+                  FACULTATIVE_AEROBIC_OBJECT: 5734787, AEROTOLERANT_OBJECT: 4374264,
+                  MICROAEROTOLERANT_OBJECT: 5832654}
 PILOT_SUBJECTS = {DEFAULT_OBJECT: PILOT, AEROBIC_OBJECT: "kgmicrobe.strain:bacdive_166208",
                   ANAEROBIC_OBJECT: "kgmicrobe.strain:bacdive_140884",
-                  FACULTATIVE_AEROBIC_OBJECT: "kgmicrobe.strain:bacdive_157132"}
+                  FACULTATIVE_AEROBIC_OBJECT: "kgmicrobe.strain:bacdive_157132",
+                  AEROTOLERANT_OBJECT: "kgmicrobe.strain:bacdive_140294",
+                  MICROAEROTOLERANT_OBJECT: "kgmicrobe.strain:bacdive_159830"}
 MANIFEST_SHA = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
 
 
@@ -144,7 +150,9 @@ def source_positions(record, index, endpoint=DEFAULT_OBJECT):
     literal = OXYGEN_LITERALS[endpoint]
     for path, general in nested_entries(record, "General", base):
         for position in values_at(
-            general, "keywords", path, literal, keyword_casefold=(endpoint in (AEROBIC_OBJECT, ANAEROBIC_OBJECT))
+            general, "keywords", path, literal,
+            keyword_casefold=(endpoint in (AEROBIC_OBJECT, ANAEROBIC_OBJECT, AEROTOLERANT_OBJECT,
+                                           MICROAEROTOLERANT_OBJECT))
         ):
             yield "keyword", position, general.get("@ref")
     for path, section in nested_entries(record, "Physiology and metabolism", base):
