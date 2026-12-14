@@ -43,6 +43,12 @@ def test_exact_source_and_object_with_repeated_works_and_unsigned_original(tmp_p
         assert result["eligible"]["combined_authored"] == 1
         assert result["literal_doi_keys"] == 2
         assert result["indexed_works"] == 1
+        db.execute("UPDATE ordinal_status SET status=1 WHERE ordinal IN (1,2)")
+        excluded = compare(db, selected, physical)
+        assert excluded["selected_physical"] == 2
+        assert excluded["eligible"] == dict.fromkeys(result["eligible"], 0)
+        assert len(excluded["eligible"]) == 7
+        assert excluded["rows"] == []
         db.execute("UPDATE field_citations SET row_sha256='other' WHERE literal_doi='doi-b'")
         with pytest.raises(ValueError, match="signed field citation"):
             compare(db, selected, physical)

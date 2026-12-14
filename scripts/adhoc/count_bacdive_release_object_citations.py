@@ -57,7 +57,18 @@ def compare(db, rows, physical):
     seen = set()
     pairs = []
     predicate_counts = {}
-    all_counts = {}
+    all_counts = dict.fromkeys(
+        (
+            "originals",
+            "combined_documented",
+            "combined_authored",
+            "public_m5_documented",
+            "public_m5_authored",
+            "originals_with_field_doi",
+            "original_doi_pairs",
+        ),
+        0,
+    )
     for ordinal, pred, row_sha, status, bound_sha, doi, work, evidence in records:
         if status is None or (doi is not None and (bound_sha != row_sha or not work)):
             raise ValueError(f"Physical status or signed field citation differs at {ordinal}")
