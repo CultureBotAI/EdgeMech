@@ -69,7 +69,7 @@ def staged_tsv(path):
             yield target
             target.flush()
             os.fsync(target.fileno())
-        path.hardlink_to(staged)
+        os.link(staged, path)
 
 
 def pointer_value(document_body, pointer):
