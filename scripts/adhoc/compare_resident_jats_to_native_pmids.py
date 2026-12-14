@@ -1,20 +1,24 @@
 """Compare retained JATS references with unresolved BacDive bibliography positions.
 
 EdgeMech citation coverage, 2026-12-14. Inputs are a stock catalogue snapshot,
-its local store, a native-position TSV, and retained PubMed coordinate/PMC JSON.
+its local store, native positions and their pinned database, and PubMed/PMC metadata.
 The JSON output records source pins, reference locations and candidate identities.
 """
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import re
+import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree as ET
 
+import duckdb
 from authored_publication_worklist_20261210 import encoded
 from bacdive_private_report_20261210 import publish
 from compare_cited_article_coordinates_20261212 import coordinates, norm
@@ -28,11 +32,28 @@ from compare_resident_xml_bibliography_delta_20261212 import (
 from verify_bacdive_med_completeness_20261210 import checked_file, digest, require
 
 
+def citation_nodes(parent):
+    """Include inline citation markup but stop at another bibliographic work."""
+    for node in parent:
+        tag = local_name(node)
+        if tag in CITATION or tag in {
+            "citation-alternatives",
+            "ref-list",
+            "ref",
+            "related-article",
+        }:
+            continue
+        if tag in {"ext-link", "uri", "pub-id", "year", "volume", "fpage", "article-title"}:
+            yield node
+        if tag not in {"ext-link", "uri", "pub-id"}:
+            yield from citation_nodes(node)
+
+
 def citation_observations(child):
     """Keep each deposited Scholar link distinct from the structured citation."""
     structured = ET.Element("citation")
     bare = {"pmid": set(), "pmcid": set(), "doi": set()}
-    for index, node in enumerate(child):
+    for index, node in enumerate(citation_nodes(child)):
         href = node.get(XLINK, "").strip()
         label = text(node)
         query_strings = set()
@@ -87,16 +108,51 @@ def citation_observations(child):
     )
 
 
+def verify_positions(rows, native):
+    supplied = set()
+    pointers = set()
+    lines = set()
+    for row in rows:
+        pointer, line = row["item_pointer"], int(row["native_data_line"])
+        require(
+            line > 0 and line not in lines and pointer not in pointers,
+            "Duplicate or invalid native position",
+        )
+        require(
+            row["native_role"] == "bibliography"
+            and re.fullmatch(r"/\d+/External links/literature(?:/\d+)?", pointer),
+            "Invalid native bibliography role or pointer",
+        )
+        lines.add(line)
+        pointers.add(pointer)
+        supplied.add((line, int(row["bacdive_id"]), row["pmid"], pointer, row["native_role"]))
+    require(
+        supplied == set(native) and len(native) == len(supplied),
+        "Target positions differ from the frozen native bibliography",
+    )
+
+
+def frozen_positions(database, expected_sha):
+    with TemporaryDirectory() as tmp:
+        copy = Path(tmp) / "positions.duckdb"
+        shutil.copyfile(database, copy)
+        with copy.open("rb") as fh:
+            require(
+                hashlib.file_digest(fh, "sha256").hexdigest() == expected_sha,
+                "Native database digest mismatch",
+            )
+        with duckdb.connect(str(copy), read_only=True) as db:
+            return db.execute("""SELECT data_line, bacdive_id, CAST(pmid AS VARCHAR), pointer, native_role
+                                 FROM native_positions WHERE doi IS NULL""").fetchall()
+
+
 def target_indexes(rows, bibliography, pmc, only_pmid):
     positions = defaultdict(list)
-    seen = set()
     for row in rows:
         uid = row["pmid"]
         if only_pmid is not None and only_pmid != uid:
             continue
         line, pointer = int(row["native_data_line"]), row["item_pointer"]
-        require(line not in seen, "Duplicate physical native position")
-        seen.add(line)
         positions[uid].append([line, pointer])
     require(positions, "Empty target population")
     indexes = {key: defaultdict(set) for key in ("pmid", "pmcid", "title", "coordinates")}
@@ -107,7 +163,14 @@ def target_indexes(rows, bibliography, pmc, only_pmid):
         )
         indexes["pmid"][uid].add(uid)
         if uid in pmc:
-            indexes["pmcid"][pmc[uid]["pmcid"]].add(uid)
+            record = pmc[uid]
+            require(
+                record["pmid"] == uid
+                and re.fullmatch(r"PMC[1-9]\d*", record["pmcid"])
+                and {p for _, p in pointers} <= set(record["native_items"]),
+                "PMC identity or native pointer disagrees with its PMID",
+            )
+            indexes["pmcid"][record["pmcid"]].add(uid)
         fields = source["pubmed"]
         for key in ("title", "vernaculartitle"):
             title = norm(fields.get(key))
@@ -174,8 +237,17 @@ def inspect_xml(raw, indexes, control_pmid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("catalogue", "library", "positions", "coordinates", "pmc", "output"):
+    for name in (
+        "catalogue",
+        "library",
+        "positions",
+        "native-database",
+        "coordinates",
+        "pmc",
+        "output",
+    ):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--database-sha256", required=True)
     parser.add_argument("--object", help="Examine just this catalogued XML payload")
     parser.add_argument("--pmid", help="Examine just this native target")
     parser.add_argument(
@@ -186,8 +258,10 @@ def main():
         name: getattr(args, name).read_bytes()
         for name in ("catalogue", "positions", "coordinates", "pmc")
     }
+    rows = list(csv.DictReader(io.StringIO(inputs["positions"].decode()), delimiter="\t"))
+    verify_positions(rows, frozen_positions(args.native_database, args.database_sha256))
     positions, indexes = target_indexes(
-        csv.DictReader(io.StringIO(inputs["positions"].decode()), delimiter="\t"),
+        rows,
         json.loads(inputs["coordinates"])["by_pmid"],
         json.loads(inputs["pmc"])["results"],
         args.pmid,
@@ -231,6 +305,7 @@ def main():
             )
         )
     output = dict(
+        native_database_sha256=args.database_sha256,
         inputs={k: digest(v) for k, v in inputs.items()},
         catalogue_records=len(catalogue),
         target_pmids=len(positions),
