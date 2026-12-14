@@ -8,9 +8,27 @@ import pytest
 MODULE = (
     Path(__file__).resolve().parents[1] / "scripts/adhoc/compiled_article_citations_20261214.py"
 )
-article = runpy.run_path(str(MODULE))["article"]
+helper = runpy.run_path(str(MODULE))
+article = helper["article"]
+citation_roles = helper["citation_roles"]
 ORIGINAL = {"ordinal": "91", "occurrence_id": "occ", "row_sha256": "hash", "dataset_row": ""}
 KEY = (91, "occ", "hash")
+
+
+def test_published_miscitation_routes_to_its_own_work():
+    known = {"work-b": "work-b", "work-a": "work-a"}
+    assert citation_roles("Work-B", "different_article_printed", "work-a", known, known.get) == (
+        "work-b",
+        "work-b",
+    )
+    assert citation_roles(
+        "DOI", "article_identified_by_page_strain_and_sister_row", "work-a", known, known.get
+    ) == ("", "work-a")
+    assert citation_roles(
+        "NA", "type_paper_and_sibling_lead_page_conflicts", "", known, known.get
+    ) == ("", "")
+    with pytest.raises(ValueError, match="distinct registered articles"):
+        citation_roles("work-b", "different_article_printed", "work-b", known, known.get)
 
 
 def test_additional_original_uses_deposited_row_and_keeps_wrong_literal():

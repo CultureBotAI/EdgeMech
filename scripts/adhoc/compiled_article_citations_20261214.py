@@ -90,6 +90,19 @@ def article(base, late, early, additions, holds):
     return cohort, row, cell, reason, doi, ""
 
 
+def citation_roles(cell, interpretation, identified, known_keys, canonical):
+    """Keep the two authenticated foreign articles on the literal-citation route."""
+    whole_cell = cell.strip().lower()
+    roster_match = canonical(whole_cell) if whole_cell in known_keys else ""
+    if interpretation == "different_article_printed":
+        if not roster_match or not identified or roster_match == identified:
+            raise ValueError(
+                "Expected two distinct registered articles for a deposited miscitation"
+            )
+        return roster_match, roster_match
+    return roster_match, identified
+
+
 def worksheet(root, ordinal):
     for name, expected in PINS.items():
         with (root / name).open("rb") as stream:
@@ -154,8 +167,9 @@ def worksheet(root, ordinal):
             or (COMPILER in fields[n]) != bool(int(r["compiler_qualified"]))
         ):
             raise ValueError(f"Compiler source or physical scope mismatch for {n}")
-        cohort, row, cell, reason, cited, candidate = article(r, late, early, additions, holds)
-        cited = canonical(cited)
+        cohort, row, cell, reason, identified, candidate = article(r, late, early, additions, holds)
+        identified = canonical(identified)
+        cell_work, cited = citation_roles(cell, reason, identified, literal, canonical)
         followup = late.get(identity(r), {})
         yield dict(
             ordinal=n,
@@ -175,11 +189,16 @@ def worksheet(root, ordinal):
             additional_field_comparison=followup.get("field_comparison", ""),
             deposited_article_cell=cell,
             interpretation=reason,
-            supported_article_work=cited,
+            whole_cell_roster_work=cell_work,
+            dataset_citation_work=cited,
+            independently_identified_article_work=identified,
             candidate_only=candidate,
-            native_article_lines="|".join(native[n, cited]),
-            prior_compiler_routes=prior.get((identity(r), cited), ""),
-            article_field_qualified=int(cited in fields[n]) if cited else "",
+            citation_native_lines="|".join(native[n, cited]),
+            citation_prior_compiler_routes=prior.get((identity(r), cited), ""),
+            citation_field_qualified=int(cited in fields[n]) if cited else "",
+            identified_native_lines="|".join(native[n, identified]),
+            identified_prior_compiler_routes=prior.get((identity(r), identified), ""),
+            identified_field_qualified=int(identified in fields[n]) if identified else "",
         )
 
 
