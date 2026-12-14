@@ -28,6 +28,13 @@ def test_physical_neighbors_and_cohort_membership(reader):
         choices, status = reader.incidence(db, None)
         assert choices == {7: {1, 2}, 8: {1}, 9: set()}
         assert reader.incidence(db, 7)[0] == {7: {1, 2}}
+        db.execute("ALTER TABLE native_positions ADD COLUMN data_line INTEGER")
+        db.execute("UPDATE native_positions SET data_line=rowid+1")
+        positions, status = reader.incidence(db, 7, "position")
+        assert positions == {1: {1, 2}, 2: {1}}
+        result = reader.coverage(positions, status, 4, "position")
+        assert result["represented_positions"] == [1]
+        assert result["position_to_selected_ordinal"] == {2: 1}
         with pytest.raises(ValueError, match="outside"):
             reader.incidence(db, 10)
     combined = reader.coverage(choices, status, 4)

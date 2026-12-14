@@ -16,23 +16,24 @@ import duckdb
 from unresolved_pmid_review_reach import validate_september_lookup, validate_unresolved_identifiers
 
 
-def incidence(db, pilot):
+def incidence(db, pilot, unit="pmid"):
     validate_unresolved_identifiers(db)
-    rows = db.execute("""
+    identity = {"pmid": "pmid::BIGINT", "position": "data_line"}[unit]
+    rows = db.execute(f"""
         WITH unresolved AS (
-            SELECT DISTINCT pmid::BIGINT AS pmid, bacdive_id
+            SELECT DISTINCT {identity} AS target, bacdive_id
             FROM native_positions WHERE doi IS NULL AND (? IS NULL OR pmid=?)
         ), eligible AS (
             SELECT l.bacdive_id,l.ordinal,s.status FROM record_locators l
             JOIN ordinal_status s USING(ordinal) WHERE (s.status & 3)=3
         )
-        SELECT DISTINCT u.pmid,e.ordinal,e.status FROM unresolved u
-        LEFT JOIN eligible e USING(bacdive_id) ORDER BY u.pmid,e.ordinal
+        SELECT DISTINCT u.target,e.ordinal,e.status FROM unresolved u
+        LEFT JOIN eligible e USING(bacdive_id) ORDER BY u.target,e.ordinal
     """, [pilot, pilot]).fetchall()
     options = defaultdict(set)
     statuses = {}
-    for pmid, ordinal, status in rows:
-        candidates = options[pmid]
+    for target, ordinal, status in rows:
+        candidates = options[target]
         if ordinal is not None:
             candidates.add(ordinal)
             statuses[ordinal] = status
@@ -41,7 +42,7 @@ def incidence(db, pilot):
     return options, statuses
 
 
-def coverage(options, statuses, flag):
+def coverage(options, statuses, flag, unit="pmid"):
     represented = sorted(p for p, candidates in options.items()
                          if any(statuses[o] & flag for o in candidates))
     missing = options.keys() - set(represented)
@@ -51,29 +52,29 @@ def coverage(options, statuses, flag):
     # Every finite nonempty neighborhood contains an inclusion-minimal one.
     # A witness from each minimal neighborhood therefore covers all targets.
     minimal = []
-    for pmid in reachable:
-        if not any(options[m] <= options[pmid] for m in minimal):
-            minimal.append(pmid)
+    for target in reachable:
+        if not any(options[m] <= options[target] for m in minimal):
+            minimal.append(target)
     witnesses = {min(options[p]) for p in minimal}
-    lower_pmids = []
+    disjoint_targets = []
     occupied = set()
     for p in minimal:
         if occupied.isdisjoint(options[p]):
-            lower_pmids.append(p)
+            disjoint_targets.append(p)
             occupied.update(options[p])
     assignments = {p: min(witnesses & options[p]) for p in sorted(reachable)}
     # With overlapping minimal sets, some representatives can be redundant.
     witnesses = set(assignments.values())
     return {
-        "represented_pmids": represented,
+        f"represented_{unit}s": represented,
         "without_eligible_original": unreachable,
-        "reachable_missing_pmids": len(reachable),
-        "lower_bound": len(lower_pmids),
+        f"reachable_missing_{unit}s": len(reachable),
+        "lower_bound": len(disjoint_targets),
         "upper_bound": len(witnesses),
-        "minimum_for_reachable_proved": len(lower_pmids) == len(witnesses),
-        "disjoint_neighborhood_pmids": lower_pmids,
+        "minimum_for_reachable_proved": len(disjoint_targets) == len(witnesses),
+        f"disjoint_neighborhood_{unit}s": disjoint_targets,
         "selected_ordinals": sorted(witnesses),
-        "pmid_to_selected_ordinal": assignments,
+        f"{unit}_to_selected_ordinal": assignments,
     }
 
 
@@ -82,6 +83,8 @@ def main():
     args.add_argument("database", type=Path)
     args.add_argument("--database-sha256", required=True)
     args.add_argument("--pmid", type=int)
+    args.add_argument("--unit", choices=["pmid", "position"], default="pmid",
+                      help="Represent each PMID or each distinct native citing position")
     options = args.parse_args()
     with TemporaryDirectory() as scratch:
         copy = Path(scratch) / "citations.duckdb"
@@ -91,14 +94,14 @@ def main():
                 args.error("Physical citation database SHA-256 mismatch")
         with duckdb.connect(str(copy), read_only=True) as db:
             cutoff = validate_september_lookup(db)
-            choices, statuses = incidence(db, options.pmid)
+            choices, statuses = incidence(db, options.pmid, options.unit)
     result = {
         "database_sha256": options.database_sha256,
         "review_cutoff": cutoff,
         "pilot_pmid": options.pmid,
-        "unresolved_pmids": len(choices),
-        "eligible_original_pmid_pairs": sum(map(len, choices.values())),
-        "cohorts": {name: coverage(choices, statuses, flag) for name, flag in
+        f"unresolved_{options.unit}s": len(choices),
+        f"eligible_original_{options.unit}_pairs": sum(map(len, choices.values())),
+        "cohorts": {name: coverage(choices, statuses, flag, options.unit) for name, flag in
                     (("combined", 4), ("public_m5", 16), ("registered_m5", 64))},
     }
     print(json.dumps(result, indent=2))
