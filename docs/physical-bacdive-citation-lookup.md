@@ -24,3 +24,14 @@ For the geyser original 3442702, BacDive record 133098 has four citing positions
 The full build contains **233,185 native citing positions**. The 84,671 DOI keys present literally in the source and the independently attributed identifiers together yield 85,186 effective keys for 85,183 indexed works. There are 1,166 positions still lacking an assigned own-work DOI. Those unresolved positions occur in records explicitly linked to 63,235 eligible originals and give 239,909 original–position pairs. Every one of those originals also links to at least one assigned position. A different assigned position on the same record cannot supply the missing DOI.
 
 The strict field comparison includes 281,558 original–DOI pairs across the source families verified through the nutrition-type comparison. An empty field result means the checked families supply no qualifying citation for that original. Citation positions, qualified field links, documented scientific assessments and personal article reading are distinct measures.
+
+For an independently reviewed worksheet extending this baseline, pass
+`--numbered-field-manifest HANDOFF.sha256 --numbered-field-manifest-sha256 DIGEST`.
+The SHA-256 manifest must identify the sibling `field-pairs.tsv` exactly once.
+The packet reviewer establishes the field's native owner and reference number
+from the raw source. The builder verifies the worksheet bytes, physical occurrence,
+eligible record and numbered reference position, including its literal DOI and
+indexed article identity. It preserves the two pointers in `numbered_field_sources`
+and the two input digests in `input_digests`. A duplicate physical original/DOI
+pair fails the build. The review flags continue to come from the review manifest
+and cohort independently of the worksheet.
