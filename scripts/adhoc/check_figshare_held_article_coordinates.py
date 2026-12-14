@@ -9,7 +9,9 @@ import csv
 import hashlib
 import io
 import json
+import os
 import re
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -210,6 +212,16 @@ def compare(root, only):
     return {"med_response_pages": pages, "rows": result}
 
 
+def write_report(path, report):
+    """Expose a complete result exclusively, including on a concurrent retry."""
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8") as out:
+        json.dump(report, out, indent=2, ensure_ascii=False)
+        out.write("\n")
+        out.flush()
+        os.fsync(out.fileno())
+        os.link(out.name, path)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--evidence", type=Path, required=True)
@@ -217,9 +229,7 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
     report = compare(args.evidence, args.row)
-    with args.output.open("x", encoding="utf-8") as out:
-        json.dump(report, out, indent=2, ensure_ascii=False)
-        out.write("\n")
+    write_report(args.output, report)
 
 
 if __name__ == "__main__":
