@@ -49,7 +49,7 @@ def test_work_counts_include_only_new_pairs(reach, monkeypatch, tmp_path):
     }
 
 
-def test_shared_work_rejects_conflicting_native_evidence(reach, monkeypatch, tmp_path):
+def test_shared_work_rejects_conflicting_native_evidence(reach):
     row = {
         "ordinal": "2",
         "occurrence_id": "two",
@@ -66,6 +66,24 @@ def test_shared_work_rejects_conflicting_native_evidence(reach, monkeypatch, tmp
         "identified_field_qualified": "0",
         "identified_prior_compiler_routes": "",
     }
-    monkeypatch.setattr(reach, "rows", lambda path: iter([row]))
     with pytest.raises(ValueError, match="Conflicting evidence"):
-        list(reach.audited_pairs(tmp_path, {}, {}, 2))
+        list(reach.audited_pairs([row], {}, {}, 2))
+
+
+def test_strain_comparison_rejects_different_native_field(reach, monkeypatch, tmp_path):
+    common = {
+        "ordinal": "1",
+        "occurrence_id": "one",
+        "row_sha256": "hash1",
+        "family": "shape",
+        "compiler_work": "compiler",
+        "compiler_qualified": "1",
+        "compiler_conditional": "0",
+    }
+    old = dict(common, bacdive_ids="123", field_pointers="/selected")
+    addition = dict(common, bacdive_id="123", field_pointers="/other")
+    inputs = {tmp_path / reach.SHEET: [old], tmp_path / reach.TYPE_ALIASES: [addition]}
+    monkeypatch.setattr(reach, "rows", lambda path: iter(inputs[path]))
+    with pytest.raises(ValueError, match="Different source or phenotype field"):
+        list(reach.integrated_sheet(tmp_path, True))
+    assert list(reach.integrated_sheet(tmp_path, False)) == [old]

@@ -1,8 +1,8 @@
 """Reconcile native and compiler article reach for the EdgeMech coverage audit, 2026-12-14.
 
 Inputs are the pinned 1137 native/compiled baseline, 1144 increment, and the full
-1188 Figshare worksheet. Write either the per-work totals or the source pairs as TSV.
-An optional ordinal selects a single original in the source-pair output.
+1188 Figshare worksheet. Optionally include a later type-strain comparison at that
+same cutoff. Write per-work totals, source pairs or the integrated worksheet as TSV.
 """
 
 import argparse
@@ -19,9 +19,12 @@ from compiled_article_citations_20261214 import (
     rows,
     verified_sources,
 )
+from verify_compiled_accession_worksheet_20261214 import expected_row
 
 BASELINE = "compiler-and-native-original-work-reach-1137-20261214/full/per-work-reach.tsv.gz"
 SHEET = "figshare-four-strain-citation-worksheet-1188-20261214/originals.tsv.gz"
+TYPE_ALIASES = "figshare-attested-type-aliases-1188-20261214/full/originals.tsv"
+TYPE_ALIAS_SHA = "bb27332280d55dbe98abe8ecac84aa7fa4ed99c5b0245033fc51bba473c97ca3"
 INPUTS = {
     BASELINE: "484f26a71da23a59be06121c9b6c6bc662bafdd82a0c572bfe49d8d097521a4b",
     PRIOR: PINS[PRIOR],
@@ -45,8 +48,38 @@ PAIR_HEADER = (
 )
 
 
-def audited_pairs(root, previous, increment, ordinal):
+def integrated_sheet(root, include_type_aliases):
+    if not include_type_aliases:
+        yield from rows(root / SHEET)
+        return
+    additions = {}
+    for entry in rows(root / TYPE_ALIASES):
+        key = identity(entry)
+        if key in additions:
+            raise ValueError(f"Repeated strain evidence for {key}")
+        additions[key] = entry
     for row in rows(root / SHEET):
+        entry = additions.pop(identity(row), None)
+        if entry is not None:
+            same_fields = (
+                "family",
+                "field_pointers",
+                "compiler_work",
+                "compiler_qualified",
+                "compiler_conditional",
+            )
+            if row["bacdive_ids"] != entry["bacdive_id"] or any(
+                row[field] != entry[field] for field in same_fields
+            ):
+                raise ValueError(f"Different source or phenotype field for {row['ordinal']}")
+            row = expected_row(row, entry)
+        yield row
+    if additions:
+        raise ValueError(f"Strain evidence outside the original worksheet: {list(additions)}")
+
+
+def audited_pairs(worksheet, previous, increment, ordinal):
+    for row in worksheet:
         original = identity(row)
         if ordinal is not None and original[0] != ordinal:
             continue
@@ -149,12 +182,30 @@ def main():
     parser.add_argument("--evidence", required=True, type=Path)
     parser.add_argument("--ordinal", type=int)
     parser.add_argument(
+        "--include-type-aliases",
+        action="store_true",
+        help="include additional strain identities supported by deposited and primary evidence",
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--worksheet", action="store_true", help="write the full per-original worksheet"
+    )
+    mode.add_argument(
         "--pairs", action="store_true", help="write row-level Figshare source evidence"
     )
     args = parser.parse_args()
     if args.ordinal is not None and not args.pairs:
         parser.error("--ordinal requires --pairs")
-    with verified_sources(args.evidence, INPUTS) as root:
+    pins = {**INPUTS, TYPE_ALIASES: TYPE_ALIAS_SHA} if args.include_type_aliases else INPUTS
+    with verified_sources(args.evidence, pins) as root:
+        worksheet = list(integrated_sheet(root, args.include_type_aliases))
+        if args.worksheet:
+            output = csv.DictWriter(
+                sys.stdout, fieldnames=list(worksheet[0]), delimiter="\t", lineterminator="\n"
+            )
+            output.writeheader()
+            output.writerows(worksheet)
+            return
         previous = {
             (*identity(r), r["publication_work"]): r["native_context_same_original"] == "1"
             for r in rows(root / PRIOR)
@@ -165,7 +216,7 @@ def main():
             if r["cited_work"]
         }
         added = {key: native for key, native in confirmed.items() if key not in previous}
-        pairs = audited_pairs(root, previous, confirmed, args.ordinal)
+        pairs = audited_pairs(worksheet, previous, confirmed, args.ordinal)
         writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
         if args.pairs:
             writer.writerow(PAIR_HEADER)
