@@ -1,2 +1,4 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/single_record_bacdive_doi_targets_20261212.sql
+include scripts/adhoc/summarize_single_record_bacdive_doi_targets_20261212.sql
 recursive-include conf *.yaml
