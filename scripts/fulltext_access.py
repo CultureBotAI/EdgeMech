@@ -710,7 +710,10 @@ def stage_fulltext_for_curation(
     on path escape or forbidden destination.
     """
     dest = _validate_staging_destination(Path(filename), staging_root=output_root)
-    ok, note = fetch_to_staging(url, dest, timeout=timeout, _validated_dest=dest)
+    try:
+        ok, note = fetch_to_staging(url, dest, timeout=timeout, _validated_dest=dest)
+    except OSError as exc:
+        return False, f"File staging failed: {exc.strerror or type(exc).__name__}", None
     return ok, note, (dest if ok else None)
 
 
@@ -744,6 +747,8 @@ def fetch_to_staging(
                 f"{src_path}"
             )
         payload = safe_src.read_bytes()
+        if not payload.startswith(b"%PDF-"):
+            return False, "The local Zotero attachment has no PDF header"
         _atomic_write_bytes(resolved, payload)
         return True, f"Copied local PDF ({len(payload)} bytes)"
 
@@ -983,7 +988,7 @@ def main() -> int:
     ap.add_argument(
         "--stage",
         action="store_true",
-        help="Download best full text into gitignored .temp/fulltext/",
+        help="Download the selected full text into .temp/fulltext/ and exit 2 if no file is staged",
     )
     ap.add_argument(
         "--stage-dir",
@@ -1004,6 +1009,8 @@ def main() -> int:
         stage_dir=args.stage_dir if args.stage else None,
     )
     print(json.dumps(asdict(report), indent=2))
+    if args.stage:
+        return 0 if report.local_staged_path is not None else 2
     return 0 if report.fulltext_available else 2
 
 
