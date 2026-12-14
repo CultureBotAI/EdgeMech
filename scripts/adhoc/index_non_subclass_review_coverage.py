@@ -47,12 +47,15 @@ def memberships(path, digest, staging):
     snapshot = staging / "cohort.sqlite"
     snapshot.write_bytes(checked(path.read_bytes(), digest))
     rows = {}
+    m1_only = set()
     with closing(sqlite3.connect(snapshot.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
         for ordinal, occ, sha, role, pred, src in db.execute(
             "SELECT o,occ,h,role,pred,src FROM ph"
         ):
             if ordinal in rows or role not in ROLES:
                 raise ValueError("Duplicate physical ordinal or unknown combined role")
+            if role == "m1_only_six_axis":
+                m1_only.add(ordinal)
             mask = BITS["combined_documented"] | (
                 BITS["combined_authored"] if role in AUTHORED else 0
             )
@@ -64,7 +67,8 @@ def memberships(path, digest, staging):
                 bound_occ, bound_sha, pred, src, mask = rows[ordinal]
                 parent = "combined" if table == "pub" else "public_m5"
                 if (
-                    (occ, sha) != (bound_occ, bound_sha)
+                    ordinal in m1_only
+                    or (occ, sha) != (bound_occ, bound_sha)
                     or mask & BITS[f"{name}_documented"]
                     or not mask & BITS[f"{parent}_documented"]
                     or (role in AUTHORED and not mask & BITS[f"{parent}_authored"])

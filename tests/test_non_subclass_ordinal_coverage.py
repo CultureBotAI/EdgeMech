@@ -133,3 +133,12 @@ def test_refuses_unlinked_public_role_and_overwrite(files, tmp_path):
     db.close()
     with pytest.raises(ValueError, match="Conflicting pub"):
         render(files, tmp_path / "failed.zip")
+
+
+def test_m1_only_cannot_also_have_an_m5_public_role(files, tmp_path):
+    db = sqlite3.connect(files[3])
+    db.execute("INSERT INTO pub SELECT o,occ,h,'authored' FROM ph WHERE role='m1_only_six_axis'")
+    db.commit()
+    db.close()
+    with pytest.raises(ValueError, match="Conflicting pub"):
+        render(files, tmp_path / "failed.zip")
