@@ -70,6 +70,32 @@ def test_native_anaerobe_excludes_obligate_and_facultative_terms(reader):
     ]
 
 
+def test_facultative_aerobe_uses_exact_native_label_and_own_reference(reader):
+    record = {
+        "General": {"@ref": 10, "keywords": ["aerobe", "facultative anaerobe", "facultative aerobe"]},
+        "Physiology and metabolism": {"oxygen tolerance": [
+            {"@ref": 20, "oxygen tolerance": "facultative anaerobe"},
+            {"@ref": 30, "oxygen tolerance": "facultative aerobe"},
+        ]},
+    }
+    assert list(reader.source_positions(record, 2, reader.FACULTATIVE_AEROBIC_OBJECT)) == [
+        ("keyword", "/2/General/keywords/2", 10),
+        ("structured", "/2/Physiology and metabolism/oxygen tolerance/1/oxygen tolerance", 30),
+    ]
+
+
+def test_previous_oxygen_layer_counts_only_common_references(reader):
+    from collections import defaultdict
+
+    module = importlib.import_module("compare_bacdive_aerobe_pairs_1111_20261213")
+    raw = (b"ordinal\toccurrence_id\trow_sha256\tdoi\treference_status\n"
+           b"2\tocc2\th2\twork\tsame_doi_on_all_references\n"
+           b"3\tocc3\th3\twork\tdoi_on_some_references\n")
+    layers = defaultdict(set)
+    module.add_common_references(layers, raw, "anaerobe")
+    assert dict(layers) == {(2, "occ2", "h2", "work"): {"anaerobe"}}
+
+
 def test_second_layer_preserves_first_layer_baselines_and_cohort_counts(reader, tmp_path):
     import csv
     import io
