@@ -3,6 +3,7 @@
 import runpy
 from pathlib import Path
 
+import duckdb
 import pytest
 
 MODULE = (
@@ -13,6 +14,28 @@ article = helper["article"]
 citation_roles = helper["citation_roles"]
 ORIGINAL = {"ordinal": "91", "occurrence_id": "occ", "row_sha256": "hash", "dataset_row": ""}
 KEY = (91, "occ", "hash")
+
+
+def test_by_work_preserves_each_role(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    header = (
+        "ordinal dataset_row dataset_citation_work independently_identified_article_work "
+        "candidate_only citation_native_lines citation_prior_compiler_routes citation_field_qualified "
+        "identified_native_lines identified_prior_compiler_routes identified_field_qualified"
+    )
+    data = [
+        header.split(),
+        ["1", "10", "b", "a", "", "", "compiler", "0", "21", "", "0"],
+        ["2", "11", "a", "a", "", "22", "", "0", "22", "", "0"],
+        ["3", "12", "", "", "a", "", "", "", "", "", ""],
+    ]
+    (tmp_path / "originals.tsv").write_text("".join("\t".join(r) + "\n" for r in data))
+    sql = MODULE.with_name("summarize_compiled_article_citations_20261214.sql").read_text()
+    with duckdb.connect() as db:
+        assert db.execute(sql).fetchall() == [
+            ("a", 2, 2, 1, 1, 0, 0, 2, 2, 0, 0, 1),
+            ("b", 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0),
+        ]
 
 
 def test_published_miscitation_routes_to_its_own_work():
