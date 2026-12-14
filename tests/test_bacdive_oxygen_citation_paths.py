@@ -96,6 +96,35 @@ def test_previous_oxygen_layer_counts_only_common_references(reader):
     assert dict(layers) == {(2, "occ2", "h2", "work"): {"anaerobe"}}
 
 
+@pytest.mark.parametrize(("endpoint", "index", "ref"), [
+    ("METPO:1000609", 0, 10), ("METPO:1000610", 1, 20),
+])
+def test_aerotolerance_labels_do_not_overlap_by_substring(reader, endpoint, index, ref):
+    record = {
+        "General": {"@ref": 15, "keywords": ["aerotolerant", "microaerotolerant", "aerobe"]},
+        "Physiology and metabolism": {"oxygen tolerance": [
+            {"@ref": 10, "oxygen tolerance": "aerotolerant"},
+            {"@ref": 20, "oxygen tolerance": "microaerotolerant"},
+        ]},
+    }
+    assert list(reader.source_positions(record, 3, endpoint)) == [
+        ("keyword", f"/3/General/keywords/{index}", 15),
+        ("structured", f"/3/Physiology and metabolism/oxygen tolerance/{index}/oxygen tolerance", ref),
+    ]
+
+
+def test_aerotolerance_export_counts_distinct_agreements_and_numeric_memberships(reader):
+    module = importlib.import_module("append_aerotolerance_citations_1114")
+    row = {"ordinal": "1", "occurrence_id": "occ", "row_sha256": "hash", "doi": "work",
+           "reference_status": "same_doi_on_all_references", "route": "structured", "prior_signed_layers": "",
+           "prior_li_role": "", "eligible": "1", "mixed": "0", "public_m5": "0", "registered_m5": "0"}
+    seen = set()
+    counts = module.agreement_counts([dict(row, reference_status="doi_on_some_references"), row], seen)
+    assert counts == {"work": [0, 1, 0, 1, 1] + [0] * 15}
+    with pytest.raises(ValueError, match="Duplicate physical DOI"):
+        module.agreement_counts([row], seen)
+
+
 def test_second_layer_preserves_first_layer_baselines_and_cohort_counts(reader, tmp_path):
     import csv
     import io
