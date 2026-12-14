@@ -3,6 +3,7 @@
 Inputs are the pinned 1137 native/compiled baseline, 1144 increment, and full
 1188 Figshare worksheet. The optional strain panels use type-alias and actinobacterial
 evidence at cutoff 1188 and shared Maribacter deposits at cutoff 1189.
+The 1191 option also includes the paired type-publication evidence.
 Write per-work totals, source pairs or the integrated worksheet as TSV.
 """
 
@@ -30,6 +31,9 @@ ALL_STRAIN_PANELS = {
     TYPE_ALIASES: TYPE_ALIAS_SHA,
     "figshare-actinobacterial-type-citations-1188-20261214/full/originals.tsv": "b33c394f272e2ba55e52bf40503b745f08264994499ebdb4b744bab873b2a413",
     "maribacter-5604-shared-deposit-identifiers-1189-20261214/originals.tsv": "8c111d8873b31a41ce8ab357361b83802daa2ab6f464906ce14103d110219bcc",
+}
+PAIRED_TYPE_STUDIES = {
+    "figshare-agromyces-source-citations-1191-20261214/full/originals.tsv": "a69a9ced36b73623b3e498da7d3412dec9506b148e88d78b73babd1f0f1a6a12",
 }
 INPUTS = {
     BASELINE: "484f26a71da23a59be06121c9b6c6bc662bafdd82a0c572bfe49d8d097521a4b",
@@ -196,6 +200,11 @@ def main():
         action="store_true",
         help="include the type-alias, actinobacterial and Maribacter source comparisons",
     )
+    sources.add_argument(
+        "--strain-panels-through-1191",
+        action="store_true",
+        help="include the earlier strain panels and the paired type-publication comparisons at 1191",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--worksheet", action="store_true", help="write the full per-original worksheet"
@@ -207,7 +216,9 @@ def main():
     if args.ordinal is not None and not args.pairs:
         parser.error("--ordinal requires --pairs")
     panels = {}
-    if args.all_strain_panels:
+    if args.strain_panels_through_1191:
+        panels = {**ALL_STRAIN_PANELS, **PAIRED_TYPE_STUDIES}
+    elif args.all_strain_panels:
         panels = ALL_STRAIN_PANELS
     elif args.include_type_aliases:
         panels = {TYPE_ALIASES: TYPE_ALIAS_SHA}

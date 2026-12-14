@@ -1,6 +1,8 @@
 """Check that competing citations and native overlaps keep their separate roles."""
 
 import importlib
+import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -94,3 +96,45 @@ def test_two_panels_cannot_replace_the_same_original(reach, monkeypatch, tmp_pat
     monkeypatch.setattr(reach, "rows", lambda path: iter([entry]))
     with pytest.raises(ValueError, match="Repeated strain evidence"):
         list(reach.integrated_sheet(tmp_path, ["first", "second"]))
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ([], []),
+        (["--include-type-aliases"], ["alias"]),
+        (["--all-strain-panels"], ["alias", "earlier"]),
+        (["--strain-panels-through-1191"], ["alias", "earlier", "later"]),
+    ],
+)
+def test_cli_authenticates_only_the_requested_panels(
+    reach, monkeypatch, tmp_path, options, expected
+):
+    monkeypatch.setattr(reach, "INPUTS", {"worksheet": "source-digest"})
+    monkeypatch.setattr(reach, "TYPE_ALIASES", "alias")
+    monkeypatch.setattr(reach, "TYPE_ALIAS_SHA", "alias-digest")
+    monkeypatch.setattr(
+        reach, "ALL_STRAIN_PANELS", {"alias": "alias-digest", "earlier": "earlier-digest"}
+    )
+    monkeypatch.setattr(reach, "PAIRED_TYPE_STUDIES", {"later": "later-digest"})
+
+    @contextmanager
+    def verify_inputs(root, pins):
+        assert root == tmp_path
+        assert pins == {
+            "worksheet": "source-digest",
+            **{name: f"{name}-digest" for name in expected},
+        }
+        yield root
+
+    def read_sheet(root, selected):
+        assert root == tmp_path
+        assert list(selected) == expected
+        yield {"ordinal": "1"}
+
+    monkeypatch.setattr(reach, "verified_sources", verify_inputs)
+    monkeypatch.setattr(reach, "integrated_sheet", read_sheet)
+    monkeypatch.setattr(
+        sys, "argv", ["reach", "--evidence", str(tmp_path), "--worksheet", *options]
+    )
+    reach.main()
