@@ -15,7 +15,8 @@ CREATE TEMP TABLE raw_pairs AS
  UNION ALL SELECT ordinal,row_sha256,qualified_literal_doi,'ketogluconate' FROM tsv('{{ketogluconates}}') WHERE qualified_literal_doi IS NOT NULL;
 CREATE TEMP TABLE retained AS SELECT * REPLACE (
  CAST(ordinal AS BIGINT) AS ordinal,CAST(strict AS INTEGER) AS strict,
- CAST(public_m5 AS INTEGER) AS public_m5,CAST(registered_m5 AS INTEGER) AS registered_m5
+ CAST(public_m5 AS INTEGER) AS public_m5,CAST(registered_m5 AS INTEGER) AS registered_m5,
+ CAST(complete_abstract AS BOOLEAN) AS complete_abstract,CAST(selected_body AS BOOLEAN) AS selected_body
 ) FROM tsv('{{read_pairs}}');
 CREATE TEMP TABLE members AS SELECT * REPLACE (
  CAST(o AS BIGINT) AS o,CAST(public_m5 AS INTEGER) AS public_m5,
@@ -23,6 +24,8 @@ CREATE TEMP TABLE members AS SELECT * REPLACE (
 ) FROM tsv('{{memberships}}');
 SELECT CASE WHEN count(*)=count(DISTINCT literal_key) AND count(*) FILTER (WHERE acquisition_work IS NULL OR literal_key=acquisition_work)=0
  THEN true ELSE error('invalid alias relation') END FROM aliases;
+SELECT CASE WHEN EXISTS (SELECT acquisition_work FROM aliases INTERSECT SELECT literal_key FROM aliases)
+ THEN error('acquisition DOI must be terminal in the alias relation') ELSE true END;
 SELECT CASE WHEN NOT EXISTS (SELECT doi FROM raw_pairs EXCEPT SELECT literal FROM signed)
  THEN true ELSE error('physical DOI absent from qualified roster') END;
 CREATE TEMP TABLE pairs AS

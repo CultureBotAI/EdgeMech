@@ -9,6 +9,38 @@ CREATE TEMP TABLE literal_review AS SELECT field_doi AS literal,count_if(strict=
  count_if(strict=1 AND public_m5=1) AS pub,count_if(strict=1 AND registered_m5=1) AS reg FROM retained GROUP BY field_doi;
 CREATE TEMP TABLE reviews AS SELECT indexed_work,CAST(COLUMNS(* EXCLUDE (indexed_work)) AS BIGINT)
  FROM tsv('{{read_works}}');
+CREATE TEMP TABLE physical_readings AS SELECT indexed_work,
+ count(*) FILTER (WHERE true AND strict=1 AND true) AS mixed_strict_pairs,
+ count(*) FILTER (WHERE true AND strict=1 AND complete_abstract) AS mixed_strict_complete_abstract,
+ count(*) FILTER (WHERE true AND strict=1 AND selected_body) AS mixed_strict_selected_body,
+ count(*) FILTER (WHERE true AND strict=1 AND (complete_abstract OR selected_body)) AS mixed_strict_either,
+ count(*) FILTER (WHERE true AND strict=0 AND true) AS mixed_partial_pairs,
+ count(*) FILTER (WHERE true AND strict=0 AND complete_abstract) AS mixed_partial_complete_abstract,
+ count(*) FILTER (WHERE true AND strict=0 AND selected_body) AS mixed_partial_selected_body,
+ count(*) FILTER (WHERE true AND strict=0 AND (complete_abstract OR selected_body)) AS mixed_partial_either,
+ count(*) FILTER (WHERE public_m5=1 AND strict=1 AND true) AS public_m5_strict_pairs,
+ count(*) FILTER (WHERE public_m5=1 AND strict=1 AND complete_abstract) AS public_m5_strict_complete_abstract,
+ count(*) FILTER (WHERE public_m5=1 AND strict=1 AND selected_body) AS public_m5_strict_selected_body,
+ count(*) FILTER (WHERE public_m5=1 AND strict=1 AND (complete_abstract OR selected_body)) AS public_m5_strict_either,
+ count(*) FILTER (WHERE public_m5=1 AND strict=0 AND true) AS public_m5_partial_pairs,
+ count(*) FILTER (WHERE public_m5=1 AND strict=0 AND complete_abstract) AS public_m5_partial_complete_abstract,
+ count(*) FILTER (WHERE public_m5=1 AND strict=0 AND selected_body) AS public_m5_partial_selected_body,
+ count(*) FILTER (WHERE public_m5=1 AND strict=0 AND (complete_abstract OR selected_body)) AS public_m5_partial_either,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=1 AND true) AS registered_m5_strict_pairs,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=1 AND complete_abstract) AS registered_m5_strict_complete_abstract,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=1 AND selected_body) AS registered_m5_strict_selected_body,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=1 AND (complete_abstract OR selected_body)) AS registered_m5_strict_either,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=0 AND true) AS registered_m5_partial_pairs,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=0 AND complete_abstract) AS registered_m5_partial_complete_abstract,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=0 AND selected_body) AS registered_m5_partial_selected_body,
+ count(*) FILTER (WHERE registered_m5=1 AND strict=0 AND (complete_abstract OR selected_body)) AS registered_m5_partial_either
+ FROM retained GROUP BY indexed_work;
+CREATE TEMP TABLE measured AS UNPIVOT physical_readings ON COLUMNS(* EXCLUDE(indexed_work)) INTO NAME metric VALUE n;
+CREATE TEMP TABLE supplied AS UNPIVOT reviews ON COLUMNS(* EXCLUDE(indexed_work)) INTO NAME metric VALUE n;
+SELECT CASE WHEN EXISTS (SELECT * FROM measured EXCEPT SELECT * FROM supplied)
+ OR EXISTS (SELECT * FROM supplied EXCEPT SELECT * FROM measured)
+ OR EXISTS (SELECT indexed_work FROM reviews GROUP BY indexed_work HAVING count(*)!=1)
+ THEN error('indexed reading summaries differ from physical reading evidence') ELSE true END;
 CREATE TEMP TABLE scope AS SELECT column0 AS doi FROM read_csv('{{native_keys}}',delim='\t',header=false,columns={'column0':'VARCHAR'});
 CREATE TEMP TABLE held AS SELECT doi,
  count(DISTINCT object_sha256) FILTER(WHERE host='m5' AND kind IN ('fulltext','pdf')) AS m5_body,

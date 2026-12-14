@@ -173,6 +173,8 @@ def test_gap_alias_folding_and_duplicate_physical_article(tmp_path):
                 "strict",
                 "public_m5",
                 "registered_m5",
+                "selected_body",
+                "complete_abstract",
             ]
         ],
         "memberships": [["o", "occ", "h", "public_m5", "registered_m5"]],
@@ -201,6 +203,29 @@ def test_gap_alias_folding_and_duplicate_physical_article(tmp_path):
     with pytest.raises(duckdb.Error, match="physical article uniqueness"):
         REPORT.run("gap", manifest, tmp_path / "collision")
     assert not (tmp_path / "collision").exists()
+
+    write_tsv(
+        files["aliases"],
+        [["literal_key", "acquisition_work"], ["early", "middle"], ["middle", "final"]],
+    )
+    write_manifest(manifest, files)
+    with pytest.raises(duckdb.Error, match="must be terminal"):
+        REPORT.run("gap", manifest, tmp_path / "chain")
+
+    with duckdb.connect(str(db_path)) as db:
+        db.execute("UPDATE pairs SET n=2,sha='h2' WHERE doi='final'")
+    write_tsv(files["aliases"], tables["aliases"])
+    work_counts = dict.fromkeys(reading_cols, 0)
+    work_counts.update(
+        indexed_work="final",
+        mixed_strict_pairs=1,
+        mixed_strict_either=1,
+        mixed_strict_selected_body=1,
+    )
+    write_tsv(files["read_works"], [reading_cols, work_counts.values()])
+    write_manifest(manifest, files)
+    with pytest.raises(duckdb.Error, match="differ from physical reading"):
+        REPORT.run("gap", manifest, tmp_path / "stale")
 
 
 @pytest.mark.parametrize(
