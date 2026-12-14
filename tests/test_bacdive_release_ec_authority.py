@@ -16,14 +16,15 @@ def test_release_authority_preserves_unknowns_and_alternative_targets(tmp_path, 
     authority.write_text(f"""<rdf:RDF xmlns:rdf="{reader.RDF[1:-1]}" xmlns:owl="{reader.OWL[1:-1]}"
       xmlns:rdfs="{reader.RDFS[1:-1]}" xmlns:obo="{reader.OBO[1:-1]}">
       <owl:Ontology><owl:versionIRI rdf:resource="v1"/></owl:Ontology>
-      <owl:Class rdf:about="{reader.EC}1">
+      <rdf:Description rdf:about="{reader.EC}1"><rdf:type rdf:resource="{reader.CLASS_IRI}"/></rdf:Description>
+      <rdf:Description rdf:about="{reader.EC}1">
         <owl:deprecated>1</owl:deprecated>
         <obo:IAO_0100001 rdf:resource="{reader.EC}2"/>
         <rdfs:subClassOf><owl:Restriction>
           <owl:onProperty rdf:resource="{reader.REPLACED_BY}"/>
           <owl:someValuesFrom rdf:resource="{reader.EC}3"/>
         </owl:Restriction></rdfs:subClassOf>
-      </owl:Class>
+      </rdf:Description>
       <owl:Class rdf:about="{reader.EC}2"><rdfs:label>active</rdfs:label></owl:Class>
       </rdf:RDF>""")
     release = tmp_path / "edges.tsv"
