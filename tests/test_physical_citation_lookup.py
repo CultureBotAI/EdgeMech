@@ -1,5 +1,6 @@
 """Cover unresolved references, excluded originals and later review flags. 2026-12-14."""
 
+import csv
 import hashlib
 import importlib
 import json
@@ -98,3 +99,65 @@ def test_successor_must_preserve_physical_eligibility(tmp_path, monkeypatch):
         cohort.close()
     with pytest.raises(ValueError, match="nesting"):
         mod.review_status(baseline, manifest, status_input([207, 1]))
+
+
+@pytest.mark.parametrize("fault", [
+    None, "worksheet digest", "duplicated", "occurrence", "bibliography", "wrong record",
+    "other article", "out of scope", "manifest digest",
+])
+def test_trusted_numbered_field_binding(tmp_path, monkeypatch, fault):
+    mod = load_helpers(monkeypatch)
+    digest = "a" * 64
+    physical = mod.occurrence_id(
+        manifest_sha256=mod.MANIFEST_SHA, member="merged-kg_edges.tsv", member_sha256=mod.RELEASE_SHA,
+        row_number=1, row_sha256=digest,
+    )
+    row = {
+        "ordinal": 1, "occurrence_id": physical, "row_sha256": digest, "bacdive_id": 42,
+        "field_pointer": "/10/Morphology/field", "field_reference": "7",
+        "numbered_doi_pointer": "/10/Reference/1/doi~1url",
+        "literal_doi": "10.1234/early", "indexed_work": "10.1234/article",
+    }
+    sheet = tmp_path / "field-pairs.tsv"
+    if fault == "occurrence":
+        row["row_sha256"] = "b" * 64
+    with sheet.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, list(row), delimiter="\t")
+        writer.writeheader()
+        writer.writerow(row)
+        if fault == "duplicated":
+            writer.writerow(row)
+    sha = hashlib.sha256(sheet.read_bytes()).hexdigest()
+    manifest = tmp_path / "HANDOFF.sha256"
+    manifest.write_text(f"{sha}  ./field-pairs.tsv\n")
+    pin = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    if fault == "worksheet digest":
+        sheet.write_bytes(sheet.read_bytes() + b"\n")
+    if fault == "manifest digest":
+        pin = "0" * 64
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE ordinal_status AS SELECT 1 AS ordinal, ? AS status",
+                   [1 if fault == "out of scope" else 3])
+        db.execute("CREATE TABLE record_locators AS SELECT 1 AS ordinal, ? AS occurrence_id, 42 AS bacdive_id",
+                   [physical])
+        db.execute("""
+            CREATE TABLE native_positions AS SELECT ? AS bacdive_id,10 AS raw_index,
+                ? AS pointer, ? AS native_role, ? AS doi, ? AS indexed_work
+        """, [43 if fault == "wrong record" else 42, row["numbered_doi_pointer"],
+              "bibliography_doi" if fault == "bibliography" else "reference_doi",
+              row["literal_doi"], "10.1234/other" if fault == "other article" else row["indexed_work"]])
+        db.execute("""
+            CREATE TABLE field_citations(ordinal INTEGER,occurrence_id VARCHAR,row_sha256 VARCHAR,
+                literal_doi VARCHAR,indexed_work VARCHAR,evidence VARCHAR)
+        """)
+        if fault is not None:
+            with pytest.raises(ValueError):
+                mod.add_numbered_fields(db, manifest, pin, None)
+        else:
+            assert mod.add_numbered_fields(db, manifest, pin, 1) == [
+                ("numbered_field_manifest", manifest.name, pin),
+                ("numbered_field_pairs", sheet.name, sha),
+            ]
+            assert db.execute("SELECT ordinal,literal_doi,indexed_work,evidence FROM field_citations").fetchall() == [
+                (1, row["literal_doi"], row["indexed_work"], "numbered_native_field")
+            ]

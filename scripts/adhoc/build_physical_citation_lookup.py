@@ -5,8 +5,11 @@ files. The local DuckDB output preserves citation roles and unresolved positions
 """
 
 import argparse
+import csv
 import hashlib
+import io
 import json
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -16,7 +19,9 @@ import duckdb
 import pyarrow as pa
 import pyarrow.compute as pc
 from bacdive_oxygen_citation_paths import verified_database
+from bacdive_product_citation_paths import MANIFEST_SHA
 from compare_bacdive_aerobe_pairs_1111_20261213 import staged_output
+from kg_microbe_curation.identity import occurrence_id
 from measure_native_record_field_overlap import PINS as PRIOR_INPUTS
 from measure_native_record_field_overlap import snapshot_inputs
 
@@ -139,7 +144,73 @@ def review_status(baseline, manifest_path, expected_sha, cohort_path=None):
     )
 
 
-def create_lookup(db, paths, ordinal, manifest_path=None, manifest_sha=None, cohort_path=None):
+def add_numbered_fields(db, manifest, expected_sha, ordinal):
+    """Add a separately reviewed field worksheet, pinned by its trusted packet manifest."""
+    manifest_bytes = manifest.read_bytes()
+    if hashlib.sha256(manifest_bytes).hexdigest() != expected_sha:
+        raise ValueError("Numbered field manifest digest mismatch")
+    member = "field-pairs.tsv"
+    entries = re.findall(
+        r"^([0-9a-f]{64}) [ *](?:\./)?field-pairs\.tsv$", manifest_bytes.decode(), re.MULTILINE
+    )
+    if len(entries) != 1:
+        raise ValueError("Expected exactly one field-pairs.tsv manifest entry")
+    data = (manifest.parent / member).read_bytes()
+    if hashlib.sha256(data).hexdigest() != entries[0]:
+        raise ValueError("Numbered field worksheet digest mismatch")
+    rows = list(csv.DictReader(io.StringIO(data.decode()), delimiter="\t"))
+    if not rows:
+        raise ValueError("Empty numbered field worksheet")
+    seen = set()
+    for row in rows:
+        number = int(row["ordinal"])
+        key = (number, row["literal_doi"])
+        if not key[1] or key in seen:
+            raise ValueError("Empty or duplicated numbered field pair")
+        seen.add(key)
+        physical = occurrence_id(
+            manifest_sha256=MANIFEST_SHA, member="merged-kg_edges.tsv", member_sha256=RELEASE_SHA,
+            row_number=number, row_sha256=row["row_sha256"],
+        )
+        if row["occurrence_id"] != physical or not row["field_reference"].isdigit():
+            raise ValueError("Invalid numbered field occurrence or reference")
+    db.register("numbered_input", pa.Table.from_pylist(rows))
+    db.execute("""
+        CREATE TABLE numbered_field_sources AS
+        SELECT ordinal::INTEGER AS ordinal, occurrence_id, row_sha256, bacdive_id::BIGINT AS bacdive_id,
+               field_pointer, field_reference::BIGINT AS field_reference, numbered_doi_pointer,
+               literal_doi, indexed_work FROM numbered_input
+        WHERE ? IS NULL OR ordinal::INTEGER=? ORDER BY ordinal::INTEGER,literal_doi
+    """, [ordinal, ordinal])
+    db.unregister("numbered_input")
+    invalid = db.execute("""
+        SELECT count(*) FROM numbered_field_sources f WHERE NOT EXISTS (
+            SELECT 1 FROM ordinal_status s JOIN record_locators l USING(ordinal)
+            JOIN native_positions p ON p.bacdive_id=l.bacdive_id
+            WHERE s.ordinal=f.ordinal AND (s.status & 3)=3 AND l.occurrence_id=f.occurrence_id
+              AND l.bacdive_id=f.bacdive_id AND p.pointer=f.numbered_doi_pointer
+              AND p.native_role='reference_doi' AND p.doi=f.literal_doi
+              AND p.indexed_work=f.indexed_work
+              AND starts_with(f.field_pointer, '/' || p.raw_index::VARCHAR || '/')
+              AND NOT starts_with(f.field_pointer, '/' || p.raw_index::VARCHAR || '/Reference/')
+              AND NOT starts_with(f.field_pointer, '/' || p.raw_index::VARCHAR || '/External links/literature')
+        )
+    """).fetchone()[0]
+    if invalid:
+        raise ValueError("Numbered field worksheet disagrees with physical or native position")
+    db.execute("""
+        INSERT INTO field_citations
+        SELECT ordinal,occurrence_id,row_sha256,literal_doi,indexed_work,'numbered_native_field'
+        FROM numbered_field_sources
+    """)
+    return [
+        ("numbered_field_manifest", manifest.name, expected_sha),
+        ("numbered_field_pairs", member, entries[0]),
+    ]
+
+
+def create_lookup(db, paths, ordinal, manifest_path=None, manifest_sha=None, cohort_path=None,
+                  numbered_manifest=None, numbered_sha=None):
     raw, cutoff, extra_sources = review_status(
         paths["status"].read_bytes(), manifest_path, manifest_sha, cohort_path
     )
@@ -204,6 +275,10 @@ def create_lookup(db, paths, ordinal, manifest_path=None, manifest_sha=None, coh
         """,
             [family, str(paths[family])],
         )
+    if (numbered_manifest is None) != (numbered_sha is None):
+        raise ValueError("Supply the numbered field manifest and its SHA-256 together")
+    if numbered_manifest is not None:
+        extra_sources.extend(add_numbered_fields(db, numbered_manifest, numbered_sha, ordinal))
     db.execute(Path(__file__).with_suffix(".sql").read_text())
     db.execute(
         "CREATE TABLE build_info AS SELECT ?::INTEGER AS review_cutoff, ?::INTEGER AS pilot_ordinal",
@@ -225,6 +300,9 @@ def main():
         "--review-manifest", type=Path, help="Later sealed review status on the same release"
     )
     parser.add_argument("--manifest-sha256", help="SHA-256 of that review manifest")
+    parser.add_argument("--numbered-field-manifest", type=Path,
+                        help="Trusted SHA-256 manifest beside a reviewed field-pairs.tsv")
+    parser.add_argument("--numbered-field-manifest-sha256", help="SHA-256 of the field packet manifest")
     parser.add_argument(
         "--review-cohort",
         type=Path,
@@ -242,6 +320,8 @@ def main():
                     args.review_manifest,
                     args.manifest_sha256,
                     args.review_cohort,
+                    args.numbered_field_manifest,
+                    args.numbered_field_manifest_sha256,
                 )
                 cur = db.execute("FROM coverage_summary")
                 measures = dict(zip([v[0] for v in cur.description], cur.fetchone(), strict=True))
