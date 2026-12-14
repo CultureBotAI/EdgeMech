@@ -1,8 +1,9 @@
 """Reconcile native and compiler article reach for the EdgeMech coverage audit, 2026-12-14.
 
-Inputs are the pinned 1137 native/compiled baseline, 1144 increment, and the full
-1188 Figshare worksheet. Optionally include a later type-strain comparison at that
-same cutoff. Write per-work totals, source pairs or the integrated worksheet as TSV.
+Inputs are the pinned 1137 native/compiled baseline, 1144 increment, and full
+1188 Figshare worksheet. The optional strain panels use type-alias and actinobacterial
+evidence at cutoff 1188 and shared Maribacter deposits at cutoff 1189.
+Write per-work totals, source pairs or the integrated worksheet as TSV.
 """
 
 import argparse
