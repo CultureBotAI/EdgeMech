@@ -23,6 +23,41 @@ def test_collection_codes_preserve_spelling_and_bank(verifier):
     }
 
 
+def test_internal_equals_signs_and_equivalent_deposits(verifier):
+    assert verifier.deposits("DSM=21156|JCM=15391= BCC = 076T; notDSM=99") == {
+        ("DSM", "21156"),
+        ("JCM", "15391"),
+        ("BCC", "076"),
+    }
+
+
+def test_verified_candidates_reject_ordinal_substitution(verifier, monkeypatch):
+    row = {"data_row": 4, "ordinals": [1, 2]}
+    authentic = json.dumps({"pair_candidates": [row]}).encode()
+    monkeypatch.setattr(verifier, "CANDIDATE_SHA256", {sha256(authentic).hexdigest()})
+    assert verifier.verified_candidates(authentic, 2) == [{**row, "ordinals": [2]}]
+    with pytest.raises(ValueError, match="Expected one candidate"):
+        verifier.verified_candidates(authentic, -1)
+    with pytest.raises(ValueError, match="Unexpected candidate report"):
+        verifier.verified_candidates(authentic.replace(b"[1, 2]", b"[-1, 2]"), None)
+
+
+def test_authority_snapshot_checks_names_and_contents(tmp_path, verifier, monkeypatch):
+    with pytest.raises(ValueError, match="Missing species-authority directory"):
+        verifier.species_records(tmp_path / "absent", set())
+    data = b'{"category":"genus"}'
+    path = tmp_path / "1.json"
+    manifest = f"{sha256(data).hexdigest()}  {path.name}\n".encode()
+    monkeypatch.setattr(verifier, "AUTHORITY_INVENTORY_SHA256", sha256(manifest).hexdigest())
+    with pytest.raises(ValueError, match="differs"):
+        verifier.species_records(tmp_path, set())
+    path.write_bytes(data)
+    assert verifier.species_records(tmp_path, set()) == ({}, 1)
+    path.write_bytes(b"{}")
+    with pytest.raises(ValueError, match="differs"):
+        verifier.species_records(tmp_path, set())
+
+
 @pytest.mark.parametrize(
     ("bank_ids", "med_pmids", "expected"),
     [

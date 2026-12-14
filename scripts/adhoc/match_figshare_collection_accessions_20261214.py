@@ -21,6 +21,7 @@ from pathlib import Path
 # Only numeric deposit numbers with a whole, recognized collection prefix.
 BANKS = "ATCC BCC CECT CGMCC CIP DSM DSMZ IAM IBRC JCM KACC KCTC LMG NBRC NCIMB NRRL VKM".split()
 BANK = re.compile(r"(" + "|".join(BANKS) + r")\s*(\d+)(?:\(T\)|T)?", re.I)
+BANK_NUMBER_SEPARATOR = re.compile(r"\b(" + "|".join(BANKS) + r")\s*=\s*(?=\d)", re.I)
 ACCESSION = re.compile(r"[A-Z]{1,4}[0-9]{5,9}(?:\.[0-9]+)?")
 DOI = re.compile(r"10\.[0-9]{4,9}/[^\s|;]+", re.I)
 EXPECTED_HASHES = {
@@ -34,6 +35,7 @@ def deposits(value):
     found = set()
     if not isinstance(value, str):
         return found
+    value = BANK_NUMBER_SEPARATOR.sub(r"\1 ", value)
     for item in re.split(r"[,;|=]", value):
         match = BANK.fullmatch(item.strip())
         if match:

@@ -19,10 +19,30 @@ from pathlib import Path
 from match_figshare_collection_accessions_20261214 import deposits
 
 ARCHIVE_REGISTRY_SHA256 = "0abcbda6ce183b95bc7c96d14a3d2c8510b26a0280dfc1d248c99f0426b392b8"
+AUTHORITY_INVENTORY_SHA256 = "0b7251fcf178192392502d40edfdef8a07d6f71e8134a1cd9ffc15c6193a3674"
+CANDIDATE_SHA256 = {
+    # The dated full reports and their independently verified single-original controls.
+    "2da0182bd55f19bb71dabca115770a99557e1d3c1c7919dd5e7b44170929134c",
+    "2f688ebc21b23423c976af69ed8ee9015d864104acf6bf328535bfa9a3d8e4aa",
+    "0ec998d20fe4318e3dfe0cefff8fdad8ab971659609e5b50002e040f9034134f",
+    "b7b1da86f3ea8e7a34478d26dcdeca4ce2bd5275e76427bd2f4a589f55af087f",
+}
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def verified_candidates(data, ordinal):
+    if sha(data) not in CANDIDATE_SHA256:
+        raise ValueError("Unexpected candidate report. Supply a verified pilot or full report.")
+    candidates = json.loads(data)["pair_candidates"]
+    if ordinal is None:
+        return candidates
+    selected = [dict(c, ordinals=[ordinal]) for c in candidates if ordinal in c["ordinals"]]
+    if len(selected) != 1:
+        raise ValueError(f"Expected one candidate for original {ordinal}")
+    return selected
 
 
 def pages(path):
@@ -77,8 +97,13 @@ def med_records(root, sources, wanted):
 def species_records(cache, names):
     matches = defaultdict(list)
     count = 0
+    if not cache.is_dir():
+        raise ValueError(f"Missing species-authority directory: {cache}")
+    inventory = hashlib.sha256()
     for path in sorted(cache.glob("*.json")):
         data = path.read_bytes()
+        digest = sha(data)
+        inventory.update(f"{digest}  {path.name}\n".encode())
         row = json.loads(data)
         count += 1
         if not isinstance(row, dict) or row.get("category") != "species":
@@ -88,7 +113,7 @@ def species_records(cache, names):
             matches[name].append(
                 {
                     "file": path.name,
-                    "sha256": sha(data),
+                    "sha256": digest,
                     "id": row.get("id"),
                     "name": row["full_name"],
                     "doi": str(row.get("publication_doi") or "").strip().lower(),
@@ -97,6 +122,8 @@ def species_records(cache, names):
                     "molecules": row.get("molecules") or [],
                 }
             )
+    if inventory.hexdigest() != AUTHORITY_INVENTORY_SHA256:
+        raise ValueError("Species-authority inventory differs from the verified snapshot")
     return matches, count
 
 
@@ -167,9 +194,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("candidates", "evidence", "archives", "authority", "output"):
         p.add_argument("--" + key, type=Path, required=True)
+    p.add_argument("--ordinal", type=int, help="Select one original from a verified report")
     args = p.parse_args()
     raw = args.candidates.read_bytes()
-    candidates = json.loads(raw)["pair_candidates"]
+    candidates = verified_candidates(raw, args.ordinal)
     registry = args.archives.read_bytes()
     if sha(registry) != ARCHIVE_REGISTRY_SHA256:
         raise ValueError("Unexpected archive registry")
@@ -181,6 +209,8 @@ def main():
         "candidate_sha256": sha(raw),
         "archive_registry_sha256": sha(registry),
         "species_cache_files_examined": count,
+        "authority_inventory_sha256": AUTHORITY_INVENTORY_SHA256,
+        "selected_ordinal": args.ordinal,
         "deposited_rows": len(decisions),
         "corroborated_rows": len(good),
         "corroborated_works": len({r["work"] for r in good}),
