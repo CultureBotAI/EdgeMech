@@ -29,10 +29,23 @@ def compare(previous, current, selected):
     with duckdb.connect(":memory:", config={"threads": 2}) as db:
         for name, path in (("prior", previous), ("later", current)):
             db.execute(f"ATTACH {quoted(path)} AS {name} (READ_ONLY)")
+        if selected == TABLES:
+            for name in ("prior", "later"):
+                present = {
+                    row[0]
+                    for row in db.execute(
+                        "SELECT table_name FROM information_schema.tables "
+                        "WHERE table_catalog=? AND table_type='BASE TABLE' AND table_schema='main'",
+                        [name],
+                    ).fetchall()
+                }
+                if present != set(TABLES):
+                    raise ValueError(f"Unexpected table inventory for {name}: {sorted(present)}")
         for table in selected:
             columns = db.execute(
                 "SELECT table_catalog, column_name, data_type FROM information_schema.columns "
-                "WHERE table_name=? AND table_catalog IN ('prior','later') ORDER BY ordinal_position",
+                "WHERE table_name=? AND table_schema='main' AND table_catalog IN ('prior','later') "
+                "ORDER BY ordinal_position",
                 [table],
             ).fetchall()
             schemas = {
@@ -46,6 +59,15 @@ def compare(previous, current, selected):
                 for name in ("prior", "later")
             ]
             if table == "ordinal_status":
+                for name in ("prior", "later"):
+                    invalid = db.execute(
+                        f"SELECT count(*) != count(DISTINCT ordinal) OR count(*) != count(status) "
+                        f"FROM {name}.ordinal_status"
+                    ).fetchone()[0]
+                    if invalid:
+                        raise ValueError(
+                            f"{name} has a duplicate ordinal or missing ordinal/status"
+                        )
                 result = db.execute("""
                     SELECT coalesce(p.ordinal,n.ordinal),p.status,n.status
                     FROM prior.ordinal_status p FULL OUTER JOIN later.ordinal_status n USING(ordinal)
@@ -53,12 +75,6 @@ def compare(previous, current, selected):
                 """).fetchall()
                 for row in result:
                     print("status_change", *row, sep="\t")
-                # Both status tables must have exactly one row for each ordinal.
-                for name in ("prior", "later"):
-                    if db.execute(
-                        f"SELECT count(*)-count(DISTINCT ordinal) FROM {name}.ordinal_status"
-                    ).fetchone()[0]:
-                        raise ValueError(f"{name} repeats an ordinal")
                 counts = [sum(row[i] is not None for row in result) for i in (1, 2)]
             else:
                 counts = []
