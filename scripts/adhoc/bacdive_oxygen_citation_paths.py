@@ -1,4 +1,4 @@
-"""Compare citation routes for September BacDive facultative-anaerobe edges.
+"""Compare numbered citation routes for two September BacDive oxygen phenotype classes.
 
 Inputs: pinned release, supplier, raw records, eligibility bitmap and citation
 databases. Output: a private JSON report. EdgeMech coverage, 2026-12-13.
@@ -15,7 +15,8 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from verify_bacdive_citation_sidecars_20261208 import iter_records, nested_entries
+from kg_microbe_curation.identity import occurrence_id
+from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records, nested_entries
 
 RELEASE = "data/merged/20260929/merged-kg_edges.tsv"
 PRODUCER = "data/transformed/bacdive/edges.tsv"
@@ -31,6 +32,12 @@ PINS = {
 }
 PILOT = "kgmicrobe.strain:bacdive_164731"
 VALUE = "facultative anaerobe"
+DEFAULT_OBJECT = "METPO:1000605"
+AEROBIC_OBJECT = "METPO:1000602"
+OXYGEN_LITERALS = {DEFAULT_OBJECT: VALUE, AEROBIC_OBJECT: "aerobe"}
+PILOT_ORDINALS = {DEFAULT_OBJECT: 5926416, AEROBIC_OBJECT: 5954674}
+PILOT_SUBJECTS = {DEFAULT_OBJECT: PILOT, AEROBIC_OBJECT: "kgmicrobe.strain:bacdive_166208"}
+MANIFEST_SHA = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
 
 
 def verified_edge_rows(path, expected, byte_match, fields_match):
@@ -52,15 +59,16 @@ def verified_edge_rows(path, expected, byte_match, fields_match):
     return columns, rows
 
 
-def edge_rows(path, expected, pilot):
+def edge_rows(path, expected, pilot, endpoint=DEFAULT_OBJECT):
+    target = endpoint.encode()
     return verified_edge_rows(
         path, expected,
-        lambda raw: b"\tbiolink:has_phenotype\tMETPO:1000605\t" in raw,
+        lambda raw: target in raw,
         lambda cells: (
             cells["predicate"] == "biolink:has_phenotype"
-            and cells["object"] == "METPO:1000605"
+            and cells["object"] == endpoint
             and cells["primary_knowledge_source"] == "infores:bacdive"
-            and (not pilot or cells["subject"] == PILOT)
+            and (not pilot or cells["subject"] == PILOT_SUBJECTS[endpoint])
         ),
     )
 
@@ -108,29 +116,39 @@ def verified_database(path, expected):
             yield db
 
 
-def values_at(obj, field, pointer):
+def values_at(obj, field, pointer, literal=VALUE, *, keyword_casefold=False):
+    def matches(item):
+        if not isinstance(item, str):
+            return False
+        # Structured extraction strips native values, including the shared
+        # General tag path. The independent General writer lowercases its tag.
+        return item.strip() == literal or (keyword_casefold and item.lower() == literal)
+
     value = obj.get(field)
     if isinstance(value, list):
         for i, item in enumerate(value):
-            if isinstance(item, str) and item.strip() == VALUE:
+            if matches(item):
                 yield f"{pointer}/{field}/{i}"
-    elif isinstance(value, str) and value.strip() == VALUE:
+    elif matches(value):
         yield f"{pointer}/{field}"
 
 
-def source_positions(record, index):
+def source_positions(record, index, endpoint=DEFAULT_OBJECT):
     base = f"/{index}"
+    literal = OXYGEN_LITERALS[endpoint]
     for path, general in nested_entries(record, "General", base):
-        for position in values_at(general, "keywords", path):
+        for position in values_at(
+            general, "keywords", path, literal, keyword_casefold=(endpoint == AEROBIC_OBJECT)
+        ):
             yield "keyword", position, general.get("@ref")
     for path, section in nested_entries(record, "Physiology and metabolism", base):
         for owner, item in nested_entries(section, "oxygen tolerance", path):
-            for position in values_at(item, "oxygen tolerance", owner):
+            for position in values_at(item, "oxygen tolerance", owner, literal):
                 yield "structured", position, item.get("@ref", section.get("@ref"))
 
 
-def positions_with_citations(db, record, index):
-    return resolve_position_references(db, record, index, source_positions(record, index))
+def positions_with_citations(db, record, index, endpoint=DEFAULT_OBJECT):
+    return resolve_position_references(db, record, index, source_positions(record, index, endpoint))
 
 
 def resolve_position_references(db, record, index, native_positions):
@@ -163,15 +181,24 @@ def resolve_position_references(db, record, index, native_positions):
     return positions
 
 
-def audit(kg, evidence, pilot):
-    _, physical = edge_rows(kg / RELEASE, PINS[RELEASE], pilot)
-    columns, supplied = edge_rows(kg / PRODUCER, PINS[PRODUCER], pilot)
+def audit(kg, evidence, pilot, endpoint=DEFAULT_OBJECT):
+    manifest = (kg / RELEASE).with_name("manifest.json")
+    if hashlib.sha256(manifest.read_bytes()).hexdigest() != MANIFEST_SHA:
+        raise ValueError("Unexpected frozen release manifest")
+    _, physical = edge_rows(kg / RELEASE, PINS[RELEASE], pilot, endpoint)
+    if pilot:
+        physical = [row for row in physical if row[0] - 1 == PILOT_ORDINALS[endpoint]]
+        if len(physical) != 1:
+            raise ValueError("Missing physical oxygen pilot")
+    columns, supplied = edge_rows(kg / PRODUCER, PINS[PRODUCER], pilot, endpoint)
     suppliers = defaultdict(list)
-    for line, _, fields in supplied:
-        suppliers[tuple(fields[c] for c in columns)].append(line)
+    for line, digest, fields in supplied:
+        suppliers[tuple(fields[c] for c in columns)].append((line, digest))
     selected = selected_ordinals(
         evidence / SCOPE, (line - 1 for line, _, _ in physical), PINS[SCOPE]
     )
+    if pilot and PILOT_ORDINALS[endpoint] not in selected:
+        raise ValueError("Oxygen pilot outside signed eligibility")
     subjects = {fields["subject"] for line, _, fields in physical if line - 1 in selected}
     native = defaultdict(list)
     with verified_database(evidence / CATALOG, PINS[CATALOG]) as db:
@@ -179,7 +206,7 @@ def audit(kg, evidence, pilot):
             subject = f"kgmicrobe.strain:bacdive_{record['General']['BacDive-ID']}"
             if subject in subjects:
                 native[subject].append(
-                    {"index": index, "positions": positions_with_citations(db, record, index)}
+                    {"index": index, "positions": positions_with_citations(db, record, index, endpoint)}
                 )
     rows = []
     counts = Counter()
@@ -191,7 +218,13 @@ def audit(kg, evidence, pilot):
             producer_lines = suppliers.get(tuple(fields[c] for c in columns))
             if not producer_lines:
                 raise ValueError(f"Missing supplier preimage for {ordinal}")
+            occurrence = occurrence_id(
+                manifest_sha256=MANIFEST_SHA, member=Path(RELEASE).name, member_sha256=PINS[RELEASE],
+                row_number=ordinal, row_sha256=digest,
+            )
             records = native[fields["subject"]]
+            if endpoint == AEROBIC_OBJECT and len(records) != 1:
+                raise ValueError(f"Expected one native record for {ordinal}")
             positions = [pos for rec in records for pos in rec["positions"]]
             route = "+".join(sorted({pos["route"] for pos in positions})) or "no literal match"
             keys = sorted(
@@ -203,25 +236,26 @@ def audit(kg, evidence, pilot):
                     for doi in item["typed_dois"]
                 }
             )
-            strict = sorted(
-                {
-                    doi
-                    for (doi,) in db.execute(
-                        "SELECT doi FROM lookup WHERE ordinal=? AND row_sha256=? AND sole_or_all=1",
-                        (ordinal, digest),
-                    )
-                }
-            )
+            prior = list(db.execute(
+                "SELECT occurrence_id,row_sha256,doi,sole_or_all FROM lookup WHERE ordinal=?",
+                (ordinal,),
+            ))
+            if any((occ, sha) != (occurrence, digest) for occ, sha, _, _ in prior):
+                raise ValueError(f"Conflicting prior field-map identity for {ordinal}")
+            strict = sorted({doi for _, _, doi, qualified in prior if qualified})
             counts[route] += 1
             rows.append(
                 {
                     "ordinal": ordinal,
                     "row_sha256": digest,
-                    "producer_lines": producer_lines,
+                    "producer_lines": [producer for producer, _ in producer_lines],
                     "raw_records": records,
                     "route": route,
                     "candidate_dois": keys,
                     "existing_strict_dois": strict,
+                    **({"occurrence_id": occurrence, "release_line": line,
+                        "producer_hashes": [sha for _, sha in producer_lines]}
+                       if endpoint != DEFAULT_OBJECT else {}),
                 }
             )
     return {
@@ -230,6 +264,9 @@ def audit(kg, evidence, pilot):
         "eligible_route_counts": counts,
         "distinct_candidate_dois": len({doi for row in rows for doi in row["candidate_dois"]}),
         "rows": rows,
+        **({"endpoint": endpoint, "native_literal": OXYGEN_LITERALS[endpoint],
+            "input_sha256": {**PINS, "manifest": MANIFEST_SHA, "raw_records": RAW_SHA}}
+           if endpoint != DEFAULT_OBJECT else {}),
     }
 
 
@@ -239,8 +276,9 @@ if __name__ == "__main__":
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--pilot", action="store_true")
+    parser.add_argument("--endpoint", choices=OXYGEN_LITERALS, default=DEFAULT_OBJECT)
     args = parser.parse_args()
-    result = audit(args.kg.resolve(), args.evidence.resolve(), args.pilot)
+    result = audit(args.kg.resolve(), args.evidence.resolve(), args.pilot, args.endpoint)
     with args.out.open("x", encoding="utf-8") as stream:
         json.dump(result, stream, separators=(",", ":"), ensure_ascii=False)
         stream.write("\n")
