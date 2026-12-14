@@ -111,7 +111,7 @@ def checked_objects(catalogue, library, selected):
         ):
             continue
         obj = rec["object_sha256"]
-        if selected and obj != selected:
+        if selected is not None and obj != selected:
             continue
         require(
             all(re.fullmatch(r"[0-9a-f]{64}", s) for s in (key, obj)), "Invalid catalogue digest"
@@ -137,17 +137,23 @@ def run_poppler(command, raw):
     )
 
 
+def object_digest(value):
+    if not re.fullmatch(r"[0-9a-f]{64}", value):
+        raise argparse.ArgumentTypeError("Expected a 64-character lowercase SHA-256")
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("catalogue", "library", "positions", "native-database", "coordinates", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--database-sha256", required=True)
-    parser.add_argument("--object", help="Limit PDF objects to this SHA-256")
+    parser.add_argument("--catalogue-sha256", required=True, type=object_digest)
+    parser.add_argument("--object", type=object_digest, help="Limit PDF objects to this SHA-256")
     parser.add_argument("--control-pmid", help="Report all explicit PubMed links for this control")
     args = parser.parse_args()
-    data = {
-        name: getattr(args, name).read_bytes() for name in ("catalogue", "positions", "coordinates")
-    }
+    data = {"catalogue": checked_file(args.catalogue, args.catalogue_sha256)}
+    data.update({name: getattr(args, name).read_bytes() for name in ("positions", "coordinates")})
     rows = list(csv.DictReader(io.StringIO(data["positions"].decode()), delimiter="\t"))
     verify_positions(rows, frozen_positions(args.native_database, args.database_sha256))
     require(rows, "Empty native target population")

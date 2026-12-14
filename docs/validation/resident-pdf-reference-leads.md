@@ -4,7 +4,7 @@ This local reader takes a catalogue snapshot, a content-addressed library, nativ
 
 ```sh
 python scripts/adhoc/compare_resident_pdf_reference_leads.py \
-  --catalogue "$catalogue" --library "$library" \
+  --catalogue "$catalogue" --catalogue-sha256 "$catalogue_sha256" --library "$library" \
   --positions "$positions" --native-database "$native_db" \
   --database-sha256 "$native_db_sha256" --coordinates "$pubmed_coordinates" \
   --object "$pilot_object_sha256" --control-pmid "$positive_pmid" \
