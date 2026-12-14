@@ -1,7 +1,7 @@
 """Cover unresolved references, excluded originals and later review flags. 2026-12-14."""
 
-import hashlib
 import csv
+import hashlib
 import importlib
 import json
 import sqlite3
