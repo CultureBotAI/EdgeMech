@@ -8,12 +8,29 @@ output locates each match at its HTML line and column for independent inspection
 import re
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 from compare_cited_article_coordinates_20261212 import norm
 from compare_resident_jats_to_native_pmids import citation_observations, run_comparison
 from compare_resident_xml_bibliography_delta_20261212 import XLINK
+
+VOID_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "param",
+    "source",
+    "track",
+    "wbr",
+}
 
 
 class ArticleHTML(HTMLParser):
@@ -22,6 +39,7 @@ class ArticleHTML(HTMLParser):
         self.links = []
         self.citations = []
         self.open_cites = []
+        self.hidden_tags = []
         self.base = None
 
     def handle_starttag(self, tag, attrs):
@@ -30,18 +48,27 @@ class ArticleHTML(HTMLParser):
             self.links.append((self.getpos(), attr["href"]))
         elif tag == "base" and self.base is None and attr.get("href"):
             self.base = attr["href"]
-        elif tag == "cite":
+        if self.hidden_tags or "hidden" in attr or tag in {"script", "style", "template"}:
+            if tag not in VOID_TAGS:
+                self.hidden_tags.append(tag)
+            return
+        if tag == "cite":
             self.open_cites.append((self.getpos(), []))
         elif tag == "br":
             self.handle_data(" ")
 
     def handle_endtag(self, tag):
+        if self.hidden_tags:
+            if tag in self.hidden_tags:
+                while self.hidden_tags.pop() != tag:
+                    pass
+            return
         if tag == "cite" and self.open_cites:
             pos, parts = self.open_cites.pop()
             self.citations.append((pos, "".join(parts)))
 
     def handle_data(self, data):
-        if self.open_cites:
+        if self.open_cites and not self.hidden_tags:
             self.open_cites[-1][1].append(data)
 
 
@@ -63,6 +90,9 @@ def inspect_html(raw, indexes, control, source_urls):
     )
     observed = []
     controls = []
+    source_locations = {
+        (parts.scheme, parts.netloc, parts.path) for parts in map(urlsplit, source_urls)
+    }
     for pos, href in document.links:
         # A relative link has a unique owner only when the catalogue URLs agree
         # on its resolved destination.
@@ -72,6 +102,14 @@ def inspect_html(raw, indexes, control, source_urls):
             continue
         url = resolved.pop()
         if not url.lower().startswith(("http://", "https://")):
+            continue
+        destination = urlsplit(url)
+        if (
+            (destination.scheme, destination.netloc, destination.path) in source_locations
+            and (destination.fragment or not urlsplit(href).path)
+            and destination.hostname != "scholar.google.com"
+        ):
+            counts["page_navigation_links"] += 1
             continue
         el = ET.Element("citation")
         ET.SubElement(el, "ext-link", {XLINK: url})

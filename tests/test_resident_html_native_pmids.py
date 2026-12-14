@@ -35,3 +35,35 @@ def test_relative_url_with_conflicting_bases_and_unterminated_cite():
     assert not report["matches"]
     assert report["counts"]["ambiguous_relative_links"] == 1
     assert report["counts"]["unclosed_cite_elements"] == 1
+
+
+def test_page_fragments_and_view_queries_do_not_identify_a_cited_work():
+    raw = b"""<a href="#ref3">reference</a><a href="?report=xml">XML</a>
+              <a href="https://pubmed.ncbi.nlm.nih.gov/321/#details">details</a>
+              <a href="/123/#details">different article</a>"""
+    indexes = {
+        "pmid": {"321": {"321"}, "123": {"123"}},
+        "pmcid": {},
+        "coordinates": {},
+        "title": {},
+    }
+    report = inspect_html(raw, indexes, "321", {"https://pubmed.ncbi.nlm.nih.gov/321/"})
+    assert not report["positive_control"]
+    assert report["counts"]["page_navigation_links"] == 3
+    assert [row["target"] for row in report["matches"]] == ["123"]
+
+
+def test_inert_or_hidden_citation_text_cannot_supply_a_title():
+    raw = b"""<cite><span hidden><span>A hidden work title</span><br></span>
+        <template>A hidden work title</template><script>A hidden work title</script>
+        <style>A hidden work title</style>A visible work title</cite>
+        <div hidden><cite>A hidden work title</cite></div>"""
+    indexes = {
+        "pmid": {},
+        "pmcid": {},
+        "coordinates": {},
+        "title": {"a hidden work title": {"123"}, "a visible work title": {"321"}},
+    }
+    report = inspect_html(raw, indexes, None, set())
+    assert report["counts"]["cite_elements"] == 1
+    assert [row["target"] for row in report["matches"]] == ["321"]
