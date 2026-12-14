@@ -1,6 +1,7 @@
 """Synthetic sign, indexed-alias and nested cohort checks for the physical EC report."""
 
 import csv
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -8,7 +9,12 @@ import duckdb
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
-from report_bacdive_ec_field_citations import join_rows, write_counts  # noqa: E402
+from report_bacdive_ec_field_citations import (  # noqa: E402
+    import_cohort,
+    join_rows,
+    validate_population,
+    write_counts,
+)
 
 
 @pytest.fixture
@@ -21,8 +27,9 @@ def db():
             CREATE TABLE ordinal_status AS SELECT * FROM (VALUES (1,15),(2,255),(3,3),(4,3))
               s(ordinal,status);
             CREATE TABLE cases AS SELECT * FROM (VALUES
-              (1,'occ1','hash1','m1_only_six_axis','METPO:2000302','infores:bacdive'),
-              (2,'occ2','hash2','authored','METPO:2000303','infores:bacdive')) c(o,occ,h,role,pred,src);
+              (1,'occ1','hash1','m1_only_six_axis','METPO:2000302','infores:bacdive',12),
+              (2,'occ2','hash2','authored','METPO:2000303','infores:bacdive',252))
+                c(o,occ,h,role,pred,src,expected_flags);
             CREATE TABLE field_citations AS SELECT * FROM (VALUES
               (1,'early','article','occ1','hash1'), (1,'article','article','occ1','hash1'),
               (2,'article','article','occ2','hash2'), (3,'other','other','occ3','hash3'))
@@ -86,10 +93,40 @@ def test_one_original_can_have_two_literal_links_on_one_work(tmp_path, db):
         "UPDATE cases SET h='other' WHERE o=1",
         "UPDATE strict_pairs SET work='other' WHERE o=1",
         "UPDATE ordinal_status SET status=3 WHERE ordinal=1",
+        "UPDATE ordinal_status SET status=79 WHERE ordinal=1",
+        "UPDATE ordinal_status SET status=7 WHERE ordinal=1",
+        "UPDATE ordinal_status SET status=63 WHERE ordinal=2",
         "INSERT INTO field_citations SELECT * FROM field_citations WHERE ordinal=2",
+        "INSERT INTO field_citations VALUES (3,'second','second','different','different')",
+        "UPDATE field_citations SET indexed_work='  ' WHERE ordinal=3",
+        "UPDATE field_citations SET occurrence_id='  ' WHERE ordinal=3",
     ],
 )
 def test_reject_inconsistent_physical_source(db, change):
     db.execute(change)
     with pytest.raises(ValueError, match="identity"):
         join_rows(db, None)
+
+
+def test_cutoff_and_full_ordinal_population_before_selection(db):
+    with sqlite3.connect(":memory:") as cohort:
+        cohort.executescript("CREATE TABLE ph(o INTEGER); INSERT INTO ph VALUES (1),(2);")
+        validate_population(db, cohort, 2, (4, 4, 1, 4, 4))
+        with pytest.raises(ValueError, match="cutoff"):
+            validate_population(db, cohort, 999999, (4, 4, 1, 4, 4))
+        db.execute("UPDATE ordinal_status SET ordinal=3 WHERE ordinal=2")
+        with pytest.raises(ValueError, match="ordinal"):
+            validate_population(db, cohort, 2, (4, 4, 1, 4, 4))
+
+
+def test_host_membership_requires_same_physical_identity_and_role(db):
+    with sqlite3.connect(":memory:") as cohort:
+        cohort.executescript("""
+            CREATE TABLE ph(o,occ,h,role);
+            CREATE TABLE pub(o,occ,h,role);
+            CREATE TABLE reg(o,occ,h,role);
+            INSERT INTO ph VALUES(1,'occ','hash','historical_only');
+            INSERT INTO pub VALUES(1,'occ','different','historical_only');
+        """)
+        with pytest.raises(ValueError, match="nested membership"):
+            import_cohort(db, cohort)

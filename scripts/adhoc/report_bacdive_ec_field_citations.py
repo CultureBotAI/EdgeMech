@@ -19,6 +19,7 @@ from compare_bacdive_aerobe_pairs_1111_20261213 import staged_output
 PROJECTION_SHA = "9b08aa1344545a28de3c8653226bd53e9ad17fae5b6bc792698ba35862ddc7da"
 POSITIVE = "METPO:2000302"
 NEGATIVE = "METPO:2000303"
+SEPTEMBER_DOMAIN = (17637435, 17637435, 1, 17637435, 14036783)
 
 
 def checked_copy(source, destination, expected):
@@ -28,18 +29,41 @@ def checked_copy(source, destination, expected):
             raise ValueError(f"Source digest mismatch for {source.name}")
 
 
+def validate_population(db, cohort, cutoff, domain=SEPTEMBER_DOMAIN):
+    total, distinct = cohort.execute("SELECT count(*),count(DISTINCT o) FROM ph").fetchone()
+    if (total, distinct) != (cutoff, cutoff):
+        raise ValueError("Review cutoff differs from the physical case population")
+    actual = db.execute("""
+        SELECT count(*),count(DISTINCT ordinal),min(ordinal),max(ordinal),
+               count(*) FILTER (WHERE (status & 3)=3) FROM ordinal_status
+    """).fetchone()
+    if actual != domain:
+        raise ValueError("Incomplete September physical ordinal or eligibility domain")
+
+
 def import_cohort(db, cohort):
+    for child, parent in (("pub", "ph"), ("reg", "pub")):
+        if cohort.execute(
+            f"SELECT o,occ,h,role FROM {child} EXCEPT SELECT o,occ,h,role FROM {parent} LIMIT 1"
+        ).fetchone():
+            raise ValueError("Cohort identities or roles violate nested membership")
     db.execute(
         "CREATE TEMP TABLE cases(o BIGINT, occ VARCHAR, h VARCHAR, role VARCHAR,"
-        " pred VARCHAR, src VARCHAR)"
+        " pred VARCHAR, src VARCHAR, expected_flags INTEGER)"
     )
     db.execute(
         "CREATE TEMP TABLE strict_pairs(o BIGINT, doi VARCHAR, work VARCHAR,"
         " occ VARCHAR, h VARCHAR)"
     )
     db.executemany(
-        "INSERT INTO cases VALUES (?,?,?,?,?,?)",
-        cohort.execute("SELECT o,occ,h,role,pred,src FROM ph").fetchall(),
+        "INSERT INTO cases VALUES (?,?,?,?,?,?,?)",
+        cohort.execute("""
+            SELECT ph.o,ph.occ,ph.h,ph.role,ph.pred,ph.src,
+              (4 + 16*(pub.o IS NOT NULL) + 64*(reg.o IS NOT NULL)) *
+              CASE WHEN ph.role IN ('authored','authored_and_historical','m1_only_six_axis')
+                   THEN 3 ELSE 1 END
+            FROM ph LEFT JOIN pub USING(o,occ,h) LEFT JOIN reg USING(o,occ,h)
+        """).fetchall(),
     )
     strict = cohort.execute("SELECT o,doi,work,occ,h FROM dc WHERE flag=1").fetchall()
     if strict:
@@ -54,8 +78,8 @@ def join_rows(db, ordinal):
                c.role='m1_only_six_axis' AS m1, f.literal_doi, f.indexed_work,
                d.o IS NOT NULL AS strict, d.work AS reviewed_work, d.h AS reviewed_sha,
                d.occ AS reviewed_occ, c.o AS case_ordinal, c.pred AS case_predicate,
-               c.src AS case_source, c.occ AS case_occ, c.h AS case_sha,
-               f.occurrence_id AS field_occ, f.row_sha256 AS field_sha
+               c.src AS case_source, c.occ AS case_occ, c.h AS case_sha, c.expected_flags,
+               f.ordinal AS field_ordinal, f.occurrence_id AS field_occ, f.row_sha256 AS field_sha
         FROM ec_rows e LEFT JOIN ordinal_status s USING (ordinal)
         LEFT JOIN cases c ON e.ordinal=c.o
         LEFT JOIN field_citations f ON e.ordinal=f.ordinal
@@ -68,11 +92,12 @@ def join_rows(db, ordinal):
         raise ValueError("No selected EC original")
     invalid = db.execute("""
         SELECT count(*) FROM joined WHERE status IS NULL
-          OR ((status & 4)!=0) != (eligible AND case_ordinal IS NOT NULL)
+          OR (status & 252) != CASE WHEN eligible THEN coalesce(expected_flags,0) ELSE 0 END
           OR (case_ordinal IS NOT NULL AND (case_predicate IS DISTINCT FROM predicate
               OR case_source IS DISTINCT FROM 'infores:bacdive'))
-          OR ((literal_doi IS NULL) != (indexed_work IS NULL))
-          OR (literal_doi IS NOT NULL AND (NOT eligible OR field_sha IS NULL OR field_occ IS NULL))
+          OR (field_ordinal IS NOT NULL AND (NOT eligible OR
+              nullif(trim(literal_doi),'') IS NULL OR nullif(trim(indexed_work),'') IS NULL OR
+              nullif(trim(field_sha),'') IS NULL OR nullif(trim(field_occ),'') IS NULL))
           OR (case_ordinal IS NOT NULL AND literal_doi IS NOT NULL AND
               (case_sha IS DISTINCT FROM field_sha OR case_occ IS DISTINCT FROM field_occ))
           OR (strict AND (case_ordinal IS NULL OR reviewed_work IS DISTINCT FROM indexed_work
@@ -82,7 +107,11 @@ def join_rows(db, ordinal):
         SELECT count(*) FROM (SELECT ordinal,literal_doi FROM joined
                               GROUP BY ALL HAVING count(*)!=1)
     """).fetchone()[0]
-    if invalid or duplicates:
+    conflicts = db.execute("""
+        SELECT count(*) FROM (SELECT ordinal FROM joined WHERE field_ordinal IS NOT NULL
+                              GROUP BY ordinal HAVING count(DISTINCT (field_occ,field_sha))!=1)
+    """).fetchone()[0]
+    if invalid or duplicates or conflicts:
         raise ValueError("Invalid or duplicate physical, case or literal citation identity")
 
 
@@ -156,6 +185,7 @@ def main():
             with sqlite3.connect(
                 (local / "cohort").as_uri() + "?mode=ro&immutable=1", uri=True
             ) as cohort:
+                validate_population(db, cohort, cutoff)
                 import_cohort(db, cohort)
             db.execute(
                 """
