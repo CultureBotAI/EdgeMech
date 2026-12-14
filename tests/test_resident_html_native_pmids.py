@@ -1,0 +1,37 @@
+"""Exercise HTML work identifiers, rendering boundaries and catalogue URL ambiguity."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
+from compare_resident_html_to_native_pmids import inspect_html  # noqa: E402
+
+
+def test_separate_html_links_and_rendered_citations():
+    raw = b"""<html><head><base href="https://pubmed.ncbi.nlm.nih.gov/"></head><body>
+        <cite>Someone, 1999. A pot of <i>green tea</i>.</cite>
+        <a href="/321/">PubMed</a> <a href="https://doi.org/10.1234/foreign">another work</a>
+        <a href="https://scholar.google.com/scholar_lookup?pmid=321&amp;doi=10.1234/OWN">Scholar</a>
+        <p>A different existing title</p><cite>partial shared phrase</cite></body></html>"""
+    indexes = {
+        "pmid": {"321": {"321"}},
+        "pmcid": {},
+        "coordinates": {},
+        "title": {"a pot of green tea": {"321"}, "a different existing title": {"99"}},
+    }
+    report = inspect_html(raw, indexes, "321", {"https://example.org/article"})
+    assert report["counts"]["cite_elements"] == 2
+    assert [c["dois"] for c in report["positive_control"]] == [[], ["10.1234/own"]]
+    assert [m["source"] for m in report["matches"]] == ["hyperlink", "hyperlink", "cite_text"]
+    assert {m["target"] for m in report["matches"]} == {"321"}
+
+
+def test_relative_url_with_conflicting_bases_and_unterminated_cite():
+    raw = b'<a href="123/">candidate</a><cite>Something that never closes'
+    indexes = {"pmid": {"123": {"123"}}, "pmcid": {}, "coordinates": {}, "title": {}}
+    report = inspect_html(
+        raw, indexes, None, {"https://pubmed.ncbi.nlm.nih.gov/", "https://example.com/"}
+    )
+    assert not report["matches"]
+    assert report["counts"]["ambiguous_relative_links"] == 1
+    assert report["counts"]["unclosed_cite_elements"] == 1
