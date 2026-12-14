@@ -1,0 +1,20 @@
+{
+  "additional_eligible_prior_assessment_occurrences_from_dispositioned_declarations": 0,
+  "archive_complete": false,
+  "declaration_receipts_in_pinned_union": 7,
+  "declaration_union_sha256": "877dae17cc919f47268f0ef3484d264364ff1cd2100388074ed42134cba81b50",
+  "declarations_dispositioned": 11,
+  "fixture_declarations": 8,
+  "fixture_producer_sources_verified": 8,
+  "format": "edgemech-historical-supplement-aggregate/v1",
+  "new_scientific_review_credit": 0,
+  "original_revision_source_sha256": "3bc3cb4961af11d1df04c2e733bcca810fd0494f052c8ebe1fb72883341ceda4",
+  "phase": "full",
+  "previously_counted_pilot_revisions": 3,
+  "proposed_cutoff": "2026-11-20T05:26:45+00:00",
+  "queue_A_count": null,
+  "queue_B_count": null,
+  "release_pilot_readback_sha256": "92c0a199facced0f9a82294a3707c1eb90b60061e4b1c158d87a138795108e55",
+  "selected_scope_eligible_pilot_revisions": 3,
+  "selected_scope_manifest_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8"
+}
