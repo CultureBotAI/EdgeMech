@@ -34,7 +34,9 @@ CREATE TABLE direct_decisions(
 ) WITHOUT ROWID;
 CREATE INDEX direct_by_work ON direct_decisions(doi,ordinal);
 CREATE TABLE source_inputs(input TEXT PRIMARY KEY,sha256 TEXT NOT NULL) WITHOUT ROWID;
-CREATE TABLE snapshot(cutoff INTEGER NOT NULL,selected_doi TEXT);
+CREATE TABLE snapshot(cutoff INTEGER NOT NULL,selected_doi TEXT,selected_indexed_work TEXT);
+CREATE TABLE article_keys(doi TEXT PRIMARY KEY REFERENCES works, indexed_work TEXT NOT NULL) WITHOUT ROWID;
+CREATE INDEX indexed_articles ON article_keys(indexed_work);
 CREATE VIEW position_context AS
 SELECT p.data_line,p.bacdive_id,p.doi,r.ordinal,o.occurrence_id,o.row_sha256,
        o.mixed_role,o.public_m5,o.registered_m5,p.series,p.pointer,p.start_char,p.end_char,
@@ -51,6 +53,34 @@ SELECT ordinal,occurrence_id,row_sha256,doi,public_m5,registered_m5,
        max(series='title_item') AS has_title_assignment,
        max(registered_series_doi IS NULL) AS has_inclusive_only_assignment
 FROM position_context GROUP BY ordinal,doi;
+CREATE VIEW original_indexed_work_context AS
+SELECT ordinal,occurrence_id,row_sha256,k.indexed_work,public_m5,registered_m5,
+       count(DISTINCT p.doi) AS literal_keys,count(DISTINCT data_line) AS citing_positions,
+       count(DISTINCT bacdive_id) AS citing_records,
+       max(native_role IN ('reference','reference_doi')) AS numbered_reference,
+       max(native_role IN ('bibliography','bibliography_doi')) AS external_bibliography,
+       max(series='literal') AS has_literal_span,max(series='pmid_item') AS has_pmid_assignment,
+       max(series='title_item') AS has_title_assignment,
+       max(registered_series_doi IS NULL) AS has_inclusive_only_assignment
+FROM position_context p JOIN article_keys k USING(doi) GROUP BY ordinal,k.indexed_work;
+CREATE VIEW indexed_work_coverage AS
+WITH articles AS (
+    SELECT indexed_work,count(*) AS roster_spellings FROM article_keys GROUP BY indexed_work
+), ctx AS (
+    SELECT indexed_work,count(*) AS mixed_context,sum(public_m5) AS public_context,
+           sum(registered_m5) AS registered_context,sum(citing_positions) AS position_originals,
+           sum(numbered_reference AND NOT external_bibliography) AS numbered_only,
+           sum(external_bibliography AND NOT numbered_reference) AS bibliography_only,
+           sum(numbered_reference AND external_bibliography) AS both_lists
+    FROM original_indexed_work_context GROUP BY indexed_work
+)
+SELECT a.*,coalesce(mixed_context,0) AS mixed_context,coalesce(public_context,0) AS public_m5_context,
+       coalesce(registered_context,0) AS registered_m5_context,
+       coalesce(position_originals,0) AS mixed_position_originals,
+       coalesce(numbered_only,0) AS mixed_numbered_only,
+       coalesce(bibliography_only,0) AS mixed_bibliography_only,
+       coalesce(both_lists,0) AS mixed_both_lists
+FROM articles a LEFT JOIN ctx USING(indexed_work);
 CREATE VIEW work_coverage AS
 WITH cx AS (
     SELECT doi,count(*) AS m,sum(public_m5) AS p,sum(registered_m5) AS r

@@ -15,6 +15,9 @@ def sample(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
     reader = importlib.import_module("build_native_position_review_context")
     inputs = {}
+    aliases = tmp_path / "aliases.tsv"
+    aliases.write_text("literal_key\tacquisition_work\na\tindexed-a\nb\tindexed-a\n")
+    inputs["aliases"] = (aliases.name, hashlib.sha256(aliases.read_bytes()).hexdigest())
 
     def table(name, fields, rows):
         path = tmp_path / f"{name}.gz"
@@ -134,3 +137,23 @@ def test_missing_record_link_fails_before_publishing(sample, tmp_path):
     with pytest.raises(ValueError, match="record/work links"):
         reader.build(tmp_path, dest)
     assert not dest.exists()
+
+
+def test_indexed_article_deduplicates_originals_across_literal_keys(sample, tmp_path):
+    reader, _ = sample
+    dest = tmp_path / "article.sqlite"
+    reader.build(tmp_path, dest, indexed_work="indexed-a")
+    with sqlite3.connect(dest) as db:
+        assert db.execute("SELECT count(*) FROM original_work_context").fetchone() == (2,)
+        assert db.execute("""SELECT indexed_work,literal_keys,citing_positions,citing_records,
+            numbered_reference,external_bibliography,has_inclusive_only_assignment
+            FROM original_indexed_work_context""").fetchall() == [("indexed-a", 2, 3, 2, 1, 1, 1)]
+        assert db.execute("""SELECT mixed_context,public_m5_context,registered_m5_context,
+            mixed_position_originals,mixed_both_lists FROM indexed_work_coverage""").fetchone() == (
+            1,
+            1,
+            0,
+            3,
+            1,
+        )
+    db.close()

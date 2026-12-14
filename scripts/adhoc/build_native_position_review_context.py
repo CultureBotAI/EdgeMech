@@ -20,6 +20,10 @@ from tempfile import TemporaryDirectory
 
 ROSTERS = "tokyo-bulletin-after85183-20261213"
 INPUTS = {
+    "aliases": (
+        "public-m5-witness-held-body-1109-20261213/four-verified-aliases.tsv",
+        "962d0db456a8d6f6113c83a582d597f60c3e4a3381cb398e7074b1164b4933da",
+    ),
     "registered": (
         f"{ROSTERS}/registered/full/work-keys.tsv.gz",
         "48c12c30f3d58030fafad2fe1cbb0e08474ade380bb9316a0fd09793da19ff5b",
@@ -85,7 +89,7 @@ def index_records(rows, key, columns=None):
     return indexed
 
 
-def native_positions(root, roster, registered, wanted):
+def native_positions(root, roster, registered, selected):
     items = index_records(records(root, "items"), "item_pointer")
     for data_line, r in enumerate(records(root, "positions"), 1):
         series = r["series"]
@@ -112,7 +116,7 @@ def native_positions(root, roster, registered, wanted):
             raise ValueError(f"Unknown series {series}")
         if (doi and doi not in roster) or (registered_doi and registered_doi not in registered):
             raise ValueError(f"Position outside its work roster at {pointer}")
-        if wanted is None or doi == wanted:
+        if selected is None or doi in selected:
             details = {k: v for k, v in source.items() if v} if source else None
             yield (
                 data_line,
@@ -133,8 +137,10 @@ def native_positions(root, roster, registered, wanted):
         raise ValueError("Inclusive item pointers absent from the native position stream")
 
 
-def build(root, out, wanted=None):
-    if wanted is not None and not wanted.strip():
+def build(root, out, wanted=None, indexed_work=None):
+    if wanted is not None and indexed_work is not None:
+        raise ValueError("Choose one selection mode")
+    if any(key is not None and not key.strip() for key in (wanted, indexed_work)):
         raise ValueError("An explicit work selector must contain a DOI")
     if os.path.lexists(out):
         raise FileExistsError(out)
@@ -145,7 +151,18 @@ def build(root, out, wanted=None):
         raise ValueError("Work populations disagree")
     if wanted is not None and wanted not in roster:
         raise ValueError("Selected DOI absent from the publisher-inclusive roster")
-    selected = [wanted] if wanted is not None else roster
+    alias_rows = csv.DictReader(io.StringIO(verified(root, "aliases").decode()), delimiter="\t")
+    aliases = index_records(alias_rows, "literal_key", ("acquisition_work",))
+    if not aliases.keys() <= roster or any(not v[0] or v[0] in aliases for v in aliases.values()):
+        raise ValueError("Article aliases must map roster keys to terminal indexed works")
+    article_keys = {k: aliases[k][0] if k in aliases else k for k in roster}
+    selected = None
+    if wanted is not None:
+        selected = {wanted}
+    if indexed_work is not None:
+        selected = {k for k, article in article_keys.items() if article == indexed_work}
+        if not selected:
+            raise ValueError("Selected indexed work absent from the article roster")
     with TemporaryDirectory(dir=out.parent) as tmp:
         scratch = Path(tmp)
         census = scratch / "census.sqlite"
@@ -158,16 +175,21 @@ def build(root, out, wanted=None):
             )
             db.executescript(SQL.read_text(encoding="utf-8"))
             db.executemany(
-                "INSERT INTO works VALUES (?,?)", ((k, int(k in registered)) for k in selected)
+                "INSERT INTO works VALUES (?,?)",
+                ((k, int(k in registered)) for k in (selected or roster)),
+            )
+            db.executemany(
+                "INSERT INTO article_keys VALUES (?,?)",
+                ((k, article_keys[k]) for k in (selected or roster)),
             )
             db.executemany(
                 "INSERT INTO positions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                native_positions(root, roster, registered, wanted),
+                native_positions(root, roster, registered, selected),
             )
             expected_links = {
                 (int(r["bacdive_id"]), r["doi"])
                 for r in records(root, "record_keys")
-                if wanted is None or r["doi"] == wanted
+                if selected is None or r["doi"] in selected
             }
             actual_links = db.execute(
                 "SELECT DISTINCT bacdive_id,doi FROM positions WHERE doi IS NOT NULL"
@@ -188,7 +210,7 @@ def build(root, out, wanted=None):
             db.executemany(
                 "INSERT INTO source_inputs VALUES (?,?)", ((k, v[1]) for k, v in INPUTS.items())
             )
-            db.execute("INSERT INTO snapshot VALUES (?,?)", (1115, wanted))
+            db.execute("INSERT INTO snapshot VALUES (?,?,?)", (1115, wanted, indexed_work))
             db.commit()
             if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
                 raise ValueError("SQLite integrity check failed")
@@ -199,6 +221,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--work", help="One exact literal roster key. Omit for the full snapshot.")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--work", help="One exact literal roster key.")
+    selection.add_argument("--indexed-work", help="All literal keys for one indexed article.")
     args = parser.parse_args()
-    build(args.evidence, args.out, args.work)
+    build(args.evidence, args.out, args.work, args.indexed_work)
