@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
 recursive-include conf *.yaml
+recursive-include docs/reviews/nonblind-census-manifests-20261209 *.json
