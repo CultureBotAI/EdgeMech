@@ -67,3 +67,19 @@ def test_schema_and_complete_inventory_are_checked(tmp_path, reader):
         reader.compare(old, new, ("native_positions",))
     with pytest.raises(ValueError, match="Unexpected table inventory"):
         reader.compare(old, new, reader.TABLES)
+
+
+def test_all_provenance_changes_sort_by_content(tmp_path, reader, capsys):
+    ddl = "CREATE TABLE input_digests(role VARCHAR, hash_label VARCHAR);"
+    old = snapshot(tmp_path / "old.db", ddl)
+    new = snapshot(
+        tmp_path / "new.db",
+        ddl + "INSERT INTO input_digests VALUES ('z','0'),('a','9'),('a','1')",
+    )
+    reader.compare(old, new, ("input_digests",))
+    assert capsys.readouterr().out.splitlines() == [
+        "change\tinput_digests\tlater\ta\t1",
+        "change\tinput_digests\tlater\ta\t9",
+        "change\tinput_digests\tlater\tz\t0",
+        "table\tinput_digests\tschema_equal\t0\t3\t0\t3",
+    ]

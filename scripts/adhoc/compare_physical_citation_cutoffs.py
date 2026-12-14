@@ -82,7 +82,7 @@ def compare(previous, current, selected):
                     delta = f"SELECT * FROM {left}.{table} EXCEPT ALL SELECT * FROM {right}.{table}"
                     counts.append(db.execute(f"SELECT count(*) FROM ({delta})").fetchone()[0])
                     if table in ("build_info", "input_digests"):
-                        for row in db.execute(delta).fetchall():
+                        for row in db.execute(f"SELECT * FROM ({delta}) ORDER BY ALL").fetchall():
                             print("change", table, left, *row, sep="\t")
             print("table", table, "schema_equal", *sizes, *counts, sep="\t", flush=True)
 
