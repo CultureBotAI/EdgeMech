@@ -1,5 +1,6 @@
 """Regression tests for reusing Figshare article identities on additional originals."""
 
+import hashlib
 import runpy
 from pathlib import Path
 
@@ -14,6 +15,21 @@ article = helper["article"]
 citation_roles = helper["citation_roles"]
 ORIGINAL = {"ordinal": "91", "occurrence_id": "occ", "row_sha256": "hash", "dataset_row": ""}
 KEY = (91, "occ", "hash")
+
+
+def test_reader_uses_the_bytes_it_verified(tmp_path):
+    source = tmp_path / "source.tsv"
+    source.write_bytes(b"verified\n")
+    pins = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()}
+    with helper["verified_sources"](tmp_path, pins) as snapshot:
+        replacement = tmp_path / "new.tsv"
+        replacement.write_bytes(b"changed\n")
+        replacement.replace(source)
+        assert (snapshot / source.name).read_bytes() == b"verified\n"
+    assert not snapshot.exists()
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        with helper["verified_sources"](tmp_path, pins):
+            pytest.fail("Reader received an unverified source")
 
 
 def test_by_work_preserves_each_role(tmp_path, monkeypatch):

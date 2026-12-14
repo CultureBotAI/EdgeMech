@@ -8,9 +8,12 @@ import argparse
 import csv
 import gzip
 import hashlib
+import shutil
 import sys
 from collections import defaultdict
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import duckdb
 
@@ -103,11 +106,28 @@ def citation_roles(cell, interpretation, identified, known_keys, canonical):
     return roster_match, identified
 
 
+@contextmanager
+def verified_sources(root, pins):
+    """Keep the exact verified input files available to both text and database readers."""
+    with TemporaryDirectory(prefix="edgemech-citation-read-") as directory:
+        snapshot = Path(directory)
+        for name, expected in pins.items():
+            target = snapshot / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with (root / name).open("rb") as source, target.open("xb+") as copy:
+                shutil.copyfileobj(source, copy)
+                copy.seek(0)
+                if hashlib.file_digest(copy, "sha256").hexdigest() != expected:
+                    raise ValueError(f"Source checksum mismatch: {name}")
+        yield snapshot
+
+
 def worksheet(root, ordinal):
-    for name, expected in PINS.items():
-        with (root / name).open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
-                raise ValueError(f"Source checksum mismatch: {name}")
+    with verified_sources(root, PINS) as snapshot:
+        yield from verified_worksheet(snapshot, ordinal)
+
+
+def verified_worksheet(root, ordinal):
     base = {int(r["ordinal"]): r for r in rows(root / BASE)}
     if ordinal is not None:
         base = {ordinal: base[ordinal]}
