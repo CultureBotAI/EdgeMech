@@ -89,8 +89,14 @@ def source_routes(row):
             fields.append(set())
         for position in record["positions"]:
             same_field = set()
+            field = (record["index"], position["pointer"])
+            if not position["references"]:
+                locations.add((*field, "", "", ""))
             for ref in position["references"]:
                 alternatives = []
+                owner = "" if ref["native_ref"] is None else str(ref["native_ref"])
+                if not ref["numbered_items"]:
+                    locations.add((*field, owner, "", ""))
                 for entry in ref["numbered_items"]:
                     works = set(entry["typed_dois"])
                     alternatives.append(works)
@@ -98,7 +104,7 @@ def source_routes(row):
                         loc = (
                             record["index"],
                             position["pointer"],
-                            str(ref["native_ref"]),
+                            owner,
                             entry["pointer"],
                             key,
                         )
@@ -163,9 +169,12 @@ def project(source, native, cohort, pilot):
         locs, possible, shared = source_routes(row)
         native_rows = list(
             native.execute(
-                "SELECT r.ix,r.ptr,r.owner,r.rptr,coalesce(t.doi,''),coalesce(r.literal,'') "
-                "FROM matchedrefs r LEFT JOIN typed t USING(o,ix,ptr,owner,rptr) "
-                "WHERE r.o=? ORDER BY r.ix,r.ptr,r.owner,r.rptr,t.doi",
+                "SELECT f.ix,f.ptr,coalesce(u.owner,''),coalesce(r.rptr,''),"
+                "coalesce(t.doi,''),coalesce(r.literal,'') "
+                "FROM matching f LEFT JOIN owners u USING(o,ix,ptr) "
+                "LEFT JOIN matchedrefs r USING(o,ix,ptr,owner) "
+                "LEFT JOIN typed t USING(o,ix,ptr,owner,rptr) "
+                "WHERE f.o=? ORDER BY f.ix,f.ptr,u.owner,r.rptr,t.doi",
                 (n,),
             )
         )
@@ -175,6 +184,10 @@ def project(source, native, cohort, pilot):
         reference_entries = {}
         for ix, ptr, owner, item, doi, raw in native_rows:
             keys = by_field[ix, ptr]
+            if not item:
+                role = "unresolved_numbered_owner" if owner else "field_without_numbered_owner"
+                routes.append((*prefix, ix, ptr, owner, "", "", "", role, ""))
+                continue
             if doi:
                 keys.add(doi)
             role = (
@@ -239,8 +252,7 @@ def per_key(pairs):
 
 
 def write_roster(path, target, counts, pilot):
-    seen = set()
-    signed_pairs = 0
+    qualified_by_key = {}
     with reader(path) as source, target.open("x", encoding="utf-8", newline="") as out:
         report = csv.DictReader(source, delimiter="\t")
         label = "signed_union_with_all_structured_products_eligible"
@@ -248,16 +260,17 @@ def write_roster(path, target, counts, pilot):
         writer.writerow(("doi", label, *COUNTS))
         for row in report:
             key = row["doi"]
-            if not key or key in seen:
+            if not key or key in qualified_by_key:
                 raise ValueError("Repeated or blank complete roster key")
-            seen.add(key)
             qualified = int(row[label])
-            signed_pairs += qualified
+            if qualified < 0:
+                raise ValueError("Negative qualified pair count")
+            qualified_by_key[key] = qualified
             if pilot is None or key in counts:
                 writer.writerow((key, qualified, *(counts.get(key, {}).get(k, 0) for k in COUNTS)))
-    if set(counts) - seen:
+    if set(counts) - qualified_by_key.keys():
         raise ValueError("Candidate DOI is outside the supplied complete roster")
-    return len(seen), signed_pairs
+    return qualified_by_key
 
 
 def run(manifest, output, pilot=None):
@@ -275,10 +288,15 @@ def run(manifest, output, pilot=None):
         tsv(result / "candidate-pairs.tsv", rows, PAIR_HEAD)
         tsv(result / "numbered-alternatives.tsv", routes, ROUTE_HEAD)
         counts = per_key(rows)
-        rosters = []
-        for name in ("registered", "publisher_inclusive"):
-            size, signed = write_roster(paths[name], result / (name + ".tsv"), counts, pilot)
-            rosters.append((name, size, signed))
+        keys = {
+            name: write_roster(paths[name], result / (name + ".tsv"), counts, pilot)
+            for name in ("registered", "publisher_inclusive")
+        }
+        if not keys["registered"].items() <= keys["publisher_inclusive"].items():
+            raise ValueError(
+                "Registered DOI keys or per-key qualification differ in the inclusive roster"
+            )
+        rosters = [(name, len(values), sum(values.values())) for name, values in keys.items()]
         if rosters[0][2] != rosters[1][2]:
             raise ValueError("Qualified signed pair totals differ across rosters")
         tsv(result / "rosters.tsv", rosters, ("roster", "keys", "qualified_pairs"))

@@ -32,6 +32,8 @@ def inputs(tmp_path):
             CREATE TABLE candidates(o INTEGER,doi TEXT);
             CREATE TABLE conservative(o INTEGER,doi TEXT);
             CREATE TABLE matchedrefs(o INTEGER,ix INTEGER,ptr TEXT,owner TEXT,rptr TEXT,literal TEXT);
+            CREATE TABLE matching(o INTEGER,ix INTEGER,ptr TEXT);
+            CREATE TABLE owners(o INTEGER,ix INTEGER,ptr TEXT,owner TEXT);
             CREATE TABLE typed(o INTEGER,ix INTEGER,ptr TEXT,owner TEXT,rptr TEXT,doi TEXT);
             CREATE TABLE natives(ix INTEGER PRIMARY KEY,rr TEXT);
         """)
@@ -49,6 +51,7 @@ def inputs(tmp_path):
             native_items = []
             for f, works in enumerate(fields):
                 ptr = f"/{n}/fields/{f}"
+                db.execute("INSERT INTO matching VALUES (?,?,?)", (n, n, ptr))
                 refs = []
                 for work in works:
                     i = len(native_items)
@@ -63,6 +66,7 @@ def inputs(tmp_path):
                         }
                     )
                     coords = (n, n, ptr, str(i), pointer, work)
+                    db.execute("INSERT INTO owners VALUES (?,?,?,?)", coords[:4])
                     db.execute("INSERT INTO matchedrefs VALUES (?,?,?,?,?,?)", coords)
                     if work:
                         db.execute("INSERT INTO typed VALUES (?,?,?,?,?,?)", coords)
@@ -156,3 +160,40 @@ def test_wrong_cohort_identity_fails(tool, inputs, tmp_path):
         db.commit()
     with pytest.raises(ValueError, match="Cohort ordinal"):
         tool.run(manifest(tmp_path, inputs), tmp_path / "error", 1)
+
+
+@pytest.mark.parametrize("change", ["swapped_counts", "missing_zero_key"])
+def test_rosters_must_match_per_key_even_with_equal_totals(tool, inputs, tmp_path, change):
+    path = tmp_path / "inclusive.tsv"
+    old = inputs["registered"].read_text()
+    if change == "swapped_counts":
+        new = old.replace("a\t4", "a\t3").replace("b\t3", "b\t4")
+    else:
+        new = old.replace("z\t0\n", "")
+    path.write_text(new)
+    inputs["publisher_inclusive"] = path
+    with pytest.raises(ValueError, match="per-key qualification"):
+        tool.run(manifest(tmp_path, inputs), tmp_path / "inconsistent", 1)
+    assert not (tmp_path / "inconsistent").exists()
+
+
+@pytest.mark.parametrize("owner", [None, "unresolved"])
+def test_field_without_numbered_target_remains_an_alternative(tool, inputs, tmp_path, owner):
+    docs = json.loads(inputs["source"].read_text())
+    position = docs["rows"][2]["raw_records"][0]["positions"][1]
+    position["references"] = [] if owner is None else [{"native_ref": owner, "numbered_items": []}]
+    inputs["source"].write_text(json.dumps(docs))
+    with closing(sqlite3.connect(inputs["native"])) as db:
+        db.execute("DELETE FROM matchedrefs WHERE o=3 AND ptr=?", (position["pointer"],))
+        db.execute("DELETE FROM owners WHERE o=3 AND ptr=?", (position["pointer"],))
+        if owner is not None:
+            db.execute("INSERT INTO owners VALUES(3,3,?,?)", (position["pointer"], owner))
+        db.commit()
+    tool.run(manifest(tmp_path, inputs), tmp_path / "ok", 3)
+    (pair,) = read(tmp_path / "ok/candidate-pairs.tsv")
+    assert (pair["matching_fields"], pair["fields_without_typed_doi"]) == ("2", "1")
+    _, competitor = read(tmp_path / "ok/numbered-alternatives.tsv")
+    expected = "field_without_numbered_owner" if owner is None else "unresolved_numbered_owner"
+    assert competitor["role"] == expected
+    assert competitor["numbered_reference_id"] == (owner or "")
+    assert competitor["numbered_item_pointer"] == ""
