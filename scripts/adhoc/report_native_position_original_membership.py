@@ -78,6 +78,8 @@ def main():
             (stage / "totals.json").write_text(json.dumps(totals, indent=2) + "\n")
         digests = checked_inputs(paths, args.sha256)
         (stage / "input-sha256.json").write_text(json.dumps(digests, indent=2) + "\n")
+        scope = {"mode": "full" if args.ordinal is None else "single_original", "ordinal": args.ordinal}
+        (stage / "scope.json").write_text(json.dumps(scope, indent=2) + "\n")
         os.rename(stage, args.out)
 
 

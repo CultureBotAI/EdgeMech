@@ -80,3 +80,22 @@ def test_invalid_plan_flag(inputs, tmp_path):
     result = invoke(inputs, out)
     assert result.returncode and "plan membership must be binary" in result.stderr
     assert not out.exists()
+
+
+def test_missing_original_with_blank_status(inputs, tmp_path):
+    with inputs[1].open("a") as handle:
+        handle.write("99\t\t0\t1\n")
+    out = tmp_path / "result"
+    result = invoke(inputs, out)
+    assert result.returncode and "field/physical status disagreement" in result.stderr
+    assert not out.exists()
+
+
+def test_record_run_scope(inputs, tmp_path):
+    full = tmp_path / "full"
+    pilot = tmp_path / "pilot"
+    assert invoke(inputs, full).returncode == 0
+    assert invoke(inputs, pilot, "--ordinal", "2").returncode == 0
+    assert (pilot / "input-sha256.json").read_bytes() == (full / "input-sha256.json").read_bytes()
+    assert json.loads((full / "scope.json").read_text()) == {"mode": "full", "ordinal": None}
+    assert json.loads((pilot / "scope.json").read_text()) == {"mode": "single_original", "ordinal": 2}

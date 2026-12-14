@@ -20,7 +20,8 @@ SELECT CASE WHEN count(*)=count(DISTINCT ordinal) AND
   THEN true ELSE error('invalid selected-original ledger') END FROM plans;
 SELECT CASE WHEN count(*)=0 THEN true ELSE error('field/physical status disagreement') END
 FROM field_originals f LEFT JOIN ordinal_status s USING(ordinal)
-WHERE s.status IS DISTINCT FROM f.status_byte OR (s.status&3)<>3;
+WHERE s.ordinal IS NULL OR f.status_byte IS NULL
+   OR s.status IS DISTINCT FROM f.status_byte OR (s.status&3) IS DISTINCT FROM 3;
 SELECT CASE WHEN count(*)=0 THEN true ELSE error('plan contains ineligible original') END
 FROM plans p LEFT JOIN ordinal_status s USING(ordinal) WHERE s.status IS NULL OR (s.status&3)<>3;
 SELECT CASE WHEN count(*)=0 THEN true ELSE error('qualified physical/field-ledger counts differ') END
