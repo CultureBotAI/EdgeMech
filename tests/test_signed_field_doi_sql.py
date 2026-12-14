@@ -36,6 +36,101 @@ def write_manifest(path, files):
     )
 
 
+def test_oxygen_availability_keeps_aliases_catalog_only_and_missing_dois_separate(tmp_path):
+    keys = tmp_path / "native.txt"
+    keys.write_text("a\nb\n", encoding="utf-8")
+    aliases = tmp_path / "aliases.tsv"
+    write_tsv(aliases, [("literal_key", "acquisition_work"), ("a", "b")])
+
+    def original(n, dois):
+        return {
+            "ordinal": n,
+            "occurrence_id": f"occ{n}",
+            "row_sha256": f"row{n}",
+            "route": "structured",
+            "candidate_dois": dois,
+        }
+
+    source_rows = [original(1, ["a"]), original(2, [])]
+    sources = tmp_path / "source.json"
+    sources.write_text(json.dumps({"rows": source_rows}))
+    classified = tmp_path / "classified.json"
+    classified.write_text(
+        json.dumps(
+            {
+                "rows": [
+                    {
+                        **row,
+                        "status": "same_doi_on_all_references"
+                        if row["candidate_dois"]
+                        else "no_typed_doi",
+                    }
+                    for row in source_rows
+                ]
+            }
+        )
+    )
+    pairs = tmp_path / "pairs.tsv"
+    header = ["ordinal", "occurrence_id", "row_sha256", "route", "reference_status", "doi"]
+    pair = [1, "occ1", "row1", "structured", "same_doi_on_all_references", "a"]
+    write_tsv(pairs, [header, pair])
+    files = {
+        "source_evidence": sources,
+        "classified": classified,
+        "candidate_pairs": pairs,
+        "native_keys": keys,
+        "aliases": aliases,
+    }
+    for name, host, state in [
+        ("m_one", "m1", "verified_local_bytes"),
+        ("m_five", "m5", "catalog_only"),
+    ]:
+        host_file = tmp_path / f"{host}.json"
+        host_file.write_text(
+            json.dumps(
+                {
+                    "host": host,
+                    "only_doi": None,
+                    "started": "2026-12-13T00:00:00Z",
+                    "finished": "2026-12-13T00:01:00Z",
+                    "selected_roster_keys": 2,
+                    "roster_sha256": hashlib.sha256(keys.read_bytes()).hexdigest(),
+                    "objects": [
+                        {
+                            "matching_dois": ["b"],
+                            "kind": "pdf",
+                            "state": state,
+                            "object_sha256": "1" * 64,
+                        }
+                    ],
+                }
+            )
+        )
+        files[name] = host_file
+    manifest = tmp_path / "pins.json"
+    write_manifest(manifest, files)
+    output = tmp_path / "result"
+    REPORT.run("oxygen-holdings", manifest, output)
+    first, second = read_tsv(output / "source-availability.tsv")
+    assert (
+        first["literal_doi"],
+        first["indexed_work"],
+        first["m1_bodies"],
+        first["m5_bodies"],
+    ) == ("a", "b", "1", "0")
+    assert (second["occurrence_id"], second["literal_doi"], second["status"]) == (
+        "occ2",
+        "",
+        "no_typed_doi",
+    )
+    pair[1] = "different"
+    write_tsv(pairs, [header, pair])
+    write_manifest(manifest, files)
+    with pytest.raises(duckdb.InvalidInputException, match="Physical and classified"):
+        REPORT.run("oxygen-holdings", manifest, tmp_path / "wrong")
+    assert not (tmp_path / "wrong").exists()
+
+
 def read_tsv(path):
     with path.open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
