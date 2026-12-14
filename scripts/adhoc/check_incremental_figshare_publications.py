@@ -185,7 +185,7 @@ def source_relationship(row, type_doi, raw_med):
     if row["result"] == "verified_publisher_equivalence":
         return "publisher_equivalent_doi"
     if key:
-        return "different_article_requires_review" if raw_med else "other_literal_without_retained_article"
+        return "different_article_requires_review" if raw_med else "different_literal_no_own_doi_in_three_med_collections"
     # An intact token may have non-DOI material before or after it in the source cell.
     if type_doi in [s.lower() for s in DOI.findall(row["raw_cell"])]:
         return "same_doi_token_in_decorated_cell"
@@ -231,6 +231,19 @@ def adjudicate(number, row, witness, authorities, med):
                 examined_authority=witness["authority_id"] if witness else "", examined_med=selected)
 
 
+def publication_fields(preliminary, examined):
+    """Shared final and preliminary publication fields for dataset and physical rows."""
+    final_doi = examined["type_publication_doi"]
+    return dict(
+        result=examined["relationship"],
+        type_publication_dois=[final_doi],
+        qualification="examined_type_and_med" if examined["examined_authority"] else preliminary["qualification"],
+        preliminary_result=preliminary["result"],
+        preliminary_type_publication_dois=preliminary["type_publication_dois"],
+        preliminary_qualification=preliminary["qualification"],
+    )
+
+
 def run(args):
     raw = source_rows(args.dataset, "dataset")
     prior = {int(row["dataset_row"]) for row in source_rows(args.prior, "prior")}
@@ -254,12 +267,19 @@ def run(args):
     for n in groups.keys() & examined.keys():
         wanted.update(by_id[examined[n]["authority_id"]]["doi"])
     med = own_med_records(args, wanted)
+    return assemble_report(raw, groups, len(prior), by_name, by_doi, by_id, aliases, examined, med)
+
+
+def assemble_report(raw, groups, prior_count, by_name, by_doi, by_id, aliases, examined, med):
     rows = []
     originals = []
     used = set()
     for n, members in sorted(groups.items()):
         row = compare(raw[n - 1], by_name, by_doi, by_id, aliases, members)
-        row.update(adjudicate(n, row, examined.get(n), by_id, med))
+        observation = adjudicate(n, row, examined.get(n), by_id, med)
+        roles = publication_fields(row, observation)
+        row.update(roles)
+        row.update(observation)
         used.update(row["reported_authorities"])
         used.update(item["authority_id"] for item in row["witnesses"])
         if row["examined_authority"]:
@@ -270,14 +290,13 @@ def run(args):
                 "ordinal", "occurrence_id", "row_sha256", "family", "raw_index", "bacdive_id",
                 "dataset_row", "field_pointers", "compiler_reference_items", "field_comparison",
                 "secondary_article_cell",
-            )} | {"reported_doi": row["reported_doi"], "type_publication_dois": row["type_publication_dois"],
-                  "publication_result": row["result"], "type_publication_doi": row["type_publication_doi"],
-                  "relationship": row["relationship"]})
-    return dict(inputs=PINS | MED, previous_rows=len(prior), previous_row_matches=0,
+            )} | roles | {"reported_doi": row["reported_doi"], "publication_result": row["result"],
+                         "type_publication_doi": row["type_publication_doi"], "relationship": row["relationship"]})
+    return dict(inputs=PINS | MED, previous_rows=prior_count, previous_row_matches=0,
                 datasets=rows, originals=sorted(originals, key=lambda x: int(x["ordinal"])),
                 authorities={k: by_id[k] for k in sorted(used)},
-                relationships=dict(sorted(Counter(x["relationship"] for x in rows).items())),
-                physical_relationships=dict(sorted(Counter(x["relationship"] for x in originals).items())),
+                preliminary_dataset_counts=dict(sorted(Counter(x["preliminary_result"] for x in rows).items())),
+                preliminary_physical_counts=dict(sorted(Counter(x["preliminary_result"] for x in originals).items())),
                 dataset_counts=dict(sorted(Counter(x["result"] for x in rows).items())),
                 physical_counts=dict(sorted(Counter(x["publication_result"] for x in originals).items())))
 

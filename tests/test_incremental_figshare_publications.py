@@ -8,7 +8,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
 from check_incremental_figshare_publications import (  # noqa: E402
     adjudicate,
+    assemble_report,
     compare,
+    publication_fields,
     source_relationship,
 )
 
@@ -50,6 +52,12 @@ def test_annotated_and_unparsed_source_cells(raw, kind):
     assert source_relationship({"reported_doi": "", "raw_cell": raw, "result": ""}, "10.5555/c", []) == kind
 
 
+def test_negative_claim_is_limited_to_the_observed_own_doi_collections():
+    row = {"reported_doi": "10.5555/other", "raw_cell": "10.5555/other", "result": ""}
+    assert source_relationship(row, "10.5555/c", []) == "different_literal_no_own_doi_in_three_med_collections"
+    assert source_relationship(row, "10.5555/c", [{"doi": "10.5555/other"}]) == "different_article_requires_review"
+
+
 def test_distinct_article_needs_evidence_for_both_papers_and_the_individual_row():
     raw, obj = example("10.5555/r", "23")
     row = compare(raw, {"test example": [obj]}, {}, {"3": obj}, {}, [])
@@ -58,7 +66,27 @@ def test_distinct_article_needs_evidence_for_both_papers_and_the_individual_row(
     med = {key: [{"pmid": pmid, "title": title, "pages": pages, "year": "2000"}]
            for key, pmid, title, pages in [("10.5555/r", "111", "Test example emended", "23-26"),
                                            ("10.5555/c", "100", "Test example sp. nov.", "12-19")]}
-    assert adjudicate(1, row, witness, {"3": obj}, med)["relationship"] == witness["publication_role"]
+    examined = adjudicate(1, row, witness, {"3": obj}, med)
+    roles = publication_fields(row, examined)
+    assert roles == {
+        "result": "later_taxonomic_study_of_same_taxon", "type_publication_dois": ["10.5555/c"],
+        "qualification": "examined_type_and_med", "preliminary_result": "insufficient_type_publication_evidence",
+        "preliminary_type_publication_dois": [], "preliminary_qualification": "",
+    }
+    members = [{"ordinal": str(i), "occurrence_id": f"occurrence-{i}", "row_sha256": f"hash-{i}",
+                "family": "family", "raw_index": "2", "bacdive_id": "5", "dataset_row": "1",
+                "field_pointers": "/some/field", "compiler_reference_items": "/ref/1",
+                "field_comparison": "agrees", "secondary_article_cell": raw["article doi"],
+                "lpsn_witnesses": "3"} for i in (1, 2)]
+    report = assemble_report([raw], {1: members}, 0, {"test example": [obj]}, {}, {"3": obj},
+                             {}, {1: witness}, med)
+    for exported in [*report["datasets"], *report["originals"]]:
+        assert {k: exported[k] for k in roles} == roles
+        assert exported["type_publication_doi"] == exported["type_publication_dois"][0]
+    assert report["dataset_counts"] == {witness["publication_role"]: 1}
+    assert report["physical_counts"] == {witness["publication_role"]: 2}
+    assert report["preliminary_dataset_counts"] == {"insufficient_type_publication_evidence": 1}
+    assert report["preliminary_physical_counts"] == {"insufficient_type_publication_evidence": 2}
     med["10.5555/r"][0]["title"] = "Unrelated species"
     with pytest.raises(ValueError, match="taxon title"):
         adjudicate(1, row, witness, {"3": obj}, med)
