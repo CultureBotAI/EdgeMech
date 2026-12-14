@@ -88,3 +88,32 @@ def test_ambiguous_exact_target_keeps_output_absent(tmp_path):
     result = subprocess.run(setup_tables(tmp_path, duplicate=True), capture_output=True, text=True)
     assert result.returncode and "expected one exact target" in result.stderr
     assert not (tmp_path / "result").exists()
+
+
+def test_two_source_rows_in_one_supplier(tmp_path):
+    call = setup_tables(tmp_path)
+    with (tmp_path / "positions.tsv").open("a") as stream:
+        stream.write("supplier.tsv\t3\ta\tp\tb\ttest\t1\n")
+    with (tmp_path / "supplier.tsv").open("a") as stream:
+        stream.write("a\tp\tb\ttest\ty\n")
+    subprocess.run(call, check=True)
+    result = json.loads((tmp_path / "result/summary.json").read_text())
+    assert result["keys_in_multiple_suppliers"] == 0
+    assert result["source_rows_per_key_distribution"] == {"2": 1}
+    assert result["supplier_rows_by_key_multiplicities"] == {"1supplier/2release": 2}
+
+
+def test_duplicate_release_column_cannot_prove_equality(tmp_path):
+    call = setup_tables(tmp_path)
+    release = tmp_path / "release.tsv"
+    lines = release.read_text().splitlines()
+    release.write_text(
+        "\n".join(["value\t" + lines[0], *["other\t" + line for line in lines[1:]]]) + "\n"
+    )
+    scope = tmp_path / "scope.json"
+    manifest = json.loads(scope.read_text())
+    manifest["release_sha256"] = hashlib.sha256(release.read_bytes()).hexdigest()
+    scope.write_text(json.dumps(manifest))
+    result = subprocess.run(call, capture_output=True, text=True)
+    assert result.returncode and "duplicate column name" in result.stderr
+    assert not (tmp_path / "result").exists()

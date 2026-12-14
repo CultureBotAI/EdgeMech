@@ -26,8 +26,8 @@ def row(raw):
     return raw.rstrip(b"\r\n").decode("utf8").split("\t")
 
 
-def read_header(stream):
-    header = row(stream.readline())
+def parse_header(raw):
+    header = row(raw)
     if len(set(header)) != len(header):
         raise ValueError("duplicate column name")
     return header
@@ -68,7 +68,7 @@ def run(args):
         if not path.is_relative_to(args.producers.resolve()):
             raise ValueError("source path is outside the supplied producer root")
         with path.open("rb") as stream:
-            columns = read_header(stream)
+            columns = parse_header(stream.readline())
             indices = [columns.index(k) for k in KEY]
             number = 1
             for number, raw in enumerate(stream, 2):
@@ -91,7 +91,7 @@ def run(args):
     # Reopen the ontology witness itself for each selected four-cell key.
     ontology = defaultdict(list)
     with args.ontology.open("rb") as stream:
-        header = read_header(stream)
+        header = parse_header(stream.readline())
         indices = [header.index(k) for k in KEY]
         for number, raw in enumerate(stream, 2):
             fields = row(raw)
@@ -116,7 +116,7 @@ def run(args):
     with args.release.open("rb") as stream:
         first = stream.readline()
         release_hash.update(first)
-        header = row(first)
+        header = parse_header(first)
         indices = [header.index(k) for k in KEY]
         predicate_column = header.index("predicate")
         ordinal = 0
@@ -181,11 +181,14 @@ def run(args):
     ]
     target_counts = Counter(r[7] for r in exact)
     remaining = {p[0] for group in candidates.values() for p in group} - set(target_counts)
+    suppliers_per_key = {
+        key: len({source[0] for source in sources}) for key, sources in by_key.items()
+    }
     summary = {
         "source_file_data_rows": file_sizes,
         "supplier_rows": len(exact),
         "keys": len(by_key),
-        "keys_in_multiple_suppliers": sum(len(v) > 1 for v in by_key.values()),
+        "keys_in_multiple_suppliers": sum(count > 1 for count in suppliers_per_key.values()),
         "all_matching_release_ordinals": sum(map(len, candidates.values())),
         "all_source_candidate_links": len(all_links),
         "exact_target_ordinals": len(target_counts),
@@ -194,7 +197,7 @@ def run(args):
         "release_ordinals_per_key_distribution": dict(Counter(map(len, candidates.values()))),
         "supplier_rows_by_key_multiplicities": dict(
             Counter(
-                f"{len(by_key[k])}supplier/{len(candidates[k])}release"
+                f"{suppliers_per_key[k]}supplier/{len(candidates[k])}release"
                 for k in by_key
                 for _ in by_key[k]
             )
