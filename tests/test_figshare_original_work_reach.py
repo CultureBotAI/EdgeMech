@@ -105,6 +105,7 @@ def test_two_panels_cannot_replace_the_same_original(reach, monkeypatch, tmp_pat
         (["--include-type-aliases"], ["alias"]),
         (["--all-strain-panels"], ["alias", "earlier"]),
         (["--strain-panels-through-1191"], ["alias", "earlier", "later"]),
+        (["--include-antarctic-type-series"], ["alias", "earlier", "later", "series"]),
     ],
 )
 def test_cli_authenticates_only_the_requested_panels(
@@ -117,6 +118,7 @@ def test_cli_authenticates_only_the_requested_panels(
         reach, "ALL_STRAIN_PANELS", {"alias": "alias-digest", "earlier": "earlier-digest"}
     )
     monkeypatch.setattr(reach, "PAIRED_TYPE_STUDIES", {"later": "later-digest"})
+    monkeypatch.setattr(reach, "ANTARCTIC_TYPE_SERIES", {"series": "series-digest"})
 
     @contextmanager
     def verify_inputs(root, pins):
@@ -138,3 +140,35 @@ def test_cli_authenticates_only_the_requested_panels(
         sys, "argv", ["reach", "--evidence", str(tmp_path), "--worksheet", *options]
     )
     reach.main()
+
+
+def test_reconstructed_type_citation_preserves_printed_cell(reach):
+    row = {
+        "deposited_article_cell": "10.5555/ab12",
+        "dataset_citation_work": "10.5555/ab.12",
+        "independently_identified_article_work": "10.5555/ab.12",
+        "whole_cell_roster_work": "10.5555/ab.12",
+    }
+    evidence = {"printed_doi_roster_work": "", "citation_interpretation": "reconstructed_spelling"}
+    corrected = reach.type_series_article(row, evidence)
+    assert corrected["deposited_article_cell"] == "10.5555/ab12"
+    assert corrected["whole_cell_roster_work"] == ""
+    assert corrected["dataset_citation_work"] == "10.5555/ab.12"
+    assert corrected["interpretation"] == "reconstructed_spelling"
+    with pytest.raises(ValueError, match="distinct, unmatched"):
+        reach.type_series_article(row, {**evidence, "printed_doi_roster_work": "10.5555/ab12"})
+
+
+def test_printed_type_citation_requires_its_own_roster_work(reach):
+    row = dict(
+        deposited_article_cell=" 10.5555/AB.12 ",
+        dataset_citation_work="10.5555/ab.12",
+        independently_identified_article_work="10.5555/ab.12",
+    )
+    evidence = dict(
+        printed_doi_roster_work="10.5555/ab.12",
+        citation_interpretation="printed_doi_and_type_article_corroborated",
+    )
+    assert reach.type_series_article(row, evidence)["whole_cell_roster_work"] == "10.5555/ab.12"
+    with pytest.raises(ValueError, match="roster match disagree"):
+        reach.type_series_article(row, {**evidence, "printed_doi_roster_work": ""})

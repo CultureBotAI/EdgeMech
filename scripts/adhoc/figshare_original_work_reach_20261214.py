@@ -4,6 +4,8 @@ Inputs are the pinned 1137 native/compiled baseline, 1144 increment, and full
 1188 Figshare worksheet. The optional strain panels use type-alias and actinobacterial
 evidence at cutoff 1188 and shared Maribacter deposits at cutoff 1189.
 The 1191 option also includes the paired type-publication evidence.
+The Antarctic option adds a separately checked type series to the frozen 1191
+comparison. The status column retains the historical worksheet cutoff.
 Write per-work totals, source pairs or the integrated worksheet as TSV.
 """
 
@@ -35,6 +37,9 @@ ALL_STRAIN_PANELS = {
 PAIRED_TYPE_STUDIES = {
     "figshare-agromyces-source-citations-1191-20261214/full/originals.tsv": "a69a9ced36b73623b3e498da7d3412dec9506b148e88d78b73babd1f0f1a6a12",
 }
+ANTARCTIC_TYPE_SERIES = {
+    "figshare-antarctic-type-citation-series-1191-20261214/adjudicated-full/originals.tsv": "0ed4a855b92d1d6d0e8a2b206f9d6590b41b28f4018ddd3e14853ddf2129be3a",
+}
 INPUTS = {
     BASELINE: "484f26a71da23a59be06121c9b6c6bc662bafdd82a0c572bfe49d8d097521a4b",
     PRIOR: PINS[PRIOR],
@@ -56,6 +61,27 @@ PAIR_HEADER = (
     "confirmed_citation_1144",
     "qualified_source_field",
 )
+
+
+def type_series_article(row, evidence):
+    """Keep an article identified from a corrected citation separate from its printed cell."""
+    identified = row["independently_identified_article_work"]
+    printed = row["deposited_article_cell"].strip().casefold()
+    roster_match = evidence["printed_doi_roster_work"]
+    interpretation = evidence["citation_interpretation"]
+    if not printed or not identified or identified != row["dataset_citation_work"]:
+        raise ValueError("Expected one identified type article and its deposited citation")
+    if interpretation == "printed_doi_and_type_article_corroborated":
+        if printed != identified or roster_match != identified:
+            raise ValueError("The printed type article and its roster match disagree")
+    elif interpretation == "reconstructed_spelling":
+        if printed == identified or roster_match:
+            raise ValueError(
+                "A reconstructed type article requires a distinct, unmatched printed cell"
+            )
+    else:
+        raise ValueError(f"Unrecognized article interpretation: {interpretation}")
+    return {**row, "interpretation": interpretation, "whole_cell_roster_work": roster_match}
 
 
 def integrated_sheet(root, source_files):
@@ -81,6 +107,8 @@ def integrated_sheet(root, source_files):
             ):
                 raise ValueError(f"Different source or phenotype field for {row['ordinal']}")
             row = expected_row(row, entry)
+            if "citation_interpretation" in entry:
+                row = type_series_article(row, entry)
         yield row
     if additions:
         raise ValueError(f"Strain evidence outside the original worksheet: {list(additions)}")
@@ -205,6 +233,11 @@ def main():
         action="store_true",
         help="include the earlier strain panels and the paired type-publication comparisons at 1191",
     )
+    sources.add_argument(
+        "--include-antarctic-type-series",
+        action="store_true",
+        help="extend the 1191 strain panels with the Antarctic type series using historical status",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--worksheet", action="store_true", help="write the full per-original worksheet"
@@ -216,7 +249,9 @@ def main():
     if args.ordinal is not None and not args.pairs:
         parser.error("--ordinal requires --pairs")
     panels = {}
-    if args.strain_panels_through_1191:
+    if args.include_antarctic_type_series:
+        panels = {**ALL_STRAIN_PANELS, **PAIRED_TYPE_STUDIES, **ANTARCTIC_TYPE_SERIES}
+    elif args.strain_panels_through_1191:
         panels = {**ALL_STRAIN_PANELS, **PAIRED_TYPE_STUDIES}
     elif args.all_strain_panels:
         panels = ALL_STRAIN_PANELS
