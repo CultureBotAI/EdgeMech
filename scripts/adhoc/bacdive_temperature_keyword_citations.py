@@ -9,6 +9,7 @@ The comparison extracts bibliographic roles only. EdgeMech, 2026-12-14.
 import argparse
 import json
 from collections import Counter, defaultdict
+from os.path import commonprefix
 from pathlib import Path
 
 from bacdive_oxygen_citation_paths import (
@@ -52,28 +53,31 @@ def tag_positions(record, index, label):
             yield "keyword", f"{parent}/keywords", section.get("@ref")
 
 
-def selected_edges(path, sha, pilot):
+def selected_edges(path, sha, terms, pilot_subject, pilot_endpoint):
+    common_prefix = commonprefix(list(terms)).encode()
     return verified_edge_rows(
-        path, sha, lambda line: b"METPO:100061" in line,
+        path, sha, lambda line: common_prefix in line,
         lambda row: (row["primary_knowledge_source"] == "infores:bacdive"
-                     and row["predicate"] == "biolink:has_phenotype" and row["object"] in TERMS
-                     and (not pilot or (row["object"] == "METPO:1000616" and row["subject"] == PILOT_SUBJECT))),
+                     and row["predicate"] == "biolink:has_phenotype" and row["object"] in terms
+                     and (not pilot_subject or (row["subject"] == pilot_subject and row["object"] == pilot_endpoint))),
     )
 
 
-def audit(kg, evidence, pilot):
+def audit(kg, evidence, pilot, *, terms=TERMS, positions_for=tag_positions,
+          pilot_ordinal=PILOT, pilot_subject=PILOT_SUBJECT, pilot_endpoint="METPO:1000616"):
     checked_bytes((kg / RELEASE).with_name("manifest.json"), MANIFEST_SHA)
     checked_bytes(kg / SHEET, SHEET_SHA)
     checked_bytes(evidence / ROUTING, ROUTING_SHA)
-    _, release = selected_edges(kg / RELEASE, PINS[RELEASE], pilot)
-    if pilot and [n - 1 for n, _, _ in release] != [PILOT]:
+    filters = (terms, pilot_subject if pilot else None, pilot_endpoint)
+    _, release = selected_edges(kg / RELEASE, PINS[RELEASE], *filters)
+    if pilot and [n - 1 for n, _, _ in release] != [pilot_ordinal]:
         raise ValueError("Missing unique physical pilot")
-    columns, supplied = selected_edges(kg / PRODUCER, PINS[PRODUCER], pilot)
+    columns, supplied = selected_edges(kg / PRODUCER, PINS[PRODUCER], *filters)
     suppliers = defaultdict(list)
     for line, sha, row in supplied:
         suppliers[tuple(row[c] for c in columns)].append((line, sha))
     selected = selected_ordinals(evidence / SCOPE, (n - 1 for n, _, _ in release), PINS[SCOPE])
-    if pilot and PILOT not in selected:
+    if pilot and pilot_ordinal not in selected:
         raise ValueError("Pilot outside selected eligibility")
     subjects = defaultdict(set)
     for line, _, row in release:
@@ -84,7 +88,7 @@ def audit(kg, evidence, pilot):
         for index, record in iter_records(kg / "data/raw/bacdive_strains.json"):
             subject = f"kgmicrobe.strain:bacdive_{record['General']['BacDive-ID']}"
             for endpoint in subjects.get(subject, ()):
-                positions = resolve_position_references(db, record, index, tag_positions(record, index, TERMS[endpoint]))
+                positions = resolve_position_references(db, record, index, positions_for(record, index, terms[endpoint]))
                 native[subject, endpoint].append({"index": index, "positions": positions})
     rows = []
     for line, sha, fields in release:
@@ -103,10 +107,10 @@ def audit(kg, evidence, pilot):
                                    member_sha256=PINS[RELEASE], row_number=ordinal, row_sha256=sha)
         rows.append({"ordinal": ordinal, "occurrence_id": occurrence, "row_sha256": sha, "release_line": line,
                      "producer_line": producer[0][0], "producer_sha256": producer[0][1], "endpoint": endpoint,
-                     "raw_records": records, "route": "keyword" if positions else "no literal match",
+                     "raw_records": records, "route": "+".join(sorted({p["route"] for p in positions})) or "no literal match",
                      "candidate_dois": keys})
     return {"physical": len(release), "eligible": len(rows), "eligible_route_counts": Counter(r["route"] for r in rows),
-            "terms": TERMS, "input_sha256": {SHEET: SHEET_SHA, ROUTING: ROUTING_SHA, RELEASE: PINS[RELEASE],
+            "terms": terms, "input_sha256": {SHEET: SHEET_SHA, ROUTING: ROUTING_SHA, RELEASE: PINS[RELEASE],
                 PRODUCER: PINS[PRODUCER], SCOPE: PINS[SCOPE], CATALOG: PINS[CATALOG], "manifest": MANIFEST_SHA,
                 "raw_records": RAW_SHA}, "rows": rows}
 
