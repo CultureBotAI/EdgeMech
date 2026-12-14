@@ -9,8 +9,12 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import json
+import os
 import re
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -41,11 +45,31 @@ def load_role(items, works, field):
     return keys, result
 
 
-def document(path, digest):
+def checked_bytes(path, digest):
     data = path.read_bytes()
     if not re.fullmatch("[a-f0-9]{64}", digest) or hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f"Retained document failed SHA-256 verification: {path.name}")
-    return json.loads(data)
+    return data
+
+
+def document(path, digest):
+    return json.loads(checked_bytes(path, digest))
+
+
+def checked_rows(path, digest):
+    source = io.StringIO(checked_bytes(path, digest).decode("utf-8"), newline="")
+    return csv.DictReader(source, delimiter="\t")
+
+
+@contextmanager
+def staged_tsv(path):
+    with tempfile.TemporaryDirectory(dir=path.parent) as temporary:
+        staged = Path(temporary) / "table.tsv"
+        with staged.open("x", encoding="utf-8", newline="") as target:
+            yield target
+            target.flush()
+            os.fsync(target.fileno())
+        path.hardlink_to(staged)
 
 
 def pointer_value(document_body, pointer):
@@ -54,7 +78,12 @@ def pointer_value(document_body, pointer):
     value = document_body
     for part in pointer[1:].split("/"):
         part = part.replace("~1", "/").replace("~0", "~")
-        value = value[int(part)] if isinstance(value, list) else value[part]
+        if isinstance(value, list):
+            if not re.fullmatch(r"0|[1-9][0-9]*", part):
+                raise ValueError(f"Invalid JSON array index in {pointer}")
+            value = value[int(part)]
+        else:
+            value = value[part]
     if value is not None and not isinstance(value, (int, str)):
         raise ValueError(f"Expected an identifier scalar at {pointer}")
     return "" if value is None else str(value)
@@ -77,11 +106,33 @@ def publisher_records(library, selections):
         body = document(library / "objects" / "sha256" / obj[:2] / obj, obj)
         if pointer_value(body, row["pmid_pointer"]) != pmid:
             raise ValueError(f"Primary projection PMID disagrees for {pmid}")
-        locators = [pointer_value(body, p) for p in row["locator_pointers"].split("|")]
+        owner, field = row["pmid_pointer"].rsplit("/", 1)
+        if field != "pmid":
+            raise ValueError("Primary identity pointer must identify the article's PMID")
+        locator_paths = row["locator_pointers"].split("|")
+        own_path = row["article_doi_pointer"]
+        related = row["separate_doi_pointer"]
+        # The single-article deposit projection stores edition metadata next to its
+        # article; the multi-article form stores each article's fields together.
+        edition_record = (
+            owner == "/article"
+            and isinstance(body, dict)
+            and (
+                isinstance(body.get("article"), dict)
+                and not any(k in body for k in ("works", "articles", "work"))
+            )
+        )
+        scoped = list(locator_paths)
+        if not (edition_record and own_path == "/journal_edition_doi/value"):
+            scoped.append(own_path)
+        if related and not (edition_record and related == "/repository_identifier/doi"):
+            raise ValueError(f"Separate DOI outside the supported single-article layout for {pmid}")
+        if any(p.rpartition("/")[0] != owner for p in scoped):
+            raise ValueError(f"Identifier pointer belongs to a different article for {pmid}")
+        locators = [pointer_value(body, p) for p in locator_paths]
         if not all(locators):
             raise ValueError(f"Missing article locator for {pmid}")
-        own = pointer_value(body, row["article_doi_pointer"]).lower()
-        related = row["separate_doi_pointer"]
+        own = pointer_value(body, own_path).lower()
         separate = pointer_value(body, related).lower() if related else ""
         if pmid in results:
             raise ValueError(f"Ambiguous selected publisher projection for {pmid}")
@@ -97,7 +148,7 @@ def run(args):
         args.inclusive_items, args.inclusive_works, "publisher_inclusive_effective_doi"
     )
     baseline = unique(rows(args.positions), "item_pointer")
-    previous = unique(rows(args.previous), "item_pointer")
+    previous = unique(checked_rows(args.previous, args.previous_sha256), "item_pointer")
     if registered.keys() != baseline.keys() or inclusive.keys() != baseline.keys():
         raise ValueError(
             "Native item coverage differs between the rosters and positional inventory"
@@ -105,7 +156,11 @@ def run(args):
     if not registered_keys <= inclusive_keys or not previous.keys() <= baseline.keys():
         raise ValueError("Predecessor keys or archive positions missing from input")
     manifest = set(document(args.manifest, args.manifest_sha256)["records"])
-    selections = [r for r in rows(args.selections) if not args.pmid or r["pmid"] == args.pmid]
+    selections = [
+        r
+        for r in checked_rows(args.selections, args.selections_sha256)
+        if not args.pmid or r["pmid"] == args.pmid
+    ]
     additions = publisher_records(args.library, selections)
     if args.pmid and args.pmid not in additions:
         raise ValueError("Canary PMID absent from the declared selections")
@@ -162,7 +217,7 @@ def run(args):
         )
     if found != set(additions):
         raise ValueError("Selected authority PMID has no native item")
-    with args.out.open("x", encoding="utf-8", newline="") as target:
+    with staged_tsv(args.out) as target:
         writer = csv.writer(target, delimiter="\t", lineterminator="\n")
         writer.writerow(
             (
@@ -200,5 +255,11 @@ if __name__ == "__main__":
     ):
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--manifest-sha256", required=True)
+    parser.add_argument(
+        "--previous-sha256", required=True, help="Trusted prior archive table SHA-256"
+    )
+    parser.add_argument(
+        "--selections-sha256", required=True, help="Trusted reviewed selection SHA-256"
+    )
     parser.add_argument("--pmid", help="Run a single selected PMID through the complete comparison")
     run(parser.parse_args())
