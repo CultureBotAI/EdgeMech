@@ -85,5 +85,12 @@ def test_strain_comparison_rejects_different_native_field(reach, monkeypatch, tm
     inputs = {tmp_path / reach.SHEET: [old], tmp_path / reach.TYPE_ALIASES: [addition]}
     monkeypatch.setattr(reach, "rows", lambda path: iter(inputs[path]))
     with pytest.raises(ValueError, match="Different source or phenotype field"):
-        list(reach.integrated_sheet(tmp_path, True))
-    assert list(reach.integrated_sheet(tmp_path, False)) == [old]
+        list(reach.integrated_sheet(tmp_path, [reach.TYPE_ALIASES]))
+    assert list(reach.integrated_sheet(tmp_path, [])) == [old]
+
+
+def test_two_panels_cannot_replace_the_same_original(reach, monkeypatch, tmp_path):
+    entry = {"ordinal": "1", "occurrence_id": "one", "row_sha256": "hash1"}
+    monkeypatch.setattr(reach, "rows", lambda path: iter([entry]))
+    with pytest.raises(ValueError, match="Repeated strain evidence"):
+        list(reach.integrated_sheet(tmp_path, ["first", "second"]))

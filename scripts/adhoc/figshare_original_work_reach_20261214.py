@@ -25,6 +25,11 @@ BASELINE = "compiler-and-native-original-work-reach-1137-20261214/full/per-work-
 SHEET = "figshare-four-strain-citation-worksheet-1188-20261214/originals.tsv.gz"
 TYPE_ALIASES = "figshare-attested-type-aliases-1188-20261214/full/originals.tsv"
 TYPE_ALIAS_SHA = "bb27332280d55dbe98abe8ecac84aa7fa4ed99c5b0245033fc51bba473c97ca3"
+ALL_STRAIN_PANELS = {
+    TYPE_ALIASES: TYPE_ALIAS_SHA,
+    "figshare-actinobacterial-type-citations-1188-20261214/full/originals.tsv": "b33c394f272e2ba55e52bf40503b745f08264994499ebdb4b744bab873b2a413",
+    "maribacter-5604-shared-deposit-identifiers-1189-20261214/originals.tsv": "8c111d8873b31a41ce8ab357361b83802daa2ab6f464906ce14103d110219bcc",
+}
 INPUTS = {
     BASELINE: "484f26a71da23a59be06121c9b6c6bc662bafdd82a0c572bfe49d8d097521a4b",
     PRIOR: PINS[PRIOR],
@@ -48,16 +53,14 @@ PAIR_HEADER = (
 )
 
 
-def integrated_sheet(root, include_type_aliases):
-    if not include_type_aliases:
-        yield from rows(root / SHEET)
-        return
+def integrated_sheet(root, source_files):
     additions = {}
-    for entry in rows(root / TYPE_ALIASES):
-        key = identity(entry)
-        if key in additions:
-            raise ValueError(f"Repeated strain evidence for {key}")
-        additions[key] = entry
+    for name in source_files:
+        for entry in rows(root / name):
+            key = identity(entry)
+            if key in additions:
+                raise ValueError(f"Repeated strain evidence for {key}")
+            additions[key] = entry
     for row in rows(root / SHEET):
         entry = additions.pop(identity(row), None)
         if entry is not None:
@@ -181,10 +184,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", required=True, type=Path)
     parser.add_argument("--ordinal", type=int)
-    parser.add_argument(
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument(
         "--include-type-aliases",
         action="store_true",
         help="include additional strain identities supported by deposited and primary evidence",
+    )
+    sources.add_argument(
+        "--all-strain-panels",
+        action="store_true",
+        help="include the type-alias, actinobacterial and Maribacter source comparisons",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -196,9 +205,13 @@ def main():
     args = parser.parse_args()
     if args.ordinal is not None and not args.pairs:
         parser.error("--ordinal requires --pairs")
-    pins = {**INPUTS, TYPE_ALIASES: TYPE_ALIAS_SHA} if args.include_type_aliases else INPUTS
-    with verified_sources(args.evidence, pins) as root:
-        worksheet = list(integrated_sheet(root, args.include_type_aliases))
+    panels = {}
+    if args.all_strain_panels:
+        panels = ALL_STRAIN_PANELS
+    elif args.include_type_aliases:
+        panels = {TYPE_ALIASES: TYPE_ALIAS_SHA}
+    with verified_sources(args.evidence, {**INPUTS, **panels}) as root:
+        worksheet = list(integrated_sheet(root, panels))
         if args.worksheet:
             output = csv.DictWriter(
                 sys.stdout, fieldnames=list(worksheet[0]), delimiter="\t", lineterminator="\n"
