@@ -1,0 +1,57 @@
+"""Regression tests for reusing Figshare article identities on additional originals."""
+
+import runpy
+from pathlib import Path
+
+import pytest
+
+MODULE = (
+    Path(__file__).resolve().parents[1] / "scripts/adhoc/compiled_article_citations_20261214.py"
+)
+article = runpy.run_path(str(MODULE))["article"]
+ORIGINAL = {"ordinal": "91", "occurrence_id": "occ", "row_sha256": "hash", "dataset_row": ""}
+KEY = (91, "occ", "hash")
+
+
+def test_additional_original_uses_deposited_row_and_keeps_wrong_literal():
+    followup = {KEY: {"dataset_row": "5", "secondary_article_cell": "work-B"}}
+    archive = {
+        "5": {
+            "original_article_cell": "work-B",
+            "result": "different_article_printed",
+            "validated_publication_doi": "work-A",
+        }
+    }
+    assert article(ORIGINAL, followup, archive, {}, {}) == (
+        "additional_on_previous_row",
+        "5",
+        "work-B",
+        "different_article_printed",
+        "work-A",
+        "",
+    )
+    followup[KEY]["secondary_article_cell"] = "work-C"
+    with pytest.raises(ValueError, match="cell mismatch"):
+        article(ORIGINAL, followup, archive, {}, {})
+
+
+def test_conflicting_placeholder_is_only_a_candidate():
+    followup = {KEY: {"dataset_row": "64", "secondary_article_cell": "NA"}}
+    added = {
+        KEY: {"dataset_row": "64", "source_cell": "NA", "type_work": "work-A", "cited_work": ""}
+    }
+    held = {
+        "64": {
+            "originals": "91,92",
+            "article_doi": "work-A",
+            "deposited_article_cell": "NA",
+            "interpretation": "type_paper_and_sibling_lead_page_conflicts",
+        }
+    }
+    assert article(ORIGINAL, followup, {}, added, held)[-2:] == ("", "work-A")
+    held["64"]["interpretation"] = "pending"
+    with pytest.raises(ValueError, match="Unsupported"):
+        article(ORIGINAL, followup, {}, added, held)
+    held["64"]["originals"] = "910"
+    with pytest.raises(ValueError, match="Different correction scope"):
+        article(ORIGINAL, followup, {}, added, held)
