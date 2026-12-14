@@ -4,6 +4,7 @@ import hashlib
 import importlib
 import json
 import sqlite3
+import sys
 import zlib
 from pathlib import Path
 
@@ -14,6 +15,122 @@ import pytest
 def reader(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
     return importlib.import_module("bacdive_oxygen_citation_paths")
+
+
+def test_aerobe_has_distinct_keyword_and_structured_field_rules(reader):
+    record = {
+        "General": {"@ref": 4, "keywords": ["obligate aerobe", "AEROBE", "aerobe-like", " aerobe "]},
+        "Physiology and metabolism": {"@ref": 5, "oxygen tolerance": [
+            {"oxygen tolerance": "anaerobe", "@ref": 6},
+            {"oxygen tolerance": " aerobe "},
+            {"oxygen tolerance": "aerobe", "@ref": 7},
+            {"oxygen tolerance": "facultative anaerobe", "@ref": 8},
+        ]},
+    }
+    root = "/1/Physiology and metabolism/oxygen tolerance"
+    assert list(reader.source_positions(record, 1, reader.AEROBIC_OBJECT)) == [
+        ("keyword", "/1/General/keywords/1", 4),
+        ("keyword", "/1/General/keywords/3", 4),
+        ("structured", f"{root}/1/oxygen tolerance", 5),
+        ("structured", f"{root}/2/oxygen tolerance", 7),
+    ]
+    assert list(reader.source_positions(record, 1)) == [
+        ("structured", f"{root}/3/oxygen tolerance", 8)
+    ]
+
+
+def test_aerobe_physical_filter_respects_header_pilot_and_source(reader, tmp_path):
+    header = "object\tpredicate\tprimary_knowledge_source\tsubject\n"
+    sample = "{}\tbiolink:has_phenotype\tinfores:bacdive\t{}\n"
+    payload = (header + sample.format(reader.AEROBIC_OBJECT, reader.PILOT_SUBJECTS[reader.AEROBIC_OBJECT])
+               + sample.format(reader.DEFAULT_OBJECT, reader.PILOT)
+               + sample.format(reader.AEROBIC_OBJECT, "strain:other")
+               + sample.format(reader.AEROBIC_OBJECT, reader.PILOT).replace("infores:bacdive", "infores:other")
+               ).encode()
+    f = tmp_path / "edges.tsv"
+    f.write_bytes(payload)
+    digest = hashlib.sha256(payload).hexdigest()
+    assert [r[0] for r in reader.edge_rows(f, digest, True, reader.AEROBIC_OBJECT)[1]] == [2]
+    assert [r[0] for r in reader.edge_rows(f, digest, False, reader.AEROBIC_OBJECT)[1]] == [2, 4]
+
+
+def test_per_work_increment_distinguishes_all_routes_overlap_and_cohorts(reader):
+    module = importlib.import_module("compare_bacdive_aerobe_pairs_1111_20261213")
+    base = {"doi": "example", "route": "keyword", "reference_status": "same_doi_on_all_references",
+            "prior_signed_layers": "", "prior_li_role": "", "eligible": 1,
+            "mixed": 1, "public_m5": 0, "registered_m5": 0}
+    rows = [
+        base,
+        dict(base, route="structured", prior_signed_layers="seven", public_m5=1, registered_m5=1),
+        dict(base, route="keyword+structured", prior_li_role="both", public_m5=1),
+        dict(base, route="structured", mixed=0),
+        dict(base, reference_status="doi_on_some_references"),
+        dict(base, doi="other", reference_status="multiple_dois"),
+    ]
+    assert list(module.increments(rows)) == [[
+        "example", 1, 2, 1, 3, 2, 1, 1, 1, 2, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0,
+    ]]
+
+
+def test_two_table_publish_can_retry_after_second_table_failure(reader, tmp_path, monkeypatch):
+    module = importlib.import_module("compare_bacdive_aerobe_pairs_1111_20261213")
+    dest = tmp_path / "comparison"
+    monkeypatch.setattr(sys, "argv", ["run", "--evidence", ".", "--source", "source",
+                        "--classification", "class", "--mode", "pilot", "--out-dir", str(dest)])
+    monkeypatch.setattr(module, "lookup", lambda *args: [])
+    def interrupted(rows):
+        raise OSError("simulated second table failure")
+    with monkeypatch.context() as scoped:
+        scoped.setattr(module, "increments", interrupted)
+        with pytest.raises(OSError, match="second table"):
+            module.main()
+    assert not dest.exists()
+    module.main()
+    assert sorted(p.name for p in dest.iterdir()) == ["candidate-pairs.tsv", "per-doi-delta.tsv"]
+    before = (dest / "per-doi-delta.tsv").read_bytes()
+    with pytest.raises(FileExistsError):
+        module.main()
+    assert (dest / "per-doi-delta.tsv").read_bytes() == before
+
+
+def test_roster_publish_retries_after_missing_key_validation(reader, tmp_path, monkeypatch):
+    module = importlib.import_module("append_aerobe_citation_coverage_1112_20261214")
+    dest, delta = tmp_path / "result.tsv", tmp_path / "delta"
+    columns = ["doi", *(f"{family}_{group}" for group in module.GROUPS for family in
+              ("signed_union_with_all_structured_products", "union_with_all_structured_products_and_li_candidates"))]
+    header = "\t".join(columns) + "\n"
+    prefix = (header + "example" + "\t0" * (len(columns) - 1) + "\n").encode()
+    delta.write_bytes(b"doi\nmissing\n")
+    monkeypatch.setattr(module, "check_cutoff", lambda root: None)
+    monkeypatch.setattr(module, "checked_bytes", lambda path, digest: delta.read_bytes() if path == delta else prefix)
+    with pytest.raises(ValueError, match="without a predecessor key"):
+        module.materialize(tmp_path, delta, "registered", dest, False)
+    assert not dest.exists()
+    delta.write_bytes(b"doi\nexample\n")
+    module.materialize(tmp_path, delta, "registered", dest, False)
+    before = dest.read_bytes()
+    assert len(before.splitlines()) == 2
+    with pytest.raises(FileExistsError):
+        module.materialize(tmp_path, delta, "registered", dest, False)
+    assert dest.read_bytes() == before
+
+
+@pytest.mark.parametrize("directory", [False, True])
+def test_publication_preserves_destination_created_during_staging(reader, tmp_path, directory):
+    module = importlib.import_module("compare_bacdive_aerobe_pairs_1111_20261213")
+    dest = tmp_path / "result"
+    with pytest.raises(FileExistsError):
+        with module.staged_output(dest, directory=directory) as staging:
+            if directory:
+                (staging / "complete").write_text("new")
+                dest.mkdir()
+            else:
+                staging.write_text("new")
+                dest.write_text("keep")
+    if directory:
+        assert list(dest.iterdir()) == []
+    else:
+        assert dest.read_text() == "keep"
 
 
 def test_parallel_witnesses_retain_their_own_references(reader):
