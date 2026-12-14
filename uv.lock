@@ -731,6 +731,7 @@ dependencies = [
     { name = "kg-microbe-orchestration" },
     { name = "pyarrow" },
     { name = "pyyaml" },
+    { name = "rdflib" },
 ]
 
 [package.optional-dependencies]
@@ -746,6 +747,7 @@ requires-dist = [
     { name = "pyarrow", specifier = "==26.0.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9,<10" },
     { name = "pyyaml", specifier = "==6.0.3" },
+    { name = "rdflib", specifier = "==7.6.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.16.3" },
 ]
 provides-extras = ["dev"]
