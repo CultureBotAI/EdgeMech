@@ -200,7 +200,7 @@ def row_identity(index, record, raw_dep, owners, dataset, lookup, authority_look
         else:
             routes, shared, auth_ids = plausible[number]
             return number, "|".join(routes), shared, auth_ids, sorted(plausible)
-    return None, status, set(), [], sorted(plausible or (direct | via_type | peers))
+    return None, status, set(), [], sorted(direct | via_type | peers)
 
 
 def native_field(record, index, pointer):

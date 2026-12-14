@@ -50,3 +50,18 @@ def test_terminal_t_is_held_if_both_native_accessions_exist(tmp_path, monkeypatc
     source = {"Name and taxonomic classification": {"species": "Sample name", "strain designation": "X1"}}
     result = row_identity(5, source, {("DSM", "1"), ("JCM", "2")}, owners, dataset, lookup, types, {1})
     assert result[0] is None
+
+
+def test_held_candidates_include_conflicting_designation_and_prior_peer():
+    keys = {("DSM", "12"), ("JCM", "34")}
+    owners = {k: {5} for k in keys}
+    accepted = dict(name="sample species", deposits=keys, designations={"X1"},
+                    type_suffix_collision=False, authorities=[])
+    conflicting = dict(accepted, designations={"X2"})
+    record = {"Name and taxonomic classification": {"species": "Sample species", "strain designation": "X1"}}
+    result = row_identity(5, record, keys, owners, {4: accepted, 8: conflicting},
+                          {k: {4, 8} for k in keys}, {}, set())
+    assert (result[1], result[-1]) == ("competing_rows", [4, 8])
+    prior = dict(accepted, deposits=set(), designations=set())
+    result = row_identity(5, record, keys, owners, {4: accepted, 8: prior}, {k: {4} for k in keys}, {}, {8})
+    assert (result[1], result[-1]) == ("differs_from_prior_record_row", [4, 8])
