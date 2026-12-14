@@ -1,0 +1,19 @@
+edge_ordinal	bacdive_id	raw_record_index	role	literal	normalized_doi	pointer	start_char	end_char	reference_id	reference_pointer	raw_reference_id_json
+3076423	10501	10463	bibliography_doi	10.1099/ijs.0.63837-0	10.1099/ijs.0.63837-0	/10463/External links/literature/0/DOI	0	21			null
+3076423	10501	10463	bibliography_doi	10.1099/ijs.0.64771-0	10.1099/ijs.0.64771-0	/10463/External links/literature/1/DOI	0	21			null
+3076423	10501	10463	bibliography_doi	10.1099/ijs.0.65168-0	10.1099/ijs.0.65168-0	/10463/External links/literature/2/DOI	0	21			null
+3076423	10501	10463	bibliography_doi	10.1099/ijs.0.011007-0	10.1099/ijs.0.011007-0	/10463/External links/literature/3/DOI	0	22			null
+3076423	10501	10463	bibliography_doi	10.1099/ijs.0.034447-0	10.1099/ijs.0.034447-0	/10463/External links/literature/4/DOI	0	22			null
+3076423	10501	10463	record_doi	10.13145/bacdive10501.20241212.9.2	10.13145/bacdive10501.20241212.9.2	/10463/General/doi	0	34			null
+3076423	10501	10463	reference_doi	10.1099/ijsem.0.004332	10.1099/ijsem.0.004332	/10463/Reference/1/doi~1url	0	22	20215	/10463/Reference/1	20215
+3076423	10501	10463	reference_doi	10.60712/SI-ID232848.1	10.60712/si-id232848.1	/10463/Reference/10/doi~1url	0	22	79778	/10463/Reference/10	79778
+3076423	10501	10463	reference_doi	10.1016/j.syapm.2013.11.002	10.1016/j.syapm.2013.11.002	/10463/Reference/2/doi~1url	0	27	20218	/10463/Reference/2	20218
+3076423	10501	10463	reference_doi	10.1128/mSphere.00237-17	10.1128/msphere.00237-17	/10463/Reference/3/doi~1url	0	24	31576	/10463/Reference/3	31576
+3076423	10501	10463	reference_doi	10.21203/rs.3.rs-2527258/v1	10.21203/rs.3.rs-2527258/v1	/10463/Reference/9/doi~1url	0	27	69481	/10463/Reference/9	69481
+7682713	13019	12922	record_doi	10.13145/bacdive13019.20241212.9.2	10.13145/bacdive13019.20241212.9.2	/12922/General/doi	0	34			null
+7682713	13019	12922	reference_doi	10.1099/ijsem.0.004332	10.1099/ijsem.0.004332	/12922/Reference/1/doi~1url	0	22	20215	/12922/Reference/1	20215
+7682713	13019	12922	reference_doi	10.21203/rs.3.rs-2527258/v1	10.21203/rs.3.rs-2527258/v1	/12922/Reference/8/doi~1url	0	27	69481	/12922/Reference/8	69481
+7682713	13019	12922	reference_doi	10.60712/SI-ID14356.1	10.60712/si-id14356.1	/12922/Reference/9/doi~1url	0	21	82230	/12922/Reference/9	82230
+7750710	12810	12730	record_doi	10.13145/bacdive12810.20241212.9.2	10.13145/bacdive12810.20241212.9.2	/12730/General/doi	0	34			null
+7750710	12810	12730	reference_doi	10.1099/ijsem.0.004332	10.1099/ijsem.0.004332	/12730/Reference/1/doi~1url	0	22	20215	/12730/Reference/1	20215
+7750710	12810	12730	reference_doi	10.60712/SI-ID39821.1	10.60712/si-id39821.1	/12730/Reference/7/doi~1url	0	21	82020	/12730/Reference/7	82020
