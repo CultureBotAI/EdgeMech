@@ -1,0 +1,79 @@
+{
+  "canary": {
+    "ordinal": 5924063,
+    "row_sha256": "9cc9ecfb7e12e2a924f745ac4d4bafa0469505369de245ef80f8fdb1bb6f3e05"
+  },
+  "eligible": {
+    "both_endpoints_targeted": 0,
+    "by_node": {
+      "CHEBI:15443": {
+        "either": 14634,
+        "object": 14634,
+        "subject": 0
+      },
+      "CHEBI:28017": {
+        "either": 74966,
+        "object": 74966,
+        "subject": 0
+      },
+      "CHEBI:28087": {
+        "either": 27897,
+        "object": 27897,
+        "subject": 0
+      }
+    },
+    "by_primary_knowledge_source": {
+      "infores:assay-metadata": 11,
+      "infores:bacdive": 56182,
+      "infores:bergey-manual": 1,
+      "infores:gtdb-metatraits": 26471,
+      "infores:madin_etal": 488,
+      "infores:mediadive": 159,
+      "infores:metatraits": 34183,
+      "infores:microbedecoder-literature": 2
+    },
+    "occurrences": 117497,
+    "two_distinct_targets": 0
+  },
+  "excluded": {
+    "both_endpoints_targeted": 0,
+    "by_node": {
+      "CHEBI:15443": {
+        "either": 6,
+        "object": 1,
+        "subject": 5
+      },
+      "CHEBI:28017": {
+        "either": 23,
+        "object": 5,
+        "subject": 18
+      },
+      "CHEBI:28087": {
+        "either": 13,
+        "object": 4,
+        "subject": 9
+      }
+    },
+    "by_primary_knowledge_source": {
+      "infores:chebi": 20,
+      "infores:foodon": 5,
+      "infores:uberon": 17
+    },
+    "occurrences": 42,
+    "two_distinct_targets": 0
+  },
+  "phase": "full",
+  "release_denominators": {
+    "eligible": 16044752,
+    "excluded": 1592683,
+    "occurrences": 17637435
+  },
+  "scientific_review_credit": 0,
+  "scope_manifest_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+  "target_nodes": {
+    "CHEBI:15443": "inulin",
+    "CHEBI:28017": "starch",
+    "CHEBI:28087": "glycogen"
+  },
+  "verified_edge_member_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a"
+}
