@@ -1,0 +1,71 @@
+"""Check that competing citations and native overlaps keep their separate roles."""
+
+import importlib
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def reach(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    return importlib.import_module("figshare_original_work_reach_20261214")
+
+
+def test_work_counts_include_only_new_pairs(reach, monkeypatch, tmp_path):
+    baseline = [
+        {
+            "publication_work": "paper",
+            "compiler_originals": "10",
+            "native_context_originals": "8",
+            "union_originals": "12",
+        }
+    ]
+    monkeypatch.setattr(reach, "rows", lambda path: iter(baseline))
+    # Cited and independently identified on the same original. Already added at 1144.
+    pairs = [
+        (1, "one", "hash1", "paper", 3, "matched", 1, 1, 0, "90", 0, 1, "0"),
+        # Independently identified replacement. This physical pair already exists natively.
+        (2, "two", "hash2", "paper", 4, "different", 0, 1, 0, "101", 0, 0, "0"),
+        # Printed only, absent from earlier routes.
+        (3, "three", "hash3", "paper", 5, "different", 1, 0, 0, "", 0, 0, "0"),
+        (4, "four", "hash4", "paper", 6, "open", 0, 0, 1, "", 0, 0, ""),
+    ]
+    header, values = reach.work_rows(tmp_path, pairs, {(1, "one", "hash1", "paper"): True})
+    assert dict(zip(header, values, strict=True)) == {
+        "work": "paper",
+        "native_originals": "8",
+        "compiler_1137": 10,
+        "compiler_1144": 11,
+        "native_or_compiler_1144": 12,
+        "figshare_cited": 2,
+        "figshare_identified": 2,
+        "figshare_both_roles": 1,
+        "figshare_candidate_only": 1,
+        "additional_source_pairs_since_1144": 2,
+        "additional_union_pairs_since_1144": 1,
+        "all_source_pairs_1188": 13,
+        "native_or_source_pairs_1188": 13,
+    }
+
+
+def test_shared_work_rejects_conflicting_native_evidence(reach, monkeypatch, tmp_path):
+    row = {
+        "ordinal": "2",
+        "occurrence_id": "two",
+        "row_sha256": "hash2",
+        "dataset_row": "4",
+        "interpretation": "matched",
+        "dataset_citation_work": "paper",
+        "independently_identified_article_work": "paper",
+        "candidate_only": "",
+        "citation_native_lines": "90",
+        "citation_field_qualified": "0",
+        "citation_prior_compiler_routes": "",
+        "identified_native_lines": "91",
+        "identified_field_qualified": "0",
+        "identified_prior_compiler_routes": "",
+    }
+    monkeypatch.setattr(reach, "rows", lambda path: iter([row]))
+    with pytest.raises(ValueError, match="Conflicting evidence"):
+        list(reach.audited_pairs(tmp_path, {}, {}, 2))
