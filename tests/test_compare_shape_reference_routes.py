@@ -77,8 +77,12 @@ def test_keyword_catalogue_and_structured_article_have_distinct_owners():
 def test_physical_alternatives_and_no_partial_output(tmp_path, monkeypatch):
     dbpath = tmp_path / "lookup.db"
     with duckdb.connect(str(dbpath)) as db:
-        db.execute("create table build_info as select null::bigint as pilot_ordinal")
-        db.execute("create table ordinal_status as select 42 as ordinal, 3 as status")
+        db.execute(
+            "create table build_info as select 1134 as review_cutoff, null::bigint as pilot_ordinal"
+        )
+        db.execute(
+            "create table ordinal_status as select range as ordinal, 3 as status from range(1,43)"
+        )
         db.execute("create table record_locators as select 42 as ordinal, 'occ' as occurrence_id")
         db.execute(
             "create table field_citations(ordinal bigint, occurrence_id varchar, row_sha256 varchar, "
@@ -101,6 +105,9 @@ def test_physical_alternatives_and_no_partial_output(tmp_path, monkeypatch):
 
     out = tmp_path / "out.tsv"
     pin = physical.file_sha(dbpath)
+    monkeypatch.setattr(physical, "PHYSICAL_DATABASE", pin)
+    monkeypatch.setattr(physical, "EXPECTED_ORDINALS", 42)
+    monkeypatch.setattr(physical, "EXPECTED_FIELD_PAIRS", 0)
     row["occurrence_id"] = "wrong"
     persist()
     with pytest.raises(ValueError, match="eligible physical"):
@@ -117,3 +124,16 @@ def test_physical_alternatives_and_no_partial_output(tmp_path, monkeypatch):
     assert len(out.read_text().splitlines()) == 3
     with pytest.raises(FileExistsError):
         physical.compare(source, dbpath, pin, out, 42)
+
+    # A NULL pilot flag alone cannot certify a complete lookup, even with an
+    # otherwise self-consistent selected row and caller-supplied file digest.
+    with duckdb.connect(str(dbpath)) as db:
+        db.execute("delete from ordinal_status where ordinal != 42")
+    partial_pin = physical.file_sha(dbpath)
+    retry = tmp_path / "partial.tsv"
+    with pytest.raises(ValueError, match="signed physical"):
+        physical.compare(source, dbpath, partial_pin, retry, 42)
+    monkeypatch.setattr(physical, "PHYSICAL_DATABASE", partial_pin)
+    with pytest.raises(ValueError, match="full release"):
+        physical.compare(source, dbpath, partial_pin, retry, 42)
+    assert not retry.exists()

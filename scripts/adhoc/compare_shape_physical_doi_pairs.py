@@ -18,6 +18,9 @@ from pathlib import Path
 import duckdb
 
 SOURCE = "b87d965b5944754eaab275bd1543499dfe7ffa0158200156f8b07af2d0002a0c"
+PHYSICAL_DATABASE = "67250024e3397497ff22654f418f218eebc905378836e20cbbcd2b63a539568b"
+EXPECTED_ORDINALS = 17_637_435
+EXPECTED_FIELD_PAIRS = 281_562
 FIELDS = (
     "ordinal",
     "occurrence_id",
@@ -37,6 +40,8 @@ def file_sha(path):
 
 
 def compare(source, database, database_sha256, output, ordinal=None):
+    if database_sha256 != PHYSICAL_DATABASE:
+        raise ValueError("Use the signed physical lookup at cutoff 1,134")
     raw = source.read_bytes()
     if hashlib.sha256(raw).hexdigest() != SOURCE or file_sha(database) != database_sha256:
         raise ValueError("Source identity differs")
@@ -47,8 +52,18 @@ def compare(source, database, database_sha256, output, ordinal=None):
     if output.exists():
         raise FileExistsError(output)
     with duckdb.connect(str(database), read_only=True) as db:
-        if db.execute("select pilot_ordinal from build_info").fetchall() != [(None,)]:
+        if db.execute("select review_cutoff, pilot_ordinal from build_info").fetchall() != [
+            (1134, None)
+        ]:
             raise ValueError("Physical lookup must cover the full release")
+        domain = db.execute(
+            "select min(ordinal), max(ordinal), count(*) from ordinal_status"
+        ).fetchone()
+        pairs = db.execute("select count(*) from field_citations").fetchone()[0]
+        if domain != (1, EXPECTED_ORDINALS, EXPECTED_ORDINALS) or pairs != EXPECTED_FIELD_PAIRS:
+            raise ValueError(
+                "Physical lookup lacks the full release or its signed field population"
+            )
         db.execute(
             """create temp table selected as
                select unnest(?::bigint[]) as o, unnest(?::varchar[]) as occ, unnest(?::varchar[]) as h""",
