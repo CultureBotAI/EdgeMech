@@ -1,6 +1,29 @@
+import hashlib
+import importlib
 from pathlib import Path
 
 import duckdb
+import pytest
+
+
+def test_consumed_snapshot_survives_atomic_source_replacement(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/adhoc"))
+    reader = importlib.import_module("measure_native_record_field_overlap")
+    source = tmp_path / "records.tsv"
+    source.write_bytes(b"first version\n")
+    pin = hashlib.sha256(source.read_bytes()).hexdigest()
+    monkeypatch.setattr(reader, "PINS", {"fields": (source.name, pin)})
+    scratch = tmp_path / "private"
+    scratch.mkdir()
+    paths = reader.snapshot_inputs(tmp_path, scratch)
+    replacement = tmp_path / "version2"
+    replacement.write_bytes(b"next version\n")
+    replacement.replace(source)
+    assert paths["fields"].read_bytes() == b"first version\n"
+    another = tmp_path / "second"
+    another.mkdir()
+    with pytest.raises(ValueError, match="Input digest mismatch"):
+        reader.snapshot_inputs(tmp_path, another)
 
 
 def test_numbered_and_bibliography_roles_combine_across_article_aliases():

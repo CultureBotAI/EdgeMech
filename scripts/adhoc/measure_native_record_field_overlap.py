@@ -13,6 +13,7 @@ import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import duckdb
 import pyarrow as pa
@@ -47,14 +48,19 @@ PINS = {
 }
 
 
-def checked_inputs(root):
+def snapshot_inputs(root, private_dir):
     paths = {}
     for name, (relative, expected) in PINS.items():
-        path = root / relative
-        with path.open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
-                raise ValueError(f"Input digest mismatch for {name}")
-        paths[name] = path
+        source = root / relative
+        snapshot = private_dir / f"{name}-{source.name}"
+        digest = hashlib.sha256()
+        with source.open("rb") as stream, snapshot.open("xb") as copy:
+            while chunk := stream.read(1024 * 1024):
+                copy.write(chunk)
+                digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError(f"Input digest mismatch for {name}")
+        paths[name] = snapshot
     return paths
 
 
@@ -242,8 +248,12 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--indexed-work")
     args = parser.parse_args()
-    with closing(duckdb.connect(config={"threads": 2})) as db:
-        prepare(db, checked_inputs(args.evidence.resolve()), args.indexed_work)
+    with (
+        TemporaryDirectory(dir=args.out.parent) as scratch,
+        closing(duckdb.connect(config={"threads": 2})) as db,
+    ):
+        paths = snapshot_inputs(args.evidence.resolve(), Path(scratch))
+        prepare(db, paths, args.indexed_work)
         with staged_output(args.out, directory=True) as dest:
             write_results(db, dest, args.indexed_work)
 
