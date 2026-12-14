@@ -31,14 +31,29 @@ def file_hash(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def json_pointer(item, parts):
-    for part in parts:
-        part = part.replace("~1", "/").replace("~0", "~")
-        if isinstance(item, list):
-            check(re.fullmatch(r"0|[1-9][0-9]*", part), "Invalid JSON array index")
-            item = item[int(part)]
-        else:
-            item = item[part]
+def native_citation_item(record, raw_index, pointer, role, pmid):
+    routes = {
+        "bibliography": (("External links", "literature"), "Pubmed-ID"),
+        "reference": (("Reference",), "pubmed"),
+    }
+    check(role in routes, "Unknown native citation role")
+    route, key = routes[role]
+    parts = pointer.split("/")
+    prefix = ["", str(raw_index), *route]
+    check(parts[: len(prefix)] == prefix, "Citation role differs from native path")
+    item = record
+    for name in route:
+        item = item[name]
+    suffix = parts[len(prefix) :]
+    if isinstance(item, list):
+        check(
+            len(suffix) == 1 and re.fullmatch(r"0|[1-9][0-9]*", suffix[0]),
+            "Citation array requires one canonical index",
+        )
+        item = indexed_witness(item, int(suffix[0]))
+    else:
+        check(not suffix, "Citation path extends beyond singleton")
+    check(isinstance(item, dict) and str(item.get(key)) == pmid, "Native PMID mismatch")
     return item
 
 
@@ -95,6 +110,7 @@ def crosswalk_rows(lookup, observations_tsv, pmid):
 
 def article_metadata(pmid, obs, base, bundle, cache):
     citations, ids, xml_sources = set(), set(), []
+    xml_coordinates = set()
     for witness in json.loads(obs["pubmed_xml_observations"]):
         member = witness["member"]
         if member not in cache:
@@ -110,6 +126,13 @@ def article_metadata(pmid, obs, base, bundle, cache):
         sha, articles = cache[member]
         pos = witness["article_index"]
         article = indexed_witness(articles, pos)
+        location = (
+            ("zip", member)
+            if member.startswith("responses/")
+            else ("file", retained_member(base, member))
+        )
+        check((location, pos) not in xml_coordinates, "Repeated XML witness coordinate")
+        xml_coordinates.add((location, pos))
         check(
             sha == witness["sha256"] and article.findtext("MedlineCitation/PMID") == pmid,
             "Mismatched primary article",
@@ -128,6 +151,7 @@ def article_metadata(pmid, obs, base, bundle, cache):
                 ids.add((name, value.text, i, j, coordinate))
 
     med_sources, med_banks = [], set()
+    med_coordinates = set()
     for witness in json.loads(obs["med_observations"]):
         member = witness["member"]
         if member not in cache:
@@ -136,6 +160,9 @@ def article_metadata(pmid, obs, base, bundle, cache):
         sha, results = cache[member]
         pos = witness["result_index"]
         row = indexed_witness(results, pos)
+        location = retained_member(base, member)
+        check((location, pos) not in med_coordinates, "Repeated MED witness coordinate")
+        med_coordinates.add((location, pos))
         check(
             sha == witness["sha256"]
             and row["source"] == "MED"
@@ -214,16 +241,11 @@ def run(base, manifest, pmid, out):
                 continue
             accs = native_accessions(record, index)
             for rid, pointer, role, pid, line, obs in requested.pop(index):
-                parts = pointer.split("/")
                 check(
-                    record["General"]["BacDive-ID"] == rid and int(parts[1]) == index,
+                    record["General"]["BacDive-ID"] == rid,
                     "Native record mismatch",
                 )
-                item = json_pointer(record, parts[2:])
-                check(
-                    str(item.get("Pubmed-ID", item.get("pubmed"))) == pid,
-                    f"Native PMID mismatch at {pointer}",
-                )
+                item = native_citation_item(record, index, pointer, role, pid)
                 metadata = article_metadata(pid, obs, base, bundle, cache)
                 if pid in works:
                     check(works[pid] == metadata, "Conflicting source witnesses for same PMID")

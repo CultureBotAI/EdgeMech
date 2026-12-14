@@ -185,3 +185,99 @@ def test_cli_rejects_stale_input_with_repeated_native_line(tmp_path, archive):
 def test_rejects_negative_witness_indices():
     with pytest.raises(ValueError, match="coordinate"):
         reader.indexed_witness(["a", "b"], -1)
+
+
+def rewrite_observations(tmp_path, manifest, change):
+    path = tmp_path / manifest["files"]["observations"]["path"]
+    with path.open() as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    change(rows[0])
+    with path.open("w") as stream:
+        writer = csv.DictWriter(stream, list(rows[0]), delimiter="\t")
+        writer.writeheader()
+        writer.writerows(rows)
+    manifest["files"]["observations"] = pinned(path)
+
+
+@pytest.mark.parametrize(
+    "real_role,false_role,path",
+    [
+        ("reference", "bibliography", "/0/Reference/0"),
+        ("bibliography", "reference", "/0/External links/literature"),
+    ],
+)
+def test_cli_checks_native_role_before_emitting(tmp_path, archive, real_role, false_role, path):
+    native = tmp_path / "raw.json"
+    records = json.loads(native.read_text())
+    records[0]["Reference"][0]["pubmed"] = 1
+    native.write_text(json.dumps(records))
+    archive["files"]["native"] = pinned(native)
+    assert reader.native_citation_item(records[0], 0, path, real_role, "1")
+    lookup = tmp_path / "lookup.duckdb"
+    with duckdb.connect(str(lookup)) as db:
+        db.execute(
+            "update native_positions set native_role=?, pointer=? where data_line=3",
+            [false_role, path],
+        )
+        db.execute(
+            "update unresolved_source_reports set native_role=?, item_pointer=? where native_data_line='3'",
+            [false_role, path],
+        )
+    archive["files"]["lookup"] = pinned(lookup)
+    rewrite_observations(
+        tmp_path, archive, lambda row: row.update(native_role=false_role, item_pointer=path)
+    )
+    outcome = invoke(tmp_path, archive)
+    assert outcome.returncode != 0 and "Citation role differs from native path" in outcome.stderr
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize(
+    "role,path,field",
+    [
+        ("reference", "/0/Reference/0", "Pubmed-ID"),
+        ("bibliography", "/0/External links/literature", "pubmed"),
+    ],
+)
+def test_native_pmid_must_come_from_its_own_key(role, path, field):
+    wrong = {field: "1"}
+    record = {"Reference": [wrong], "External links": {"literature": wrong}}
+    with pytest.raises(ValueError, match="Native PMID mismatch"):
+        reader.native_citation_item(record, 0, path, role, "1")
+
+
+@pytest.mark.parametrize(
+    "field,message",
+    [
+        ("pubmed_xml_observations", "Repeated XML"),
+        ("med_observations", "Repeated MED"),
+    ],
+)
+def test_cli_rejects_repeated_witness_within_one_native_item(tmp_path, archive, field, message):
+    def repeat(row):
+        (orig,) = json.loads(row[field])
+        extra = dict(orig)
+        if field == "med_observations":
+            extra["member"] = "./" + orig["member"]
+        row[field] = json.dumps([orig, extra])
+
+    rewrite_observations(tmp_path, archive, repeat)
+    outcome = invoke(tmp_path, archive)
+    assert outcome.returncode != 0 and message in outcome.stderr
+    assert not (tmp_path / "out").exists()
+
+
+def test_distinct_primary_witnesses_preserve_their_own_coordinates(tmp_path, archive):
+    archive_file = tmp_path / "pages.zip"
+    with zipfile.ZipFile(archive_file) as bundle:
+        content = bundle.read("responses/example.xml")
+    (tmp_path / "other-page.xml").write_bytes(content)
+    path = tmp_path / "observations.tsv"
+    with path.open() as stream:
+        obs = next(csv.DictReader(stream, delimiter="\t"))
+    (first,) = json.loads(obs["pubmed_xml_observations"])
+    obs["pubmed_xml_observations"] = json.dumps([first, dict(first, member="other-page.xml")])
+    with zipfile.ZipFile(archive_file) as bundle:
+        _, identifiers, source_rows, _, _ = reader.article_metadata("1", obs, tmp_path, bundle, {})
+    assert len(source_rows) == 2
+    assert {source for _, _, _, _, source in identifiers} == set(source_rows)
