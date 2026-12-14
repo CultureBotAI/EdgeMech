@@ -235,8 +235,8 @@ def inspect_xml(raw, indexes, control_pmid):
     return dict(counts=counts, matches=matches, positive_control=controls)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run_comparison(description, media_types, inspect_document):
+    parser = argparse.ArgumentParser(description=description)
     for name in (
         "catalogue",
         "library",
@@ -248,7 +248,7 @@ def main():
     ):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--database-sha256", required=True)
-    parser.add_argument("--object", help="Examine just this catalogued XML payload")
+    parser.add_argument("--object", help="Examine just this catalogued payload")
     parser.add_argument("--pmid", help="Examine just this native target")
     parser.add_argument(
         "--control-pmid", help="Also return any cited observations with this exact PMID"
@@ -270,13 +270,8 @@ def main():
     sizes = {}
     catalogue = json.loads(inputs["catalogue"])
     for key, record in catalogue.items():
-        if record["kind"] != "fulltext" or record["media_type"].split(";")[
-            0
-        ].strip().lower() not in {
-            "application/xml",
-            "text/xml",
-            "application/jats+xml",
-        }:
+        media_type = record["media_type"].partition(";")[0].strip().lower()
+        if record["kind"] != "fulltext" or media_type not in media_types:
             continue
         obj = record["object_sha256"]
         if args.object and obj != args.object:
@@ -291,17 +286,19 @@ def main():
         require(
             type(size) is int and sizes.setdefault(obj, size) == size, "Inconsistent object size"
         )
-    require(objects, "No matching XML objects")
+    require(objects, "No matching full-text objects")
     hosts = []
     for obj, keys in sorted(objects.items()):
         raw = checked_file(args.library / "objects/sha256" / obj[:2] / obj, obj)
-        require(len(raw) == sizes[obj], "XML size differs from canonical record")
+        require(len(raw) == sizes[obj], "Payload size differs from canonical record")
+        urls = {catalogue[k].get("source_url") for k in keys} - {None, ""}
+        content_types = {catalogue[k]["media_type"] for k in keys}
         hosts.append(
             dict(
                 object_sha256=obj,
                 canonical=sorted(keys),
                 size=len(raw),
-                **inspect_xml(raw, indexes, args.control_pmid),
+                **inspect_document(raw, indexes, args.control_pmid, urls, content_types),
             )
         )
     output = dict(
@@ -320,6 +317,14 @@ def main():
         selected_pmid=args.pmid,
     )
     publish(args.output, encoded(output), allow_identical=True)
+
+
+def main():
+    run_comparison(
+        __doc__,
+        {"application/xml", "text/xml", "application/jats+xml"},
+        lambda raw, indexes, control, urls, content_types: inspect_xml(raw, indexes, control),
+    )
 
 
 if __name__ == "__main__":
