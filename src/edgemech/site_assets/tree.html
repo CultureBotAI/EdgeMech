@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample disposition tree | EdgeMech</title>
+<link rel="stylesheet" href="mech-tree/mech-tree.css">
+<!-- Shared viewer and BSD license: https://github.com/CultureBotAI/proteintraitsmech/tree/837b033a5b4e941263944fc7a6e529e8969546ca/.claude/skills/mech-tree/assets -->
+</head><body class="mt-page">
+<header class="mt-header"><div><a class="mt-brand" href="index.html">EdgeMech sample browser</a>
+<a href="catalogue/1.html">Paginated sample catalogue</a></div></header>
+<main class="mt-wrap"><h1>Sample disposition tree</h1>
+<p>BUILD_SCOPEThe 12 November 2026 sample groups occurrences by whether the curated derivative retained or omitted them. Each occurrence keeps its own identifier. Open its full record for its source and any historical assessment.</p>
+<div id="tree"></div>
+<noscript><p>Browse the <a href="catalogue/1.html">sample catalogue</a> without JavaScript.</p></noscript>
+</main>
+<script src="mech-tree/mech-tree.js"></script><script src="mech-tree/portable-adapter.js"></script>
+<script>
+let index;
+MechTree.mount(document.getElementById("tree"), {
+  title: "Sample occurrences", groupsPartitionRecords: true,
+  relationshipsNote: "Open the full occurrence for its original triple and recorded provenance.",
+  async groups() {
+    if (!index) {
+      const response = await fetch("sample.json");
+      if (!response.ok) throw new Error("Sample unavailable");
+      const sample = await response.json();
+      const records = sample.records.map(row => ({
+        id: row.occurrence_id, label: row.subject_label || row.subject,
+        group: "Sample disposition", categories: [row.disposition === "retained" ? "Retained" : "Omitted"],
+        url: "index.html?id=" + encodeURIComponent(row.occurrence_id) + "#detail",
+      }));
+      index = createPortableTree({title: "Sample occurrences", records});
+    }
+    return index.groups();
+  },
+  records: (...args) => index.records(...args),
+  record: id => index.record(id),
+});
+</script>
+</body></html>

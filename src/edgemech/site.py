@@ -248,7 +248,7 @@ def catalogue(data: dict, output: Path) -> None:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EdgeMech sample catalogue · {page + 1}</title><link rel="stylesheet" href="../record-facets.css">
 <link rel="stylesheet" href="../site.css">
-<body><main><a href="../index.html">EdgeMech sample browser</a>
+<body><main><a href="../index.html">EdgeMech sample browser</a> · <a href="../tree.html">Sample disposition tree</a>
 <h1>Occurrence sample catalogue</h1><p>Page {page + 1} of {pages} ·
 {len(records):,} published sample occurrences. Historical assessment states are separate from
 release presence and inherited transport eligibility. Not a search of the full graph.</p>
@@ -285,7 +285,8 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
                 raise ValueError(f"record facet asset changed while staging: {name}")
             (staging / name).write_bytes(asset)
         controls = CONTENT.controls(CONTENT.counts(row["content"] for row in data["records"]))
-        for name in ("index.html", "site.css", "browser.js"):
+        shutil.copytree(assets / "mech-tree", staging / "mech-tree")
+        for name in ("index.html", "site.css", "browser.js", "tree.html"):
             text = (assets / name).read_text()
             text = text.replace("SOURCE_COMMIT", source_ref)
             text = text.replace("BUILD_SCOPE", "ONE-RECORD CANARY — " if canary else "")

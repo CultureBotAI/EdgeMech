@@ -14,6 +14,7 @@ import threading
 from datetime import UTC, datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -50,6 +51,24 @@ def main():
             browser = playwright.chromium.launch(executable_path=args.browser)
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
             page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(url + "tree.html")
+            chart = page.locator(".mt-chart-link")
+            chart.first.wait_for()
+            counts = [int(value.replace(",", "")) for value in chart.locator(".mt-count").all_text_contents()]
+            assert sum(counts) == expected
+            if not args.canary:
+                assert sorted(counts) == [1500, 8500]
+            chart.first.click()
+            page.locator(".mt-record").first.click()
+            selected = page.locator(".mt-primary-id").inner_text()
+            page.get_by_role("link", name="Open full record").click()
+            page.locator("#detail").get_by_text(selected, exact=True).first.wait_for()
+            target = urlsplit(page.url)
+            assert parse_qs(target.query)["id"] == [selected] and target.fragment == "detail"
+            page.go_back()
+            page.get_by_role("link", name="Open full record").wait_for()
+            assert page.locator(".mt-primary-id").inner_text() == selected
+            checks.append("Sample disposition tree counts, occurrence permalink and Back")
             page.goto(url)
             page.wait_for_function("!document.getElementById('query').disabled")
             assert f"/ {expected:,} published sample occurrences" in page.locator(
