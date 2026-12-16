@@ -285,7 +285,9 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
                 raise ValueError(f"record facet asset changed while staging: {name}")
             (staging / name).write_bytes(asset)
         controls = CONTENT.controls(CONTENT.counts(row["content"] for row in data["records"]))
-        shutil.copytree(assets / "mech-tree", staging / "mech-tree")
+        (staging / "mech-tree").mkdir()
+        for name in ("mech-tree.js", "mech-tree.css", "portable-adapter.js", "LICENSE-CODE"):
+            shutil.copyfile(assets / "mech-tree" / name, staging / "mech-tree" / name)
         for name in ("index.html", "site.css", "browser.js", "tree.html"):
             text = (assets / name).read_text()
             text = text.replace("SOURCE_COMMIT", source_ref)

@@ -54,20 +54,25 @@ def main():
             page.goto(url + "tree.html")
             chart = page.locator(".mt-chart-link")
             chart.first.wait_for()
+            by_id = {row["occurrence_id"]: row for row in data["records"]}
+            retained = sum(row["disposition"] == "retained" for row in by_id.values())
+            expected_counts = {label: n for label, n in (("Retained", retained), ("Omitted", expected - retained)) if n}
+            labels = chart.locator(".mt-chart-name strong").all_text_contents()
             counts = [int(value.replace(",", "")) for value in chart.locator(".mt-count").all_text_contents()]
-            assert sum(counts) == expected
-            if not args.canary:
-                assert sorted(counts) == [1500, 8500]
-            chart.first.click()
-            page.locator(".mt-record").first.click()
-            selected = page.locator(".mt-primary-id").inner_text()
-            page.get_by_role("link", name="Open full record").click()
-            page.locator("#detail").get_by_text(selected, exact=True).first.wait_for()
-            target = urlsplit(page.url)
-            assert parse_qs(target.query)["id"] == [selected] and target.fragment == "detail"
-            page.go_back()
-            page.get_by_role("link", name="Open full record").wait_for()
-            assert page.locator(".mt-primary-id").inner_text() == selected
+            assert dict(zip(labels, counts, strict=True)) == expected_counts
+            for label in labels:
+                page.goto(url + "tree.html")
+                chart.filter(has=page.get_by_text(label, exact=True)).click()
+                page.locator(".mt-record").first.click()
+                selected = page.locator(".mt-primary-id").inner_text()
+                assert (by_id[selected]["disposition"] == "retained") == (label == "Retained")
+                page.get_by_role("link", name="Open full record").click()
+                page.locator("#detail").get_by_text(selected, exact=True).first.wait_for()
+                target = urlsplit(page.url)
+                assert parse_qs(target.query)["id"] == [selected] and target.fragment == "detail"
+                page.go_back()
+                page.get_by_role("link", name="Open full record").wait_for()
+                assert page.locator(".mt-primary-id").inner_text() == selected
             checks.append("Sample disposition tree counts, occurrence permalink and Back")
             page.goto(url)
             page.wait_for_function("!document.getElementById('query').disabled")

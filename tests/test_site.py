@@ -21,6 +21,24 @@ def inputs():
     return values, provenance, revision
 
 
+def test_tree_assets_are_required_and_unlisted_files_stay_private(inputs, tmp_path, monkeypatch):
+    module_path = Path(site.__file__)
+    local_module = tmp_path / module_path.name
+    shutil.copyfile(module_path, local_module)
+    assets = tmp_path / "site_assets"
+    shutil.copytree(module_path.with_name("site_assets"), assets)
+    monkeypatch.setattr(site, "__file__", str(local_module))
+    (assets / "mech-tree" / "unused.txt").write_text("unpublished fixture")
+    published = tmp_path / "complete"
+    site.build(ROOT, published, inputs[2], canary=True)
+    assert not (published / "mech-tree" / "unused.txt").exists()
+    (assets / "mech-tree" / "portable-adapter.js").unlink()
+    incomplete = tmp_path / "missing-asset"
+    with pytest.raises(FileNotFoundError, match="portable-adapter.js"):
+        site.build(ROOT, incomplete, inputs[2], canary=True)
+    assert not incomplete.exists()
+
+
 def test_public_scope_and_independent_assessment_axes(inputs):
     data = site.project(*inputs)
     assert data["counts"]["public_sample"] == 10000
