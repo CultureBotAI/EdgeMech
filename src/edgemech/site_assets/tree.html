@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample disposition tree | EdgeMech</title>
+<link rel="stylesheet" href="mech-tree/mech-tree.css">
+<link rel="license" href="mech-tree/LICENSE-CODE">
+<!-- Shared viewer and BSD license: https://github.com/CultureBotAI/proteintraitsmech/tree/9352c9602571c3e74a8eecfc0b5a45dbd8f11bc5/.claude/skills/mech-tree/assets -->
+</head><body class="mt-page">
+<header class="mt-header"><div><a class="mt-brand" href="index.html">EdgeMech sample browser</a>
+<a href="catalogue/1.html">Paginated sample catalogue</a></div></header>
+<main class="mt-wrap"><h1>Sample disposition tree</h1>
+<p>BUILD_SCOPECounts cover only the published sample from 12 November 2026. Retained and omitted describe presence in the curated derivative. Each occurrence has its own identifier. Its full record distinguishes historical assessments of source fidelity and scientific support from inherited transport eligibility.</p>
+<div id="tree"></div>
+<noscript><p>Browse the <a href="catalogue/1.html">sample catalogue</a> without JavaScript.</p></noscript>
+</main>
+<script src="mech-tree/mech-tree.js"></script><script src="mech-tree/portable-adapter.js"></script>
+<script>
+const dispositionLabels = new Map([
+  ["retained", "Retained"],
+  ["omit_bergey_other_or_unmapped_hash_attribute", "Omitted"],
+  ["omit_metatraits_zero_percentage_positive_predicate", "Omitted"],
+  ["omit_microbedecoder_missing_img_subject_node", "Omitted"],
+  ["omit_microbedecoder_redundant_bacdive_hash_attribute", "Omitted"],
+  ["omit_prego_low_confidence_score_lt_3", "Omitted"],
+]);
+let indexPromise;
+async function loadIndex() {
+  const response = await fetch("sample.json");
+  if (!response.ok) throw new Error("Sample unavailable");
+  const sample = await response.json();
+  const records = sample.records.map(row => {
+    const category = dispositionLabels.get(row.disposition);
+    if (!category) throw new Error("Unknown release disposition");
+    const label = [row.subject_label || row.subject, row.predicate_label || row.predicate,
+      row.object_label || row.object].filter(Boolean).join(" · ");
+    return {id: row.occurrence_id, label: label || row.occurrence_id,
+      group: "Derivative release disposition", categories: [category],
+      url: "index.html?id=" + encodeURIComponent(row.occurrence_id) + "#detail"};
+  });
+  return createPortableTree({title: "Sample occurrences", records});
+}
+function ready() {
+  if (!indexPromise) indexPromise = loadIndex().catch(error => { indexPromise = null; throw error; });
+  return indexPromise;
+}
+MechTree.mount(document.getElementById("tree"), {
+  title: "Sample occurrences", groupsPartitionRecords: true,
+  relationshipsNote: "Open the full occurrence for its original triple and recorded provenance.",
+  groups: async () => (await ready()).groups(),
+  records: async (...args) => (await ready()).records(...args),
+  record: async id => (await ready()).record(id),
+});
+</script>
+</body></html>
