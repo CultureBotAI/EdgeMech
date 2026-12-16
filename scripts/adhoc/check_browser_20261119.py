@@ -76,8 +76,15 @@ def main():
             chart.first.wait_for()
             by_id = {row["occurrence_id"]: row for row in data["records"]}
             assert len(by_id) == expected
-            expected_counts = Counter(row["disposition"].capitalize() for row in by_id.values())
-            assert all(row["disposition"] in {"retained", "omitted"} for row in by_id.values())
+            reasons = Counter(row["disposition"] for row in by_id.values())
+            assert all(code == "retained" or code.startswith("omit_") for code in reasons)
+            expected_counts = {"Retained": reasons["retained"]}
+            omissions = sum(n for code, n in reasons.items() if code.startswith("omit_"))
+            if omissions:
+                expected_counts["Omitted"] = omissions
+            if not args.canary:
+                assert len(reasons) == 6
+                assert expected_counts == {"Retained": data["counts"]["retained"], "Omitted": data["counts"]["omitted"]}
             labels = chart.locator(".mt-chart-name strong").all_text_contents()
             counts = [int(value.replace(",", "")) for value in chart.locator(".mt-count").all_text_contents()]
             assert len(labels) == len(expected_counts)
@@ -88,7 +95,10 @@ def main():
                 page.locator(".mt-record").first.click()
                 selected = page.locator(".mt-primary-id").inner_text()
                 selected_row = by_id[selected]
-                assert selected_row["disposition"] == label.lower()
+                if label == "Retained":
+                    assert selected_row["disposition"] == "retained"
+                else:
+                    assert selected_row["disposition"].startswith("omit_")
                 triple = " · ".join(selected_row.get(key + "_label") or selected_row[key]
                                     for key in ("subject", "predicate", "object"))
                 assert page.locator(".mt-pane h2").inner_text() == triple

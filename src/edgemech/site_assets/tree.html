@@ -15,7 +15,14 @@
 </main>
 <script src="mech-tree/mech-tree.js"></script><script src="mech-tree/portable-adapter.js"></script>
 <script>
-const dispositionLabels = new Map([["retained", "Retained"], ["omitted", "Omitted"]]);
+const dispositionLabels = new Map([
+  ["retained", "Retained"],
+  ["omit_bergey_other_or_unmapped_hash_attribute", "Omitted"],
+  ["omit_metatraits_zero_percentage_positive_predicate", "Omitted"],
+  ["omit_microbedecoder_missing_img_subject_node", "Omitted"],
+  ["omit_microbedecoder_redundant_bacdive_hash_attribute", "Omitted"],
+  ["omit_prego_low_confidence_score_lt_3", "Omitted"],
+]);
 let indexPromise;
 async function loadIndex() {
   const response = await fetch("sample.json");
