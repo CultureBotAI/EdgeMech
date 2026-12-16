@@ -31,6 +31,14 @@ def test_tree_assets_are_required_and_unlisted_files_stay_private(inputs, tmp_pa
     (assets / "mech-tree" / "unused.txt").write_text("unpublished fixture")
     published = tmp_path / "complete"
     site.build(ROOT, published, inputs[2], canary=True)
+    for name in ("mech-tree.js", "mech-tree.css", "portable-adapter.js", "LICENSE-CODE"):
+        assert (published / "mech-tree" / name).read_bytes() == (assets / "mech-tree" / name).read_bytes()
+        assert (published / "mech-tree" / name).stat().st_size
+    tree = (published / "tree.html").read_text()
+    assert "ONE-RECORD CANARY" in tree and "BUILD_SCOPE" not in tree
+    assert 'href="index.html"' in tree and 'href="catalogue/1.html"' in tree
+    assert 'href="tree.html"' in (published / "index.html").read_text()
+    assert 'href="../tree.html"' in (published / "catalogue/1.html").read_text()
     assert not (published / "mech-tree" / "unused.txt").exists()
     (assets / "mech-tree" / "portable-adapter.js").unlink()
     incomplete = tmp_path / "missing-asset"

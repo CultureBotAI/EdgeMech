@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import threading
+from collections import Counter
 from datetime import UTC, datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -51,21 +52,46 @@ def main():
             browser = playwright.chromium.launch(executable_path=args.browser)
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.goto(url + "tree.html")
+            if args.canary:
+                sample_id = data["records"][0]["occurrence_id"]
+                unknown = dict(data["records"][0], disposition="unexpected")
+                page.route("**/sample.json", lambda route: route.fulfill(json={"records": [unknown]}), times=1)
+                page.goto(url + "tree.html#record=" + sample_id)
+                page.get_by_role("alert").wait_for()
+                page.get_by_role("button", name="Retry").click()
+                page.get_by_role("link", name="Open full record").wait_for()
+                assert page.locator(".mt-primary-id").inner_text() == sample_id
+            page.goto(url)
+            page.get_by_role("link", name="Browse the sample disposition tree").click()
+            assert page.url == url + "tree.html"
+            for asset in ("mech-tree.css", "mech-tree.js", "portable-adapter.js", "LICENSE-CODE"):
+                assert page.request.get(url + "mech-tree/" + asset).ok
+            assert ("ONE-RECORD CANARY" in page.locator("main").inner_text()) == args.canary
+            assert "BUILD_SCOPE" not in page.locator("main").inner_text()
+            page.get_by_role("link", name="Paginated sample catalogue").click()
+            page.get_by_role("link", name="Sample disposition tree").click()
+            page.get_by_role("link", name="EdgeMech sample browser").click()
+            page.get_by_role("link", name="Browse the sample disposition tree").click()
             chart = page.locator(".mt-chart-link")
             chart.first.wait_for()
             by_id = {row["occurrence_id"]: row for row in data["records"]}
-            retained = sum(row["disposition"] == "retained" for row in by_id.values())
-            expected_counts = {label: n for label, n in (("Retained", retained), ("Omitted", expected - retained)) if n}
+            assert len(by_id) == expected
+            expected_counts = Counter(row["disposition"].capitalize() for row in by_id.values())
+            assert all(row["disposition"] in {"retained", "omitted"} for row in by_id.values())
             labels = chart.locator(".mt-chart-name strong").all_text_contents()
             counts = [int(value.replace(",", "")) for value in chart.locator(".mt-count").all_text_contents()]
+            assert len(labels) == len(expected_counts)
             assert dict(zip(labels, counts, strict=True)) == expected_counts
             for label in labels:
                 page.goto(url + "tree.html")
                 chart.filter(has=page.get_by_text(label, exact=True)).click()
                 page.locator(".mt-record").first.click()
                 selected = page.locator(".mt-primary-id").inner_text()
-                assert (by_id[selected]["disposition"] == "retained") == (label == "Retained")
+                selected_row = by_id[selected]
+                assert selected_row["disposition"] == label.lower()
+                triple = " · ".join(selected_row.get(key + "_label") or selected_row[key]
+                                    for key in ("subject", "predicate", "object"))
+                assert page.locator(".mt-pane h2").inner_text() == triple
                 page.get_by_role("link", name="Open full record").click()
                 page.locator("#detail").get_by_text(selected, exact=True).first.wait_for()
                 target = urlsplit(page.url)
