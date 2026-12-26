@@ -170,6 +170,19 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
         site.build(ROOT, first, inputs[2])
 
 
+CITATION_REPORTS = json.loads((ROOT / "tests/fixtures/edge_citation_reports.json").read_text())
+
+
+def report_pin(source):
+    prefix = site.REPOSITORY + "/blob/"
+    assert source["url"].startswith(prefix)
+    revision, path = source["url"][len(prefix):].split("/", 1)
+    assert re.fullmatch("[0-9a-f]{40}", revision)
+    assert re.fullmatch("[0-9a-f]{40}", source["blob"])
+    assert re.fullmatch(r"docs/(validation|reviews)/[a-z0-9-]+\.md", path)
+    return revision, path
+
+
 @pytest.mark.parametrize("canary", [True, False])
 def test_review_scope_and_citation_populations(inputs, tmp_path, canary):
     output = tmp_path / "pages"
@@ -188,28 +201,32 @@ def test_review_scope_and_citation_populations(inputs, tmp_path, canary):
     assert "no scientific approval" in coverage and "add no sample rows" in coverage
     assert "September 29, 2026" in coverage and "December 13" in coverage
     cards = re.findall(r"<article>(.*?)</article>", coverage, re.S)
-    sources = json.loads((ROOT / "tests/fixtures/edge_citation_reports.json").read_text())
-    assert len(cards) == len(sources) == 3
+    assert len(cards) == len(CITATION_REPORTS) == 3
     assert "December 9" in cards[2]
-    for card, source in zip(cards, sources, strict=True):
+    qualifiers = ("non-subclass index", "through a strain record", "attached to the matching shape observation")
+    for card, source, qualifier in zip(cards, CITATION_REPORTS, qualifiers, strict=True):
+        report_pin(source)
+        assert qualifier in source["evidence"]
         assert re.findall(r'href="([^"]+)"', card) == [source["url"]]
         assert re.findall(r"\b\d{1,3}(?:,\d{3})+\b", card) == source["counts"]
         for count in source["counts"]:
-            assert any(count in report["evidence"] for report in sources)
+            assert count in re.findall(r"\b\d{1,3}(?:,\d{3})+\b", source["evidence"])
 
 
-def test_citation_source_excerpts_match_pinned_git_blobs():
-    # A shallow Pages checkout contains no other PR heads. The offline card test
-    # above always runs. A review checkout also checks the underlying report bytes.
-    sources = json.loads((ROOT / "tests/fixtures/edge_citation_reports.json").read_text())
-    for source in sources:
-        revision, path = source["url"].removeprefix(site.REPOSITORY + "/blob/").split("/", 1)
-        assert re.fullmatch("[0-9a-f]{40}", revision)
-        if subprocess.run(["git", "cat-file", "-e", revision], cwd=ROOT).returncode:
-            pytest.skip(f"Checkout lacks historical report revision {revision}")
-        target = f"{revision}:{path}"
-        assert site.git(ROOT, "rev-parse", target).decode().strip() == source["blob"]
-        assert source["evidence"] in site.git(ROOT, "show", target).decode()
+@pytest.mark.parametrize("source", CITATION_REPORTS, ids=["population", "strain", "observation"])
+def test_citation_source_excerpts_match_pinned_git_blobs(source):
+    # Test each available commit independently, even with partial or shallow history.
+    revision, path = report_pin(source)
+    probe = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", revision + "^{commit}"], cwd=ROOT, capture_output=True
+    )
+    if probe.returncode == 1 and not probe.stderr:
+        pytest.skip(f"Checkout lacks historical report revision {revision}")
+    probe.check_returncode()
+    assert probe.stdout.decode().strip() == revision
+    target = f"{revision}:{path}"
+    assert site.git(ROOT, "rev-parse", target).decode().strip() == source["blob"]
+    assert source["evidence"] in site.git(ROOT, "show", target).decode()
 
 
 def test_modified_component_cannot_stage_or_replace_a_sample(inputs, tmp_path, monkeypatch):

@@ -1,20 +1,20 @@
 [
   {
-    "url": "https://github.com/CultureBotAI/EdgeMech/blob/feda392525b8c014c28aba415d3ca5337c4eff57/docs/validation/group-field-citation-coverage.md",
-    "blob": "5d441f44b92be68faae91ceb849a8189d5fb51e2",
-    "evidence": "The September release contains 14,036,783 eligible non-subclass originals",
+    "url": "https://github.com/CultureBotAI/EdgeMech/blob/e650c0a8ecdb5bc6d5e761a182139e9e16377baf/docs/validation/bacdive-doi-coverage-20261209.md",
+    "blob": "359f33770115c6feaae092b50e1f85909178c734",
+    "evidence": "The [later non-subclass index](https://github.com/CultureBotAI/EdgeMech/blob/df182791b3ad2df4c3ffc3de89c1c1887c74acb9/docs/validation/non-subclass-ordinal-index.md) covers 14,036,783 of the 16,044,752 eligible occurrences.",
     "counts": ["16,044,752", "14,036,783"]
   },
   {
     "url": "https://github.com/CultureBotAI/EdgeMech/blob/11a0606a7b14d14b41e4aaa37383a8434bb0eff1/docs/validation/bacdive-eligible-intersection-20261209.md",
     "blob": "8b036ec63d46e4766b34f984e61604e0da00f426",
-    "evidence": "within the 16,044,752 occurrences eligible for review. Among the eligible occurrences, 4,346,068 link to at least one bibliography or reference DOI",
+    "evidence": "All 4,385,823 release occurrences with an explicit BacDive strain locator fall within the 16,044,752 occurrences eligible for review. Among the eligible occurrences, 4,346,068 link to at least one bibliography or reference DOI through a strain record.",
     "counts": ["16,044,752", "4,346,068"]
   },
   {
-    "url": "https://github.com/CultureBotAI/EdgeMech/blob/a4b17b3c322101b7c165cc21a08fe5696d149f9e/docs/reviews/bacdive-cell-shape-citations-20261209.md",
-    "blob": "20c48fafdf3eb47dcd951d7767007d006bff453f",
-    "evidence": "Of the 15,576 eligible BacDive cell-shape occurrences in the KG-Microbe 20260929 release, **7,111 have a bibliographic DOI",
+    "url": "https://github.com/CultureBotAI/EdgeMech/blob/bdb9bf50792781fc992f5839aa89f373a5830a1d/docs/reviews/bacdive-cell-shape-citations-20261209.md",
+    "blob": "aee45e74bcb798a3118b136ce1e257b7dcbb6caa",
+    "evidence": "Of the 15,576 eligible BacDive cell-shape occurrences in the KG-Microbe 20260929 release, **7,111 have a bibliographic DOI on the reference attached to the matching shape observation**.",
     "counts": ["15,576", "7,111"]
   }
 ]
