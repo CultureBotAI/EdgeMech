@@ -46,6 +46,16 @@ def test_single_conflicting_accession_preserves_raw_value_and_queue(producer, tm
     assert json.loads(out.read_bytes()) == result
 
 
+@pytest.mark.parametrize("mode", [0o640, 0o644])
+def test_replay_refuses_publicly_readable_receipt(producer, tmp_path, mode):
+    out = tmp_path / "receipt.json"
+    producer.save_once(out, b"{}")
+    out.chmod(mode)
+    with pytest.raises(ValueError, match="private"):
+        producer.save_once(out, b"{}")
+    assert out.read_bytes() == b"{}"
+
+
 @pytest.mark.parametrize("literal", ["CIP 8542", "DSM 51448, CIP 8542", ""])
 def test_other_accessions_are_insufficient_to_declare_conflict(producer, literal):
     case = accession_case()

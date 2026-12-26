@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import tempfile
 from pathlib import Path
 
@@ -40,8 +41,19 @@ def save_once(path, data):
             try:
                 os.link(tmp, path)
             except FileExistsError:
-                if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
-                    raise ValueError(f"Existing output differs or is not a regular file: {path}") from None
+                try:
+                    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                except OSError as exc:
+                    raise ValueError(f"Cannot reopen the private output: {path}") from exc
+                try:
+                    mode = os.fstat(fd).st_mode
+                    if not stat.S_ISREG(mode) or mode & 0o077:
+                        raise ValueError(f"Existing output must be a private regular file: {path}")
+                    with os.fdopen(fd, "rb", closefd=False) as saved:
+                        if saved.read() != data:
+                            raise ValueError(f"Existing output differs: {path}")
+                finally:
+                    os.close(fd)
         finally:
             tmp.unlink(missing_ok=True)
 
