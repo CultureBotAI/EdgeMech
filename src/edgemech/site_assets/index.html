@@ -53,9 +53,36 @@
 
   <section id="review-scope" aria-labelledby="review-title"><div class="eyebrow">Read the evidence at its recorded scope</div><h2 id="review-title">Three distinct questions</h2>
     <div class="explain-grid"><article><h3>What was in the release?</h3><p>Each row identifies an original edge occurrence. “Retained” and omission reasons describe the curated derivative. A recorded rule label is provenance, not an independently validated scientific verdict.</p></article><article><h3>What did the source report?</h3><p>Source fidelity asks whether the original claim preserves its source's entities, direction, and meaning. The 100 retained canary records are historical assessments by automated reviewers.</p></article><article><h3>What supports the claim?</h3><p>Scientific support is a separate recorded assessment. “Not found” means unresolved within a bounded search; “not assessable” means the available evidence could not decide. Neither means the claim is false.</p></article></div>
-    <p>These two purposive 50-occurrence cohorts do not estimate population accuracy. The other <strong>9,900 sample occurrences</strong> have no assessment in these retained cohorts. This page does not incorporate open review branches or certify independent calibration.</p>
-    <p>Native-review transfer is another, separate contract: identical native assertion and scope bindings are required. Endpoint or triple matches, transport validity, and existing rule labels cannot establish scientific approval.</p>
+    <p>Reviewers used purposive sampling to select two groups of 50 occurrences. These historical results cannot estimate accuracy across the release. This browser excludes assessments from open review branches and does not certify independent calibration.</p>
+    <p class="scope-note">Browse this sample by historical assessment<br>
+      <a href="?content-review=present#browse">REVIEW_PRESENT assessed</a> ·
+      <a href="?content-review=unassessed#browse">REVIEW_UNASSESSED unassessed</a>
+    </p>
+    <p>Unassessed occurrences have no assessment in these two groups. Transferring a native review requires an identical assertion and review scope. Endpoint or triple matches, transport validity and existing rule labels cannot establish scientific approval.</p>
     <a href="https://github.com/CultureBotAI/EdgeMech/blob/SOURCE_COMMIT/NEXT_TASKS.md">Recorded review limitations and follow-up work ↗</a>
+  </section>
+
+  <section id="citation-coverage" aria-labelledby="citation-title">
+    <div class="eyebrow">September 29, 2026 release · December 2026 reports</div>
+    <h2 id="citation-title">How far can a citation take us?</h2>
+    <p>These reports cover the wider release and add no sample rows. A DOI can help locate a paper. A reviewer still needs to check whether the paper supports the specific claim. The counts below overlap and confer no scientific approval.</p>
+    <div class="explain-grid">
+      <article>
+        <h3>Which occurrences were eligible?</h3>
+        <p>The December 9 audit counted <strong>16,044,752</strong> occurrences after excluding exact matches to ontology sources. The December 13 analysis also excluded <code>subclass_of</code> edges, leaving <strong>14,036,783</strong>.</p>
+        <a href="https://github.com/CultureBotAI/EdgeMech/blob/e650c0a8ecdb5bc6d5e761a182139e9e16377baf/docs/validation/bacdive-doi-coverage-20261209.md">Compare both review populations ↗</a>
+      </article>
+      <article>
+        <h3>Does the strain record list a reference DOI?</h3>
+        <p>Of the 16,044,752 eligible occurrences, <strong>4,346,068</strong> link directly to a BacDive strain record with a DOI in its references or bibliography. The citation may concern another trait.</p>
+        <a href="https://github.com/CultureBotAI/EdgeMech/blob/11a0606a7b14d14b41e4aaa37383a8434bb0eff1/docs/validation/bacdive-eligible-intersection-20261209.md">See the record-level counts ↗</a>
+      </article>
+      <article>
+        <h3>Does the observation cite a source?</h3>
+        <p>The December 9 population includes 15,576 BacDive cell-shape occurrences. Of those, <strong>7,111</strong> have a DOI on a reference attached to the matching shape observation.</p>
+        <a href="https://github.com/CultureBotAI/EdgeMech/blob/bdb9bf50792781fc992f5839aa89f373a5830a1d/docs/reviews/bacdive-cell-shape-citations-20261209.md">See the cell-shape audit ↗</a>
+      </article>
+    </div>
   </section>
 
   <section id="census" aria-labelledby="census-title"><div class="eyebrow">Separate artifact · 7 November 2026</div><h2 id="census-title">Native-overlap census</h2>

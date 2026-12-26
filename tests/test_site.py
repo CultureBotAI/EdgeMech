@@ -4,7 +4,9 @@ import copy
 import csv
 import io
 import json
+import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -166,6 +168,90 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     assert "ONE-RECORD CANARY" in (first / "index.html").read_text()
     with pytest.raises(ValueError, match="output already exists"):
         site.build(ROOT, first, inputs[2])
+
+
+CITATION_REPORTS = json.loads((ROOT / "tests/fixtures/edge_citation_reports.json").read_text())
+
+
+def report_pin(source):
+    prefix = site.REPOSITORY + "/blob/"
+    assert source["url"].startswith(prefix)
+    revision, path = source["url"][len(prefix):].split("/", 1)
+    assert re.fullmatch("[0-9a-f]{40}", revision)
+    assert re.fullmatch("[0-9a-f]{40}", source["blob"])
+    assert re.fullmatch(r"docs/(validation|reviews)/[a-z0-9-]+\.md", path)
+    return revision, path
+
+
+@pytest.mark.parametrize("canary", [True, False])
+def test_review_scope_and_citation_populations(inputs, tmp_path, canary):
+    output = tmp_path / "pages"
+    site.build(ROOT, output, inputs[2], canary=canary)
+    data = json.loads((output / "sample.json").read_bytes())
+    page = (output / "index.html").read_text()
+    scope = page.split('id="review-scope"', 1)[1].split("</section>", 1)[0]
+    for term in ("independent calibration", "triple matches", "purposive", "unassessed"):
+        assert term in scope
+    counts = site.CONTENT.counts(row["content"] for row in data["records"])["review"]
+    assert counts["present"] == sum("review" in row for row in data["records"])
+    assert counts["unassessed"] == sum("review" not in row for row in data["records"])
+    for state in ("present", "unassessed"):
+        assert f'href="?content-review={state}#browse">{counts[state]:,} ' in scope
+    coverage = page.split('id="citation-coverage"', 1)[1].split("</section>", 1)[0]
+    assert "no scientific approval" in coverage and "add no sample rows" in coverage
+    assert "September 29, 2026" in coverage and "December 13" in coverage
+    cards = re.findall(r"<article>(.*?)</article>", coverage, re.S)
+    assert len(cards) == len(CITATION_REPORTS) == 3
+    assert "December 9" in cards[2]
+    qualifiers = ("non-subclass index", "through a strain record", "attached to the matching shape observation")
+    for card, source, qualifier in zip(cards, CITATION_REPORTS, qualifiers, strict=True):
+        report_pin(source)
+        assert qualifier in source["evidence"]
+        assert re.findall(r'href="([^"]+)"', card) == [source["url"]]
+        assert re.findall(r"\b\d{1,3}(?:,\d{3})+\b", card) == source["counts"]
+        for count in source["counts"]:
+            assert count in re.findall(r"\b\d{1,3}(?:,\d{3})+\b", source["evidence"])
+
+
+def require_report_commit(root, revision):
+    probe = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", revision + "^{object}"], cwd=root, capture_output=True
+    )
+    if probe.returncode == 1 and not probe.stderr:
+        if site.git(root, "rev-parse", "--is-shallow-repository").strip() == b"true":
+            pytest.skip(f"Shallow checkout lacks historical report revision {revision}")
+        pytest.fail(f"Missing report revision in full checkout: {revision}")
+    probe.check_returncode()
+    assert probe.stdout.decode().strip() == revision
+    assert site.git(root, "cat-file", "-t", revision).strip() == b"commit", "Expected a report commit"
+
+
+def test_report_commit_guards(tmp_path):
+    missing = "0" * 40
+    full = tmp_path / "full"
+    site.git(tmp_path, "init", "--quiet", "--bare", str(full))
+    with pytest.raises(pytest.fail.Exception, match="Missing report revision"):
+        require_report_commit(full, missing)
+    shallow = tmp_path / "shallow"
+    site.git(tmp_path, "clone", "--quiet", "--no-checkout", "--depth=1", "--no-tags",
+             ROOT.as_uri(), str(shallow))
+    with pytest.raises(pytest.skip.Exception, match="Shallow checkout"):
+        require_report_commit(shallow, missing)
+    require_report_commit(shallow, site.git(shallow, "rev-parse", "HEAD").decode().strip())
+    for repo in (full, shallow):
+        blob = subprocess.check_output(["git", "-C", str(repo), "hash-object", "-w", "--stdin"],
+                                       input=b"report").decode().strip()
+        with pytest.raises(AssertionError, match="Expected a report commit"):
+            require_report_commit(repo, blob)
+
+
+@pytest.mark.parametrize("source", CITATION_REPORTS, ids=["population", "strain", "observation"])
+def test_citation_source_excerpts_match_pinned_git_blobs(source):
+    revision, path = report_pin(source)
+    require_report_commit(ROOT, revision)
+    target = f"{revision}:{path}"
+    assert site.git(ROOT, "rev-parse", target).decode().strip() == source["blob"]
+    assert source["evidence"] in site.git(ROOT, "show", target).decode()
 
 
 def test_modified_component_cannot_stage_or_replace_a_sample(inputs, tmp_path, monkeypatch):

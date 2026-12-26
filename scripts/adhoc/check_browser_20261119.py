@@ -222,6 +222,44 @@ def main():
             page.keyboard.press("Tab")
             assert page.locator("#transform").evaluate("el => el === document.activeElement")
             checks.append("keyboard filter navigation")
+            # #1864, 2026-12-26. Follow both review links on the persisted build.
+            desktop = page.viewport_size
+            for state, count in (("present", 1 if args.canary else 100),
+                                 ("unassessed", 0 if args.canary else 9900)):
+                page.locator("#transform").select_option(index=1)
+                page.locator("#query").fill("review-link-reset")
+                assert page.locator("#transform").input_value()
+                assert page.locator("#query").input_value() == "review-link-reset"
+                link = page.locator(f'#review-scope a[href="?content-review={state}#browse"]')
+                assert link.inner_text().startswith(f"{count:,} ")
+                link.focus()
+                page.keyboard.press("Enter")
+                page.wait_for_url(f"**/?content-review={state}#browse")
+                page.wait_for_selector("#content-controls:not([hidden])")
+                assert page.locator('[data-content-filter="review"]').input_value() == state
+                assert not page.locator("#query").input_value()
+                assert not page.locator("#transform").input_value()
+                assert parse_qs(urlsplit(page.url).query) == {"content-review": [state]}
+                assert page.locator("#result-count").inner_text().startswith(f"{count:,} matching")
+                page.locator("button[type=reset]").click()
+            checks.append("keyboard links to both historical assessment groups")
+            page.goto(url + "#citation-coverage")
+            page.wait_for_function("!document.getElementById('query').disabled")
+            reports = Path(__file__).resolve().parents[2] / "tests/fixtures/edge_citation_reports.json"
+            targets = [report["url"] for report in json.loads(reports.read_text())]
+            links = page.locator("#citation-coverage article a")
+            assert links.evaluate_all("links => links.map(a => a.href)") == targets
+            assert urlsplit(page.url).fragment == "citation-coverage"
+            for width in (320, 390, 1440):
+                page.set_viewport_size({"width": width, "height": 900})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                assert page.locator("#citation-coverage").evaluate(
+                    "section => section.scrollWidth <= section.clientWidth")
+            checks.append("citation reports and sample navigation fit 320, 390 and 1440 pixels")
+            page.set_viewport_size(desktop)
+            page.goto(url)
+            page.wait_for_function("!document.getElementById('query').disabled")
+            assert page.url == url and page.viewport_size == desktop
             page.screenshot(path=str(args.output / "desktop.png"), full_page=True)
             page.set_viewport_size({"width": 390, "height": 844})
             page.goto(url)
