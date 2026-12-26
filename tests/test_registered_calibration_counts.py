@@ -4,7 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from scripts.adhoc.audit_registered_calibration_counts_20261209 import count_final, load_pinned, original_pair_readback
+from scripts.adhoc.audit_registered_calibration_counts_20261209 import (
+    count_final,
+    load_pinned,
+    original_pair_readback,
+)
 
 
 def fixture():

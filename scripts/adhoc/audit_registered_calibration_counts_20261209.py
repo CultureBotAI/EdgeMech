@@ -8,7 +8,6 @@ import hashlib
 import json
 from pathlib import Path
 
-
 PINS = {
     "protocol": "d24b9e1e9833d70407bf06a04ae6c0ff92f5564149a3b51e6402e5416e866517",
     "manifest": "05a8132a6d86e84ced1580bbd88204df0881d40bfff9226ee6deedef40ef9750",
