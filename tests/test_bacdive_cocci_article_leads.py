@@ -3,7 +3,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from overlay_bacdive_cocci_article_leads_20261209 import HOLD, ORDINAL, PAPER, PDF, attach_inspection, proposal
+from overlay_bacdive_cocci_article_leads_20261209 import (
+    HOLD,
+    ORDINAL,
+    PAPER,
+    PDF,
+    attach_inspection,
+    proposal,
+)
 
 
 def row():

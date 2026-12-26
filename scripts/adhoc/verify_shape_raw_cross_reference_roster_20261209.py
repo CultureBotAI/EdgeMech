@@ -6,14 +6,22 @@ source-only pilot and the aggregate counts. No article content is fetched.
 """
 import argparse
 import json
-from pathlib import Path
 import zlib
+from pathlib import Path
 
 from bacdive_shape_references_20261209 import _key
 from check_bacdive_shape_keywords_20261209 import edge_rows, require
 from kg_microbe_curation.identity import occurrence_id
 from link_bacdive_cell_shape_citations_20261209 import (
-    RELEASE, RAW_SHA, SCOPE, checked, digest, encoded, is_eligible, masks, save_once,
+    RAW_SHA,
+    RELEASE,
+    SCOPE,
+    checked,
+    digest,
+    encoded,
+    is_eligible,
+    masks,
+    save_once,
 )
 from trace_ijsem_shape_original_dois_20261209 import dereference
 from verify_bacdive_citation_sidecars_20261208 import iter_records, nested_entries
