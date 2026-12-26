@@ -1,14 +1,17 @@
 """Keep the two calibration denominators distinct and the private reads pinned."""
 import hashlib
+import importlib.util
 from pathlib import Path
 
 import pytest
 
-from scripts.adhoc.audit_registered_calibration_counts_20261209 import (
-    count_final,
-    load_pinned,
-    original_pair_readback,
-)
+SCRIPT = Path(__file__).parents[1] / "scripts/adhoc/audit_registered_calibration_counts_20261209.py"
+spec = importlib.util.spec_from_file_location("registered_calibration_counts", SCRIPT)
+audit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
+count_final = audit.count_final
+load_pinned = audit.load_pinned
+original_pair_readback = audit.original_pair_readback
 
 
 def fixture():
