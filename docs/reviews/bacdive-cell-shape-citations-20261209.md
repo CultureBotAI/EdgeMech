@@ -26,6 +26,8 @@ All eleven occurrences missing the morphology object have a structured general k
 
 ## Reproduction and receipts
 
+The December 26 correction to the independent counter covers a missing field link ([#1890](https://github.com/CultureBotAI/EdgeMech/issues/1890)). The counter follows the raw shape field to a unique reference in the same strain record and checks the catalogue’s DOI occurrences at that reference’s exact location. Only reference and bibliography DOIs qualify. Duplicate reference IDs remain ambiguous. A DOI in free text or on a different reference cannot supply the link.
+
 These digests identify the original December 9 artifacts. The revised readers validate more input cases and the keyword report adds fields. Compare records and counts independently before replacing any historical receipt.
 
 Run `scripts/adhoc/link_bacdive_cell_shape_citations_20261209.py` with the frozen KG checkout, scope, catalog and verifier. Run once with `--ordinal 4421356` and reopen its saved result before omitting the ordinal for the whole family. The independent reader is `scripts/adhoc/count_bacdive_shape_field_joins_20261209.py`. For M5, pass `--producer-root` with the historical finalization, fingerprint and METPO nodes, and stream the release's original producer TSV with `--producer-gzip-stdin`. Per-occurrence files are held privately. The registry can use an original release ordinal or occurrence identifier to address a row.
