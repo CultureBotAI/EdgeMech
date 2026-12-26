@@ -5,17 +5,30 @@ JSON, frozen eligibility mask and DOI catalog. The private output separates the
 uncited numeric assignment, the species field's cited owner, and bibliography.
 """
 import argparse
-from contextlib import closing, contextmanager
 import json
-from pathlib import Path
 import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
 
 from bacdive_shape_references_20261209 import _key, _owner_refs, _reference_entries
 from check_bacdive_shape_keywords_20261209 import edge_rows, require
 from kg_microbe_curation.identity import occurrence_id
 from link_bacdive_cell_shape_citations_20261209 import (
-    CATALOG, FINALIZER, FINGERPRINT, RAW_SHA, RELEASE, SCOPE, VERIFIER, checked, digest,
-    encoded, is_eligible, iter_records, masks, save_once)
+    CATALOG,
+    FINALIZER,
+    FINGERPRINT,
+    RAW_SHA,
+    RELEASE,
+    SCOPE,
+    VERIFIER,
+    checked,
+    digest,
+    encoded,
+    is_eligible,
+    iter_records,
+    masks,
+    save_once,
+)
 
 ORDINAL, PRODUCER_ORDINAL, NODE_ORDINAL = 3451221, 760958, 9235
 INDEX, BID, NCBI = 56102, 133200, 1856322
