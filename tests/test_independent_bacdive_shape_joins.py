@@ -84,14 +84,15 @@ def test_leaf_keeps_its_actual_reference_owning_object():
     ([8, "007", 7], {"doi/url": "10.1234/matching"}, 2),
 ])
 def test_omitted_shape_link_replays_exact_reference(tmp_path, monkeypatch, ref, reference, expected_dois):
-    """Run one selected occurrence against a real SQLite catalogue missing a field link."""
+    """Replay a single ordinal and two strains whose omitted links share an ID."""
     data = tmp_path / "data"
     release = data / "merged/20260929"
     producer = data / "transformed/bacdive"
     for folder in (release, producer, data / "raw"):
         folder.mkdir(parents=True)
     edge = (b"subject\tpredicate\tobject\trelation\tprimary_knowledge_source\n"
-            b"kgmicrobe.strain:bacdive_1\tbiolink:has_phenotype\tterm\tRO:0002200\tinfores:bacdive\n")
+            b"kgmicrobe.strain:bacdive_1\tbiolink:has_phenotype\tterm\tRO:0002200\tinfores:bacdive\n"
+            b"kgmicrobe.strain:bacdive_2\tbiolink:has_phenotype\tterm\tRO:0002200\tinfores:bacdive\n")
     for folder, name, manifest, pin in (
         (release, "merged-kg_edges.tsv", "manifest.json", "RELEASE"),
         (producer, "edges.tsv", "source_finalization.json", "FINAL"),
@@ -101,14 +102,16 @@ def test_omitted_shape_link_replays_exact_reference(tmp_path, monkeypatch, ref, 
         (folder / manifest).write_bytes(payload)
         monkeypatch.setattr(audit, pin, sha(payload))
     scope = {"release_manifest_sha256": audit.RELEASE, "edge_member_sha256": sha(edge)}
-    monkeypatch.setattr(audit, "eligible_ordinals", lambda _: (b"\x01", scope))
+    monkeypatch.setattr(audit, "eligible_ordinals", lambda _: (b"\x03", scope))
     monkeypatch.setattr(audit, "terms_and_aliases", lambda _: ({b"term"}, {"A": "term"}))
     records = [
         {"General": {"BacDive-ID": 1},
          "Morphology": {"cell morphology": {"cell shape": "A", "@ref": ref}},
          "Reference": [{"@id": 7, **reference},
                        {"@id": 8, "doi/url": "10.1234/other"}]},
-        {"General": {"BacDive-ID": 2}, "Reference": [{"@id": 7, "doi/url": "10.1234/other-record"}]},
+        {"General": {"BacDive-ID": 2},
+         "Morphology": {"cell morphology": {"cell shape": "A", "@ref": 7}},
+         "Reference": [{"@id": 7, "doi/url": "10.1234/other-record"}]},
     ]
     raw = json.dumps(records).encode()
     (data / "raw/bacdive_strains.json").write_bytes(raw)
@@ -118,7 +121,7 @@ def test_omitted_shape_link_replays_exact_reference(tmp_path, monkeypatch, ref, 
     with closing(sqlite3.connect(path)) as db:
         catalog.populate(db, enumerate(records), "full", sha(raw))
         deleted = db.execute("DELETE FROM field_reference_links WHERE reference_id='7'").rowcount
-        assert deleted == (2 if isinstance(ref, list) else 1)
+        assert deleted == (3 if isinstance(ref, list) else 2)
         db.commit()
     monkeypatch.setattr(audit, "CATALOG", sha(path.read_bytes()))
     result = audit.run(tmp_path, tmp_path, path, 1)
@@ -130,3 +133,14 @@ def test_omitted_shape_link_replays_exact_reference(tmp_path, monkeypatch, ref, 
         assert result["unlinked_source_details"] == {"unique_raw_reference_without_literal_bibliographic_doi": 1}
     assert result["distinct_uniquely_field_linked_bibliographic_dois"] == expected_dois
     assert result["scientific_review_credit"] == 0
+
+    both = audit.run(tmp_path, tmp_path, path, None)
+    assert both["eligible"] == 2
+    assert both["dispositions"] == (
+        {"shape_field_with_linked_bibliographic_doi": 2} if expected_dois else
+        {"shape_field_with_linked_bibliographic_doi": 1,
+         "shape_field_without_unique_literal_bibliographic_doi": 1}
+    )
+    assert both["distinct_uniquely_field_linked_bibliographic_dois"] == expected_dois + 1
+    assert both["unlinked_source_details"] == result["unlinked_source_details"]
+    assert both["scientific_review_credit"] == 0
