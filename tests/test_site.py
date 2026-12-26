@@ -4,7 +4,9 @@ import copy
 import csv
 import io
 import json
+import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -158,15 +160,6 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     interactive, static = (first / "index.html").read_text(), (first / "catalogue/1.html").read_text()
     assert "CONTENT_CONTROLS" not in interactive and "CONTENT_LEGEND" not in interactive
     assert interactive.count("data-content-filter=") == len(site.CONTENT_PROFILE["features"])
-    for state in ("present", "unassessed"):
-        assert f'href="?content-review={state}#browse"' in interactive
-    coverage = interactive.split('id="citation-coverage"', 1)[1].split("</section>", 1)[0]
-    for number in ("16,044,752", "14,036,783", "4,346,068", "7,111", "15,576"):
-        assert number in coverage
-    assert "no scientific approval" in coverage
-    for report in ("bacdive-eligible-intersection-20261209.md", "group-field-citation-coverage.md",
-                   "bacdive-cell-shape-citations-20261209.md"):
-        assert f'/{report}"' in coverage
     assert 'id="content-legend" hidden' in interactive and 'class="mech-content-legend"' in static
     assert "mech-content-strip" in static and "record-facets.css" in static
     assert data["canary"] is True and len(data["records"]) == 1
@@ -175,6 +168,48 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     assert "ONE-RECORD CANARY" in (first / "index.html").read_text()
     with pytest.raises(ValueError, match="output already exists"):
         site.build(ROOT, first, inputs[2])
+
+
+@pytest.mark.parametrize("canary", [True, False])
+def test_review_scope_and_citation_populations(inputs, tmp_path, canary):
+    output = tmp_path / "pages"
+    site.build(ROOT, output, inputs[2], canary=canary)
+    data = json.loads((output / "sample.json").read_bytes())
+    page = (output / "index.html").read_text()
+    scope = page.split('id="review-scope"', 1)[1].split("</section>", 1)[0]
+    for term in ("independent calibration", "triple matches", "purposive", "unassessed"):
+        assert term in scope
+    counts = site.CONTENT.counts(row["content"] for row in data["records"])["review"]
+    assert counts["present"] == sum("review" in row for row in data["records"])
+    assert counts["unassessed"] == sum("review" not in row for row in data["records"])
+    for state in ("present", "unassessed"):
+        assert f'href="?content-review={state}#browse">{counts[state]:,} ' in scope
+    coverage = page.split('id="citation-coverage"', 1)[1].split("</section>", 1)[0]
+    assert "no scientific approval" in coverage and "add no sample rows" in coverage
+    assert "September 29, 2026" in coverage and "December 13" in coverage
+    cards = re.findall(r"<article>(.*?)</article>", coverage, re.S)
+    sources = json.loads((ROOT / "tests/fixtures/edge_citation_reports.json").read_text())
+    assert len(cards) == len(sources) == 3
+    assert "December 9" in cards[2]
+    for card, source in zip(cards, sources, strict=True):
+        assert re.findall(r'href="([^"]+)"', card) == [source["url"]]
+        assert re.findall(r"\b\d{1,3}(?:,\d{3})+\b", card) == source["counts"]
+        for count in source["counts"]:
+            assert any(count in report["evidence"] for report in sources)
+
+
+def test_citation_source_excerpts_match_pinned_git_blobs():
+    # A shallow Pages checkout contains no other PR heads. The offline card test
+    # above always runs. A review checkout also checks the underlying report bytes.
+    sources = json.loads((ROOT / "tests/fixtures/edge_citation_reports.json").read_text())
+    for source in sources:
+        revision, path = source["url"].removeprefix(site.REPOSITORY + "/blob/").split("/", 1)
+        assert re.fullmatch("[0-9a-f]{40}", revision)
+        if subprocess.run(["git", "cat-file", "-e", revision], cwd=ROOT).returncode:
+            pytest.skip(f"Checkout lacks historical report revision {revision}")
+        target = f"{revision}:{path}"
+        assert site.git(ROOT, "rev-parse", target).decode().strip() == source["blob"]
+        assert source["evidence"] in site.git(ROOT, "show", target).decode()
 
 
 def test_modified_component_cannot_stage_or_replace_a_sample(inputs, tmp_path, monkeypatch):

@@ -284,7 +284,8 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
             if digest(asset) != content_manifest["files"][name]:
                 raise ValueError(f"record facet asset changed while staging: {name}")
             (staging / name).write_bytes(asset)
-        controls = CONTENT.controls(CONTENT.counts(row["content"] for row in data["records"]))
+        counts = CONTENT.counts(row["content"] for row in data["records"])
+        controls = CONTENT.controls(counts)
         (staging / "mech-tree").mkdir()
         for name in ("mech-tree.js", "mech-tree.css", "portable-adapter.js", "LICENSE-CODE"):
             shutil.copyfile(assets / "mech-tree" / name, staging / "mech-tree" / name)
@@ -292,6 +293,8 @@ def build(root: Path, output: Path, source_ref: str, *, canary: bool = False) ->
             text = (assets / name).read_text()
             text = text.replace("SOURCE_COMMIT", source_ref)
             text = text.replace("BUILD_SCOPE", "ONE-RECORD CANARY — " if canary else "")
+            text = text.replace("REVIEW_PRESENT", f'{counts["review"]["present"]:,}')
+            text = text.replace("REVIEW_UNASSESSED", f'{counts["review"]["unassessed"]:,}')
             text = text.replace("CONTENT_CONTROLS", controls).replace("CONTENT_LEGEND", CONTENT.legend())
             (staging / name).write_text(text)
         (staging / ".nojekyll").write_text("")
