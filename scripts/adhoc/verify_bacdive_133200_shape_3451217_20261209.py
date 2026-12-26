@@ -8,18 +8,30 @@ import argparse
 import ast
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import zlib
+from pathlib import Path
 
 import yaml
 from check_bacdive_140893_shape_model_20261209 import ancestry
 from check_bacdive_shape_keywords_20261209 import edge_rows, require
-from edgemech.occurrence_review import CATEGORIES
 from kg_microbe_curation.identity import occurrence_id
 from link_bacdive_cell_shape_citations_20261209 import (
-    FINALIZER, RELEASE, RAW_SHA, SCOPE, checked, digest, encoded, is_eligible, iter_records, masks, save_once)
+    FINALIZER,
+    RAW_SHA,
+    RELEASE,
+    SCOPE,
+    checked,
+    digest,
+    encoded,
+    is_eligible,
+    iter_records,
+    masks,
+    save_once,
+)
 from verify_bacdive_taxonomic_owner_paper_20261209 import DOI, PDF
+
+from edgemech.occurrence_review import CATEGORIES
 
 N, PNUM, SUBJ, OBJ = 3451217, 760955, 210235, 1296
 FIELD = "f7c9062536c0e12749b4665deb77af30ba575bd0b8994223d4d39952141489eb"

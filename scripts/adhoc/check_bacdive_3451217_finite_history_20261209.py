@@ -5,14 +5,13 @@ reader verifies registered hashes, emits only neutral counts, and never opens
 the formal-reviewer supplemental file. The paired command saves locally.
 """
 import argparse
-from collections import Counter
 import hashlib
 import json
-from pathlib import Path
 import shlex
 import subprocess
 import sys
-
+from collections import Counter
+from pathlib import Path
 
 INDEX = "0521a0b904fa397f1e196b9fdd646248357b16a17bfcc3206ac01fd8b26a61f6"
 OCCURRENCE = "urn:kg-microbe:occurrence:v1:3e12e6241ae9a1c02516e3f69462c1e194a971f67e02faec99dd5c7e217725c3"

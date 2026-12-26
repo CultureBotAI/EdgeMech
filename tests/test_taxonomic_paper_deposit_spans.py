@@ -1,6 +1,6 @@
 """Verify the raw literal positions emitted by the single-case taxonomy paper check."""
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 
