@@ -9,10 +9,13 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sqlite3
+import stat
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 
@@ -195,16 +198,32 @@ def audit(db, raw, phase):
             "scientific_review_credit": 0}
 
 
-def verify(raw, catalog, phase):
-    require(catalog.is_file() and not catalog.is_symlink() and not (catalog.stat().st_mode & 0o077),
+def catalog_identity(catalog):
+    info = catalog.lstat()
+    require(stat.S_ISREG(info.st_mode) and not (info.st_mode & 0o077),
             "Expected a private regular catalogue")
-    with closing(sqlite3.connect(catalog.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        db.execute("PRAGMA query_only=ON")
-        db.execute("PRAGMA trusted_schema=OFF")
-        db.execute("BEGIN")
-        result = audit(db, raw, phase)
-    with catalog.open("rb") as stream:
-        result["catalog_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+    for suffix in ("-wal", "-journal", "-shm"):
+        require(not catalog.with_name(catalog.name + suffix).exists(),
+                "Expected a standalone catalogue without SQLite sidecars")
+    return info.st_dev, info.st_ino, info.st_size, info.st_ctime_ns
+
+
+def verify(raw, catalog, phase):
+    identity = catalog_identity(catalog)
+    # Hash and query the same standalone image, including when the source path changes.
+    with TemporaryDirectory(prefix="bacdive-readback-") as stage:
+        snapshot = Path(stage) / "catalog.sqlite"
+        shutil.copyfile(catalog, snapshot)
+        snapshot.chmod(0o400)
+        uri = snapshot.resolve().as_uri() + "?mode=ro&immutable=1"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("BEGIN")
+            result = audit(db, raw, phase)
+        with snapshot.open("rb") as stream:
+            result["catalog_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+    require(catalog_identity(catalog) == identity, "Catalogue changed during readback")
     return result
 
 

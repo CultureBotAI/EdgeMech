@@ -128,6 +128,42 @@ def test_independent_raw_readback(source, tmp_path, monkeypatch, phase):
     assert split["attribution_status"] == "external_bibliographic_lead"
 
 
+def test_receipt_rejects_replacement_during_audit(source, tmp_path, monkeypatch):
+    catalog, raw, _, sha = source
+    verifier = importlib.import_module("verify_bacdive_doi_catalog_20261209")
+    monkeypatch.setattr(verifier, "RAW_SHA", sha)
+    out = tmp_path / "catalog.sqlite"
+    catalog.publish(raw, out, "canary")
+    audit = verifier.audit
+
+    def replace_after_read(db, raw, phase):
+        result = audit(db, raw, phase)
+        replacement = tmp_path / "replacement.sqlite"
+        replacement.write_bytes(b"never audited")
+        replacement.chmod(0o600)
+        replacement.replace(out)
+        return result
+
+    monkeypatch.setattr(verifier, "audit", replace_after_read)
+    with pytest.raises(ValueError, match="changed during"):
+        verifier.verify(raw, out, "canary")
+
+
+def test_receipt_rejects_live_wal(source, tmp_path, monkeypatch):
+    catalog, raw, _, sha = source
+    verifier = importlib.import_module("verify_bacdive_doi_catalog_20261209")
+    monkeypatch.setattr(verifier, "RAW_SHA", sha)
+    out = tmp_path / "catalog.sqlite"
+    catalog.publish(raw, out, "canary")
+    with closing(sqlite3.connect(out)) as db:
+        assert db.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        db.execute("CREATE TABLE extra(value)")
+        db.commit()
+        assert (tmp_path / "catalog.sqlite-wal").stat().st_size > 0
+        with pytest.raises(ValueError, match="sidecar"):
+            verifier.verify(raw, out, "canary")
+
+
 def test_unmatched_pmid_cannot_inherit_a_resolution(source):
     _, _, records, _ = source
     verifier = importlib.import_module("verify_bacdive_doi_catalog_20261209")
