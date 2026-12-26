@@ -82,6 +82,7 @@ def verify(manifest, output, shard):
             totals[role] != result["counts"][f"{role}_locators"]
             for role in ("subject", "object", "publications")
         )
+        or not set(totals) <= {"subject", "object", "publications"}
         or totals.total() != saved.metadata.num_rows
     ):
         raise ValueError("Saved role counts mismatch")

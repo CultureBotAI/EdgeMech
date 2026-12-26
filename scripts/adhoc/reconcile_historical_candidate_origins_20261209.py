@@ -34,7 +34,6 @@ SAMPLES = {
     "edge-recanary-20261113": "76b4556e9bb62cde92eaed764710f8bbe4a420b016602be1945cb9ed3d53d703",
 }
 FIXTURE = "urn:kg-microbe:occurrence:v1:" + "1" * 64
-TRANSFORM_GENERATOR_SHA = "3b1a8dff9beb1ab192881f418896d6e8e317a0b158fbf5d98a873f354a6a75d0"
 
 
 def waves(workspace):
@@ -89,10 +88,17 @@ def scan_release(path, count, on_row):
     digest = hashlib.sha256()
     rows = 0
     with path.open("rb") as stream:
-        digest.update(stream.readline())
+        raw_header = stream.readline()
+        digest.update(raw_header)
+        header = raw_header.removesuffix(b"\n").removesuffix(b"\r").split(b"\t")
+        fields = (b"subject", b"predicate", b"object")
+        require(all(header.count(name) == 1 for name in fields), "Invalid release header")
+        indices = tuple(header.index(name) for name in fields)
         for rows, raw in enumerate(stream, 1):
             digest.update(raw)
-            on_row(rows, raw)
+            values = raw.removesuffix(b"\n").removesuffix(b"\r").split(b"\t")
+            require(len(values) == len(header), "Wrong release row width")
+            on_row(rows, raw, tuple(values[i] for i in indices))
     require(digest.hexdigest() == MEMBER_SHA and rows == count, "Release member digest or count differs")
 
 
@@ -104,7 +110,7 @@ def trace_projections(aliases, originals, member, count, phase):
     for projected in selected:
         sources[aliases[projected][0]].append(projected)
 
-    def visit(number, line):
+    def visit(number, line, triple):
         for projected in sources.get(line, ()):
             _, wave, _, row_hash = aliases[projected]
             candidate = occurrence_id(manifest_sha256=SOURCE_SHA, member=member.name, member_sha256=MEMBER_SHA,
@@ -134,8 +140,7 @@ def trace_transforms(transforms, member, count, phase):
         locators[global_number].append((oid, "global"))
         locators[local_number].append((oid, "transform"))
 
-    def visit(number, line):
-        triple = tuple(line.split(b"\t", 3)[:3])
+    def visit(number, line, triple):
         counts.update(triples.get(triple, ()))
         for oid, name in locators.get(number, ()):
             positions[oid, name] = transforms[oid][0] == triple
@@ -172,7 +177,7 @@ def main():
     print(json.dumps({"phase": args.phase, "kind": args.kind, "raw_member_sha256": MEMBER_SHA,
                       "candidate_ledger_sha256": CANDIDATES_SHA, "source_manifest_sha256": SOURCE_SHA,
                       "wave_receipts_sha256": {n: values[1] for n, values in WAVES.items()},
-                      "sample_sha256": SAMPLES, "transform_generator_sha256": TRANSFORM_GENERATOR_SHA,
+                      "sample_sha256": SAMPLES,
                       "historical_transform_ids_reproduced": len(transforms),
                       "transform_local_number_scope": "unordered window over retained transform join rows",
                       "rows": links, "fixture_id": FIXTURE, "production_credit": 0},

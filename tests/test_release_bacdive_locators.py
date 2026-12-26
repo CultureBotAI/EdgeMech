@@ -1,5 +1,6 @@
 """Exercise the frozen-release locator bridge, including malformed tokens and identity pins."""
 
+import importlib
 import importlib.util
 import json
 import sqlite3
@@ -73,6 +74,44 @@ def inventory(tmp, corrupt_id=False):
         )
     )
     return manifest, rows
+
+
+def test_native_release_parity_and_independent_role_check(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    native = importlib.import_module("derive_bacdive_bridge_from_release_20261209")
+    check = importlib.import_module("check_release_bacdive_bridge_20261209")
+    manifest, rows = inventory(tmp_path)
+    out = tmp_path / "out"
+    pin = bridge.digest(manifest)
+    monkeypatch.setattr(check, "PIN", pin)
+    summary = bridge.run(manifest, out, 0, pin)
+    assert check.verify(manifest, out, 0)["checked_locator_multiset_equal"]
+    member = tmp_path / "merged-kg_edges.tsv"
+    fields = ["subject", "object", "publications"]
+    member.write_text("\t".join(fields) + "\n" + "".join(
+        "\t".join(row[k] for k in fields) + "\n" for row in rows))
+    descriptor = dict(rows=len(rows), bytes=member.stat().st_size, sha256=bridge.digest(member))
+    release = tmp_path / "manifest.json"
+    release.write_text(json.dumps(dict(members={member.name: descriptor})))
+    monkeypatch.setattr(native, "RELEASE", bridge.digest(release))
+    monkeypatch.setattr(native, "EDGE", descriptor["sha256"])
+    monkeypatch.setattr(native, "TOTAL", len(rows))
+    derived = tmp_path / "native"
+    result = native.run(tmp_path, derived, 0)
+    assert result["counts"] == summary["counts"]
+    columns = ["row_number", "bacdive_id", "locator_role"]
+    saved = out / "locators.parquet"
+    assert pq.read_table(saved, columns=columns).equals(
+        pq.read_table(derived / "locators.parquet", columns=columns))
+    # An unrecognized role outside the replay shard must still fail the global check.
+    table = pq.read_table(saved)
+    extra = dict(table.to_pylist()[0], row_number=5, locator_role="unknown")
+    pq.write_table(pa.concat_tables([table, pa.Table.from_pylist([extra], schema=table.schema)]), saved)
+    summary.update(sha256=bridge.digest(saved), bytes=saved.stat().st_size)
+    summary["counts"]["locator_rows"] += 1
+    (out / "manifest.json").write_text(json.dumps(summary))
+    with pytest.raises(ValueError, match="role counts"):
+        check.verify(manifest, out, 0)
 
 
 def test_occurrences_token_boundaries_multiset_and_join(tmp_path):

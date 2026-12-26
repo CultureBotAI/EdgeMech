@@ -29,7 +29,7 @@ def test_projection_identity_and_transform_multiplicity(monkeypatch, tmp_path):
     helper = importlib.import_module("reconcile_historical_candidate_origins_20261209")
     member = tmp_path / "edges.tsv"
     first, second = b"a\tr\tb\tcite-1\n", b"a\tr\tb\tcite-2\n"
-    member.write_bytes(b"s\tp\to\tref\n" + first + second + first)
+    member.write_bytes(b"subject\tpredicate\tobject\tref\n" + first + second + first)
     member_sha = hashlib.sha256(member.read_bytes()).hexdigest()
     monkeypatch.setattr(helper, "MEMBER_SHA", member_sha)
     row_sha = hashlib.sha256(first).hexdigest()
@@ -49,6 +49,23 @@ def test_projection_identity_and_transform_multiplicity(monkeypatch, tmp_path):
     assert weak["same_triple_release_rows"] == 3
     assert weak["triple_matches_at_transform_number"] and not weak["triple_matches_at_global_number"]
     assert weak["classification"] == "transform_lineage_only"
+
+
+@pytest.mark.parametrize("data", [
+    b"id\tsubject\tpredicate\tobject\tref\n9\ta\tr\tb\tx\n",
+    b"subject\tpredicate\tobject\r\na\tr\tb\r\n",
+])
+def test_named_transform_keys(monkeypatch, tmp_path, data):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "scripts/adhoc"))
+    helper = importlib.import_module("reconcile_historical_candidate_origins_20261209")
+    member = tmp_path / "edges.tsv"
+    member.write_bytes(data)
+    monkeypatch.setattr(helper, "MEMBER_SHA", hashlib.sha256(data).hexdigest())
+    transforms = {"id": ((b"a", b"r", b"b"), 1, 1, "file")}
+    assert helper.trace_transforms(transforms, member, 1, "full")[0]["same_triple_release_rows"] == 1
+    member.write_bytes(data.rstrip(b"\r\n") + b"\textra\n")
+    with pytest.raises(ValueError, match="row width"):
+        helper.trace_transforms(transforms, member, 1, "full")
 
 
 def test_transform_identity_recipe_on_frozen_cohorts(monkeypatch):

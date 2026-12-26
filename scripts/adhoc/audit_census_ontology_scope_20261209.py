@@ -19,6 +19,8 @@ CENSUS = "a2b8353349816fd067ab3a7112fd1c2f5ee9c02971591ea52f31e9b981cbdd2e"
 ONTOLOGY_KEYS = "c5fc7f5fd88f85b4fe70fb87c690884125b348b72d084cdb1a5b398fa031ebc0"
 CANDIDATES = "32522e9a12210217a15cbf17e6ef1be75234140480d010701a5abf7229cd56be"
 KEY_COLUMNS = ("subject", "predicate", "object", "primary_knowledge_source")
+AUTHORITY = "667070867f17dec5b1e3d1d4394dc99409e1b315d9bc4379fc2dbd69d053f908"
+FIELDS_SQL = "string_split(regexp_replace(decode(source_row), '\\r?\\n$', ''), chr(9))"
 
 
 def digest(path):
@@ -35,6 +37,43 @@ def verify(path, expected):
     check(digest(path) == expected, f"SHA-256 mismatch for {path}")
 
 
+def admitted_files(repository, receipt):
+    verify(receipt, AUTHORITY)
+    records = json.loads(receipt.read_bytes())["admitted_ontology_edge_files"]
+    check(len(records) == 14, "Expected fourteen admitted ontology files")
+    files = []
+    for name, descriptor in records.items():
+        path = repository / name
+        check(path.stat().st_size == descriptor["bytes"], "Ontology input size mismatch")
+        verify(path, descriptor["sha256"])
+        files.append(path)
+    return files
+
+
+def transform_keys(db, files, table):
+    for path in files:
+        with path.open("rb") as stream:
+            names = stream.readline().decode().rstrip("\r\n").split("\t")
+        check(all(names.count(k) == 1 for k in KEY_COLUMNS), "Missing or repeated key column")
+    db.execute(
+        f"CREATE TEMP TABLE {table} AS SELECT DISTINCT {', '.join(KEY_COLUMNS)} FROM "
+        "read_csv(?, delim='\t', header=true, quote='', escape='', "
+        "all_varchar=true, union_by_name=true, strict_mode=true)",
+        [[str(f) for f in files]],
+    )
+
+
+def validate_keys(db, table):
+    columns = ", ".join(KEY_COLUMNS)
+    missing = " OR ".join(f"coalesce({k}, '')=''" for k in KEY_COLUMNS)
+    total, distinct, invalid = db.execute(
+        f"SELECT count(*), count(DISTINCT ({columns})), "
+        f"count(*) FILTER (WHERE {missing}) FROM {table}"
+    ).fetchone()
+    check(total == distinct and total > 0 and not invalid, "Invalid ontology exclusion keys")
+    return total
+
+
 def counts(connection, paths, header):
     # Decode only the four frozen key fields. A row from another transform
     # can share an ontology tuple, so the label deliberately describes a match.
@@ -43,7 +82,7 @@ def counts(connection, paths, header):
     )
     query = f"""
         WITH fields AS (
-            SELECT occurrence_id, string_split(decode(source_row), chr(9)) AS fields
+            SELECT occurrence_id, {FIELDS_SQL} AS fields
             FROM read_parquet(?)
         ), source AS (
             SELECT occurrence_id, {projections}, len(fields) AS width FROM fields
@@ -52,7 +91,7 @@ def counts(connection, paths, header):
                p.primary_knowledge_source IS NOT NULL AS ontology_source_name_match,
                source.primary_knowledge_source = '' AS empty_source_name,
                count(*) AS occurrences,
-               count(*) FILTER (WHERE width != ? OR source.subject = ''
+               count(*) FILTER (WHERE width IS NULL OR width != ? OR source.subject = ''
                    OR source.predicate = '' OR source.object = '') AS malformed,
                list(c.id) FILTER (WHERE c.id IS NOT NULL) AS candidates
         FROM source
@@ -100,7 +139,13 @@ def run(args):
     check(args.member.stat().st_size == member["bytes"], "Release member size mismatch")
     with args.member.open("rb") as stream:
         check(stream.readline() == bytes.fromhex(source["header_hex"]), "Release header mismatch")
-    verify(args.keys, ONTOLOGY_KEYS)
+    if args.authority:
+        check(args.repository is not None, "Supply --repository with --authority")
+        files = admitted_files(args.repository, args.authority)
+        key_binding = dict(admitted_ontology_receipt_sha256=AUTHORITY)
+    else:
+        verify(args.keys, ONTOLOGY_KEYS)
+        key_binding = dict(diagnostic_m5_keys_sha256=ONTOLOGY_KEYS)
     verify(args.candidates, CANDIDATES)
     ledger = json.loads(args.candidates.read_bytes())["candidate_union_ids"]
     check(len(ledger) == len(set(ledger)) == 1287, "Invalid retained candidate ID set")
@@ -111,7 +156,7 @@ def run(args):
               and part["rows"] > 0, "Census partition discontinuity")
         next_row += part["rows"]
     check(next_row - 1 == member["rows"], "Source and partition counts disagree")
-    binding = dict(census_manifest_sha256=CENSUS, ontology_keys_sha256=ONTOLOGY_KEYS,
+    binding = dict(census_manifest_sha256=CENSUS, **key_binding,
                    candidate_ledger_sha256=CANDIDATES, member_sha256=member["sha256"],
                    source_manifest_sha256=source["manifest_sha256"],
                    helper_sha256=digest(Path(__file__)))
@@ -136,14 +181,12 @@ def run(args):
         paths.append(str(path))
     with duckdb.connect(config={"threads": 2, "memory_limit": "1400MB",
                                 "max_temp_directory_size": "0B"}) as connection:
-        connection.execute("CREATE TEMP TABLE ontology_keys AS SELECT subject, predicate, "
-                           "object, primary_knowledge_source FROM read_parquet(?)", [str(args.keys)])
-        key_rows, unique_keys, incomplete = connection.execute(
-            "SELECT count(*), count(DISTINCT (subject, predicate, object, primary_knowledge_source)), "
-            "count(*) FILTER (WHERE coalesce(subject,'')='' OR coalesce(predicate,'')='' "
-            "OR coalesce(object,'')='' OR coalesce(primary_knowledge_source,'')='') FROM ontology_keys"
-        ).fetchone()
-        check(key_rows == unique_keys and incomplete == 0, "Invalid ontology exclusion keys")
+        if args.authority:
+            transform_keys(connection, files, "ontology_keys")
+        else:
+            connection.execute("CREATE TEMP TABLE ontology_keys AS SELECT subject, predicate, "
+                               "object, primary_knowledge_source FROM read_parquet(?)", [str(args.keys)])
+        key_rows = validate_keys(connection, "ontology_keys")
         connection.execute("CREATE TEMP TABLE ontology_sources AS "
                            "SELECT DISTINCT primary_knowledge_source FROM ontology_keys")
         connection.execute("CREATE TEMP TABLE candidates AS SELECT unnest(?::VARCHAR[]) AS id", [ledger])
@@ -178,7 +221,11 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("plan", "canary", "full"), required=True)
-    for name in ("census", "member", "keys", "candidates"):
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--keys", type=Path, help="Diagnostic M5 export only")
+    inputs.add_argument("--authority", type=Path, help="Verified fourteen-file admission receipt")
+    parser.add_argument("--repository", type=Path)
+    for name in ("census", "member", "candidates"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--canary", type=Path)

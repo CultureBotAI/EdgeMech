@@ -13,10 +13,13 @@ import duckdb
 from audit_census_ontology_scope_20261209 import (
     CANDIDATES,
     CENSUS,
+    FIELDS_SQL,
     KEY_COLUMNS,
     ONTOLOGY_KEYS,
     check,
     digest,
+    transform_keys,
+    validate_keys,
     verify,
 )
 
@@ -30,6 +33,7 @@ def reconcile(args):
                    for path in (args.transforms / folder).glob("*_edges.tsv"))
     check(len(files) == 18, "Expected eighteen historical transform files")
     binding = dict(census_manifest_sha256=CENSUS, m5_keys_sha256=ONTOLOGY_KEYS,
+                   audit_sha256=digest(Path(__file__).with_name("audit_census_ontology_scope_20261209.py")),
                    candidates_sha256=CANDIDATES, helper_sha256=digest(Path(__file__)),
                    m1_transform_sha256={str(path.relative_to(args.transforms)): digest(path)
                                         for path in files})
@@ -47,14 +51,16 @@ def reconcile(args):
     header = manifest["source"]["header"]
     fields = ", ".join(f"f[{header.index(key) + 1}] AS {key}" for key in KEY_COLUMNS)
     ledger_ids = json.loads(args.candidates.read_bytes())["candidate_union_ids"]
+    check(all(isinstance(i, str) and i for i in ledger_ids) and
+          len(ledger_ids) == len(set(ledger_ids)), "Invalid historical candidate IDs")
     populations = Counter()
     histories = Counter()
     with duckdb.connect(config={"threads": 2, "memory_limit": "1500MB",
                                 "max_temp_directory_size": "0B"}) as db:
-        db.execute(f"CREATE TEMP TABLE m1 AS SELECT DISTINCT {columns} FROM "
-                   "read_csv(?, delim='\t', header=true, quote='', escape='', "
-                   "all_varchar=true, union_by_name=true, strict_mode=true)", [[str(f) for f in files]])
+        transform_keys(db, files, "m1")
         db.execute(f"CREATE TEMP TABLE m5 AS SELECT {columns} FROM read_parquet(?)", [str(args.keys)])
+        validate_keys(db, "m1")
+        validate_keys(db, "m5")
         db.execute(f"CREATE TEMP TABLE differences AS SELECT {columns}, "
                    "CASE WHEN m1.subject IS NULL THEN 'm5_only' ELSE 'm1_only' END AS key_source "
                    f"FROM m1 FULL OUTER JOIN m5 USING ({columns}) "
@@ -67,9 +73,16 @@ def reconcile(args):
                 path = args.census / part["path"]
                 verify(path, part["sha256"])
                 paths.append(str(path))
+            # Check every row, including those that will not match either key set.
+            total, malformed = db.execute(
+                f"SELECT count(*), count(*) FILTER (WHERE len({FIELDS_SQL}) IS DISTINCT FROM ?) "
+                "FROM read_parquet(?)", [len(header), paths],
+            ).fetchone()
+            check(not malformed and total == sum(p["rows"] for p in parts[offset:offset + 16]),
+                  "Malformed census rows or partition count mismatch")
             rows = db.execute(
                 f"WITH parsed AS (SELECT {fields}, occurrence_id FROM "
-                "(SELECT string_split(decode(source_row), chr(9)) AS f, occurrence_id "
+                f"(SELECT {FIELDS_SQL} AS f, occurrence_id "
                 "FROM read_parquet(?))) SELECT primary_knowledge_source, predicate, key_source, "
                 "count(*), count(id) FROM parsed "
                 f"JOIN differences USING ({columns}) LEFT JOIN historical ON id=occurrence_id GROUP BY ALL",
