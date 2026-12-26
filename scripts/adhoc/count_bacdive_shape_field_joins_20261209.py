@@ -103,29 +103,36 @@ def reference_key(value):
     return str(int(text)) if text.isascii() and text.isdigit() else None
 
 
-def uncatalogued_owner(owner, by_id, known=()):
+def uncatalogued_owner(owner, by_id, reference_dois, known=()):
+    """Resolve missing field links only through a unique raw entry in this record (#1890)."""
     if "@ref" not in owner:
-        return {"raw_owner_has_no_at_ref"}
+        return {"raw_owner_has_no_at_ref"}, set()
     value = owner["@ref"]
     tokens = value if isinstance(value, list) else [value]
     result = set()
+    dois = set()
     for token in tokens:
         key = reference_key(token)
         if key in known:
             continue
-        count = by_id[key] if key is not None else 0
+        pointers = by_id.get(key, ())
         if key is None:
             result.add("raw_invalid_reference")
-        elif count == 0:
+        elif not pointers:
             result.add("raw_missing_reference")
-        elif count > 1:
+        elif len(pointers) > 1:
             result.add("raw_ambiguous_reference")
         else:
-            result.add("unique_raw_reference_without_literal_bibliographic_doi")
-    return result if tokens else {"raw_empty_reference_list"}
+            matches = reference_dois.get(key, ())
+            for pointer, doi in matches:
+                require(pointer == pointers[0], "Catalogue DOI and raw reference pointers differ")
+                dois.add(doi)
+            result.add("literal_bibliographic_doi" if matches else
+                       "unique_raw_reference_without_literal_bibliographic_doi")
+    return (result if tokens else {"raw_empty_reference_list"}), dois
 
 
-def field_dois(catalog):
+def field_dois(catalog, wanted_ids):
     with verified_catalog(catalog, CATALOG) as conn:
         meta = dict(conn.execute("SELECT key, value FROM metadata"))
         require((meta["phase"], meta["raw_sha256"]) == ("full", RAW), "Unexpected catalogue lineage")
@@ -152,7 +159,17 @@ def field_dois(catalog):
                      "missing_reference" if not multiplicity else "ambiguous_reference" if multiplicity>1
                      else "literal_bibliographic_doi" if doi is not None else "unique_reference_without_literal_doi")
             owner_states[i, owner][ref] = state
-    return rows, by_owner, owner_states
+        # The field link table is sparse. Keep a separate record-scoped lookup
+        # from the same verified image, independent of field_reference_links.
+        reference_dois = defaultdict(lambda: defaultdict(set))
+        for i, ref, pointer, doi in conn.execute("""
+            SELECT record_index, reference_id, reference_pointer, normalized_doi
+            FROM doi_occurrences WHERE reference_id IS NOT NULL
+            AND role IN ('reference_doi','bibliography_doi')
+        """):
+            if rows[i] in wanted_ids:
+                reference_dois[i][ref].add((pointer, doi))
+    return rows, by_owner, owner_states, reference_dois
 
 
 def run(kg, scope_dir, catalog, ordinal):
@@ -184,7 +201,7 @@ def run(kg, scope_dir, catalog, ordinal):
             p for *_, p in cohort(columns, producer_rows, terms, columns) if p in wanted
         )
     wanted_ids = {row[0] for row in targets} - {None}
-    row_ids, owner_dois, owner_states = field_dois(catalog)
+    row_ids, owner_dois, owner_states, reference_dois = field_dois(catalog, wanted_ids)
     records = defaultdict(list)
     for i, record in iter_records(data / "raw/bacdive_strains.json"):
         bid = record["General"]["BacDive-ID"]
@@ -193,8 +210,9 @@ def run(kg, scope_dir, catalog, ordinal):
             continue
         require(row_ids.get(i) == bid, "Original strain differs from the DOI catalogue")
         shapes, states, literal_shapes, raw_values = {}, defaultdict(set), set(), 0
-        by_id = Counter(reference_key(entry.get("@id"))
-                        for _, entry in section_objects(record.get("Reference"), f"/{i}/Reference"))
+        by_id = defaultdict(list)
+        for pointer, entry in section_objects(record.get("Reference"), f"/{i}/Reference"):
+            by_id[reference_key(entry.get("@id"))].append(pointer)
         cells = list(raw_cells(record, i))
         shape_declared = any("cell shape" in cell for _, cell in cells)
         for base, cell in cells:
@@ -205,7 +223,9 @@ def run(kg, scope_dir, catalog, ordinal):
                     shapes.setdefault(term, set()).update(owner_dois.get((i, owner), ()))
                     known = owner_states.get((i, owner), {})
                     states[term].update(known.values())
-                    states[term].update(uncatalogued_owner(obj, by_id, known))
+                    details, recovered = uncatalogued_owner(obj, by_id, reference_dois.get(i, {}), known)
+                    states[term].update(details)
+                    shapes[term].update(recovered)
                     if value in alias:
                         literal_shapes.add(term)
         detail = ("other_shape_spelling" if raw_values else "shape_key_without_literal" if shape_declared else

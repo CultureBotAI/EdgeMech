@@ -63,10 +63,11 @@ def test_invalid_and_partially_catalogued_owner(monkeypatch):
         """)
         db.execute("INSERT INTO metadata VALUES ('raw_sha256',?)", (audit.RAW,))
         monkeypatch.setattr(audit, "verified_catalog", lambda *_: nullcontext(db))
-        _, dois, states = audit.field_dois(None)
+        _, dois, states, references = audit.field_dois(None, set())
         known = states[1, "/1/Morphology/cell morphology"]
         assert not dois and known == {None: "invalid_reference"}
-        assert audit.uncatalogued_owner({"@ref": [None, 3]}, audit.Counter(), known) == {"raw_missing_reference"}
+        assert audit.uncatalogued_owner({"@ref": [None, 3]}, {}, references.get(1, {}), known) == (
+            {"raw_missing_reference"}, set())
         assert list(audit.section_objects([[{"@id": 1}]], "/1/Reference")) == [
             ("/1/Reference/0/0", {"@id": 1})]
 
