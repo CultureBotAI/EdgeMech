@@ -43,15 +43,19 @@ def eligibility(directory, selected):
     if not proof["compared_every_ordinal_to_source"] or proof["selected_manifest_sha256"] != SCOPE:
         raise ValueError("Unaccepted mask replay")
     parts = manifest["partitions"]
+    if not parts or (selected is None and parts[0]["first"] != 1):
+        raise ValueError("Expected nonempty, one-based release scope")
     if selected is not None:
         if not 0 <= selected < len(parts):
             raise ValueError("Invalid zero-based partition")
         parts = [parts[selected]]
     first, last = parts[0]["first"], parts[-1]["last"]
+    if first < 1 or last < first:
+        raise ValueError("Invalid scope bounds")
     mask = np.zeros(last - first + 1, dtype=np.bool_)
     next_row = first
     for part in parts:
-        if part["first"] != next_row:
+        if part["first"] != next_row or part["last"] < next_row:
             raise ValueError("Noncontiguous scope partition")
         raw = zlib.decompress(checked(directory / part["file"], part["sha256"]))
         if hashlib.sha256(raw).hexdigest() != part["bitmap_sha256"]:
@@ -78,12 +82,25 @@ def raw_flags(catalog):
             "SELECT r.bacdive_id, " + flags + " FROM records r LEFT JOIN doi_occurrences d "
             "ON r.record_index=d.record_index GROUP BY r.bacdive_id ORDER BY r.bacdive_id"
         ).fetchall()
+    if not rows or any(type(row[0]) is not int for row in rows):
+        raise ValueError("Expected integer IDs in a nonempty catalogue")
     ids = np.asarray([r[0] for r in rows], dtype=np.int64)
+    if np.any(ids[1:] <= ids[:-1]):
+        raise ValueError("Expected strictly increasing catalogue IDs")
     values = np.asarray([EXPLICIT | RAW | sum(r[1:]) for r in rows], dtype=np.uint8)
     return ids, values
 
 
 def classify_batch(ordinals, strains, roles, first, mask, flags, ids, catalogue, tokens):
+    if not ids.size or len(catalogue) != ids.size:
+        raise ValueError("Invalid catalogue lookup")
+    if ordinals.dtype.kind not in "iu" or strains.dtype.kind not in "iu":
+        raise ValueError("Expected integer locator IDs and ordinals")
+    if np.any(ordinals < first) or np.any(ordinals >= first + len(mask)):
+        raise ValueError("Locator ordinal outside the selected scope")
+    matches = {role: roles == role for role in LOCATOR_ROLES}
+    if not np.logical_or.reduce(list(matches.values())).all():
+        raise ValueError("Unknown locator role")
     offsets = ordinals - first
     found_at = np.searchsorted(ids, strains)
     present = (found_at < ids.size) & (ids[np.minimum(found_at, ids.size - 1)] == strains)
@@ -93,8 +110,7 @@ def classify_batch(ordinals, strains, roles, first, mask, flags, ids, catalogue,
     # matching IDs/roles without double-counting repeated locators on one occurrence.
     np.bitwise_or.at(flags, offsets, record_flags)
     selected = mask[offsets]
-    for role in LOCATOR_ROLES:
-        match = roles == role
+    for role, match in matches.items():
         tokens["eligible"][role] += int(np.count_nonzero(match & selected))
         tokens["excluded"][role] += int(np.count_nonzero(match & ~selected))
 
@@ -131,16 +147,29 @@ def run(scope, bridge, catalog, gross, output, partition=None):
     locators = pq.ParquetFile(pa.BufferReader(checked(bridge, BRIDGE)))
     flags = np.zeros(len(mask), dtype=np.uint8)
     tokens = {name: Counter(dict.fromkeys(LOCATOR_ROLES, 0)) for name in ("eligible", "excluded")}
-    row_col = locators.schema_arrow.get_field_index("row_number")
+    names = ["row_number", "bacdive_id", "locator_role"]
+    schema = locators.schema_arrow
+    for name in names:
+        if schema.get_field_index(name) < 0:
+            raise ValueError(f"Missing or ambiguous locator column: {name}")
+        if name != "locator_role" and not pa.types.is_integer(schema.field(name).type):
+            raise ValueError(f"Expected integer column: {name}")
+    row_col = locators.schema.names.index("row_number")
+    selected_rows = 0
     for i in range(locators.num_row_groups):
         stats = locators.metadata.row_group(i).column(row_col).statistics
-        if stats and stats.has_min_max and (stats.max < first or stats.min > last):
-            continue
-        for batch in locators.iter_batches(
-            row_groups=[i], columns=["row_number", "bacdive_id", "locator_role"]
+        if partition is not None and stats and stats.has_min_max and (
+            stats.max < first or stats.min > last
         ):
-            numbers, strain, roles = (col.to_numpy(zero_copy_only=False) for col in batch.columns)
+            continue
+        for batch in locators.iter_batches(row_groups=[i], columns=names):
+            if any(batch.column(name).null_count for name in names):
+                raise ValueError("Unexpected null in locator bridge")
+            numbers, strain, roles = (
+                batch.column(name).to_numpy(zero_copy_only=False) for name in names
+            )
             relevant = (numbers >= first) & (numbers <= last)
+            selected_rows += int(np.count_nonzero(relevant))
             classify_batch(
                 numbers[relevant],
                 strain[relevant],
@@ -154,6 +183,8 @@ def run(scope, bridge, catalog, gross, output, partition=None):
             )
     eligible, excluded = coverage(flags[mask]), coverage(flags[~mask])
     combined = {k: eligible[k] + excluded[k] for k in eligible}
+    if sum(sum(counter.values()) for counter in tokens.values()) != selected_rows:
+        raise ValueError("Locator roles do not exhaust selected rows")
     if partition is None:
         if any(accepted["graph_occurrences"][k] != n for k, n in combined.items()):
             raise ValueError(
@@ -164,7 +195,7 @@ def run(scope, bridge, catalog, gross, output, partition=None):
             manifest["excluded"],
         ):
             raise ValueError("Scope partition counts do not reconcile")
-        if sum(sum(counter.values()) for counter in tokens.values()) != locators.metadata.num_rows:
+        if selected_rows != locators.metadata.num_rows:
             raise ValueError("Locator role counts do not exhaust the bridge")
     summary = {
         "phase": "full" if partition is None else "canary",
