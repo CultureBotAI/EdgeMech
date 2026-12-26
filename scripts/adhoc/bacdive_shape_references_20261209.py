@@ -7,8 +7,6 @@ Return private source observations for the EdgeMech cell-shape citation pilot.
 from collections import defaultdict
 from copy import deepcopy
 
-from verify_bacdive_citation_sidecars_20261208 import nested_entries
-
 
 def _key(value):
     """Mirror the catalog's numeric ID equality while keeping the original JSON value."""
@@ -20,29 +18,28 @@ def _key(value):
     return text.lstrip("0") or "0"
 
 
+def _leaves(value, path):
+    if isinstance(value, list):
+        for i, item in enumerate(value):
+            yield from _leaves(item, f"{path}/{i}")
+    else:
+        yield path, value
+
+
+def _shape_fields(owner, root):
+    if isinstance(owner, dict):
+        for ptr, item in _leaves(owner.get("cell shape"), root + "/cell shape"):
+            if isinstance(item, str):
+                yield ptr, item, root, owner
+            elif isinstance(item, dict):
+                yield from _shape_fields(item, ptr)
+
+
 def _fields(raw, index):
-    for base, morph in nested_entries(raw, "Morphology", f"/{index}"):
-        cell = morph.get("cell morphology")
-        root = base + "/cell morphology"
-        if isinstance(cell, dict):
-            # The producer also accepts a scalar array or a repeated-key object
-            # at the leaf of a singleton cell-morphology section.
-            value = cell.get("cell shape")
-            leaf = root + "/cell shape"
-            for ptr, item in ([(f"{leaf}/{i}", x) for i, x in enumerate(value)]
-                              if isinstance(value, list) else [(leaf, value)]):
-                if isinstance(item, str):
-                    yield ptr, item, root, cell
-                elif isinstance(item, dict) and isinstance(item.get("cell shape"), str):
-                    yield ptr + "/cell shape", item["cell shape"], ptr, item
-        elif isinstance(cell, list):
-            for i, item in enumerate(cell):
-                prefix = f"{root}/{i}"
-                # Only one further list is flattened by the original producer.
-                for owner, obj in ([(f"{prefix}/{j}", e) for j, e in enumerate(item)]
-                                   if isinstance(item, list) else [(prefix, item)]):
-                    if isinstance(obj, dict) and isinstance(obj.get("cell shape"), str):
-                        yield owner + "/cell shape", obj["cell shape"], owner, obj
+    for base, morph in _leaves(raw.get("Morphology"), f"/{index}/Morphology"):
+        if isinstance(morph, dict):
+            for root, cell in _leaves(morph.get("cell morphology"), base + "/cell morphology"):
+                yield from _shape_fields(cell, root)
 
 
 def _owner_refs(owner, pointer):
@@ -69,7 +66,9 @@ def _literal_at(entry, base, pointer, start, end):
 def _reference_entries(raw, index, wanted, catalog):
     groups = defaultdict(list)
     by_pointer = {}
-    for ptr, entry in nested_entries(raw, "Reference", f"/{index}"):
+    for ptr, entry in _leaves(raw.get("Reference"), f"/{index}/Reference"):
+        if not isinstance(entry, dict):
+            continue
         key = _key(entry.get("@id"))
         if key is None or key not in wanted:
             continue
@@ -97,12 +96,12 @@ def shape_bindings(raw, record_index, catalog_db, malformed_by_index, aliases):
     """Return all literal-matching shape observations, grouped by released object CURIE."""
     fields = [(ptr, value, owner, _owner_refs(obj, owner), aliases[value.strip()])
               for ptr, value, owner, obj in _fields(raw, record_index) if value.strip() in aliases and value.strip()]
-    if not fields:
-        return {}
     strain = raw["General"]["BacDive-ID"]
     bound = catalog_db.execute("SELECT bacdive_id FROM records WHERE record_index=?", (record_index,)).fetchone()
     if type(strain) is not int or bound is None or bound[0] != strain:
         raise ValueError("Raw record does not match its catalog strain")
+    if not fields:
+        return {}
     wanted = {_key(value) for _, _, _, refs, _ in fields for _, value in refs} - {None}
     groups = _reference_entries(raw, record_index, wanted, catalog_db)
     malformed = malformed_by_index.get(record_index, malformed_by_index.get((record_index, strain), ()))

@@ -47,7 +47,10 @@ def eligible_ordinals(directory):
     for p in scope["partitions"]:
         require(p["first"] == last + 1 and last % 8 == 0, "Unexpected scope layout")
         values = zlib.decompress(pinned(directory / p["file"], p["sha256"]))
-        require(sha(values) == p["bitmap_sha256"], "Wrong bitmap")
+        width = p["last"] - last
+        require(width > 0 and len(values) == (width + 7) // 8 and
+                (width % 8 == 0 or not values[-1] >> (width % 8)) and
+                sha(values) == p["bitmap_sha256"], "Wrong bitmap")
         data.extend(values)
         last = p["last"]
     require(last == 17_637_435, "Wrong release extent")
@@ -100,7 +103,7 @@ def reference_key(value):
     return str(int(text)) if text.isascii() and text.isdigit() else None
 
 
-def uncatalogued_owner(owner, by_id):
+def uncatalogued_owner(owner, by_id, known=()):
     if "@ref" not in owner:
         return {"raw_owner_has_no_at_ref"}
     value = owner["@ref"]
@@ -108,6 +111,8 @@ def uncatalogued_owner(owner, by_id):
     result = set()
     for token in tokens:
         key = reference_key(token)
+        if key in known:
+            continue
         count = by_id[key] if key is not None else 0
         if key is None:
             result.add("raw_invalid_reference")
@@ -117,7 +122,7 @@ def uncatalogued_owner(owner, by_id):
             result.add("raw_ambiguous_reference")
         else:
             result.add("unique_raw_reference_without_literal_bibliographic_doi")
-    return result or {"raw_empty_reference_list"}
+    return result if tokens else {"raw_empty_reference_list"}
 
 
 def field_dois(catalog):
@@ -126,14 +131,14 @@ def field_dois(catalog):
         require((meta["phase"], meta["raw_sha256"]) == ("full", RAW), "Unexpected catalogue lineage")
         rows = dict(conn.execute("SELECT record_index, bacdive_id FROM records"))
         by_owner = defaultdict(set)
-        owner_states = defaultdict(set)
-        for i, owner, multiplicity, doi in conn.execute("""
+        owner_states = defaultdict(dict)
+        for i, owner, ref, multiplicity, doi in conn.execute("""
             WITH ref_counts AS (
                 SELECT record_index, reference_id, min(pointer) AS pointer, count(*) AS n
                 FROM reference_entries WHERE reference_id IS NOT NULL
                 GROUP BY record_index,reference_id
             )
-            SELECT DISTINCT f.record_index,f.owner_pointer,coalesce(r.n,0),d.normalized_doi
+            SELECT DISTINCT f.record_index,f.owner_pointer,f.reference_id,coalesce(r.n,0),d.normalized_doi
             FROM field_reference_links AS f
             LEFT JOIN ref_counts AS r USING (record_index,reference_id)
             LEFT JOIN doi_occurrences AS d ON r.n=1 AND d.record_index=r.record_index AND d.reference_pointer=r.pointer
@@ -143,9 +148,10 @@ def field_dois(catalog):
         """):
             if doi is not None:
                 by_owner[i, owner].add(doi)
-            state = ("missing_reference" if not multiplicity else "ambiguous_reference" if multiplicity>1
+            state = ("invalid_reference" if ref is None else
+                     "missing_reference" if not multiplicity else "ambiguous_reference" if multiplicity>1
                      else "literal_bibliographic_doi" if doi is not None else "unique_reference_without_literal_doi")
-            owner_states[i, owner].add(state)
+            owner_states[i, owner][ref] = state
     return rows, by_owner, owner_states
 
 
@@ -182,13 +188,13 @@ def run(kg, scope_dir, catalog, ordinal):
     records = defaultdict(list)
     for i, record in iter_records(data / "raw/bacdive_strains.json"):
         bid = record["General"]["BacDive-ID"]
+        require(type(bid) is int, "Invalid raw strain identifier")
         if bid not in wanted_ids:
             continue
         require(row_ids.get(i) == bid, "Original strain differs from the DOI catalogue")
         shapes, states, literal_shapes, raw_values = {}, defaultdict(set), set(), 0
-        references = record.get("Reference")
-        reference_list = references if isinstance(references, list) else [references]
-        by_id = Counter(reference_key(entry.get("@id")) for entry in reference_list if isinstance(entry, dict))
+        by_id = Counter(reference_key(entry.get("@id"))
+                        for _, entry in section_objects(record.get("Reference"), f"/{i}/Reference"))
         cells = list(raw_cells(record, i))
         shape_declared = any("cell shape" in cell for _, cell in cells)
         for base, cell in cells:
@@ -197,8 +203,9 @@ def run(kg, scope_dir, catalog, ordinal):
                 term = alias.get(value.strip())
                 if term:
                     shapes.setdefault(term, set()).update(owner_dois.get((i, owner), ()))
-                    known = owner_states.get((i, owner))
-                    states[term].update(known if known else uncatalogued_owner(obj, by_id))
+                    known = owner_states.get((i, owner), {})
+                    states[term].update(known.values())
+                    states[term].update(uncatalogued_owner(obj, by_id, known))
                     if value in alias:
                         literal_shapes.add(term)
         detail = ("other_shape_spelling" if raw_values else "shape_key_without_literal" if shape_declared else

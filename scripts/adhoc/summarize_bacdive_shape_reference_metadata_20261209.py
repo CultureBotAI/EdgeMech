@@ -21,7 +21,8 @@ DISPOSITION = "shape_field_without_unique_literal_bibliographic_doi"
 PMID = r"[1-9][0-9]{0,7}"
 PMID_FIELDS = {"pmid", "pubmed", "pubmedid", "pubmedidentifier"}
 PMID_HOST = {"pubmed.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov"}
-MARKED_PMID = re.compile(rf"\bPMID\s*:\s*({PMID})(?![\w.-])", re.I)
+MARKED_PMID = re.compile(rf"\bPMID(?:\s*:\s*|\s+)({PMID})(?![\w-]|\.\d)", re.I)
+HTTP_URL = re.compile(r"""(?<![\w/])https?://[^\s<>"']+""", re.I)
 
 
 def checked(path, sha):
@@ -62,21 +63,20 @@ def metadata(entry):
             if name in PMID_FIELDS and re.fullmatch(PMID, token):
                 pmids[key].add(token)
             pmids[key].update(MARKED_PMID.findall(token))
-            if not re.match(r"^https?://", token, re.I) or any(c.isspace() for c in token):
-                continue
-            try:
-                url = urlsplit(token)
-                host = (url.hostname or "").lower().rstrip(".")
-            except ValueError:
-                continue
-            if not host or url.username is not None or url.password is not None:
-                continue
-            url_hosts[(key, host)] += 1
-            if host in PMID_HOST:
-                route = "/" if host == "pubmed.ncbi.nlm.nih.gov" else "/pubmed/"
-                match = re.fullmatch(route + f"({PMID})/?", url.path)
-                if match:
-                    pmids[key].add(match[1])
+            for candidate in HTTP_URL.findall(token):
+                try:
+                    url = urlsplit(candidate.rstrip(".,;:)]}"))
+                    host = (url.hostname or "").lower().rstrip(".")
+                except ValueError:
+                    continue
+                if not host or url.username is not None or url.password is not None:
+                    continue
+                url_hosts[(key, host)] += 1
+                if host in PMID_HOST:
+                    route = "/" if host == "pubmed.ncbi.nlm.nih.gov" else "/pubmed/"
+                    match = re.fullmatch(route + f"({PMID})/?", url.path)
+                    if match:
+                        pmids[key].add(match[1])
     return fields, {k: v for k, v in pmids.items() if v}, url_hosts
 
 
@@ -124,7 +124,7 @@ def summarize(source, raw, ordinal):
                         continue
                     info, = link["entries"]
                     ptr = info["reference_pointer"]
-                    if not re.fullmatch(rf"/{idx}/Reference(?:/[0-9]+)?", ptr):
+                    if not re.fullmatch(rf"/{idx}/Reference(?:/[0-9]+)*", ptr):
                         raise ValueError("Outside the selected reference entry")
                     entry = at(record, idx, ptr)
                     if (entry["@id"] != info["raw_reference_id"] or info["reference_id"] != link["reference_id"]
@@ -147,7 +147,7 @@ def summarize(source, raw, ordinal):
                         has_title = isinstance(title, str) and bool(title.strip())
                         if has_title:
                             titles.add(title)
-                            title_author_pairs.add((title, entry.get("authors")))
+                            title_author_pairs.add((title, json.dumps(entry.get("authors"), sort_keys=True)))
                         seen_entries[ptr] = bool(found), has_title, bool(hosts)
                     has_pmid, has_title, has_url = seen_entries[ptr]
                     if has_pmid:

@@ -73,7 +73,10 @@ def masks(directory, member_sha):
     ends, data = [], []
     for p in scope["partitions"]:
         bitmap = zlib.decompress(checked(directory / p["file"], p["sha256"]))
-        if digest(bitmap) != p["bitmap_sha256"]:
+        width = p["last"] - p["first"] + 1
+        if (p["first"] != (ends[-1] if ends else 0) + 1 or width <= 0
+                or len(bitmap) != (width + 7) // 8 or digest(bitmap) != p["bitmap_sha256"]
+                or (width % 8 and bitmap[-1] >> (width % 8))):
             raise ValueError("Eligibility bitmap differs")
         ends.append(p["last"])
         data.append((p["first"], bitmap))
@@ -180,9 +183,10 @@ def index_citations(kg, scope, catalog, verifier, ordinal, output, *, producer_r
         db.row_factory = sqlite3.Row
         for i, record in iter_records(kg / "data/raw/bacdive_strains.json"):
             bid = record["General"]["BacDive-ID"]
+            if type(bid) is not int:
+                raise ValueError("Invalid raw strain identifier")
             if bid in bids:
-                if db.execute("SELECT bacdive_id FROM records WHERE record_index=?", (i,)).fetchone()[0] != bid:
-                    raise ValueError("Raw strain record and catalog ordinal differ")
+                # shape_bindings validates catalogue identity even for records with no shapes.
                 raw_hits[bid].append((i, shape_bindings(record, i, db, malformed, aliases)))
     summary = Counter()
     keys = set()

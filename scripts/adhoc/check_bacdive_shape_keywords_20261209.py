@@ -81,17 +81,26 @@ def licensed_aliases(kg, sheet_bytes, aliases):
 
 def registered_keyword_path(kg, sheet_bytes):
     routing = source(kg, "mappings/bacdive_phenotype_routing.tsv")
-    parents = {row["metpo_parent_id"] for row in csv.DictReader(io.StringIO(routing.decode()), delimiter="\t")}
+    parents = {row["metpo_parent_id"] for row in csv.DictReader(io.StringIO(routing.decode()), delimiter="\t")
+               if row["bacdive_field"] == "cell_shape"}
     advertised = {row["ID"] for row in csv.DictReader(io.StringIO(sheet_bytes.decode()), delimiter="\t")
                   if "General.keywords" in {t.strip() for t in row["bacdive keyword synonym"].split("|")}}
-    require(parents & advertised, "No configured base route advertises General.keywords")
-    return hashlib.sha256(routing).hexdigest()
+    require(parents == {"METPO:1000666"}, "Unexpected base cell shape parent")
+    return hashlib.sha256(routing).hexdigest(), bool(parents & advertised)
+
+
+def keyword_counts(cases):
+    return {
+        "distinct_raw_records": len({c["raw_record_index"] for c in cases}),
+        "matching_tags_per_occurrence": dict(Counter(str(len(c["exact_shape_keywords"])) for c in cases)),
+    }
 
 
 def keyword_observation(raw, index, selected, field_aliases, keyword_aliases):
     from bacdive_shape_references_20261209 import _fields
     general = raw["General"]
-    require(general["BacDive-ID"] == selected["bacdive_id"], "Raw strain identity differs")
+    require(type(general["BacDive-ID"]) is int and general["BacDive-ID"] == selected["bacdive_id"],
+            "Raw strain identity differs")
     target = selected["object"]
     shape_fields = [(pointer, value) for pointer, value, _, _ in _fields(raw, index)]
     require(not any(field_aliases.get(value.strip()) == target for _, value in shape_fields),
@@ -146,7 +155,7 @@ def audit(args):
     code = subprocess.check_output([args.fingerprint_python, __file__, "code", str(path)], text=True).strip()
     require(code == fp["code"], "Git base cannot attest the finalized producer's package behavior")
     sheet = checked(path / "data/raw/metpo_sheet.tsv", SHEET)
-    routing_sha = registered_keyword_path(path, sheet)
+    routing_sha, shape_advertised = registered_keyword_path(path, sheet)
     _, aliases = shape_terms(path, path, final)
     keyword_aliases = licensed_aliases(path, sheet, aliases)
     keys, prows = edge_rows(producer_dir / "edges.tsv", final["members"]["edges.tsv"]["sha256"],
@@ -189,7 +198,9 @@ def audit(args):
         "producer_finalization_sha256": FINALIZER, "producer_fingerprint_sha256": FINGERPRINT,
         "release_member_sha256": member_sha, "producer_edges_sha256": final["members"]["edges.tsv"]["sha256"],
         "retained_metpo_sheet_sha256": SHEET, "git_base": BASE, "git_base_package_behavior_sha256": code,
-        "base_routing_table_sha256": routing_sha, "configured_base_parent_has_general_keywords": True,
+        "base_routing_table_sha256": routing_sha, "base_cell_shape_parent_has_general_keywords": shape_advertised,
+        "base_alias_mapping_sha256": digest(source(path, "mappings/canonical/metpo_alias_mappings.tsv")),
+        "historical_mapping_bytes_verified": False, **keyword_counts(cases),
         "recorded_package_behavior_sha256": fp["code"], "package_behavior_matches": code == fp["code"],
         "keyword_specific_reference_proved": False, "generating_raw_version_certified": False,
         "unique_historical_emission_route_proved": False, "scientific_review_credit": 0,

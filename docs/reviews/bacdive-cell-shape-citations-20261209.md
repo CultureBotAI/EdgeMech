@@ -16,7 +16,7 @@ The newer finalized producer installed on M5 records the retained raw file's SHA
 
 The [reference metadata inventory](bacdive-cell-shape-reference-metadata-20261209.md) identified 8,216 Pasteur collection entries, 234 KCTC collection entries and 30 title-bearing entries among the DOI-free observations. The two distinct titles identify an automated annotation and collection documentation. These entries supply no paper DOI or PMID. The graph-wide strain bibliography remains available for other leads.
 
-All eleven records missing the morphology object contain a structured general keyword for the released shape. The historical producer code has a route for these keywords. The keyword carries no observation-specific paper citation; the available bytes leave open which route emitted the original row.
+All eleven occurrences missing the morphology object have a structured general keyword for the released shape. The keyword provides a lead. The [routing audit](../validation/bacdive-shape-keywords-20261209.md) leaves the original emission path and observation-specific citation unresolved.
 
 ## Review order on M5
 
@@ -24,9 +24,9 @@ All eleven records missing the morphology object contain a structured general ke
 2. Reuse paper retrieval across occurrences with the same DOI. Once scientific calibration passes, assess each production edge separately against the exact strain and observation in the text, complete the six axes and verify the saved review. Prioritize the previously unreviewed occurrences before returning to the historical decisions with library access.
 3. Retain the other 8,465 occurrences in the queue. Search an individual strain's deposits and name for independent literature where collection or keyword evidence warrants it. Record an imported BacDive citation, an externally identified paper and unresolved access as distinct outcomes.
 
-M5 completed the first additional evidence case on release row 3,065,840. The worker matched the BacDive shape observation to *Succiniclasticum ruminis* SE10 (DSM 9236), checked the known prior-review lists and reopened the shared primary-paper abstract. A separate inspection of the publisher PDF located the same strain's short rod morphology in the first data row of Table 1 on printed page 298. The PDF text layer and a rasterized rendering agreed. The publisher PDF SHA-256 is `65f4186d372ecc47c61b23f01047223a09a05c47974357716dd27f0927c9bd75`. The exact field locator, accession match and access receipts are private. This case awaits the full six-axis review. [Primary paper](https://doi.org/10.1099/00207713-45-2-297)
-
 ## Reproduction and receipts
+
+These digests identify the original December 9 artifacts. The revised readers validate more input cases and the keyword report adds fields. Compare records and counts independently before replacing any historical receipt.
 
 Run `scripts/adhoc/link_bacdive_cell_shape_citations_20261209.py` with the frozen KG checkout, scope, catalog and verifier. Run once with `--ordinal 4421356` and reopen its saved result before omitting the ordinal for the whole family. The independent reader is `scripts/adhoc/count_bacdive_shape_field_joins_20261209.py`. For M5, pass `--producer-root` with the historical finalization, fingerprint and METPO nodes, and stream the release's original producer TSV with `--producer-gzip-stdin`. Per-occurrence files are held privately. The registry can use an original release ordinal or occurrence identifier to address a row.
 
@@ -35,8 +35,6 @@ Run `scripts/adhoc/link_bacdive_cell_shape_citations_20261209.py` with the froze
 | M1 and M5 pilot occurrence | `023630a549784fce2616f2b68280cc9946a92dd32d08861338dce6fc15aa48c9` |
 | M1 and M5 complete occurrence file | `a879ffe95d8b6452d6fb4e647c2d7fe6a9d2f3a4e1652c6e3fc291c382b13514` |
 | M1 and M5 complete summary | `b9178a0aab0164714b4b8a007f2218189bd42fff693e9cffbb402162f6fb07e7` |
-| M5 full independent file readback | `e6434cf66d518045370010c74a3d58307a39f6356a45ed543886285796d636f7` |
-| M5 coordinator registration with the evidence-preparation worker | `534373886078389a9fb0b30bd86488dbeda2ee11dd393df46d1e21d0a406ab15` |
 | Independent catalog-first aggregate | `0f1685416e8e0dc3a23f0c2944b997f3df9976fd73a81600e77abd093f236554` |
 | Eleven retained keyword cases, aggregate | `5b343c92259e73bb77f536bda520dd7af2f34d56420fdda3724479b0d7527b22` |
 | Provisional six-axis assessment replay after review | `5ccd623debc776e459bde05f9b25deda510d71d31ac1ed35fb941eb11c285eab` |

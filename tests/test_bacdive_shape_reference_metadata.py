@@ -13,7 +13,7 @@ def test_swapping_url_hosts_changes_the_joint_counts_even_with_equal_marginals(m
                  "reference_id": str(ref), "doi_occurrences": []}
         ref_links.append({"resolution": "unique", "ref_pointer": f"/0/shape/refs/{index}",
                           "raw_reference_id": ref, "reference_id": str(ref), "entries": [entry]})
-    row = {"raw_record_indices": [0], "occurrence_id": "one", "bacdive_id": 1, "disposition": mod.DISPOSITION,
+    row = {"raw_record_indices": [0], "occurrence_id": "one", "row_number": 42, "bacdive_id": 1, "disposition": mod.DISPOSITION,
            "matching_field_observations": [{"field_pointer": "/0/shape/value", "raw_shape": "rod",
                                             "reference_links": ref_links}]}
     lines = json.dumps(row).encode()
@@ -37,3 +37,11 @@ def test_swapping_url_hosts_changes_the_joint_counts_even_with_equal_marginals(m
     assert before[field] != after[field]
     assert [(x["url_fields_and_hosts"][0]["host"], x["entries"]) for x in before[field]] == [
         ("one.example", 1), ("two.example", 1)]
+    first.update(title="Notes", authors=[{"name": "Example"}], citation="PMID 12345678.")
+    second.update(title="Notes", authors={"name": "Example"},
+                  citation="See (https://pubmed.ncbi.nlm.nih.gov/23456789/). PMID: 34567890")
+    pilot = mod.summarize(tmp_path, tmp_path, 42)
+    assert pilot["distinct_literal_title_author_pairs"] == 2
+    assert pilot["distinct_well_formed_pmids"] == 3
+    assert pilot["occurrences_with_well_formed_pmid"] == 1
+    assert not mod.metadata({"text": "PMID123 PMID: 123456789 https://other.example/123/"})[1]

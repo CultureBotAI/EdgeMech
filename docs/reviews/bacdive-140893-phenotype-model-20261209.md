@@ -2,7 +2,14 @@
 
 KG-Microbe's release-base domain/range checker accepts row 4,421,356 under its documented convention for taxon-to-phenotype assertions. Strict Biolink 4.4.2 rejects both ends of the same edge. The preparatory relation judgment `INCORRECT` describes strict conformance. The type-strain morphology has independent literature support, and the misspelled strain label has a separate producer correction. [Project convention](https://github.com/Knowledge-Graph-Hub/kg-microbe/blob/1408e7099d039026d7611c240938d8e177753406/docs/SEMANTIC_MODEL_DECISIONS_20260914.md#explicit-class-level-conventions-643644) · [Scientific preparation](bacdive-140893-cell-shape-20261209.yaml) · [Producer correction](https://github.com/Knowledge-Graph-Hub/kg-microbe/pull/2027)
 
-The checker evaluated the frozen edge and both original node rows using the release's three schema files. One INFO finding cites the project rule and gives two examples, one for the OrganismTaxon subject and one for the METPO quality-class object. A separate INFO summary counts one constrained edge. Any decision to require strict Biolink interchange for this representation belongs to the upstream model owner. [Replayed result](bacdive-140893-project-convention-20261209.json) · [Release-base checker](https://github.com/Knowledge-Graph-Hub/kg-microbe/blob/1408e7099d039026d7611c240938d8e177753406/.claude/skills/kg-model-review/kg_model_review.py#L224) · [Modeling issue](https://github.com/CultureBotAI/EdgeMech/issues/349)
+The replay verifies the three-file schema digest and configures the local model and predicate map. The checker reports two endpoint allowances on one constrained edge. Its examples identify the `biolink:OrganismTaxon` subject and the object's `biolink:OntologyClass` mixin. The object also carries `biolink:PhenotypicQuality`. The separate INFO summary counts one constrained edge. [Replayed result](bacdive-140893-project-convention-20261209.json) · [Release-base checker](https://github.com/Knowledge-Graph-Hub/kg-microbe/blob/1408e7099d039026d7611c240938d8e177753406/.claude/skills/kg-model-review/kg_model_review.py#L224) · [Modeling issue](https://github.com/CultureBotAI/EdgeMech/issues/349)
+
+From EdgeMech, use the KG-Microbe Python environment with the retained release in `KG_MICROBE` and a checkout of `1408e7099d039026d7611c240938d8e177753406` in `RELEASE_BASE`.
+
+```sh
+PYTHONPATH="$RELEASE_BASE" python scripts/adhoc/replay_bacdive_140893_house_rule_20261209.py \
+  --kg "$KG_MICROBE" --release-base "$RELEASE_BASE"
+```
 
 | Representation | Fit against the exact released nodes | Meaning and constraints |
 | --- | --- | --- |

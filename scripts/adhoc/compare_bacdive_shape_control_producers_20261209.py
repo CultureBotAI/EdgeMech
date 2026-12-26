@@ -85,7 +85,7 @@ def inspect(kind, kg):
                      for k in ("code", "shared", "data", "upstream", "schema")}
     inventory = []
     merged = kg / "data/merged"
-    require(merged.is_dir(), "No retained merged directory")
+    require(merged.is_dir() and not merged.is_symlink(), "Expected a real merged directory")
     for directory, directories, files in os.walk(merged, onerror=raise_error):
         require(all(not (Path(directory) / d).is_symlink() for d in directories), "Symlinked merged directory needs inspection")
         for name in sorted(files):

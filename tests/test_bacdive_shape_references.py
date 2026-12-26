@@ -38,6 +38,27 @@ def lookup(raw, db, malformed=None):
     return shape_bindings(raw, 3, db, {} if malformed is None else malformed, {"A": "TERM:1", "B": "TERM:2"})
 
 
+def test_nested_leaf_and_reference_keep_their_exact_owner(db):
+    raw = record([[{"cell shape": [[{"cell shape": ["A"], "@ref": 5}]], "@ref": 6}]],
+                 [[{"@id": 5, "doi/url": "10.1000/Example"}]])
+    add_doi(db, "/3/Reference/0/0", "5")
+    [obs] = lookup(raw, db)["TERM:1"]
+    assert obs["field_pointer"] == "/3/Morphology/cell morphology/0/0/cell shape/0/0/cell shape/0"
+    assert obs["reference_links"][0]["reference_id"] == "5"
+    assert has_linked_literal(obs)
+
+
+def test_no_shape_still_checks_record_identity(db):
+    raw = record({}, [])
+    db.execute("DELETE FROM records")
+    with pytest.raises(ValueError, match="strain"):
+        lookup(raw, db)
+    db.execute("INSERT INTO records VALUES(3,1)")
+    raw["General"]["BacDive-ID"] = True
+    with pytest.raises(ValueError, match="strain"):
+        lookup(raw, db)
+
+
 def test_exact_owner_fields_keep_original_types_all_pointers_and_literal_roles(db):
     ref = {"@id": "007", "doi/url": "ä10.1000/Example", "sub": [{"DOI": "10.1000/Other"}]}
     raw = record([{"cell shape": " A ", "@ref": [7, "007"]},
