@@ -5,14 +5,20 @@ PMID 27958192 PubMed XML. Save private abstract and formal-description locators.
 """
 import argparse
 import json
-from pathlib import Path
 import re
 import subprocess
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from check_bacdive_shape_keywords_20261209 import require
-from link_bacdive_cell_shape_citations_20261209 import RAW_SHA, checked, digest, encoded, iter_records, save_once
-
+from link_bacdive_cell_shape_citations_20261209 import (
+    RAW_SHA,
+    checked,
+    digest,
+    encoded,
+    iter_records,
+    save_once,
+)
 
 PILOT = "2a5e245c435f1cd577416b822b01a99a992a16d0c0c37bf0885a861e2d86e872"
 XML = "9affa64dfce2cc64e9bf2ca2c46da11cb72e7f7b8c57d1cd942955d1400d44a9"
