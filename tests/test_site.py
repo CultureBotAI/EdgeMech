@@ -213,17 +213,42 @@ def test_review_scope_and_citation_populations(inputs, tmp_path, canary):
             assert count in re.findall(r"\b\d{1,3}(?:,\d{3})+\b", source["evidence"])
 
 
-@pytest.mark.parametrize("source", CITATION_REPORTS, ids=["population", "strain", "observation"])
-def test_citation_source_excerpts_match_pinned_git_blobs(source):
-    # Test each available commit independently, even with partial or shallow history.
-    revision, path = report_pin(source)
+def require_report_commit(root, revision):
     probe = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", revision + "^{commit}"], cwd=ROOT, capture_output=True
+        ["git", "rev-parse", "--verify", "--quiet", revision + "^{object}"], cwd=root, capture_output=True
     )
     if probe.returncode == 1 and not probe.stderr:
-        pytest.skip(f"Checkout lacks historical report revision {revision}")
+        if site.git(root, "rev-parse", "--is-shallow-repository").strip() == b"true":
+            pytest.skip(f"Shallow checkout lacks historical report revision {revision}")
+        pytest.fail(f"Missing report revision in full checkout: {revision}")
     probe.check_returncode()
     assert probe.stdout.decode().strip() == revision
+    assert site.git(root, "cat-file", "-t", revision).strip() == b"commit", "Expected a report commit"
+
+
+def test_report_commit_guards(tmp_path):
+    missing = "0" * 40
+    full = tmp_path / "full"
+    site.git(tmp_path, "init", "--quiet", "--bare", str(full))
+    with pytest.raises(pytest.fail.Exception, match="Missing report revision"):
+        require_report_commit(full, missing)
+    shallow = tmp_path / "shallow"
+    site.git(tmp_path, "clone", "--quiet", "--no-checkout", "--depth=1", "--no-tags",
+             ROOT.as_uri(), str(shallow))
+    with pytest.raises(pytest.skip.Exception, match="Shallow checkout"):
+        require_report_commit(shallow, missing)
+    require_report_commit(shallow, site.git(shallow, "rev-parse", "HEAD").decode().strip())
+    for repo in (full, shallow):
+        blob = subprocess.check_output(["git", "-C", str(repo), "hash-object", "-w", "--stdin"],
+                                       input=b"report").decode().strip()
+        with pytest.raises(AssertionError, match="Expected a report commit"):
+            require_report_commit(repo, blob)
+
+
+@pytest.mark.parametrize("source", CITATION_REPORTS, ids=["population", "strain", "observation"])
+def test_citation_source_excerpts_match_pinned_git_blobs(source):
+    revision, path = report_pin(source)
+    require_report_commit(ROOT, revision)
     target = f"{revision}:{path}"
     assert site.git(ROOT, "rev-parse", target).decode().strip() == source["blob"]
     assert source["evidence"] in site.git(ROOT, "show", target).decode()
