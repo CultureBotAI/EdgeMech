@@ -1,8 +1,22 @@
 # Edge-review next tasks
 
+## Reading the December 9, 2026 snapshot
+
+The counts, queue order and pending actions below describe the December 9 checkpoint.
+The citation audits used the September 29 release after excluding exact ontology-source
+matches. That left **16,044,752** eligible occurrences. The later
+[ordinal index](https://github.com/CultureBotAI/EdgeMech/blob/df182791b3ad2df4c3ffc3de89c1c1887c74acb9/docs/validation/non-subclass-ordinal-index.md)
+also tracks a narrower set that excludes `biolink:subclass_of`. The
+[field-citation report](https://github.com/CultureBotAI/EdgeMech/blob/feda392525b8c014c28aba415d3ca5337c4eff57/docs/validation/group-field-citation-coverage.md)
+counts **14,036,783** occurrences in that subset. Keep each result with its own denominator.
+Citation leads alone confer no scientific credit. Check the latest calibration and
+admission decisions before starting any production review.
+
+### December 9 review status
+
 The frozen release has **16,044,752 eligible occurrences** and **zero admitted production reviews**. Historical source bundles establish that at least 475 eligible occurrences received an individual assessment before the November 20 restart. Five M5 workers have since completed source preparation for five additional occurrences. Four opened full papers and one opened an indexed abstract. [Frozen restart order](https://github.com/CultureBotAI/EdgeMech/blob/d878dd61a27bc703157e08ad6474f71bde91d2d6/docs/plans/m5-edge-review-restart-20261120.md#revised-queue-order) · [Eligible release scope](https://github.com/CultureBotAI/EdgeMech/pull/335) · [Historical source and time verification](https://github.com/CultureBotAI/EdgeMech/pull/382)
 
-## Current sequence
+### Planned sequence on December 9
 
 1. **Qualify the real reviewer and finish scientific calibration.** The two initial reviewers and the adjudicator saved all ten cases. Initial agreement was 59/60 categorical comparisons, with 0/7 applicable cases meeting the exact directional literature criterion. M5 applied the four-file metadata update, froze 550 package members and verified the plan for ten cases and 88 declared read paths. The initial plan describes two prospective sessions. The real fresh47 reviewer invocation still needs the current root, runtime and proof bindings. The December 9 M5 validation closed with 4,077 passes, five failures and 22 errors. Every unsuccessful case reached the temporary literature cache’s 2 GiB free-space reserve. Retry one affected test on a filesystem with sufficient space, then recheck the remaining affected tests and the assembled candidate. The test-fixture reserve is separate from the actual reviewer launch requirements. Run fresh47 through the maintained launcher, confirm which sources the reviewer could open and reopen its canonical save. Then score the independent ten-case round under the frozen thresholds. [Prospective calibration](https://github.com/CultureBotAI/EdgeMech/issues/220) · [Six-source access](https://github.com/CultureBotAI/EdgeMech/issues/352)
 2. **Freeze historical membership against the selected release.** The user chose to exclude every exact ontology-source match, including chemical-role and part–whole assertions. The 14 release-bound files yield 1,592,683 excluded occurrences. Preserve non-ontology strain-to-taxon assertions. The 475 verified eligible historical occurrences comprise 468 prior individual decisions and ten quotation assessments, with three in common. Keep these identities bound to the November 20 cutoff and finish checking the remaining archive classes before publishing exhaustive, disjoint queue A and B counts. [Cutoff verification](https://github.com/CultureBotAI/EdgeMech/pull/382) · [Remaining historical source classes](https://github.com/CultureBotAI/EdgeMech/pull/317) The searchable index now accounts for all 17,637,435 release occurrences. It locates historical evidence for 475 eligible occurrences, and 16,044,277 eligible occurrences have no such evidence in those four inventories. Use that second group to find candidates and skip current assignments. The historical archives remain incomplete. [Read-only historical index](https://github.com/CultureBotAI/EdgeMech/pull/410)
