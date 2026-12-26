@@ -1,0 +1,139 @@
+status: provisional_evidence_preparation
+scientific_review_credit: 0
+calibration_credit: 0
+production_credit: 0
+native_review_saved: false
+biological_observation: The type strain of Lysobacter terricola, deposited as KACC 16954 and JCM 30862, has rod-shaped cells.
+identity_scope:
+  subject_record: kgmicrobe.strain:bacdive_140893
+  shape_term: METPO:1000681
+  reported_shape: rod-shaped
+  organism: Lysobacter terricola
+  formal_type_designation: 5GH18-14
+  deposits: [KACC 16954, JCM 30862]
+  discrepant_abstract_designation: 5GH22-11
+  paper_extent: formal_species_description
+
+release:
+  name: KG-Microbe 20260929
+  manifest_sha256: f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2
+  member: merged-kg_edges.tsv
+  member_sha256: e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a
+  ordinal: 4421356
+  row_sha256: 0a44bf2d5f896a824bc9c79b8a2a8dd875756b9e6eeac00c41d98fe526b2a42d
+  occurrence_id: urn:kg-microbe:occurrence:v1:e04af9ad8923a66d306faeef6b518b568b1fc9545e0c1ae5b93602519c0136da
+  eligible: true
+  scope_manifest_sha256: cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8
+  fields:
+    subject: kgmicrobe.strain:bacdive_140893
+    predicate: biolink:has_phenotype
+    object: METPO:1000681
+    relation: RO:0002200
+    primary_knowledge_source: infores:bacdive
+    publications: https://bacdive.dsmz.de/strain/140893
+
+assessments:
+  claim:
+    category: SUPPORTED_AS_STATED
+    scope: >-
+      The original strain identifier refers to the type strain deposited as KACC 16954 and
+      JCM 30862. The formal description identifies these same deposits and describes the
+      cells as rods. This supports the shape asserted for that strain. The designation
+      5GH22-11 in the abstract's opening sentence cannot establish the type strain's shape.
+      The strain label and the formal predicate constraints have separate findings below.
+  literature:
+    category: SUPPORTS
+    scope: >-
+      The authors describe the cell shape in the formal species description. That section
+      identifies the type strain as 5GH18-14 and supplies both deposits. The abstract's
+      opening sentence uses 5GH22-11, whose relationship to the type strain is unresolved.
+      The scope of this literature judgment is the observed morphology of the type strain.
+  relation:
+    category: INCORRECT
+    scope: >-
+      The direction from strain to specific cell shape and the RO mapping express the
+      intended observation. Biolink 4.4.2 requires a BiologicalEntity subject and a
+      PhenotypicFeature object. OrganismTaxon does not inherit from BiologicalEntity,
+      and neither released object category inherits from PhenotypicFeature. No quantity
+      or population-wide qualifier is asserted.
+  subject_node:
+    category: INCORRECT
+    scope: >-
+      The stable BacDive identifier and the two collection accessions identify the intended
+      strain. Biolink 4.4.2 permits OrganismTaxon for strains. The released node name gives
+      5GH218-14. The formal description, the JCM deposit and the retained strain history
+      identify 5GH18-14. This is a label defect. The candidate repair changes just the name
+      and awaits release verification.
+  object_node:
+    category: CORRECT
+    scope: >-
+      METPO:1000681 is the specific rod-shaped morphology under cell shape. The released
+      label and definition match METPO, and the BacDive synonym matches the raw field.
+      PhenotypicQuality describes an observable shape. OntologyClass is a mixin reflecting
+      the ontology term's class status. This judgment concerns the term as a node. Its use
+      in the predicate's formal range is assessed under relation.
+  source_fidelity:
+    category: NOT_ASSESSABLE
+    scope: >-
+      The release agrees with finalized producer row 1727627. The separately retained raw
+      morphology field and its own reference agree with the released shape. The generating
+      raw download's identity remains uncertified, so exact historical source fidelity
+      remains open.
+
+bacdive:
+  record_id: 140893
+  raw_json_sha256: 57344e55e5683d168b735b6f186fd239d5637820d0c1559a210945bca883cea2
+  field_pointer: /63805/Morphology/cell morphology/cell shape
+  value: rod-shaped
+  reference_pointer: /63805/Morphology/cell morphology/@ref
+  reference_id: 43725
+  reference_entry: /63805/Reference/1
+  doi_pointer: /63805/Reference/1/doi~1url
+  reference_role: reference_doi
+  producer_row: 1727627
+  producer_row_sha256: 4322e050666212e8d3d9e48bbf12ee8d6ac1860e342570bd56d2b20eada97d71
+  producer_finalization_sha256: 149e31f40cbec682e80752e6e19f5fac8e4767e96af28846e5e8fad843db8725
+  generating_raw_certified: false
+
+authorities:
+  node_member_sha256: 0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5
+  subject_node_ordinal: 218776
+  subject_node_sha256: 8673bb3f8d13dcc72ac70da054118b350d6fee0b2609a425d1eef02301a6eae4
+  object_node_ordinal: 1296
+  object_node_sha256: b4b1f38045054b43ffb13b8de0d7c655820d45bb2f4e2c01703efdc7fb54db76
+  model_version: 4.4.2
+  release_schema_sha256: 2d1649c4b3ee554abaab3a24fd74d23b0a34637ec3e3d4de58afc6c530c59f3f
+  biolink: https://github.com/biolink/biolink-model/blob/v4.4.2/biolink-model.yaml
+  metpo_version: https://w3id.org/metpo/releases/2026-06-12/metpo.json
+  metpo_sha256: fbef7ad9b436b28c59d142876eac3d98ffcf1777edab33a67e35fabd841d391a
+  jcm_deposit: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=30862
+  subject_label_repair: https://github.com/CultureBotAI/EdgeMech/pull/323
+
+paper:
+  authors: [Soo-Jin Kim, Jae-Hyung Ahn, Hang-Yeon Weon, Seung-Beom Hong, Soon-Ja Seok, Jeong-Seon Kim, Soon-Wo Kwon]
+  title: Lysobacter terricola sp. nov., isolated from greenhouse soil.
+  journal: International Journal of Systematic and Evolutionary Microbiology
+  citation: '2016, 66(3), 1401–1406'
+  doi: 10.1099/ijsem.0.000893
+  pmid: '26763907'
+  article: https://doi.org/10.1099/ijsem.0.000893
+  inspected_copy: https://www.researchgate.net/publication/290443095_Lysobacter_terricola_sp_nov_isolated_from_greenhouse_soil
+  copy_attribution: Jae-Hyung Ahn deposited the inspected copy.
+  section: Description of Lysobacter terricola sp. nov.
+  shape_locator: Opening cell-description sentence, rendered lines 1301–1303.
+  identity_locator: Type-strain sentence in the same section, rendered lines 1393–1403.
+  shape_excerpt_sha256: 6df84787997f415f890be51cb3d619a2eced6a6b2cbefd2f7cd47a4641e91f36
+  whole_article_sha256: null
+  public_verbatim_paper_excerpt_words_added: 0
+  known_private_distinct_excerpt_words:
+    abstract_identity: 12
+    formal_identity: 14
+    formal_morphology: 3
+    total: 29
+  native_quote_reservation_verified: false
+  native_proof_limit: >-
+    Rendered full-text selections are private. The three known distinct excerpt strings
+    total 29 whitespace-delimited tokens for this DOI across representations. The existing
+    25-word bound requires a reservation audit before proof admission. This preparation
+    adds no public verbatim passage and the accepted native paper-proof formats still
+    require separate verification.
