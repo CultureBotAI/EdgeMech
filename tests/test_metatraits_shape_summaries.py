@@ -1,11 +1,18 @@
 """Exercise occurrence identity, rank ambiguity and categorical summary classification."""
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
+
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "adhoc"))
-from audit_metatraits_shape_summaries_20261209 import classify, digest, identity_route, retained_summaries, summaries
+from audit_metatraits_shape_summaries_20261209 import (
+    classify,
+    digest,
+    identity_route,
+    retained_summaries,
+    summaries,
+)
 
 
 def shape(values, **changes):

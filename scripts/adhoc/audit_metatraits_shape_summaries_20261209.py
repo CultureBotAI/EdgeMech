@@ -5,18 +5,17 @@ and three local JSONL files. Save aggregate counts or a value-free single-row
 locator. This is a morphology-only preparation tool, with no scientific credit.
 """
 import argparse
-from collections import Counter, defaultdict
-from dataclasses import dataclass
 import hashlib
 import io
 import json
 import math
-from pathlib import Path
 import tarfile
 import zlib
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from pathlib import Path
 
 from prepare_bacdive_citation_20261208 import digest, encoded, save_once
-
 
 RELEASE = "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2"
 SCOPE = "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8"
