@@ -158,6 +158,15 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     interactive, static = (first / "index.html").read_text(), (first / "catalogue/1.html").read_text()
     assert "CONTENT_CONTROLS" not in interactive and "CONTENT_LEGEND" not in interactive
     assert interactive.count("data-content-filter=") == len(site.CONTENT_PROFILE["features"])
+    for state in ("present", "unassessed"):
+        assert f'href="?content-review={state}#browse"' in interactive
+    coverage = interactive.split('id="citation-coverage"', 1)[1].split("</section>", 1)[0]
+    for number in ("16,044,752", "14,036,783", "4,346,068", "7,111", "15,576"):
+        assert number in coverage
+    assert "no scientific approval" in coverage
+    for report in ("bacdive-eligible-intersection-20261209.md", "group-field-citation-coverage.md",
+                   "bacdive-cell-shape-citations-20261209.md"):
+        assert f'/{report}"' in coverage
     assert 'id="content-legend" hidden' in interactive and 'class="mech-content-legend"' in static
     assert "mech-content-strip" in static and "record-facets.css" in static
     assert data["canary"] is True and len(data["records"]) == 1

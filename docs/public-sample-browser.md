@@ -10,10 +10,22 @@ The two committed 50-occurrence cohorts from November 12 and 13 contribute
 separate historical source-fidelity and scientific-support fields. Missing
 assessment is explicit for the other 9,900 occurrences. The canaries are purposive,
 their automated assessments are historical, and independent calibration is not
-claimed. Open review branches are not incorporated. Inherited rule labels such as
+claimed. The sample excludes assessments from open review branches. Inherited rule labels such as
 `accurate_direct_evidence` are displayed as recorded provenance, never converted
 into scientific approval. Original triples and recorded curated changes remain
 distinct. Assessments retain their own recorded claim targets.
+
+The review section links to both [records with historical notes](https://culturebotai.github.io/EdgeMech/?content-review=present#browse)
+and [records without those notes](https://culturebotai.github.io/EdgeMech/?content-review=unassessed#browse).
+The links apply the same content facet available in the search form. They start
+a new search across the sample and clear other filters.
+
+The [citation section](https://culturebotai.github.io/EdgeMech/#citation-coverage)
+links to dated reports on the September release. Each report identifies its
+own population. The counts overlap. A DOI attached to a strain record can relate
+to a different observation. Even a reference on the matching field requires
+review of the claim against the cited source. These reports add no sample rows,
+change no verdicts and confer no scientific credit.
 
 The content strip shows whether the published occurrence has a separately recorded
 curated change, historical assessment notes, and an applicability explanation in
