@@ -8,11 +8,13 @@ import argparse
 import csv
 import hashlib
 import json
-import sqlite3
 import zlib
+from contextlib import contextmanager
+from io import StringIO
 from pathlib import Path
 
 from prepare_bacdive_citation_20261208 import encoded, save_once
+from verified_bacdive_catalog_20261209 import verified_catalog
 from verify_bacdive_citation_sidecars_20261208 import iter_records
 
 ORDINAL = 4_421_356
@@ -37,14 +39,33 @@ def sha(data):
 
 
 def pinned(path, expected):
+    data = path.read_bytes()
+    require(sha(data) == expected, f"Input changed: {path.name}")
+    return data
+
+
+@contextmanager
+def verified_tsv(path, expected):
+    """Bind the header and all rows to one stream, even for an early pilot hit."""
     with path.open("rb") as source:
-        require(hashlib.file_digest(source, "sha256").hexdigest() == expected, f"Input changed: {path.name}")
-    return path
+        header = source.readline()
+        digest = hashlib.sha256(header)
+
+        def rows():
+            for line in source:
+                digest.update(line)
+                yield line
+
+        yield header, rows()
+        # An early return from the caller must still authenticate the unselected tail.
+        while block := source.read(1024 * 1024):
+            digest.update(block)
+        require(digest.hexdigest() == expected, f"Input changed: {path.name}")
 
 
-def row_at(path, ordinal):
-    with path.open("rb") as handle:
-        header = handle.readline().decode().rstrip("\r\n").split("\t")
+def row_at(path, expected, ordinal):
+    with verified_tsv(path, expected) as (raw_header, handle):
+        header = raw_header.decode().rstrip("\r\n").split("\t")
         for number, line in enumerate(handle, 1):
             if number == ordinal:
                 values = line.decode().rstrip("\r\n").split("\t")
@@ -52,10 +73,10 @@ def row_at(path, ordinal):
     raise ValueError("Missing release row")
 
 
-def producer_row(path, release):
+def producer_row(path, expected, release):
     matches = []
-    with path.open("rb") as handle:
-        fields = handle.readline().decode().rstrip("\r\n").split("\t")
+    with verified_tsv(path, expected) as (raw_header, handle):
+        fields = raw_header.decode().rstrip("\r\n").split("\t")
         projected = [release[key] for key in fields]
         for number, line in enumerate(handle, 1):
             if line.startswith(SUBJECT.encode() + b"\t") and line.decode().rstrip("\r\n").split("\t") == projected:
@@ -68,33 +89,33 @@ def verify(kg, scope_dir, catalogue):
     merged = kg / "data/merged/20260929"
     producer = kg / "data/transformed/bacdive"
     raw = kg / "data/raw"
-    release = json.loads(pinned(merged / "manifest.json", RELEASE).read_bytes())
-    final = json.loads(pinned(producer / "source_finalization.json", FINAL).read_bytes())
-    fp = json.loads(pinned(producer / "source_fingerprint.json", FP).read_bytes())
+    release = json.loads(pinned(merged / "manifest.json", RELEASE))
+    final = json.loads(pinned(producer / "source_finalization.json", FINAL))
+    fp = json.loads(pinned(producer / "source_fingerprint.json", FP))
     for item in release["provenance"]["configured_source_markers"]["bacdive"].split():
         key, prefix = item.split("=")
         marker = fp["schema"]["digest"] if key == "schema" else fp[key]
         require(marker.startswith(prefix), "Release producer fingerprint mismatch")
     require(final["producer_code"]["fingerprint"] == fp["code"], "Finalized code mismatch")
     edges = release["members"]["merged-kg_edges.tsv"]["sha256"]
-    row, row_sha = row_at(pinned(merged / "merged-kg_edges.tsv", edges), ORDINAL)
+    row, row_sha = row_at(merged / "merged-kg_edges.tsv", edges, ORDINAL)
     require([row[k] for k in ("subject", "predicate", "object", "relation", "primary_knowledge_source")] ==
             [SUBJECT, "biolink:has_phenotype", OBJECT, "RO:0002200", "infores:bacdive"], "Release identity mismatch")
-    producer_ordinal, psha = producer_row(pinned(producer / "edges.tsv", final["members"]["edges.tsv"]["sha256"]), row)
-    scope = json.loads(pinned(scope_dir / "selected-scope-manifest.json", SCOPE).read_bytes())
+    producer_ordinal, psha = producer_row(producer / "edges.tsv", final["members"]["edges.tsv"]["sha256"], row)
+    scope = json.loads(pinned(scope_dir / "selected-scope-manifest.json", SCOPE))
     require((scope["release_manifest_sha256"], scope["edge_member_sha256"]) == (RELEASE, edges), "Scope release mismatch")
     part, = [p for p in scope["partitions"] if p["first"] <= ORDINAL <= p["last"]]
-    bits = zlib.decompress(pinned(scope_dir / part["file"], part["sha256"]).read_bytes())
+    bits = zlib.decompress(pinned(scope_dir / part["file"], part["sha256"]))
     byte, bit = divmod(ORDINAL - part["first"], 8)
     require(sha(bits) == part["bitmap_sha256"] and bits[byte] & (1 << bit), "Selected bit missing")
-    with pinned(raw / "metpo_sheet.tsv", SHEET).open(newline="") as handle:
+    with StringIO(pinned(raw / "metpo_sheet.tsv", SHEET).decode(), newline="") as handle:
         children = [r for r in csv.DictReader(handle, delimiter="\t") if r["parent classes (one strongly preferred)"] == "cell shape"]
     term, = [r for r in children if r["ID"] == OBJECT]
     require(len(children) == len({r["ID"] for r in children}) == 30 and term["bacdive keyword synonym"] == "rod-shaped",
             "Shape concept or exact BacDive synonym differs")
     node_file = "data/transformed/ontologies/metpo_nodes.tsv"
     node_sha, = [r["sha256"] for r in final["inputs"] if r["path"].endswith("/" + node_file)]
-    with pinned(kg / node_file, node_sha).open(newline="") as handle:
+    with StringIO(pinned(kg / node_file, node_sha).decode(), newline="") as handle:
         node, = [r for r in csv.DictReader(handle, delimiter="\t") if r["id"] == OBJECT]
     require(node["name"] == term["label"] and term["bacdive keyword synonym"] in node["synonym"].split("|"),
             "Finalized METPO node and retained sheet disagree")
@@ -114,7 +135,7 @@ def verify(kg, scope_dir, catalogue):
     i, citation = refs[0]
     owner = f"/{record_index}/Morphology/cell morphology"
     entry = f"/{record_index}/Reference/{i}"
-    with sqlite3.connect(pinned(catalogue, CATALOG).resolve().as_uri() + "?mode=ro&immutable=1", uri=True) as db:
+    with verified_catalog(catalogue, CATALOG) as db:
         meta = dict(db.execute("SELECT key, value FROM metadata"))
         require(meta["phase"] == "full" and meta["raw_sha256"] == RAW, "Catalogue input mismatch")
         require(db.execute("SELECT record_index FROM records WHERE bacdive_id=140893").fetchall() == [(record_index,)],

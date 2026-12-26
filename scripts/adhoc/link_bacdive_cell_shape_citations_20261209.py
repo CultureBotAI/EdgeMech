@@ -16,13 +16,13 @@ import sys
 import zlib
 from bisect import bisect_left
 from collections import Counter, defaultdict
-from contextlib import closing
 from io import StringIO
 from pathlib import Path
 
 from bacdive_shape_references_20261209 import has_linked_literal, shape_bindings
 from kg_microbe_curation.identity import occurrence_id
 from prepare_bacdive_citation_20261208 import digest, encoded, save_once
+from verified_bacdive_catalog_20261209 import verified_catalog
 from verify_bacdive_citation_sidecars_20261208 import RAW_SHA, iter_records
 
 from edgemech.storage.parquet import file_hash
@@ -170,13 +170,13 @@ def index_citations(kg, scope, catalog, verifier, ordinal, output, *, producer_r
                 producer[key].append({"row_number": number, "sha256": digest(raw)})
     bids = {r["bacdive_id"] for r in selected if r["bacdive_id"] is not None}
     verified = json.loads(checked(verifier, VERIFIER))
-    if (verified["catalog_sha256"], verified["raw_sha256"]) != (CATALOG, RAW_SHA) or file_hash(catalog) != CATALOG:
+    if (verified["catalog_sha256"], verified["raw_sha256"]) != (CATALOG, RAW_SHA):
         raise ValueError("DOI catalog identity differs")
     malformed = defaultdict(list)
     for item in verified["malformed_doi_fields"]:
         malformed[item["record_index"]].append(item)
     raw_hits = defaultdict(list)
-    with closing(sqlite3.connect(catalog.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+    with verified_catalog(catalog, CATALOG) as db:
         db.row_factory = sqlite3.Row
         for i, record in iter_records(kg / "data/raw/bacdive_strains.json"):
             bid = record["General"]["BacDive-ID"]
@@ -184,8 +184,6 @@ def index_citations(kg, scope, catalog, verifier, ordinal, output, *, producer_r
                 if db.execute("SELECT bacdive_id FROM records WHERE record_index=?", (i,)).fetchone()[0] != bid:
                     raise ValueError("Raw strain record and catalog ordinal differ")
                 raw_hits[bid].append((i, shape_bindings(record, i, db, malformed, aliases)))
-    if file_hash(catalog) != CATALOG:
-        raise ValueError("Catalog changed during read")
     summary = Counter()
     keys = set()
     lines = bytearray()

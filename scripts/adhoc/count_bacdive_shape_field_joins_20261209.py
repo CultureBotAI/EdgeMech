@@ -9,9 +9,9 @@ import argparse
 import csv
 import json
 import re
-import sqlite3
 import zlib
 from collections import Counter, defaultdict
+from io import StringIO
 from pathlib import Path
 
 from prepare_bacdive_citation_20261208 import encoded, save_once
@@ -25,12 +25,14 @@ from replay_bacdive_shape_pilot_20261209 import (
     pinned,
     require,
     sha,
+    verified_tsv,
 )
+from verified_bacdive_catalog_20261209 import verified_catalog
 from verify_bacdive_citation_sidecars_20261208 import iter_records
 
 
 def terms_and_aliases(path):
-    with pinned(path, SHEET).open(newline="") as handle:
+    with StringIO(pinned(path, SHEET).decode(), newline="") as handle:
         rows = [r for r in csv.DictReader(handle, delimiter="\t") if r["parent classes (one strongly preferred)"] == "cell shape"]
     terms = {r["ID"] for r in rows}
     aliases = [(a, r["ID"]) for r in rows for a in r["bacdive keyword synonym"].split("|") if a]
@@ -39,12 +41,12 @@ def terms_and_aliases(path):
 
 
 def eligible_ordinals(directory):
-    scope = json.loads(pinned(directory / "selected-scope-manifest.json", SCOPE).read_bytes())
+    scope = json.loads(pinned(directory / "selected-scope-manifest.json", SCOPE))
     last = 0
     data = bytearray()
     for p in scope["partitions"]:
         require(p["first"] == last + 1 and last % 8 == 0, "Unexpected scope layout")
-        values = zlib.decompress(pinned(directory / p["file"], p["sha256"]).read_bytes())
+        values = zlib.decompress(pinned(directory / p["file"], p["sha256"]))
         require(sha(values) == p["bitmap_sha256"], "Wrong bitmap")
         data.extend(values)
         last = p["last"]
@@ -52,22 +54,20 @@ def eligible_ordinals(directory):
     return data, scope
 
 
-def cohort(path, terms, columns, ordinal=None):
-    with path.open("rb") as stream:
-        header = stream.readline().rstrip(b"\r\n").split(b"\t")
-        subject, predicate, obj, relation, source = [header.index(k) for k in
-            (b"subject", b"predicate", b"object", b"relation", b"primary_knowledge_source")]
-        indices = [header.index(k) for k in columns]
-        for n, line in enumerate(stream, 1):
-            if ordinal is not None and n != ordinal:
-                continue
-            if b"\tinfores:bacdive\t" not in line:
-                continue
-            record = line.rstrip(b"\r\n").split(b"\t")
-            if record[source] != b"infores:bacdive" or record[predicate] != b"biolink:has_phenotype" or record[obj] not in terms:
-                continue
-            token = re.fullmatch(rb"kgmicrobe\.strain:bacdive_([1-9][0-9]*)", record[subject])
-            yield n, int(token[1]) if token else None, record[obj].decode(), record[relation], tuple(record[k] for k in indices)
+def cohort(header, stream, terms, columns, ordinal=None):
+    subject, predicate, obj, relation, source = [header.index(k) for k in
+        (b"subject", b"predicate", b"object", b"relation", b"primary_knowledge_source")]
+    indices = [header.index(k) for k in columns]
+    for n, line in enumerate(stream, 1):
+        if ordinal is not None and n != ordinal:
+            continue
+        if b"infores:bacdive" not in line:
+            continue
+        record = line.rstrip(b"\r\n").split(b"\t")
+        if record[source] != b"infores:bacdive" or record[predicate] != b"biolink:has_phenotype" or record[obj] not in terms:
+            continue
+        token = re.fullmatch(rb"kgmicrobe\.strain:bacdive_([1-9][0-9]*)", record[subject])
+        yield n, int(token[1]) if token else None, record[obj].decode(), record[relation], tuple(record[k] for k in indices)
 
 
 def section_objects(value, path):
@@ -121,8 +121,7 @@ def uncatalogued_owner(owner, by_id):
 
 
 def field_dois(catalog):
-    conn = sqlite3.connect(pinned(catalog, CATALOG).resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
-    with conn:
+    with verified_catalog(catalog, CATALOG) as conn:
         meta = dict(conn.execute("SELECT key, value FROM metadata"))
         require((meta["phase"], meta["raw_sha256"]) == ("full", RAW), "Unexpected catalogue lineage")
         rows = dict(conn.execute("SELECT record_index, bacdive_id FROM records"))
@@ -147,7 +146,6 @@ def field_dois(catalog):
             state = ("missing_reference" if not multiplicity else "ambiguous_reference" if multiplicity>1
                      else "literal_bibliographic_doi" if doi is not None else "unique_reference_without_literal_doi")
             owner_states[i, owner].add(state)
-    conn.close()
     return rows, by_owner, owner_states
 
 
@@ -155,27 +153,30 @@ def run(kg, scope_dir, catalog, ordinal):
     data = kg / "data"
     terms, alias = terms_and_aliases(data / "raw/metpo_sheet.tsv")
     graph = data / "merged/20260929"
-    release = json.loads(pinned(graph / "manifest.json", RELEASE).read_bytes())
+    release = json.loads(pinned(graph / "manifest.json", RELEASE))
     producers = data / "transformed/bacdive"
-    final = json.loads(pinned(producers / "source_finalization.json", FINAL).read_bytes())
+    final = json.loads(pinned(producers / "source_finalization.json", FINAL))
     edge_sha = release["members"]["merged-kg_edges.tsv"]["sha256"]
-    release_edges = pinned(graph / "merged-kg_edges.tsv", edge_sha)
-    producer_edges = pinned(producers / "edges.tsv", final["members"]["edges.tsv"]["sha256"])
-    with producer_edges.open("rb") as f:
-        columns = f.readline().rstrip(b"\r\n").split(b"\t")
+    producer_sha = final["members"]["edges.tsv"]["sha256"]
     bitmap, scope = eligible_ordinals(scope_dir)
     require((scope["release_manifest_sha256"], scope["edge_member_sha256"]) == (RELEASE, edge_sha), "Scope differs")
     targets, excluded = [], 0
-    for n, bid, term, rel, projection in cohort(release_edges, terms, columns, ordinal):
-        pos, bit = divmod(n - 1, 8)
-        if bitmap[pos] & 1 << bit:
-            targets.append((bid, term, rel, projection))
-        else:
-            excluded += 1
-    if ordinal is not None:
-        require(len(targets) == 1, "Expected exactly one eligible case")
-    wanted = {row[3] for row in targets}
-    producer_counts = Counter(p for *_, p in cohort(producer_edges, terms, columns) if p in wanted)
+    with verified_tsv(producers / "edges.tsv", producer_sha) as (producer_header, producer_rows):
+        columns = producer_header.rstrip(b"\r\n").split(b"\t")
+        with verified_tsv(graph / "merged-kg_edges.tsv", edge_sha) as (release_header, release_rows):
+            header = release_header.rstrip(b"\r\n").split(b"\t")
+            for n, bid, term, rel, projection in cohort(header, release_rows, terms, columns, ordinal):
+                pos, bit = divmod(n - 1, 8)
+                if bitmap[pos] & 1 << bit:
+                    targets.append((bid, term, rel, projection))
+                else:
+                    excluded += 1
+        if ordinal is not None:
+            require(len(targets) == 1, "Expected exactly one eligible case")
+        wanted = {row[3] for row in targets}
+        producer_counts = Counter(
+            p for *_, p in cohort(columns, producer_rows, terms, columns) if p in wanted
+        )
     wanted_ids = {row[0] for row in targets} - {None}
     row_ids, owner_dois, owner_states = field_dois(catalog)
     records = defaultdict(list)
