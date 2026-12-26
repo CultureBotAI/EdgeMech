@@ -168,7 +168,8 @@ def build(root, out, wanted=None, indexed_work=None):
         census = scratch / "census.sqlite"
         census.write_bytes(verified(root, "census"))
         staged = scratch / "positions.sqlite"
-        with closing(sqlite3.connect(staged)) as db:
+        # ATTACH inherits URI handling from the primary connection on Linux.
+        with closing(sqlite3.connect(staged, uri=True)) as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute(
                 "ATTACH DATABASE ? AS c", (census.resolve().as_uri() + "?mode=ro&immutable=1",)

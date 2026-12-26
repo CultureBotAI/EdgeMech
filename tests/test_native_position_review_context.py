@@ -130,6 +130,25 @@ def test_context_positions_and_review_are_independently_counted(sample, tmp_path
     db.close()
 
 
+def test_attachment_explicitly_enables_uri_handling(sample, tmp_path, monkeypatch):
+    reader, _ = sample
+    folder = tmp_path / "case #1 ? 100%"
+    folder.mkdir()
+    dest = folder / "index.sqlite"
+    connect = sqlite3.connect
+
+    def require_uri(path, **kwargs):
+        # Some SQLite builds interpret URI filenames even without the explicit flag.
+        assert kwargs.get("uri") is True
+        return connect(path, **kwargs)
+
+    monkeypatch.setattr(reader.sqlite3, "connect", require_uri)
+    reader.build(tmp_path, dest)
+    with connect(dest.resolve().as_uri() + "?mode=ro", uri=True) as db:
+        assert db.execute("SELECT count(*) FROM originals").fetchone() == (1,)
+    db.close()
+
+
 def test_missing_record_link_fails_before_publishing(sample, tmp_path):
     reader, table = sample
     table("record_keys", "bacdive_id doi", [(10, "a")])
