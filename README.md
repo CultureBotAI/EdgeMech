@@ -119,6 +119,36 @@ dependency. Its policy repair is reviewed and green; protected admission remains
 inactive until the required PR is explicitly approved and merged. Bulk data and
 full receipts remain outside Git.
 
+## Copy a literature source for review
+
+For BacDive or other citation reviews, resolve the selected source through
+the shared `literature` client. A hard link makes the store reject the
+original, which can stall unrelated publications. Never run `ln`, `cp -l`,
+or `os.link` on a library object.
+
+Use Python 3.11 or newer. Select the identifier, kind and **object**
+SHA-256 from the library record. Use the original suffix for each file.
+For example, with `SOURCE_ID` and `OBJECT_SHA256` set for one cached XML file,
+run the following from the checkout.
+
+```bash
+mkdir -p -m 700 workspace/private-review
+python3 scripts/adhoc/copy_literature_evidence.py \
+  --id "$SOURCE_ID" --kind fulltext --sha256 "$OBJECT_SHA256" \
+  --output workspace/private-review/pmc.xml
+```
+
+For a supplement, select its own hash, set `--kind supplement` and use a
+new filename. The helper performs an offline lookup, checks the bytes and
+refuses existing destinations. A missing source requires the usual shared
+library retrieval before retrying. Do not bypass the client by reading an
+object-store path directly.
+
+Check the exit status and the JSON receipt. Require the expected digest and
+size, `independent: true` and one link on each file before using the evidence
+or processing another item. Preserve the receipt with the private review
+materials. Copying verifies file identity and conveys no scientific judgment.
+
 ## Content-review preparation
 
 The [corrected 17M review plan](docs/plans/content-review-20261109.md) separates
