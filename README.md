@@ -126,7 +126,12 @@ the shared `literature` client. A hard link makes the store reject the
 original, which can stall unrelated publications. Never run `ln`, `cp -l`,
 or `os.link` on a library object.
 
-Use Python 3.11 or newer. Select the identifier, kind and **object**
+Use Python 3.11 or newer and a client that supports `literature get --local-only`.
+Older clients can reject this option even when the source is cached. If the
+client rejects the lookup arguments, check its version and the arguments.
+Keep the offline flag in place and use a compatible client.
+
+Select the identifier, kind and **object**
 SHA-256 from the library record. Use the original suffix for each file.
 For example, with `SOURCE_ID` and `OBJECT_SHA256` set for one cached XML file,
 run the following from the checkout.
@@ -148,6 +153,14 @@ Check the exit status and the JSON receipt. Require the expected digest and
 size, `independent: true` and one link on each file before using the evidence
 or processing another item. Preserve the receipt with the private review
 materials. Copying verifies file identity and conveys no scientific judgment.
+
+Use a private directory on macOS or Linux with exclusive rename support.
+The helper publishes a new, single-link file without overwriting a racing
+writer. If the final checks fail after publication, the command exits with
+an error and reports `status: unverified` and `output_created: true`. It
+leaves the destination alone because another writer may have replaced it.
+Treat any file without a verified receipt as unusable. Inspect it and retry
+with a new filename.
 
 ## Content-review preparation
 
