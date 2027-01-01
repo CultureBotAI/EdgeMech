@@ -1,0 +1,653 @@
+{
+  "bridge_sha256": "802ffc64ff19a39f94a0dfc0a1294f0e708be6f85360f0d2319b4c48baffda1b",
+  "by_source": {
+    "infores:assay-metadata": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 563,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 563,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 563,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:bacdive": {
+      "distinct_doi_candidates": 3304,
+      "distinct_pmid_candidates": 0,
+      "eligible": 4518786,
+      "excluded": 0,
+      "overlap": {
+        "both": 198494,
+        "graph_only": 0,
+        "neither": 191831,
+        "record_only": 4128461
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 198494,
+        "no_reference_text": 152077,
+        "other_reference_text": 4168215,
+        "pmid_only": 0
+      }
+    },
+    "infores:bactotraits": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 87856,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 87856,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 87856,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:bergey-manual": {
+      "distinct_doi_candidates": 1814,
+      "distinct_pmid_candidates": 0,
+      "eligible": 15013,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 15013,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 15013,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:chebi": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 417520,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:ec": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 12021,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:envo": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 10825,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:faprotax": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 53171,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 53171,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 53171,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:foodon": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 55372,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:go": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 74033,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:gold": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 705750,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 705750,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 705750,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:gtdb": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 1471034,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 1471034,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 1471034,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:gtdb-metatraits": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 3417267,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 3417267,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 3417267,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:lpsn": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 290999,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 290999,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 290999,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:madin_etal": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 182406,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 182406,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 182406,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:mediadive": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 57286,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 57286,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 57286,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:mesh": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 477,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:metatraits": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 4365897,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 4365897,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 4365897,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:metpo": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 1575,
+      "excluded": 297,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 1575,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 1575,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:micro": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 88,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:microbedecoder": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 441228,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 422115,
+        "record_only": 19113
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 441228,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:microbedecoder-literature": {
+      "distinct_doi_candidates": 33,
+      "distinct_pmid_candidates": 0,
+      "eligible": 463,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 185,
+        "neither": 278,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 185,
+        "no_reference_text": 0,
+        "other_reference_text": 278,
+        "pmid_only": 0
+      }
+    },
+    "infores:ncbitaxon": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 925267,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:ncit": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 250,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:pato": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 18910,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:po": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 25,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:prego": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 1999,
+      "eligible": 237745,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 5360,
+        "neither": 232385,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 232385,
+        "pmid_only": 5360
+      }
+    },
+    "infores:rhea": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 196437,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 196437,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 196437,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:uberon": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 74852,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:upa": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 0,
+      "excluded": 2746,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 0,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 0,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    },
+    "infores:vpi-anaerobe-manual": {
+      "distinct_doi_candidates": 0,
+      "distinct_pmid_candidates": 0,
+      "eligible": 1276,
+      "excluded": 0,
+      "overlap": {
+        "both": 0,
+        "graph_only": 0,
+        "neither": 1276,
+        "record_only": 0
+      },
+      "parser_warnings_by_occurrence": {},
+      "routes": {
+        "doi_and_pmid": 0,
+        "doi_only": 0,
+        "no_reference_text": 1276,
+        "other_reference_text": 0,
+        "pmid_only": 0
+      }
+    }
+  },
+  "catalog_sha256": "06c23fde6361dfb83cb9223b1f9db2ae0c3bfa8e9e95b049471630813663c8f8",
+  "distinct_doi_candidates": 5146,
+  "distinct_pmid_candidates": 1999,
+  "edge_member_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+  "eligible": 16044752,
+  "excluded": 1592683,
+  "gross_join_sha256": "5ebb6393f42c54f28c081da8b6b7763a9b9cdfc901eba51f52b0376c77c5420f",
+  "interpretation": "Recognition in release citation fields by the EdgeMech citation parser; identifiers may refer to datasets. External record bibliographies and paper support are assessed separately.",
+  "normalizer_sha256": "cfd4d1839b90a66af234e1aa774782eefb6f899cf6244857517dc34e5ee94ea3",
+  "overlap": {
+    "both": 198494,
+    "graph_only": 20558,
+    "neither": 11678126,
+    "record_only": 4147574
+  },
+  "parser_sha256": "a8390a3b407a71927dba6316b197afcd0fe98fc3de581d94e13a2b5d670f91e2",
+  "partition": null,
+  "phase": "full",
+  "release_manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+  "routes": {
+    "doi_and_pmid": 0,
+    "doi_only": 213692,
+    "no_reference_text": 11424822,
+    "other_reference_text": 4400878,
+    "pmid_only": 5360
+  },
+  "scientific_review_credit": 0,
+  "scope_manifest_sha256": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8"
+}
