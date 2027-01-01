@@ -7,6 +7,30 @@ or a corrected graph. The [machine-readable protocol](../../artifacts/edge-calib
 and [cohort manifest](../../artifacts/edge-calibration-20261115/cohort.json) are the
 inputs for the next review round.
 
+## Private source quotation for the December fresh-47 successor
+
+The campaign owner approved up to eight additional quoted words for the two
+private fresh-47 reviewers combined, conditional on independent review. The
+decision covers one occurrence, one packet and one archived article version.
+The private registration binds those identities, the article license and
+attribution, the decision receipt and the preceding ledger. The earlier
+25-word public limit and the frozen cohort, order and thresholds continue to
+apply. The earlier private spend remains part of the record. [Issue 488](https://github.com/CultureBotAI/EdgeMech/issues/488)
+
+Before issuing a private reservation, the operator and independent reviewer
+check its source and scope against that registration. Outstanding reservations
+plus actual charges under this revision may total at most eight words across
+both reviewers and all attempts. Record each charge against its reservation
+once, including words emitted before a failed save. Keep each reviewer's
+allowance and evidence selection private from the other reviewer. Attach
+creator attribution, the source and license links, and any changes to the
+rendering beside the evidence.
+
+Verify the aggregate budget against concurrent requests, actual charges,
+replayed receipts, retries and publication aliases. Then exercise the existing
+one-case private validation and record its real save and independent readback.
+Admission still requires the campaign's scientific checks.
+
 ## Selection and exact scope
 
 The ten occurrences come from the existing two disjoint 50-case canaries. They
