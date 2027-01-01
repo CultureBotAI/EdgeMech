@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/compare_two_item_reference_identifiers_20261212.sql
 recursive-include conf *.yaml
