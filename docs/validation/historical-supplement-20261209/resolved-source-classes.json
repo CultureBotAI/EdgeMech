@@ -1,0 +1,27 @@
+{
+  "additional_eligible_assessed_occurrences": 0,
+  "archive_complete": false,
+  "audit_commit": "d8ae6a6d14e26791544e6a3a15dd4d72d5cacab2",
+  "audit_summary_sha256": "9dcab54fda7d1e814a978d76137d36e3a35d243f809bbbcc0f7277f3de96b312",
+  "declared_eligible_occurrences_from_fixture": 0,
+  "declared_timing_counts": {
+    "declared_at_or_before_cutoff": 99,
+    "unknown_or_incomplete_declared_timing": 1
+  },
+  "format": "edgemech-historical-source-classes/v1",
+  "historical_producer_commit": "d75359fb80020d6e634932ddd4e6f4d32f387822",
+  "historical_test_sha256": "6bb4575fdd90ab4c606f193d19e876f530166a37e9bb243bb3d992c4c06eca13",
+  "legacy_excluded_automatic_deferrals": 1,
+  "legacy_receipt_sha256": "6f6d020dc72c63f799cd0cf4e0d77447d45236428bbae3f0e30defc3bc9ea01b",
+  "legacy_states": {
+    "deferred": 1,
+    "unprocessed": 999
+  },
+  "new_scientific_review_credit": 0,
+  "proposed_cutoff": "2026-11-20T05:26:45+00:00",
+  "queue_A_count": null,
+  "queue_B_count": null,
+  "reproduced_input_and_packet_files": 2,
+  "structural_variants": 100,
+  "unknown_timing_fixture_variants": 1
+}
