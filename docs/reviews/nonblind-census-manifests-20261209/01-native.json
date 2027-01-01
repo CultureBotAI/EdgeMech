@@ -1,0 +1,29 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": null,
+  "entries": [
+    {
+      "ordinal": 4381744,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:3255d0a72fdde412ef5949596b50b8c5dbb79f07b64dee45a2f87997dbf41db9",
+      "role": "M5 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "food-cell-shape-wave-20261209/native-five/case-4381744/scientific-assessment/ASSESSMENT.json",
+        "sha256": "4d5e5749eb0bbb163f3340d53fc0becfd0247da1337280291c88c5afe41aa807"
+      },
+      "native": {
+        "readback": {
+          "path": "food-cell-shape-wave-20261209/native-five/case-4381744/scientific-assessment/READBACK.json",
+          "sha256": "54ae4558713b63f51907eec962a17efcd1041f2688d3a2b85133a12f4dfab3f7"
+        },
+        "approval": {
+          "path": "food-cell-shape-wave-20261209/native-five/case-4381744/scientific-assessment/ROOT216-FRESH14-START-AND-NONBLIND-TERMINALS-343.md",
+          "sha256": "01c047b98d37f9aa2562a6f1153ee7fc317ee73af83ce282ac2ff324f65ae15a"
+        },
+        "review_sha256": "1c680fbd40ec84765da31668a0695a8de2ce95cc418abe0b04c58285ca2720e7"
+      }
+    }
+  ]
+}

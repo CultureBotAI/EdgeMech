@@ -1,0 +1,29 @@
+{
+  "format": "edgemech-nonblind-append-manifest/v1",
+  "anchor_sha256": "646bc407247c28963557950b4a2b0a297b400e3b656c71784f6c515e597af66d",
+  "previous": {
+    "path": "01-native.json",
+    "sha256": "441c322a9f9c3b00f5421c31b9c726abb041bf116190854d2a86d54081d9f122"
+  },
+  "entries": [
+    {
+      "ordinal": 3470810,
+      "occurrence_id": "urn:kg-microbe:occurrence:v1:2876986387fa2b8685c7e3f0ec3be1c5fa03cbb59435c9980d22a52429c7a04f",
+      "role": "M1 independently accepted nonblind",
+      "case_pointer": "",
+      "supersedes_sha256": null,
+      "source": {
+        "path": "wsm2075-3470810-nonblind-20261209/ASSESSMENT-v2.json",
+        "sha256": "04c66e05eff2ea79130e9eb0ae9a61c950b4a3d19e0458d2005c074aa0b4a7c0"
+      },
+      "source_predecessor": {
+        "path": "wsm2075-3470810-nonblind-20261209/ASSESSMENT.json",
+        "sha256": "2bfe233f3a86b7d7d98d52f326726f79512dbb55339d7d693665de685f1c6263"
+      },
+      "independent_readback": {
+        "path": "wsm2075-3470810-nonblind-20261209/INDEPENDENT-READBACK-v2.md",
+        "sha256": "ab35cae66f0eea7914d18ca01f974b4c6eb12d4514142d232d013f9372351a4b"
+      }
+    }
+  ]
+}
