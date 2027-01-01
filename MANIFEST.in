@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/compare_tolumonas_species_summaries_20261212.sql
 recursive-include conf *.yaml
