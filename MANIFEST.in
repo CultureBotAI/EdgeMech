@@ -1,2 +1,2 @@
-recursive-include scripts *.py *.sh
+recursive-include scripts *.py *.sh *.jq
 recursive-include conf *.yaml
