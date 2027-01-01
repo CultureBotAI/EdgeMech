@@ -31,22 +31,26 @@ def text_open(path):
 
 
 def array_records(path):
-    decoder, buffer = json.JSONDecoder(), ""
     with path.open() as stream:
-        while True:
-            buffer = buffer.lstrip(" \r\n\t,[")
-            if buffer.startswith("]"):
-                return
-            try:
-                value, consumed = decoder.raw_decode(buffer)
-            except json.JSONDecodeError:
-                chunk = stream.read(1024 * 1024)
-                if not chunk:
-                    raise ValueError("Incomplete upstream JSON array")
-                buffer += chunk
-            else:
-                yield value
-                buffer = buffer[consumed:]
+        yield from array_stream_records(stream)
+
+
+def array_stream_records(stream):
+    decoder, buffer = json.JSONDecoder(), ""
+    while True:
+        buffer = buffer.lstrip(" \r\n\t,[")
+        if buffer.startswith("]"):
+            return
+        try:
+            value, consumed = decoder.raw_decode(buffer)
+        except json.JSONDecodeError:
+            chunk = stream.read(1024 * 1024)
+            if not chunk:
+                raise ValueError("Incomplete upstream JSON array")
+            buffer += chunk
+        else:
+            yield value
+            buffer = buffer[consumed:]
 
 
 def normalized_names(name):
