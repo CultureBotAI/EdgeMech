@@ -1,2 +1,6 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/materialize_seven_source_doi_lookup_20261212.sql
+include scripts/adhoc/project_seven_source_positions_20261212.jq
+include scripts/adhoc/report_bacdive_citation_work_groups_20261212.sql
+include scripts/adhoc/report_bacdive_seven_map_text_availability_20261212.sql
 recursive-include conf *.yaml
