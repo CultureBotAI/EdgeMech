@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/summarize_bibliography_field_context_20261212.sql
 recursive-include conf *.yaml
