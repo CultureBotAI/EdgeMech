@@ -1,2 +1,3 @@
 recursive-include scripts *.py *.sh
+include scripts/adhoc/count_census_record_citation_positions_20261212.sql
 recursive-include conf *.yaml
