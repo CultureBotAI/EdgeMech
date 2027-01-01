@@ -1,0 +1,108 @@
+{
+  "ambiguous_by_rank_producer_label_raw_presence": {
+    "other_rank/same_id_and_label/species_record": 1,
+    "other_rank/same_id_different_label/missing_species_record": 46,
+    "species/same_id_and_label/species_record": 7,
+    "unavailable/same_id_and_label/missing_species_record": 1,
+    "unavailable/same_id_and_label/species_record": 60
+  },
+  "dispositions": {
+    "ambiguous_release_node_or_label": 115,
+    "ambiguous_shape_summary": 0,
+    "ambiguous_species_record": 0,
+    "boolean_key_present": 0,
+    "missing_release_node_or_label": 0,
+    "missing_shape_summary": 0,
+    "missing_species_record": 3,
+    "other_shape_summary": 0,
+    "positive_categorical_without_boolean": 10483
+  },
+  "distinct_target_subjects": 10601,
+  "exact_label_overlap_by_rank": {
+    "family": {
+      "no_label_match": 10601
+    },
+    "genus": {
+      "no_label_match": 10553,
+      "unique_label": 48
+    },
+    "species": {
+      "no_label_match": 50,
+      "unique_label": 10551
+    }
+  },
+  "global_release_label_scope": {
+    "other_namespace_collision": 9283,
+    "unique": 1318
+  },
+  "identity_routes": {
+    "ambiguous": 115,
+    "globally_unique": 1316,
+    "species_producer_disambiguated": 9170
+  },
+  "input_sha256": {
+    "producer_edges": "dcadfddf484594715e76bd2a75425b0b8056bea14f02d75e54cbcc2c6edeed28",
+    "producer_nodes": "e5eb64cb9d484d545d2e196a1357e462f15455659c1c153930dd5b07357776bb",
+    "producer_taxdump": "2e9675bdb2c353aae185316319c23c06955eec1bbf9efed4e39875661ee8d2d1",
+    "release_edges": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    "release_manifest": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+    "release_nodes": "0e5aa4e0c510e1ad3476d4298f21189a61f20b73b385d6c1ba60bbb36dd8b3a5",
+    "retained_rank_files": {
+      "family": "b89e23bae432b308dffc3ef0c4ae86db438f106b48dae4508e771c22fc70a511",
+      "genus": "a609b888016542af083ac1f4abe354f275dea8a75d97527a44daf8aa30634267",
+      "species": "1881360fb0ae1f28bdbd7d307ed0f7815044b0aa8ad0d769e0ee68f64d431ce7"
+    },
+    "scope": "cf35f1bbcae2014d2afd786863fb436cc5800207ad34dcd00be65069456fd6e8",
+    "source_finalization": "ab8c2fd8a1e032410b9c741c1b9ba4a63569cabf6d250935cc1de567306809a0",
+    "source_fingerprint": "4dac062965e49efd870953f2073c6ca3c3c7e8a60e7eff944a822dba51a0eb19"
+  },
+  "missing_species_spelling_by_other_rank_overlap": {
+    "genus": 48,
+    "neither": 2
+  },
+  "occurrence_locator_digest": "79c20e11e5e31fbcee515d3077da2e09ec549859ee86051f4392dca8f03d84c5",
+  "occurrences": 10601,
+  "phase": "full",
+  "positive_by_identity_route": {
+    "globally_unique": 1313,
+    "species_producer_disambiguated": 9170
+  },
+  "positive_by_producer_edge": {
+    "unique": 10483
+  },
+  "positive_by_route_rank_producer_label_scientific_name": {
+    "globally_unique/species/same_id_and_label/exact_scientific_name": 1312,
+    "globally_unique/species/same_id_and_label/no_exact_scientific_name": 1,
+    "species_producer_disambiguated/species/same_id_and_label/exact_scientific_name": 9170
+  },
+  "producer_edge_matches": {
+    "unique": 10601
+  },
+  "producer_node_matches": {
+    "same_id_and_label": 10552,
+    "same_id_different_label": 49
+  },
+  "rank_file_inventory": {
+    "family": {
+      "records": 1022,
+      "records_with_explicit_tax_id_field": 0
+    },
+    "genus": {
+      "records": 4906,
+      "records_with_explicit_tax_id_field": 0
+    },
+    "species": {
+      "records": 54654,
+      "records_with_explicit_tax_id_field": 0
+    }
+  },
+  "raw_generating_version_proved": false,
+  "schema": "edgemech-morphology-source-association/1",
+  "scientific_review_credit": 0,
+  "single_occurrence_locator": null,
+  "target_taxdump_ranks": {
+    "other_rank": 50,
+    "species": 10490,
+    "unavailable": 61
+  }
+}
