@@ -110,6 +110,52 @@ def assessment(row: dict) -> dict:
     return result
 
 
+def assay_context(row: dict, ledger: dict, release: dict) -> dict | None:
+    """A later editorial note for one verified pair, never an assessment or a graph join."""
+    if row["occurrence_id"] != (
+        "urn:kg-microbe:occurrence:v1:"
+        "aa8fb3ee82e3e42f14412a810092bfce9905eacfd7ae4c783d702011f59821eb"
+    ):
+        return None
+    # Pin the complete decoded sample and ledger entries (including the exact single
+    # source witness) before projection. Never copy the evidence into the public payload.
+    if digest(encode(row)) != "0727eb2e4d7657c3ecc77d7f20b26accb7fb88a1e2d42b33956e1dbd30607a6f":
+        return None
+    if digest(encode(ledger)) != "3a9b5f1136a0a9d451a118418f339fc2dcd97a6c43dc7ab582029e991cf7520a":
+        return None
+    release_pins = {
+        "manifest_sha256": "f585e55a616d3771f382c91c78713cb8d74812c7ba177576090ccd5f9e6654b2",
+        "edge_member": "merged-kg_edges.tsv",
+        "edge_member_sha256": "e6a846112ff8c769a8daa8a3c509c3390bd7b5e341c7998ce9188ebece9d4c9a",
+    }
+    if any(release.get(key) != value for key, value in release_pins.items()):
+        return None
+    # See docs/public-sample-browser.md for the physical witnesses and their limits.
+    return {
+        "heading": "Assay context added after the historical review",
+        "summary": (
+            "This edge records API 20E citrate assay provenance. BacDive reports a positive "
+            "result, which is represented separately by the citrate assimilation edge. "
+            "The observation predicate itself does not encode polarity."
+        ),
+        "limit": (
+            "The November 12, 2026 sample and the September 29, 2026 release are distinct. "
+            "The released edges share no unique event ID. Linking them requires source-level "
+            "evidence from the same record, panel and well."
+        ),
+        "source": (
+            "BacDive 171442 (AH 405), record version 10.13145/bacdive171442.20241212.9.2, "
+            "API 20E well CIT, reference 117337. The retained sample source matches this record."
+        ),
+        "companion": (
+            "In the September release, merged-kg_edges.tsv line 6098653 links this strain "
+            "to CHEBI:30769 via METPO:2000002 (assimilates). Line 6098662 links it to "
+            "kgmicrobe.assay:API_20E_CIT via METPO:2000511 (has observation). "
+            "Line numbers include the header."
+        ),
+    }
+
+
 def project(values: dict, provenance: list[dict], source_ref: str, canary: bool = False) -> dict:
     """Keep occurrence identities, original claims and both review axes independent."""
     sample = indexed(values[SAMPLE], SAMPLE)
@@ -154,6 +200,9 @@ def project(values: dict, provenance: list[dict], source_ref: str, canary: bool 
                 "scientific_support": assessment(first[identifier]["scientific_support"]),
                 "source_paths": [FIRST],
             }
+            context = assay_context(row, first[identifier], values[CENSUS]["source"])
+            if context is not None:
+                record["assay_context"] = context
         elif identifier in fresh:
             record["review"] = {
                 "cohort": "2026-11-13", "ordinal": fresh[identifier]["canary_ordinal"],
@@ -236,6 +285,11 @@ def catalogue(data: dict, output: Path) -> None:
                      html.escape(row["predicate_label"] or row["predicate"]),
                      html.escape(row["object_label"] or row["object"]),
                      html.escape(row["origin_transform"]), html.escape(row["disposition"])]
+            if context := row.get("assay_context"):
+                paragraphs = "".join(f"<p>{html.escape(context[key])}</p>"
+                                     for key in ("summary", "limit", "source", "companion"))
+                cells[2] += (f'<details class="assay-context"><summary>'
+                             f'{html.escape(context["heading"])}</summary>{paragraphs}</details>')
             for axis in ("source_fidelity", "scientific_support"):
                 cells.append(html.escape(row.get("review", {}).get(axis, {}).get(
                     "verdict", "Not in retained review cohorts")))

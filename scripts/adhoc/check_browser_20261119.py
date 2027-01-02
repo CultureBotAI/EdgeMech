@@ -186,6 +186,24 @@ def main():
             page.wait_for_function("!document.getElementById('query').disabled")
             assert page.locator("#detail").is_visible() and page.url == detail_url
             checks.append("populated detail and stable URL refresh")
+            note = first["assay_context"]
+            assert sum("assay_context" in row for row in data["records"]) == 1
+            context = page.locator("#detail-body > aside.assay-context")
+            assert context.is_visible() and note["heading"] in context.inner_text()
+            assert note["summary"] in context.inner_text() and note["limit"] in context.inner_text()
+            context.locator("summary").click()
+            assert note["source"] in context.inner_text() and note["companion"] in context.inner_text()
+            assert "Recorded reviewer" not in context.inner_text()
+            panels = page.locator("#detail .assessments article")
+            for i, axis in enumerate(("source_fidelity", "scientific_support")):
+                authored = first["review"][axis]
+                panel = panels.nth(i).inner_text()
+                assert authored["rationale"] in panel and authored["adjudicating_model"] in panel
+                assert "Not assessable" in panel and note["summary"] not in panel
+            if not args.canary:
+                page.locator("#results tbody a").nth(1).click()
+                assert page.locator("#detail").is_visible() and context.count() == 0
+            checks.append("separate CIT context, signed companion and unchanged historical panels")
             page.locator("#query").fill('<img src=x onerror="alert(1)">')
             assert page.locator("#empty").is_visible()
             assert page.locator("#results tbody tr").count() == 0
@@ -266,6 +284,7 @@ def main():
             page.wait_for_function("!document.getElementById('query').disabled")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.locator("#results tbody a").first.click()
+            page.locator("#detail .assay-context summary").click()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=str(args.output / "mobile.png"), full_page=True)
             checks.append("390px mobile layout and detail containment")
@@ -284,6 +303,8 @@ def main():
             assert source_links.first.get_attribute("href") == manifest["download_url"]
             assert "Source line 1 (1-based)" in fallback.locator("tbody").inner_text()
             assert manifest["sha256"] in fallback.locator("main").inner_text()
+            fallback.locator("tbody .assay-context summary").click()
+            assert note["companion"] in fallback.locator("tbody .assay-context").inner_text()
             fallback.set_viewport_size({"width": 390, "height": 844})
             assert fallback.evaluate("document.documentElement.scrollWidth <= innerWidth")
             checks.append("JavaScript-disabled catalogue with pinned raw manifest, line and hash")

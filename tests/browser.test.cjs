@@ -22,6 +22,12 @@ test("missing assessment is its own state, never a negative verdict", () => {
   assert(!browser.matches(unreviewed, {cohort: "assessed"}));
   assert(!browser.matches(unreviewed, {science: "CONTRADICTED"}));
 });
+test("editorial context changes neither the claim search nor historical exports", () => {
+  const annotated = {...row, assay_context: {summary: "CHEBI:30769"}};
+  assert(!browser.matches(annotated, {q: "CHEBI:30769"}));
+  assert(browser.matches(annotated, {science: "NOT_ASSESSABLE"}));
+  assert.equal(browser.csv([annotated]), browser.csv([row]));
+});
 test("CSV preserves original and curated triples and neutralizes formulas", () => {
   const csv = browser.csv([{...row, subject_label: ' =SUM(1,2)\n"label"'}]);
   assert(csv.includes('"\' =SUM(1,2)\n""label"""'));

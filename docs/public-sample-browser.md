@@ -44,6 +44,57 @@ assessment denominator. External Parquet partitions are not hosted or advertised
 as downloadable. This browser does not extend the local reader's publication
 authority or imply remote access to its private artifacts.
 
+## API 20E CIT companion evidence
+
+The first [November 12 sample row](../artifacts/edge-sample-review-20261112/manifest.jsonl)
+and [historical ledger entry](../artifacts/edge-sample-review-20261112/canary-ledger.jsonl#L1)
+describe AH 405, BacDive 171442. The original sample occurrence ends in
+`aa8fb3ee82e3e42f14412a810092bfce9905eacfd7ae4c783d702011f59821eb`
+(global row 4127777, transform row 3378887). The browser adds a separate
+editorial note to that occurrence. Both historical rationales, model labels
+and **Not assessable** verdicts remain as recorded.
+
+The retained source record matches BacDive version
+`10.13145/bacdive171442.20241212.9.2`. The API 20E CIT well is positive.
+The September 29 release encodes the outcome in a chemical edge and the
+procedure in a second edge. They have no shared unique event ID. The match
+requires the source field, its local reference and the versioned mapping.
+It does not establish that the November sample used identical release bytes.
+
+The following are physical lines in September `merged-kg_edges.tsv`, including
+the header. Both pairs have the same procedure predicate `METPO:2000511` and
+object `kgmicrobe.assay:API_20E_CIT`. Each signed edge targets `CHEBI:30769`.
+
+| BacDive | Source well and numbered item | Signed predicate and line | Procedure line |
+| --- | --- | --- | --- |
+| 171442 | `/94458/Physiology and metabolism/API 20E/CIT`, ref117337 at `/94458/Reference/3` | Positive, `METPO:2000002` at 6098653 | 6098662 |
+| 171298 | `/94202/Physiology and metabolism/API 20E/CIT`, ref117016 at `/94202/Reference/3` | Negative, `METPO:2000027` at 6080140 | 6080139 |
+
+The negative pair is a comparison only. Its procedure line comes first.
+AH 405 also has a distinct metabolite utilization entry at index 41
+(ref68368, `CHEBI:16947`, line 6098639). It cannot establish the API well result.
+The mapping at KG-Microbe base `1408e7099d039026d7611c240938d8e177753406`
+uses `data/raw/assay_kits_simple.json` and
+`kg_microbe/transform_utils/bacdive/bacdive.py` lines 3396–3465.
+The release reports `1408e7099-dirty`, so the base alone cannot prove the
+historical execution. Predicate maintenance (#75), assay wording (#166)
+and the separate native presentation work (PR #257) remain separate questions.
+
+The M5-100 and M5-101 public traces checked the retained source and the
+released rows. The [census manifest](validation/full-native-overlap-20261107/census-manifest.json)
+binds the September release and edge member. SHA-256 identifiers for the
+bounded comparison follow. Row hashes include the terminating LF.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| November sample and writer trace | `0f46ae1f7c7b253a4bb046908ebb7f75ebd6563f631e48c8df5f6f390c655780` |
+| September physical trace | `f17acad3523395891300484157cec6ed195c543a7dc63ce93a31087d9e3feabd` |
+| Independent saved readback | `53c3c7b1ddeadab398fead5e75b18cc913546a8efb9d2740873a628e3a738f3f` |
+| 6098653 | `d6752ba5670194f21d0469d6243b5d5f61b1bb1c7eb76a48dc2bd3ae2c3cded1` |
+| 6098662 | `a7f3dafa889beb81344b9a63e5c6eb9f188556124ad41a78a130424db563abee` |
+| 6080140 | `3c93f09adaaf67773bb54984a2fa1cc15eeb3211191bb263be2484ab46c11bc4` |
+| 6080139 | `60bde5c5016dd8c3edfc681fa5cc9cb13d525ab83df564b0e79ed36f6653caa2` |
+
 ## Publication boundary
 
 `python -m edgemech.site` uses only seven named, committed public inputs. Every
@@ -52,6 +103,14 @@ input must be byte-identical to the full `--source-ref` Git commit (default:
 Unknown or duplicate occurrence IDs, mismatched original claims, overlapping
 cohorts, incomplete assessment axes, and inconsistent census counts fail the
 build before the destination is published. No external service is called.
+
+The optional `assay_context` in the JSON and catalogue is fixed editorial text
+outside `review`. The builder binds it to the occurrence, SHA-256 of the
+complete sample and ledger rows serialized with `site.encode`, and September
+manifest and edge member digests. Any change to those bindings withholds the
+note. It adds no input files, searchable claims, CSV fields, assessments,
+facet states, storage records or credit. See the
+[reviewer checks](record-review-profile.md#reviewing-assay-observation-links).
 
 The JSON/CSV projection allowlists identifiers, labels, sampling fields, recorded
 states, authored rationales, model attribution, source paths and hashes. It omits

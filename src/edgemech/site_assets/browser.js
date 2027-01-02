@@ -124,6 +124,18 @@
     field(metadata, "Source location", `row ${row.row_number}; transform row ${row.transform_row_number}; partition ${row.partition_id}`);
     field(metadata, "Sampling stratum", `${row.stratum_quota} selected / ${row.stratum_population} occurrences; weight ${row.sampling_weight}`);
     body.append(metadata, node("p", "Presence and rule labels are inherited provenance. They are not independent scientific approval."));
+    if (row.assay_context) {
+      const context = row.assay_context;
+      const aside = node("aside", null, "assay-context");
+      const heading = node("h3", context.heading);
+      heading.id = "assay-context-title";
+      aside.setAttribute("aria-labelledby", heading.id);
+      const details = node("details");
+      details.append(node("summary", "Source match and September release lines"),
+        node("p", context.source), node("p", context.companion));
+      aside.append(heading, node("p", context.summary), node("p", context.limit), details);
+      body.append(aside);
+    }
     const panels = node("div", null, "assessments");
     for (const [axis, title] of [["source_fidelity", "Source fidelity"], ["scientific_support", "Scientific support"]]) {
       const article = node("article"), assessment = row.review?.[axis];
