@@ -3,3 +3,14 @@ code{overflow-wrap:anywhere}
 .mech-content-filters { margin-block: .7rem; }
 #content-controls p, .mech-content-legend { font-size: .9rem; }
 .table-scroll td:first-child .mech-content-strip { display: flex; margin-top: .3rem; }
+.assay-context { margin-top: .75rem; overflow-wrap: anywhere; }
+.assay-context summary { cursor: pointer; font-weight: 650; color: var(--blue); }
+.detail .assay-context {
+  background: #f0f5f5;
+  border-left: .25rem solid var(--blue);
+  margin-block: 1.5rem;
+  padding: 1rem 1.25rem;
+}
+.assay-context h3 { margin-top: 0; }
+.assay-context p { max-width: 85ch; margin-block: .6rem; }
+.assay-context details { font-size: .925rem; }

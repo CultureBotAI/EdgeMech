@@ -63,6 +63,63 @@ def test_public_scope_and_independent_assessment_axes(inputs):
     assert data["census"]["occurrences"] == 17637435
 
 
+def test_assay_context_is_editorial_and_bound_to_one_real_occurrence(inputs):
+    data = site.project(*inputs)
+    row, = [r for r in data["records"] if "assay_context" in r]
+    assert row == site.project(*inputs, canary=True)["records"][0]
+    assert row["subject"] == "kgmicrobe.strain:bacdive_171442"
+    assert row["predicate"] == "METPO:2000511"
+    assert row["object"] == "kgmicrobe.assay:API_20E_CIT"
+    assert row["row_number"] == 4127777
+    note = row["assay_context"]
+    assert note["summary"] == (
+        "This edge records API 20E citrate assay provenance. BacDive reports a positive "
+        "result, which is represented separately by the citrate assimilation edge. "
+        "The observation predicate itself does not encode polarity."
+    )
+    assert "no unique event ID" in note["limit"] and "source-level evidence" in note["limit"]
+    assert "November 12" in note["limit"] and "September 29" in note["limit"]
+    assert "reference 117337" in note["source"]
+    assert all(x in note["companion"] for x in ("6098653", "6098662", "CHEBI:30769", "METPO:2000002"))
+    original = inputs[0][site.FIRST][0]
+    for axis in ("source_fidelity", "scientific_support"):
+        assert row["review"][axis] == site.assessment(original[axis])
+    assert "assay_context" not in row["review"]
+    assert "CHEBI:30769" not in site.csv_bytes([row]).decode()
+    assert row["content"] == site.content_vector(row)
+
+
+@pytest.mark.parametrize("change", [
+    "negative", "different_record", "different_well", "different_occurrence",
+    "different_row", "ambiguous", "no_evidence", "other_manifest", "other_member",
+])
+def test_unverified_assay_context_is_withheld(inputs, change):
+    values = inputs[0]
+    sample = values[site.SAMPLE][0].copy()
+    ledger = copy.deepcopy(values[site.FIRST][0])
+    release = values[site.CENSUS]["source"].copy()
+    evidence = ledger["source_fidelity"]["evidence"]
+    if change == "negative":
+        evidence[0]["quote"] = '"CIT": "-"'
+    elif change == "different_record":
+        evidence[0]["locator"] = "171298"
+    elif change == "different_well":
+        sample["object"] = ledger["object"] = "kgmicrobe.assay:API_20E_INO"
+    elif change == "different_occurrence":
+        sample["occurrence_id"] = "urn:kg-microbe:occurrence:v1:" + "f" * 64
+    elif change == "different_row":
+        sample["row_number"] += 1
+    elif change == "ambiguous":
+        evidence.append(dict(evidence[0], quote='"CIT": "-"'))
+    elif change == "no_evidence":
+        evidence.clear()
+    elif change == "other_manifest":
+        release["manifest_sha256"] = "0" * 64
+    else:
+        release["edge_member_sha256"] = "0" * 64
+    assert site.assay_context(sample, ledger, release) is None
+
+
 def test_original_claim_is_not_replaced_by_curated_change(inputs):
     data = site.project(*inputs)
     changed = next(row for row in data["records"] if "curated_change" in row)
@@ -164,6 +221,9 @@ def test_canary_build_persists_one_real_record_and_is_reproducible(inputs, tmp_p
     assert "mech-content-strip" in static and "record-facets.css" in static
     assert data["canary"] is True and len(data["records"]) == 1
     assert data["records"][0]["review"]["source_fidelity"]
+    note = data["records"][0]["assay_context"]
+    assert static.count('class="assay-context"') == 1
+    assert note["summary"] in static and note["companion"] in static
     assert (first / "catalogue/1.html").stat().st_size > 0
     assert "ONE-RECORD CANARY" in (first / "index.html").read_text()
     with pytest.raises(ValueError, match="output already exists"):
@@ -271,9 +331,11 @@ def test_modified_component_cannot_stage_or_replace_a_sample(inputs, tmp_path, m
 def test_static_catalogue_escapes_untrusted_labels(inputs, tmp_path):
     data = site.project(*inputs, canary=True)
     data["records"][0]["subject_label"] = '<img src=x onerror="alert(1)">'
+    data["records"][0]["assay_context"]["source"] = "<script>hidden</script>"
     site.catalogue(data, tmp_path)
     html = (tmp_path / "catalogue/1.html").read_text()
     assert "&lt;img" in html and "<img" not in html
+    assert "&lt;script&gt;" in html and "<script>" not in html
 
 
 def test_large_manifest_provenance_uses_raw_file_with_visible_line_and_hash(inputs, tmp_path):

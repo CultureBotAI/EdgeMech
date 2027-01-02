@@ -46,6 +46,31 @@ nonempty categories, replayed text and successful validation do not establish
 semantic correctness. An incorrect or unassessed model cannot be hidden by a
 supported-as-stated claim judgment.
 
+### Reviewing assay observation links
+
+For a procedure or observation link, state exactly what the reviewed edge
+asserts. Check whether a separate edge carries the result. Before reporting a
+companion, verify the following against the permitted evidence for that review.
+
+1. Identify the source record **and version**, panel, well, local reference
+   and literal outcome. Preserve the field and numbered item locators. A blank,
+   missing or unrecognized token cannot establish a negative result.
+2. Check the applicable writer and mapping for the exact well, chemical,
+   predicate, direction and qualifiers. Locate both physical occurrences in
+   the named release. Keep any other test or utilization entry separate.
+3. Record the evidence for the link and whether a shared event identifier
+   exists. Never infer polarity or pair edges from a shared assay ID, strain
+   alone, a shared chemical, row adjacency or order.
+
+Distinguish a verified positive from a verified negative. If no matching edge
+is demonstrated, report the result as unlinked within the inspected scope.
+If multiple fields or occurrences could account for it, record the competing
+paths and leave the linkage ambiguous. If the same well and mapped outcome
+disagree in sign, preserve both signs and flag the discrepancy. Keep an
+unavailable source check explicit. Do not import another record's result or
+transfer the companion's meaning, literature support or credit to the reviewed
+assertion. See the [API 20E CIT example](public-sample-browser.md#api-20e-cit-companion-evidence).
+
 ## Complete packet and provenance
 
 `edgemech.occurrence_packet.build_packet` takes the frozen occurrence and its
